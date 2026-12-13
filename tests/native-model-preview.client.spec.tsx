@@ -3,11 +3,48 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NativeModelOptions } from '../src/theme/client/ui/NativeModelOptions.tsx'
 import { DEFAULT_PRISM_SETTINGS } from '../src/theme/shared/schema.ts'
-import { EffortSliderController } from '../src/theme/client/runtime/effort-slider.ts'
+import { EFFORT_MEMORY_KEY, EffortSliderController, rememberModelEffort } from '../src/theme/client/runtime/effort-slider.ts'
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); document.body.replaceChildren() })
+afterEach(() => {
+  cleanup(); vi.restoreAllMocks(); document.body.replaceChildren()
+  localStorage.removeItem(EFFORT_MEMORY_KEY)
+  document.getElementById('ag-codex-effort-slider-styles')?.remove()
+})
 
 describe('native provider reasoning preview', () => {
+  it.each(['enabled', 'off', 'external', 'removed', 'changed-after-render', 'memory-only'])('uses one native switch with %s effort memory even when dismissal unmounts the menu', async mode => {
+    const select = vi.fn(async () => ({ ok: true, value: undefined }))
+    const levels = [{ id: '0', name: 'Disabled' }, { id: 'low', name: '低推理' }, { id: 'high', name: 'High' }]
+    const current = { provider: 'p', model: 'a', reasoningEffort: 'high' }
+    const directory = { current, pending: null, status: 'ready', error: null, failures: [], groups: [
+      { id: 'p', name: 'Local', models: ['a', 'b'].map(id => ({ id, name: id, reasoning: { defaultEffort: 'high', efforts: levels } })) },
+    ] }
+    const settings = { ...DEFAULT_PRISM_SETTINGS, effortMemory: mode === 'off' ? 'off' : 'on', effortSliderModule: mode === 'memory-only' ? 'off' : 'auto' }
+    rememberModelEffort('p', 'b', mode === 'removed' ? 'obsolete' : 'low')
+    rememberModelEffort('other', 'b', 'high')
+    if (mode === 'external') {
+      const style = document.createElement('style')
+      style.id = 'ag-codex-effort-slider-styles'
+      document.head.append(style)
+    }
+    const dismiss = vi.fn()
+    const props = { locked: false, dismiss, reportFailure: vi.fn(), load: vi.fn(), select,
+      useStore: (selector: (state: unknown) => unknown) => selector({ settings, localeCode: 'en' }),
+      useDirectory: (selector: (state: unknown) => unknown) => selector(directory) }
+    const view = render(<NativeModelOptions {...props as never} />)
+    dismiss.mockImplementation(() => view.unmount())
+    const row = view.container.querySelector('[data-model-id="b"]')!
+    const remembered = row.querySelector('.prism-model-remembered-effort')
+    const applies = ['enabled', 'memory-only', 'changed-after-render'].includes(mode)
+    expect(remembered?.textContent).toBe(applies ? '低推理' : undefined)
+    expect(remembered?.getAttribute('data-prism-effort-color')).toBe(applies ? 'low' : undefined)
+    expect(select).not.toHaveBeenCalled()
+    if (mode === 'changed-after-render') rememberModelEffort('p', 'b', '0')
+    fireEvent.click(row)
+    await vi.waitFor(() => expect(dismiss).toHaveBeenCalledOnce())
+    expect(select).toHaveBeenCalledExactlyOnceWith({ provider: 'p', model: 'b', reasoningEffort: mode === 'changed-after-render' ? '0' : applies ? 'low' : 'high' })
+  })
+
   it('keeps a late-attached slider with the focused native owner across overlapping menus and stale closure', () => {
     const makeMenu = (id: string, initial: string) => {
       const select = vi.fn(async () => ({ ok: true, value: undefined }))

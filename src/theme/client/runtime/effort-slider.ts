@@ -150,6 +150,10 @@ const KNOB_RADIUS = 14
 const GOLDEN_RATIO = 0.6180339887498949
 const PARTICLE_COUNT = 22
 const STARFIELD_MIN = 0.5
+// beta.10 vendor/effort-slider/upstream-client.js:183–203, 413–437, 1215–1231.
+const STAR_MEAN_SECONDS = 1.5
+const STAR_SPREAD = 0.08
+const STAR_QUICK_SLOWDOWN = 2.6
 const MAX_MEMORY_ENTRIES = 64
 
 /** Physics preset for `'full'` smooth braking animation. */
@@ -583,6 +587,23 @@ function isReadOnlyAutoEffort(efforts: readonly { id: string | undefined; name: 
     && [effort.id, effort.name].some(value => /^(auto|自动|自動)$/i.test(value.trim()))
 }
 
+export function hasExternalEffortSlider(doc: Document | undefined): boolean {
+  if (!doc) return false
+  const win = doc.defaultView as unknown as { __agCodexEffortSliderInstance?: { __prismOwned?: boolean } } | null
+  const instance = win?.__agCodexEffortSliderInstance
+  if (instance != null && instance.__prismOwned !== true) return true
+  const style = doc.getElementById('ag-codex-effort-slider-styles')
+  return style !== null && style.getAttribute('data-ag-prism-slider') !== '1'
+}
+
+/** Only a currently advertised provider level can be replayed from the catalog. */
+export function rememberedCatalogLevel(memory: EffortMemoryStore | undefined, provider: string, model: ModelBridgeModel): ModelBridgeEffort | undefined {
+  const id = memory?.models[`${provider}/${model.id}`]
+  const reasoning = model.reasoning
+  if (!id || !reasoning || (reasoning.defaultEffort !== undefined && isReadOnlyAutoEffort(reasoning.efforts))) return undefined
+  return reasoning.efforts.find(level => level.id === id)
+}
+
 interface MountedEffortControls {
   panel: HTMLElement
   valueEl: HTMLElement
@@ -806,7 +827,7 @@ export class EffortSliderController {
    * @returns Current coexistence, memory, and mount state.
    */
   getState(): EffortSliderDebugState {
-    const ext = this.hasExternalSlider()
+    const ext = hasExternalEffortSlider(this.doc)
     const yielded = this.config.effortSliderModule === 'auto' && ext
     return {
       mode: this.config.effortSliderModule,
@@ -836,17 +857,6 @@ export class EffortSliderController {
     this.modelState = null
     this.modelOwner = null
     this.unmountSection()
-  }
-
-  private hasExternalSlider(): boolean {
-    /* v8 ignore next -- SSR window/doc guard */
-    if (this.doc === undefined) return false
-    const win = this.doc.defaultView as unknown as { __agCodexEffortSliderInstance?: { __prismOwned?: boolean } } | null
-    if (win?.__agCodexEffortSliderInstance != null && win.__agCodexEffortSliderInstance.__prismOwned !== true) {
-      return true
-    }
-    const styleEl = this.doc.getElementById('ag-codex-effort-slider-styles')
-    return styleEl !== null && styleEl.getAttribute('data-ag-prism-slider') !== '1'
   }
 
   private getActiveModelEfforts(): {
@@ -896,7 +906,7 @@ export class EffortSliderController {
   private handleEffortMemoryOnSwitch(): void {
     if (this.modelState?.preview) return
     if (!this.config.enabled || this.config.effortMemory !== 'on') return
-    if (this.config.effortSliderModule === 'auto' && this.hasExternalSlider()) {
+    if (this.config.effortSliderModule === 'auto' && hasExternalEffortSlider(this.doc)) {
       this.lastAppliedModelKey = ''
       return
     }
@@ -984,29 +994,55 @@ export class EffortSliderController {
     }
   }
 
-  private renderStars(doc: Document, starsEl: HTMLElement, targetPct: number, energy?: number): void {
-    // Rate follows the adapter's normalized ladder independently of knob motion.
-    const duration = 6.4 / (1 + 7 * clamp01(targetPct))
-    starsEl.style.setProperty('--ces-star-duration', `${duration.toFixed(3)}s`)
+  private renderStars(doc: Document, starsEl: HTMLElement, targetPct: number, mode: EffortMotionMode, energy?: number): void {
+    const strength = clamp01(energy ?? targetPct)
+    const speed = Math.max(0.35, 2 * strength)
+    const duration = STAR_MEAN_SECONDS * 2 / speed * (mode === 'quick' ? STAR_QUICK_SLOWDOWN : 1)
+    const visible = energy === undefined ? Math.min(PARTICLE_COUNT, Math.floor((targetPct + 0.02) * PARTICLE_COUNT) + 1)
+      : Math.round(strength * PARTICLE_COUNT)
+    const key = `${duration.toFixed(5)}:${visible}`
+    if (starsEl.dataset.cesTiming === key) return
+    starsEl.dataset.cesTiming = key
     if (starsEl.childElementCount === 0) {
       for (const p of EFFORT_PARTICLES) {
         const star = doc.createElement('span')
         star.className = 'ces-star'
         star.style.top = `${p.y}%`
-        star.style.setProperty('--ces-star-delay', `${(-p.phase * duration).toFixed(2)}s`)
         star.style.setProperty('--ces-star-x', `${(p.phase * 100).toFixed(2)}%`)
         const dot = doc.createElement('i')
         dot.className = 'ces-star__dot'
         dot.style.opacity = String(p.brightness)
+        dot.style.transform = `scale(${p.brightness})`
         star.appendChild(dot)
         starsEl.appendChild(star)
+      }
+    }
+    // Retain each running animation's current time. Rewriting its CSS duration
+    // on every input would remap all elapsed time to the new speed and jump.
+    const running = new Map<Element, Animation>()
+    if (starsEl.isConnected && starsEl.dataset.starMotion === 'full') {
+      for (const animation of starsEl.getAnimations?.({ subtree: true }) ?? []) {
+        const target = (animation.effect as KeyframeEffect | null)?.target
+        if (target?.parentElement === starsEl && (animation as CSSAnimation).animationName === 'ces-star-sweep') {
+          running.set(target, animation)
+        }
       }
     }
     for (const p of EFFORT_PARTICLES) {
       const star = starsEl.children[p.id] as HTMLElement | undefined
       if (star !== undefined) {
-        star.hidden = energy === undefined ? p.threshold > targetPct + 0.02 : p.id >= Math.round(energy * PARTICLE_COUNT)
-        star.style.setProperty('--ces-star-delay', `${(-p.phase * duration).toFixed(2)}s`)
+        const period = duration * (1 - STAR_SPREAD + 2 * STAR_SPREAD * starHash01(p.id, 29))
+        const animation = running.get(star)
+        const baseMs = animation?.effect?.getTiming().duration
+        const hidden = p.id >= visible
+        if (!hidden && !star.hidden && animation?.updatePlaybackRate && typeof baseMs === 'number' && baseMs > 0) {
+          animation.updatePlaybackRate(baseMs / (period * 1000))
+        } else {
+          const phase = (p.phase + starHash01(p.id, 53) * 0.03) % 1
+          star.style.setProperty('--ces-star-duration', `${period.toFixed(3)}s`)
+          star.style.setProperty('--ces-star-delay', `${(-phase * period).toFixed(3)}s`)
+        }
+        if (star.hidden !== hidden) star.hidden = hidden
       }
     }
   }
@@ -1130,7 +1166,7 @@ export class EffortSliderController {
   private syncDom(): void {
     /* v8 ignore next -- SSR guard */
     if (this.doc === undefined || this.destroyed) return
-    const yielded = this.config.effortSliderModule === 'auto' && this.hasExternalSlider()
+    const yielded = this.config.effortSliderModule === 'auto' && hasExternalEffortSlider(this.doc)
     if (!this.config.enabled || this.config.effortSliderModule === 'off' || yielded) {
       this.unmountSection()
       return
@@ -1284,10 +1320,12 @@ export class EffortSliderController {
       sec.dataset.prismEffortColor = color
       row.dataset.prismEffortColor = color
       if (!starfield) {
-        if (starsEl !== null) this.renderStars(doc, starsEl, position)
+        if (starsEl !== null) this.renderStars(doc, starsEl, position, sliderSettings.motion)
         return
       }
-      const locked = (this.modelState?.locked === true && !this.modelState.preview) || ladder.length < 2
+      // Harness locks input while acknowledging the requested level. Hiding the
+      // stars for that transient lock would discard the active CSS animations.
+      const locked = (this.modelState?.locked === true && !this.modelState.preview && !this.modelState.selecting) || ladder.length < 2
       const offIndex = ladder[0]?.id === undefined ? 1 : 0
       const first = ladder[offIndex]
       const hasOff = effortColor(first?.id, first?.name) === 'off'
@@ -1298,7 +1336,7 @@ export class EffortSliderController {
       track.toggleAttribute('data-ces-off', off)
       track.style.setProperty('--ces-energy', energy.toFixed(3))
       if (starsEl !== null) {
-        this.renderStars(doc, starsEl, position, energy)
+        this.renderStars(doc, starsEl, position, sliderSettings.motion, energy)
         starsEl.style.opacity = energy === 0 ? '0' : (0.6 + 0.4 * energy).toFixed(3)
       }
     }

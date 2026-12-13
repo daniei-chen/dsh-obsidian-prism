@@ -1,5 +1,10 @@
 # Third-Party Open Source Notices & Upstream Credits
 
+Star timing, brightness, slider motion and model effort recall adapted from
+vendor/effort-slider/upstream-client.js, RMvdesi and Obsidian Prism contributors,
+beta.10 commit 6a8919dd41ee5db907692d79cbf7094f18787456, GPL-3.0-only.
+Native selections use the Harness model directory and confirmed session state.
+
 Reasoning-level display aliases adapted from vendor/effort-slider/slider-coexist.js,
 RMvdesi and Obsidian Prism contributors, GPL-3.0-only, beta.10 commit
 6a8919dd41ee5db907692d79cbf7094f18787456. Native provider IDs remain unchanged.

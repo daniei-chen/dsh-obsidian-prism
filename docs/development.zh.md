@@ -1,5 +1,7 @@
 # 插件开发
 
+**档位与变速。** 隔离验收需两个原生 DeepSeek 模型和四档梯度。检查未选中模型的档位文字和真实选择请求数。仅对连续可见的粒子要求动画身份保持不变。[安装记录](upstream-evidence/native-post-v0022-catalog.json)。
+
 **推理档位。** 固定上游测试核对 58 个别名。用中文无头浏览器和隔离配置运行 `tests/native-browser-isolated.mjs --effort-settings`。正向与反向切换验证原生四档，额外的临时模型入口用于验证本地化名称。[验收记录](upstream-evidence/native-post-v0022-coexist.json)。
 
 **联想设置验收。** 在隔离浏览器配置中运行 `tests/native-browser-isolated.mjs --suggester-settings`，验证延迟返回、缓存计数和复制草稿。仅在全新、可丢弃的配置中通过原生“添加插件”安装后运行 `tests/native-installation.mjs --verify --suggester-host`。后者会写入合成配置，独占本机 5192 端口，验证实际插件服务落盘、模型查询、连接测试和缓存清理。[验收记录](upstream-evidence/native-post-v0022-suggester.json)。

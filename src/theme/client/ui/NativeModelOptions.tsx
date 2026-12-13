@@ -4,7 +4,7 @@ import type { PropsStore, SnapshotSelectorHook } from '@deepseek-ai/dsh-client-u
 import type { ModelSelection } from '@deepseek-ai/dsh-api-remotes/client'
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 import type { createPrismStore } from '../store.ts'
-import type { ModelBridgeGroup, ModelBridgeSnapshot } from '../runtime/effort-slider.ts'
+import { hasExternalEffortSlider, loadEffortMemory, rememberedCatalogLevel, type ModelBridgeGroup, type ModelBridgeSnapshot } from '../runtime/effort-slider.ts'
 import { BRAND_SVG_PATHS, effortColor, effortGlyphTier, parseModelBrandAndTier } from '../runtime/model-glyphs.ts'
 import './native-model.css'
 
@@ -41,6 +41,8 @@ function Brand({ name, selected = false }: { name: string; selected?: boolean })
 export function NativeModelOptions(props: NativeModelProps) {
   const enabled = props.useStore(state => state.settings.enabled)
   const periodicMode = props.useStore(state => state.settings.periodicModelPicker)
+  const memoryEnabled = props.useStore(state => state.settings.effortMemory === 'on')
+  const sliderMode = props.useStore(state => state.settings.effortSliderModule)
   const locale = props.useStore(state => state.localeCode)
   const state = props.useDirectory(snapshot => snapshot)
   const zh = locale.startsWith('zh')
@@ -57,6 +59,8 @@ export function NativeModelOptions(props: NativeModelProps) {
   const effort = current?.reasoningEffort ?? activeModel?.reasoning?.defaultEffort
   const effortName = activeModel?.reasoning?.efforts.find(item => item.id === effort)?.name ?? effort
   const selectedColor = effortColor(effort, effortName)
+  const readMemory = () => enabled && memoryEnabled && !(sliderMode === 'auto' && hasExternalEffortSlider(typeof document === 'undefined' ? undefined : document))
+    ? loadEffortMemory() : undefined
   const busy = props.locked || state.pending !== null
   const browsingCurrent = group?.id === current?.provider
   const displayedModel = browsingCurrent ? activeModel : group?.models.find(model => model.reasoning?.efforts.length)
@@ -67,6 +71,14 @@ export function NativeModelOptions(props: NativeModelProps) {
     if (live.current.props.locked || live.current.state.pending !== null) return
     const model = live.current.state.groups.find(item => item.id === selection.provider)?.models.find(item => item.id === selection.model)
     if (model === undefined) return
+    // The native menu can unmount immediately on success. Include the validated
+    // effort on the switch itself, before the next snapshot or a possible close.
+    const active = live.current.state.current
+    if (dismiss && (selection.provider !== active?.provider || selection.model !== active.model)) {
+      const remembered = rememberedCatalogLevel(readMemory(), selection.provider, model)
+      const next = remembered?.id ?? model.reasoning?.defaultEffort
+      selection = { provider: selection.provider, model: selection.model, ...(next === undefined ? {} : { reasoningEffort: next }) }
+    }
     let result: RemoteResult<void>
     try { result = await live.current.props.select(selection) }
     catch (error) {
@@ -150,6 +162,7 @@ export function NativeModelOptions(props: NativeModelProps) {
   }
 
   if (!enabled) return null
+  const memory = readMemory()
   const providerName = (item: ModelBridgeGroup) => item.id === 'deepseek-account' ? (zh ? 'DeepSeek 账号' : 'DeepSeek Account') : item.name
   const visibleModels = group?.models.filter(model => model.name.toLowerCase().includes(query.toLowerCase())) ?? []
   return <div ref={rootRef} data-prism-native-model="" data-model-selector-root="" onKeyDown={onKeyDown}>
@@ -177,13 +190,16 @@ export function NativeModelOptions(props: NativeModelProps) {
         {visibleModels.map((model) => {
           if (group === undefined) return null
           const selected = current !== null && current.provider === group.id && current.model === model.id
+          const recalled = selected ? undefined : rememberedCatalogLevel(memory, group.id, model)
+          const color = selected ? selectedColor : effortColor(recalled?.id, recalled?.name)
+          const label = selected ? effortName : recalled?.name
           return <button key={model.id} type="button" role="menuitemradio" aria-checked={selected} disabled={busy}
             data-model-option="" data-provider-id={group.id} data-model-id={model.id} data-selected={String(selected)} title={model.description}
             onClick={() => { void commit({ provider: group.id, model: model.id,
-              ...(selected ? effort === undefined ? {} : { reasoningEffort: effort }
-                : model.reasoning?.defaultEffort === undefined ? {} : { reasoningEffort: model.reasoning.defaultEffort }) }, true) }}>
+              ...(selected && effort !== undefined ? { reasoningEffort: effort } : {}) }, true) }}>
             <Brand name={model.name} selected={selected} /><span className="prism-model-name">{model.name}</span>
-            {selected && effortName && <small className="prism-model-effort" data-prism-effort-tier={effortGlyphTier(selectedColor)} data-prism-effort-color={selectedColor}>{effortName}</small>}
+            {label && <small className={selected ? 'prism-model-effort' : 'prism-model-remembered-effort'}
+              data-prism-effort-tier={effortGlyphTier(color)} data-prism-effort-color={color}>{label}</small>}
             <span data-model-indicator="">{selected ? '✓' : ''}</span>
           </button>
         })}

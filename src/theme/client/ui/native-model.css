@@ -34,9 +34,10 @@ html[data-ag-prism-native] [data-prism-model-menu] > button[role="menuitem"] { d
 .prism-model-list svg[data-selected="true"] { color: var(--ag-cs-accent, #669df6); opacity: 1; }
 .prism-model-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .prism-model-list small { margin-left: auto; font-size: 11px; white-space: nowrap; }
-.prism-model-effort { color: var(--dsw-alias-label-secondary); font-size: 12px; font-weight: 500; }
+.prism-model-effort, .prism-model-remembered-effort { color: var(--dsw-alias-label-secondary); font-size: 12px; font-weight: 500; }
+.prism-model-remembered-effort { max-width: 38%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .prism-model-list [data-model-indicator] { flex: none; margin-left: auto; width: 16px; text-align: center; }
-.prism-model-list .prism-model-effort + [data-model-indicator] { margin-left: 0; }
+.prism-model-list :is(.prism-model-effort, .prism-model-remembered-effort) + [data-model-indicator] { margin-left: 0; }
 .prism-model-search { box-sizing: border-box; width: calc(100% - 12px); margin: 3px 6px 6px; padding: 6px 8px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 7px; background: transparent; color: inherit; font: inherit; }
 .prism-model-efforts { display: flex; gap: 4px; padding: 4px 8px; }
 .prism-model-efforts button, .prism-model-status button { border: 0; border-radius: 6px; padding: 4px 7px; background: var(--dsw-alias-interactive-bg-hover); color: inherit; font: inherit; cursor: pointer; }

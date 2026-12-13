@@ -1,5 +1,7 @@
 # Upstream adaptation and settings status
 
+**Effort recall.** With memory enabled, the catalog shows remembered levels on inactive models. A switch uses one native selection with the last level still offered by that provider. After a level is removed the provider default applies. Visible stars keep their position while changing speed. [Installed verification](upstream-evidence/native-post-v0022-catalog.json).
+
 **Effort animation.** A changed level rises for 240 ms. Confirming the highest level flashes its own color for 400 ms. With normal motion, losing focus cancels a drag but the stars keep moving until at least 80% of the window is covered or the page is hidden. [Installed verification](upstream-evidence/native-post-v0022-effort-motion.json).
 
 **Dragging within one effort level.** The slider follows the pointer continuously while labels stay on a real provider level. Highlighted ticks light up at their positions. Releasing commits a change once. [Installed check](upstream-evidence/native-post-v0022-pointer.json).

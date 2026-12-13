@@ -90,7 +90,7 @@ type EffortColor = ModelTier | 'off' | 'minimal' | 'max' | 'ultra'
 function recognizedEffort(raw: string | undefined): EffortColor | undefined {
   const value = raw?.trim().replace(/^[(（]+|[)）]+$/g, '').trim().replace(/\s+thinking$/i, '').toLowerCase()
   if (!value) return undefined
-  if (/^(off|none|disabled|关闭|關閉|关|關|无|無|不推理)$/.test(value)) return 'off'
+  if (/^(0|off|none|disabled|关闭|關閉|关|關|无|無|不推理)$/.test(value)) return 'off'
   if (/^(minimal|极低|極低|最低|最小|极简|極簡)$/.test(value)) return 'minimal'
   if (/^(low|lite|light|低思考|低推理|低)$/.test(value)) return 'low'
   if (/^(medium|med|standard|中思考|中等思考|中推理|中等|中)$/.test(value)) return 'medium'

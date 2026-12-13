@@ -217,7 +217,7 @@ try {
   await page.keyboard.press('Escape')
   await page.setViewportSize({ width: 1440, height: 1000 })
   await importSettings({ ...original, enabled: true, language: 'zh-CN', effortSliderModule: 'on',
-    effortSliderMaterial: 'starfield', strictInputFocus: 'off', autoUpdate: 'off' })
+    effortSliderMaterial: 'starfield', effortMemory: 'on', strictInputFocus: 'off', autoUpdate: 'off' })
   const slider = await openSlider()
   const highestColor = Number(await slider.getAttribute('aria-valuemax'))
   const start = Number(await slider.getAttribute('aria-valuenow'))
@@ -226,6 +226,15 @@ try {
     const label = document.querySelector('.ces-ag-effort-value')
     const animate = label.animate
     window.__effortFeedback = []
+    window.__prismStarRates = []
+    const changeRate = Animation.prototype.updatePlaybackRate
+    Animation.prototype.updatePlaybackRate = function (rate) {
+      const measured = this.animationName === 'ces-star-sweep' && this.effect.target.matches('.ces-star:first-child')
+      const phase = measured ? this.effect.getComputedTiming().progress : null
+      const result = changeRate.call(this, rate)
+      if (measured && phase != null) window.__prismStarRates.push({ phase, next: this.effect.getComputedTiming().progress, rate })
+      return result
+    }
     label.animate = function (frames, options) {
       const animation = animate.call(this, frames, options)
       window.__effortFeedback.push({ duration: animation.effect.getTiming().duration, tier: this.closest('.ces-ag-effort-row').dataset.prismEffortColor })
@@ -258,6 +267,17 @@ try {
     })
     const state = await read()
     colors.push(state)
+    if (['high', 'max'].includes(state.tier)) {
+      const stars = await slider.evaluate(async track => {
+        const flights = [...track.querySelectorAll('.ces-star:not([hidden])')].map(el => el.getAnimations()[0])
+        await Promise.all(flights.map(animation => animation.ready))
+        const periods = flights.map(a => a.effect.getTiming().duration / a.playbackRate)
+        const current = flights[0]
+        if (!window.__prismStar) window.__prismStar = current
+        return { count: periods.length, distinct: new Set(periods).size, firstMs: periods[0], same: current === window.__prismStar }
+      })
+      ;(evidence.starTiming ??= []).push({ tier: state.tier, ...stars })
+    }
     if (step === highestColor && !evidence.coverage) {
       coveredRatio = .79
       const star = await slider.locator('.ces-star:not([hidden])').first().elementHandle()
@@ -304,6 +324,15 @@ try {
     }
   }
   assert.ok(new Set(colors.map(x => x.ink)).size >= 2)
+  const high = evidence.starTiming.find(x => x.tier === 'high')
+  const peakTiming = evidence.starTiming.find(x => x.tier === 'max')
+  const rates = await page.evaluate(() => window.__prismStarRates)
+  assert.ok(high.count === 11 && peakTiming.count === 22 && peakTiming.distinct > 15)
+  assert.ok(Math.abs(high.firstMs / peakTiming.firstMs - 2) < 0.01)
+  assert.ok(evidence.starTiming.slice(0, 3).every(sample => sample.same))
+  assert.ok(rates.length > 0 && rates.every(row => Math.abs(row.phase - row.next) < .001))
+  evidence.phaseSamples = rates.length
+  checks.push('The first High–Max–High flight keeps its CSS animation and phase through speed changes; the 22 peak stars have distinct sweep periods')
   evidence.feedback = await page.evaluate(() => window.__effortFeedback)
   assert.ok(evidence.feedback.some(f => f.duration === 240))
   const glows = evidence.feedback.filter(f => f.duration === 400)
@@ -357,6 +386,52 @@ try {
   assert.equal(new Set(darkColors).size, 6)
   evidence.darkCssSamples = darkColors
   checks.push('the installed dark stylesheet distinguishes six controlled effort labels')
+  const sourceRow = page.locator('[data-model-option][data-selected="true"]')
+  const originalId = await sourceRow.getAttribute('data-model-id')
+  const secondRow = page.locator('[data-model-option][data-selected="false"]').filter({ hasText: /DeepSeek/i }).first()
+  const secondId = await secondRow.getAttribute('data-model-id')
+  assert.ok(originalId && secondId && secondId !== originalId)
+  const waitForCaption = async (id, label) => {
+    await page.waitForFunction(({ id, label }) => {
+      const seat = document.querySelector('[data-slot="conversation.input.model"]')
+      return seat?.querySelector('[data-model-id]')?.getAttribute('data-model-id') === id
+        && (!label || seat.querySelector('[data-prism-effort-tier]')?.textContent === label)
+    }, { id, label })
+  }
+  await slider.focus()
+  await page.keyboard.press('Home')
+  await page.waitForFunction(() => document.querySelector('.ces-track[aria-valuenow="0"][aria-disabled="false"]'))
+  await page.keyboard.press('ArrowRight')
+  await waitForCaption(originalId, 'Low')
+  await page.waitForFunction(() => document.querySelector('.ces-track[aria-valuenow="1"][aria-disabled="false"]'))
+  const switches = []
+  const record = request => {
+    if (new URL(request.url()).pathname === '/api/session/selectModel') switches.push(request.postDataJSON().payload.args.request)
+  }
+  page.on('request', record)
+  await secondRow.click()
+  await waitForCaption(secondId)
+  await openSlider()
+  const back = page.locator('[data-model-option][data-selected="false"]').filter({ has: page.locator('.prism-model-remembered-effort[data-prism-effort-color="low"]') })
+  const target = back.filter({ hasText: /DeepSeek/i }).first()
+  assert.equal(await target.getAttribute('data-model-id'), originalId)
+  assert.equal(await target.locator('.prism-model-remembered-effort').textContent(), 'Low')
+  await target.click()
+  await waitForCaption(originalId, 'Low')
+  const restored = await openSlider()
+  assert.equal(await restored.getAttribute('aria-valuetext'), 'Low')
+  assert.equal(await sourceRow.locator('.prism-model-effort').getAttribute('data-prism-effort-color'), 'low')
+  page.off('request', record)
+  assert.equal(switches.length, 2)
+  assert.equal(switches[1].model, originalId)
+  assert.equal(switches[1].reasoningEffort, 'low')
+  evidence.memory = { nativeSwitches: switches.length, restored: 'Low', rememberedCaption: true, reopened: true }
+  checks.push('Two native model switches close and reopen the menu; the original model shows Low in its inactive row and restores Low in one native request')
+  await restored.focus()
+  if (start !== 1) {
+    await page.keyboard.press(start === 0 ? 'Home' : start === highestColor ? 'End' : 'ArrowRight')
+    await page.waitForFunction(index => document.querySelector('.ces-track[aria-disabled="false"]')?.getAttribute('aria-valuenow') === String(index), start)
+  }
   await page.keyboard.press('Escape')
   assert.deepEqual(errors, [])
 } catch (error) {

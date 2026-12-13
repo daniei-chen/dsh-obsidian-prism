@@ -498,7 +498,7 @@ describe('real effort crystal pointer wake and lifetime', () => {
     expect(track.getAttribute('aria-valuenow')).toBe(before)
     expect(select).not.toHaveBeenCalled()
   })
-  it.each(['fast', 'quick', 'full'] as const)('accelerates starflow with native strength independently of %s knob motion', (motion) => {
+  it.each(['fast', 'quick', 'full'] as const)('accelerates stars individually from the first energized tier in %s mode', (motion) => {
     const { controller } = mount()
     writeEffortSliderSettings({ motion })
     controller.configure({ ...config, effortSliderMaterial: 'starfield' })
@@ -517,19 +517,42 @@ describe('real effort crystal pointer wake and lifetime', () => {
       } }))
       const stars = document.querySelector<HTMLElement>('.ces-stars')!
       expect(stars.getAttribute('data-star-motion')).toBe('full')
-      durations.push(Number.parseFloat(stars.style.getPropertyValue('--ces-star-duration')))
+      const periods = Array.from(stars.children, star => Number.parseFloat((star as HTMLElement).style.getPropertyValue('--ces-star-duration')))
+      expect(new Set(periods).size).toBeGreaterThan(15)
+      durations.push(periods[0]!)
+      if (effort === 'max') {
+        const mean = motion === 'quick' ? 3.9 : 1.5
+        expect(periods.every(period => Math.abs(period - mean) <= mean * .081)).toBe(true)
+        const delays = Array.from(stars.children, star => Number.parseFloat((star as HTMLElement).style.getPropertyValue('--ces-star-delay')))
+        expect(delays.every((delay, i) => delay < 0 && delay >= -periods[i]!)).toBe(true)
+      }
       densities.push(stars.querySelectorAll('.ces-star:not([hidden])').length)
       if (firstStar === null) firstStar = stars.firstElementChild
       else expect(stars.firstElementChild).toBe(firstStar)
     }
-    for (let index = 1; index < levels.length; index++) {
+    expect(durations[0]).toBe(durations[1])
+    for (let index = 2; index < levels.length; index++) {
       expect(durations[index]).toBeLessThan(durations[index - 1]!)
     }
     expect(densities.slice(0, 2)).toEqual([0, 0])
     for (let index = 2; index < levels.length; index++) {
       expect(densities[index]).toBeGreaterThan(densities[index - 1]!)
     }
-    expect(durations[0]! / durations.at(-1)!).toBe(8)
+    expect(durations[2]! / durations.at(-1)!).toBeCloseTo(3, 2)
+  })
+
+  it('retains the animated field while an effort save locks input and clears it on a durable lock', () => {
+    const { controller, select } = mount()
+    controller.configure({ ...config, effortSliderMaterial: 'starfield' })
+    const track = document.querySelector<HTMLElement>('.ces-track')!
+    const star = track.querySelector<HTMLElement>('.ces-star:not([hidden])')!
+    emit({ ...snapshot(), selecting: true, locked: true })
+    expect(track.getAttribute('aria-disabled')).toBe('true')
+    track.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }))
+    expect(select).not.toHaveBeenCalled()
+    expect(track.querySelector('.ces-star:not([hidden])')).toBe(star)
+    emit({ ...snapshot(), selecting: false, locked: true })
+    expect(track.querySelector('.ces-star:not([hidden])')).toBeNull()
   })
 
   it('removes the current-model effort control while browsing another provider and restores it on return', () => {

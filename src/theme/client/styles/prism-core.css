@@ -2075,17 +2075,16 @@ html[data-ag-cs-style] [data-model-option] [data-model-indicator] {
 
 .ces-star__dot {
   display: block;
-  width: 2px;
-  height: 2px;
+  width: 3px;
+  height: 3px;
   border-radius: 999px;
   background: #ffffff;
 }
 
 @keyframes ces-star-sweep {
-  0% { transform: translateX(0); opacity: 0; }
-  12% { opacity: 1; }
-  88% { opacity: 1; }
-  100% { transform: translateX(-100%); opacity: 0; }
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  6%, 94% { opacity: 1; }
+  100% { transform: translate3d(-100%, 0, 0); opacity: 0; }
 }
 
 .ces-ag-effort-row[data-effort-material="starfield"] {

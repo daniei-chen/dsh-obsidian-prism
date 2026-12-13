@@ -79,6 +79,7 @@ const expectedRuntimeReviews = [
   'sidebar-tab-motion-runtime-review',
   'suggester-settings-runtime-review',
   'effort-coexist-runtime-review',
+  'effort-client-runtime-review',
 ]
 
 describe('exhaustive pinned upstream segment inventory', () => {
@@ -225,8 +226,8 @@ describe('exhaustive pinned upstream segment inventory', () => {
       expect(referenced.has(file)).toBe(true)
       expect(byPath.get(file)?.reviewState).toBe('unreviewed')
     }
-    expect(byPath.get('vendor/effort-slider/upstream-client.js')?.reviewState).toBe('partially-reviewed')
-    expect(byPath.get('vendor/effort-slider/upstream-client.js')?.segments?.some(segment => segment.state === 'unreviewed')).toBe(true)
+    expect(byPath.get('vendor/effort-slider/upstream-client.js')?.reviewState).toBe('reviewed')
+    expect(byPath.get('vendor/effort-slider/upstream-client.js')?.segments?.every(segment => segment.evidence === 'effort-client-runtime-review')).toBe(true)
     for (const file of ['vendor/wallpaper/masters/daylight-blinds.avif', 'vendor/wallpaper/masters/daylight-blinds-depth.png']) {
       expect(byPath.get(file)).toMatchObject({ kind: 'binary', lines: null, reviewState: 'unreviewed' })
     }
