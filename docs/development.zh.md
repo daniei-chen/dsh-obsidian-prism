@@ -1,5 +1,7 @@
 # 插件开发
 
+**v0.0.23 验证。** 在隔离的 web 配置中使用 `resources/app.asar` 内的 rc.1 桌面 Host CLI。先核对归档 30 个文件和 18 份脚本摘要。冷启动回执前两项计入安装检查，后四项计入联想 Host 检查。[验收记录](upstream-evidence/native-v0.0.23.json)。
+
 **档位与变速。** 隔离验收需两个原生 DeepSeek 模型和四档梯度。检查未选中模型的档位文字和真实选择请求数。仅对连续可见的粒子要求动画身份保持不变。[安装记录](upstream-evidence/native-post-v0022-catalog.json)。
 
 **推理档位。** 固定上游测试核对 58 个别名。用中文无头浏览器和隔离配置运行 `tests/native-browser-isolated.mjs --effort-settings`。正向与反向切换验证原生四档，额外的临时模型入口用于验证本地化名称。[验收记录](upstream-evidence/native-post-v0022-coexist.json)。

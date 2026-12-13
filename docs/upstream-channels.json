@@ -19,10 +19,10 @@
     "declaredSourcesSha256": "4488069a54960bc9c6a39460b82a2a473db3e37fd53554584f4a02127023f123"
   },
   "native": {
-    "target": "DeepSeek Harness 0.2.2-rc.5",
-    "publishedBase": "v0.0.20",
-    "publishedCommit": "907ced81cc8c130048b192123743d27e4b28909f",
-    "observation": "184 files and 2,407 tests passed with the pinned beta.10 fixture required. Type checking, build and package verification passed. The same 18 JavaScript files passed 104 installed checks covering code folding (4), effort (3), telemetry (11), suggestion drafts (8), periodic models (8), sidebar motion (8), browser and sidebar resources (6), companions (8) and wallpaper (48). Four additional checks verified native Add Plugin and cold restart, all 30 archive files and unchanged profile configuration."
+    "target": "DeepSeek Harness 0.3.0-rc.1",
+    "publishedBase": "v0.0.22",
+    "publishedCommit": "c44dd2794c4e22f8c1d5f1437a670fa37f72e73f",
+    "observation": "v0.0.23: 3,001 tests in 214 files with the pinned beta.10 fixture. The 18 installed scripts matched the inspected archive. Forty-six functional checks and four installation checks passed; the full upstream review is still in progress."
   },
   "scope": {
     "includes": "Exactly static-spec + registry addon channels, declared files, builder-discovered lazy assets and selected backing services. Requirements are bounded behavior judgments, not channel-complete badges.",
@@ -1547,6 +1547,15 @@
       ],
       "scope": "2,201 lines of the pinned effort client across 168 contiguous segments, including the embedded stylesheet.",
       "limit": "Native ownership replaces foreign model setters. Brand-specific dither and trace history remain separate."
+    },
+    "native-v0023": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-v0.0.23.json",
+        "docs/upstream-evidence/release-v0.0.23.json"
+      ],
+      "scope": "Harness 0.3.0-rc.1: 12 effort, 4 read-only update, 8 suggestion UI, 4 suggestion Host and 18 sidebar/browser checks. Four further Add Plugin and restart checks matched all 30 files.",
+      "limit": "Controlled coverage and launcher markup. Controlled suggestion UI responses and a separate loopback gateway. GitHub checks ran before release; local archive installed."
     }
   },
   "channels": [
@@ -2426,7 +2435,8 @@
             "settings-extension-runtime-review",
             "turkish-locale-runtime-review",
             "native-v0021",
-            "native-v0022"
+            "native-v0022",
+            "native-v0023"
           ],
           "limitation": "Native forms/theme setters replace CDP panel injection. Bounded settings behavior is not every Dock submodule."
         },
@@ -2602,7 +2612,8 @@
             "prompt-suggester-runtime-review",
             "native-v0020",
             "suggester-settings-runtime-review",
-            "native-post-v0022-suggester"
+            "native-post-v0022-suggester",
+            "native-v0023"
           ],
           "limitation": "The Host follows the saved TTL, uses least-recently-used eviction and partitions results by endpoint, protocol, model, locale and sanitized turns. Clock-controlled tests verify expiry and refetch after an endpoint edit. Actual provider quality lies outside this evidence."
         }
@@ -2824,7 +2835,8 @@
             "native-post-v0022-pointer",
             "native-post-v0022-effort-motion",
             "effort-client-runtime-review",
-            "native-post-v0022-catalog"
+            "native-post-v0022-catalog",
+            "native-v0023"
           ],
           "limitation": "Native reasoning remains owned by Harness. Retained nine-language settings provide motion/tick hints, selected state and diagnostic copy. Installed keyboard, stationary long press, reset/reload, nested Escape, connected focus and 390px checks passed. This is not the upstream Orchestrator Auto panel."
         },
@@ -3090,7 +3102,8 @@
             "sidebar-hover-runtime-review",
             "native-post-v0022-hover",
             "sidebar-tab-motion-runtime-review",
-            "native-post-v0022-glide"
+            "native-post-v0022-glide",
+            "native-v0023"
           ],
           "limitation": "Additive public header utility, not the twelve-file Antigravity rail just because navigation is vertical."
         },
