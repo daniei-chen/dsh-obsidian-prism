@@ -40,7 +40,9 @@ type Reply = ({ ok: false; reason?: string; code?: string; error: string } & Par
   Settings | { models: string[]; latencyMs: number; protocol?: string } | { model: string; protocol: string; latencyMs: number; reply?: string }
 ))
 
-export function EnhancerSettings({ locale, onSetup }: { locale: PrismLocaleCode; onSetup?: () => void }) {
+export function EnhancerSettings({ locale, onSetup, onBindingSaved }: {
+  locale: PrismLocaleCode; onSetup?: () => void; onBindingSaved?: (id: string) => void
+}) {
   const [settings, setSettings] = useState<Settings>()
   const [models, setModels] = useState<string[]>([])
   const [busy, setBusy] = useState<Action>()
@@ -169,6 +171,7 @@ export function EnhancerSettings({ locale, onSetup }: { locale: PrismLocaleCode;
         setModels([])
         if (action === 'save-config') {
           setResult(response)
+          onBindingSaved?.(response.config.profileId)
           if (changedRevision) peers.current?.publish(['enhancer'])
           window.dispatchEvent(new CustomEvent('dsh:prism:enhancer-changed'))
         }

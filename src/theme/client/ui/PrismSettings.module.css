@@ -647,6 +647,75 @@
   font-size: 12px;
 }
 
+.serviceBindings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  gap: 6px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.serviceBindings > div {
+  display: grid;
+  align-content: space-between;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.serviceBindings dd {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 0;
+  min-width: 0;
+}
+
+.serviceBindings bdi {
+  color: var(--dsw-alias-label-primary);
+  font-weight: 500;
+}
+
+.serviceBindings span {
+  flex: none;
+  max-width: 50%;
+  font-size: 11px;
+}
+
+.serviceBindings [data-unavailable] span {
+  color: var(--dsw-alias-label-danger, #b84141);
+}
+
+@container prism-settings (max-width: 580px) {
+  .serviceBindings {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    border: 1px solid var(--dsw-alias-border-l2);
+    border-radius: 8px;
+  }
+
+  .serviceBindings > div {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 2px 8px;
+    border-radius: 0;
+    background: transparent;
+    padding: 7px 10px;
+  }
+
+  .serviceBindings > div + div {
+    border-top: 1px solid var(--dsw-alias-border-l2);
+  }
+
+  .serviceBindings dd { display: contents; }
+  .serviceBindings bdi { grid-column: 1 / -1; grid-row: 2; }
+  .serviceBindings span { grid-column: 2; grid-row: 1; max-width: 12ch; }
+}
+
 .profileKey {
   display: grid;
   gap: 6px;

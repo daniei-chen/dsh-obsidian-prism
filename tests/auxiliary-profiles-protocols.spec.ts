@@ -172,6 +172,24 @@ describe('auxiliary profile credential boundaries', () => {
 })
 
 describe('auxiliary AI provider profiles', () => {
+  it('reads flat and mixed catalogs, ignores malformed entries and bounds the response before parsing', async () => {
+    const { thought, fetchImpl, profile } = savedProvider()
+    const read = (body: unknown) => {
+      fetchImpl.mockResolvedValueOnce(Response.json(body))
+      return thought.fetchModels({ profileId: 'saved' })
+    }
+    expect(await read(['models/a', ' a ', { id: 5, name: 'missing', model: 'b' }, null, false, {}, { id: ' ', name: 'models/ c ' }])).toMatchObject({ ok: true, models: ['a','b','c'] })
+    expect(await read({ data: [{ id: 'a', name: 'label' }], models: [{ name: 'models/b', id: 'other' }], extra: 'x'.repeat(600_000) }))
+      .toMatchObject({ ok: true, models: ['a', 'b'] })
+    expect(await read({ data: ['find-me'], extra: '字'.repeat(1_500_000) })).toMatchObject({ ok: false })
+    expect(await read(null)).toMatchObject({ ok: false })
+    const other = { ...profile, id: 'other', apiKey: 'other-fixture-value' }
+    expect(thought.saveSettings({upsertProfile: other}).ok).toBe(true)
+    expect(await read(['clean', `models/${profile.apiKey}`, {id:`prefix-${other.apiKey}`}])).toMatchObject({ok:true,models:['clean']})
+    fetchImpl.mockResolvedValueOnce(new Response(`denied ${other.apiKey}`, {status:403}))
+    expect(JSON.stringify(await thought.fetchModels({profileId:'saved'}))).not.toContain(other.apiKey)
+  })
+
   it.each([
     ['gemini', 'https://api.example.test', 'https://api.example.test/v1beta/models', 'x-goog-api-key'],
     ['anthropic', 'https://api.example.test', 'https://api.example.test/v1/models', 'x-api-key'],
@@ -236,6 +254,93 @@ describe('auxiliary AI provider profiles', () => {
     expect(thought.saveSettings({ disableProfileId: 'only' })).toMatchObject({
       ok: true, fallbackProfileId: '', bindingStatus: 'PAUSED_NEEDS_PROFILE', activeProfileId: '',
     })
+    expect(thought.saveSettings({ enableProfileId: 'only' })).toMatchObject({ ok: true, activeProfileId: 'only' })
+  })
+
+  it('enables another provider without changing the active translation profile', () => {
+    const { thought, profile } = savedProvider()
+    thought.saveSettings({ upsertProfile: { ...profile, id: 'other' } })
+    expect(thought.saveSettings({ disableProfileId: 'other' })).toMatchObject({ activeProfileId: profile.id })
+    expect(thought.saveSettings({ enableProfileId: 'other' })).toMatchObject({
+      ok: true, enabledProfileId: 'other', activeProfileId: profile.id,
+    })
+    const reloaded = new ThoughtProxyService({ configPath: thought.configPath })
+    expect(reloaded.resolveProfile()?.id).toBe(profile.id)
+    expect(reloaded.resolveProfile('other')?.id).toBe('other')
+  })
+
+  it.each(['disableProfileId', 'deleteProfileId'])('keeps translation independent of the ranked fallback for %s', action => {
+    const { configPath } = createThought(vi.fn())
+    fs.writeFileSync(configPath, JSON.stringify({
+      activeProfileId: 'translation',
+      profiles: [
+        { id: 'translation', lastUsedAt: 1 }, { id: 'older', lastUsedAt: 2, updatedAt: 1 },
+        { id: 'recent', lastUsedAt: 2, updatedAt: 2 }, { id: 'removed', lastUsedAt: 3 },
+        { id: 'disabled', lastUsedAt: 4, enabled: false },
+      ],
+    }))
+    const thought = new ThoughtProxyService({ configPath })
+    const result = thought.saveSettings({ [action]: 'removed' })
+    expect(result).toMatchObject({ ok: true, activeProfileId: 'translation', fallbackProfileId: 'recent' })
+    expect(new ThoughtProxyService({ configPath }).resolveProfile()?.id).toBe('translation')
+    expect(thought.resolveProfile('recent')?.lastUsedAt).toBe(2)
+    expect(thought.saveSettings({ undoProfileToken: result.undoToken })).toMatchObject({
+      ok: true, restored: true, activeProfileId: 'translation',
+    })
+  })
+
+  it('ranks explicit switches by last use and keeps repeated selection revision-stable', () => {
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(1000)
+    try {
+      const { thought, profile } = savedProvider()
+      clock.mockReturnValue(2000)
+      thought.saveSettings({ upsertProfile: { ...profile, id: 'newer' } })
+      thought.saveSettings({ upsertProfile: { ...profile, id: 'current' } })
+      clock.mockReturnValue(3000)
+      const selected = thought.saveSettings({ activeProfileId: profile.id })
+      expect(thought.resolveProfile()).toMatchObject({ id: profile.id, lastUsedAt: 3000, updatedAt: 1000 })
+      clock.mockReturnValue(4000)
+      expect(thought.saveSettings({ activeProfileId: profile.id })).toMatchObject({ ok: true, revision: selected.revision })
+      expect(thought.saveSettings({ activeProfileId: 'current', expectedRevision: selected.revision })).toMatchObject({ ok: true })
+      const reloaded = new ThoughtProxyService({ configPath: thought.configPath })
+      expect(reloaded.saveSettings({ deleteProfileId: 'current' })).toMatchObject({
+        ok: true, activeProfileId: profile.id, fallbackProfileId: profile.id,
+      })
+    } finally { clock.mockRestore() }
+  })
+
+  it('rejects a missing deletion target without committing other settings', () => {
+    const { thought } = savedProvider()
+    const before = fs.readFileSync(thought.configPath, 'utf8')
+    const state = thought.getPublicState()
+    expect(thought.saveSettings({ deleteProfileId: 'missing', customPrompt: 'discard' })).toMatchObject({
+      ok: false, error: expect.stringMatching(/not found/i),
+    })
+    expect(thought.getPublicState()).toEqual(state)
+    expect(fs.readFileSync(thought.configPath, 'utf8')).toBe(before)
+  })
+
+  it('rejects a seventeenth profile on undo and allows retry after freeing a slot', () => {
+    const { thought, profile } = savedProvider()
+    for (let i = 1; i < 16; i++) {
+      expect(thought.saveSettings({ upsertProfile: { ...profile, id: `p${i}` } }).ok).toBe(true)
+    }
+    const removed = thought.saveSettings({ deleteProfileId: profile.id })
+    const full = thought.saveSettings({ upsertProfile: { ...profile, id: 'replacement' } })
+    const before = fs.readFileSync(thought.configPath, 'utf8')
+    expect(thought.saveSettings({ undoProfileToken: removed.undoToken })).toMatchObject({
+      ok: false, code: 'undo-conflict', error: expect.stringContaining('16'), revision: full.revision,
+    })
+    expect(fs.readFileSync(thought.configPath, 'utf8')).toBe(before)
+    expect(new ThoughtProxyService({ configPath: thought.configPath }).resolveProfile()?.id).toBe('replacement')
+    const disabled = thought.saveSettings({ disableProfileId: 'p1' })
+    expect(thought.saveSettings({ undoProfileToken: disabled.undoToken })).toMatchObject({ ok: true, restored: true })
+    thought.saveSettings({ deleteProfileId: 'p1' })
+    expect(thought.saveSettings({ undoProfileToken: removed.undoToken })).toMatchObject({
+      ok: true, restored: true, activeProfileId: 'replacement',
+    })
+    expect(thought.getInternalProfiles()).toHaveLength(16)
+    expect(thought.resolveProfile(profile.id)?.id).toBe(profile.id)
   })
 
   it('synchronizes lifecycle fallback and undo across the gateway services', async () => {
@@ -269,13 +374,63 @@ describe('auxiliary AI provider profiles', () => {
     await gateway.handleHttpRequest(suggesterReq, suggesterRes)
     expect(JSON.parse(suggesterBody)).toMatchObject({ ok: true, activeProfileId: 'p2' })
 
+    expect((await call('get-config', {})).profileBindings).toEqual({ thought:'p2', suggester:'p2', promptEnhancer:'p2' })
+    expect(await gateway.enhancer.handleAction('save-config', { profileId:'p2' })).toMatchObject({ ok: true })
+    const switched = await call('save-config', { activeProfileId:'p1' })
+    expect(switched.profileBindings).toEqual({ thought:'p1', suggester:'p2', promptEnhancer:'p2' })
+    await call('save-config', { activeProfileId:'p2' })
     const disabled = await call('save-config', { disableProfileId: 'p2' })
+    expect(disabled.profileBindings).toEqual({ thought:'p1', suggester:'p1', promptEnhancer:'p2' })
     expect(disabled).toMatchObject({ ok: true, bindingSync: 'ready', fallbackProfileId: 'p1' })
     expect(gateway.suggester.getPublicState()).toMatchObject({ activeProfileId: 'p1' })
-    expect(gateway.enhancer.getPublicState()).toMatchObject({ config: { profileId: '' }, resolvedProfileId: 'p1' })
+    expect(gateway.enhancer.getPublicState()).toMatchObject({ config: { profileId: 'p2' }, resolvedProfileId: '', bindingStatus:'PAUSED_NEEDS_PROFILE' })
 
+    gateway.suggester.saveWorkbenchConfig({ ttlMinutes: 48, profileId: 'p1', model: 'new-suggestion' })
+    expect(await call('save-config', { undoProfileToken: disabled.undoToken })).toMatchObject({ ok: false, code: 'undo-conflict' })
+    gateway.suggester.saveWorkbenchConfig({ profileId: 'p1', model: '' })
+    expect(await gateway.enhancer.handleAction('save-config', { recentContextCount: 4 })).toMatchObject({ ok: true })
     const undone = await call('save-config', { undoProfileToken: disabled.undoToken })
+    expect(undone.profileBindings).toEqual({ thought:'p2', suggester:'p2', promptEnhancer:'p2' })
+    expect(gateway.enhancer.getPublicState()).toMatchObject({ config:{profileId:'p2'}, resolvedProfileId:'p2' })
     expect(undone).toMatchObject({ ok: true, restored: true })
-    expect(gateway.suggester.getPublicState()).toMatchObject({ activeProfileId: 'p2' })
+    expect(gateway.suggester.getPublicState()).toMatchObject({ activeProfileId: 'p2', ttlMinutes: 48 })
+    expect(gateway.enhancer.getPublicState()).toMatchObject({ config: { recentContextCount: 4 } })
+  })
+
+  it.each(['thought.json', 'enhancer.json'])('compensates staged dependent model changes on a failed write to %s', async failedFile => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-aux-gateway-'))
+    directories.push(directory)
+    const gateway = new PrismHostGateway({
+      thought: { configPath: path.join(directory, 'thought.json') },
+      suggesterConfigPath: path.join(directory, 'suggester.json'),
+      enhancerConfigPath: path.join(directory, 'enhancer.json'),
+      snapshots: { directory: path.join(directory, 'snapshots') },
+    })
+    const upsert = (model: string) => gateway.thought.saveSettings({ upsertProfile: { id: 'local', baseUrl: 'http://127.0.0.1:5192/v1', model } })
+    expect(upsert('before').ok).toBe(true)
+    gateway.thought.saveSettings({ translationProfileId: 'local', translationModel: 'before' })
+    gateway.suggester.saveWorkbenchConfig({ activeProfileId: 'local', profileId: 'local', model: 'before' })
+    expect(await gateway.enhancer.handleAction('save-config', { profileId: 'local', model: 'before' })).toMatchObject({ ok: true })
+    const snapshot = () => ['thought.json', 'suggester.json', 'enhancer.json'].map(f => JSON.parse(fs.readFileSync(path.join(directory, f), 'utf8')))
+    const before = snapshot()
+    const renameSync = fs.renameSync
+    const spy = vi.spyOn(fs, 'renameSync').mockImplementation((from, to) => {
+      if (path.resolve(String(to)) === path.join(directory, failedFile)) throw new Error('simulated failure')
+      renameSync(from, to)
+    })
+    try { expect(() => upsert('after')).toThrow('simulated failure') } finally { spy.mockRestore() }
+    expect(snapshot()).toEqual(before)
+    expect(gateway.suggester.boundModel).toBe('before')
+    expect(gateway.enhancer.getPublicState()).toMatchObject({ config: { model: 'before' } })
+    expect(upsert('after').translationModels).toEqual({})
+    expect(gateway.suggester.getPublicState().modelsByProfile).toEqual({})
+    expect(gateway.suggester.boundModel).toBe('after')
+    expect(gateway.enhancer.getPublicState()).toMatchObject({ config: { model: '' } })
+    gateway.thought.saveSettings({ translationProfileId: 'local', translationModel: 'translate' })
+    gateway.suggester.saveWorkbenchConfig({ profileId: 'local', model: 'suggest' })
+    await gateway.enhancer.handleAction('save-config', { model: 'enhance' })
+    expect(upsert('next').translationModels).toEqual({ local: 'translate' })
+    expect(gateway.suggester.boundModel).toBe('suggest')
+    expect(gateway.enhancer.getPublicState()).toMatchObject({ config: { model: 'enhance' } })
   })
 })

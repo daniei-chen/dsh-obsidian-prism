@@ -472,8 +472,11 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
     }
     const lifetime = new PrismResourceScope(reportError)
 
-    const invalidate = areas => {
+    const refreshSettings = () => {
       for (const reference of actionRefs) reference.deref()?.invalidateServices?.()
+    }
+    const invalidate = areas => {
+      refreshSettings()
       serviceRuntime.refresh(areas)
     }
 
@@ -545,7 +548,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
       lifetime.add(ctx.remote.$on('agent-preset/selected', sessionId => commandAvailability.invalidate(sessionId)))
       lifetime.add(ctx.on('connection/reset', () => { commandAvailability.invalidate(); usage.reset() }))
       lifetime.add(ctx.on('slots/changed', key => { if (key === 'conversation.view') sync() }))
-      windowSync = createPrismSettingsWindowSync(window, invalidate, undefined, area => {
+      windowSync = createPrismSettingsWindowSync(window, invalidate, refreshSettings, area => {
         // A cache clear leaves the service revision unchanged. Retire the local
         // entries directly, without echoing a new clear to the originating tab.
         if (area === 'thought') engines?.clearThoughtCache()

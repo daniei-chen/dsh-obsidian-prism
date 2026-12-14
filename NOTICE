@@ -3,6 +3,11 @@ An independent Obsidian Prism plugin for an existing DeepSeek Harness.
 
 Original theme: Obsidian Prism, Copyright (C) 2026 RMvdesi.
 
+Service binding labels, model catalog parsing, fallback selection and scoped undo
+adapt vendor/prism-dock/dock-tab-ai-profiles.js, src/daemon/llm-profiles-ops.mjs
+and src/daemon/llm-profiles-service.mjs, RMvdesi and Obsidian Prism contributors,
+beta.10 commit 6a8919dd41ee5db907692d79cbf7094f18787456, GPL-3.0-only.
+
 Star timing, brightness, slider motion and model effort recall adapted from
 vendor/effort-slider/upstream-client.js, RMvdesi and Obsidian Prism contributors,
 beta.10 commit 6a8919dd41ee5db907692d79cbf7094f18787456, GPL-3.0-only.

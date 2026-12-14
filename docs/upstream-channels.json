@@ -1723,6 +1723,38 @@
       ],
       "scope": "61 functional checks and four installation/restart checks including local catalog filtering, guarded Save and continue, Ctrl+S, same-service peer conflict and explicit retry.",
       "limit": "Two pages shared one context. Synthetic credentials and a page-local clipboard stub exercised key controls. No real conversation was submitted."
+    },
+    "llm-profiles-service-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/llm-profiles-service-runtime-review.json"
+      ],
+      "scope": "770 pinned lines, 69 ranges. Directory validation, update and binding ownership, discovery and saved settings.",
+      "limit": "The native directory has a 16-profile cap. There is no automatic credential migration or bulk key purge."
+    },
+    "llm-profiles-ops-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/llm-profiles-ops-runtime-review.json"
+      ],
+      "scope": "605 pinned lines, 75 ranges. Catalog handling, stale defaults, fallback ordering and scoped undo.",
+      "limit": "Per-file compensation is not crash recovery. Network and proxy behavior remain native."
+    },
+    "llm-legacy-sync-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/llm-legacy-sync-runtime-review.json"
+      ],
+      "scope": "604 pinned lines, 70 ranges. Legacy sources, identity and synchronization boundaries.",
+      "limit": "No automatic legacy file discovery, bidirectional key synchronization, cross-process journal or independent writer protection."
+    },
+    "native-post-v0025-bindings": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-post-v0025-bindings.json"
+      ],
+      "scope": "64 installed functional checks and four installation/restart checks. Blank suggestion binding after enabling another service, scoped labels, explicit resume and flat model catalog filtering at 390px.",
+      "limit": "Synthetic accounts and local fixtures. Model cleanup, key filtering, compensation and undo conflicts also have separate controlled tests."
     }
   },
   "channels": [
@@ -2008,7 +2040,10 @@
             "native-post-v0024-catalog",
             "native-v0.0.25",
             "dock-profiles-runtime-review",
-            "native-post-v0025-profiles"
+            "native-post-v0025-profiles",
+            "llm-profiles-service-runtime-review",
+            "llm-profiles-ops-runtime-review",
+            "native-post-v0025-bindings"
           ],
           "limitation": "Cold reasoning, tool summaries and titles wait for the scoped scrollport and its 800px buffer. Cached content remains immediately available. Installed acceptance uses the native disclosure and browser fixtures cover summary and title deferral. Provider quality has separate verification."
         },
@@ -2794,7 +2829,10 @@
             "native-post-v0024-translation",
             "dock-ai-runtime-review",
             "native-post-v0024-prompt",
-            "native-v0.0.25"
+            "native-v0.0.25",
+            "llm-profiles-service-runtime-review",
+            "llm-profiles-ops-runtime-review",
+            "native-post-v0025-bindings"
           ],
           "limitation": "The Host follows the saved TTL, uses least-recently-used eviction and partitions results by endpoint, protocol, model, locale and sanitized turns. Clock-controlled tests verify expiry and refetch after an endpoint edit. Actual provider quality lies outside this evidence."
         }
@@ -3582,7 +3620,10 @@
             "native-post-v0024-catalog",
             "native-v0.0.25",
             "dock-profiles-runtime-review",
-            "native-post-v0025-profiles"
+            "native-post-v0025-profiles",
+            "llm-profiles-service-runtime-review",
+            "llm-profiles-ops-runtime-review",
+            "native-post-v0025-bindings"
           ],
           "limitation": "Gemini and Anthropic are implemented for optional Prism auxiliary endpoints and keep the shared SSRF/permission policy. Harness remains the owner of main-chat providers, credentials and native Sessions."
         },
@@ -3604,15 +3645,22 @@
             "tests/auxiliary-profiles-protocols.spec.ts",
             "tests/native-prism-gaps.mjs",
             "src/theme/client/ui/PrismSettingsSection.tsx",
-            "tests/settings-concurrency.client.spec.tsx"
+            "tests/settings-concurrency.client.spec.tsx",
+            "tests/native-enhancer-host.mjs",
+            "tests/prompt-suggester-service-review.spec.ts",
+            "tests/thought-model-override.spec.ts"
           ],
           "evidence": [
             "profile-gap-review",
             "native-prism-gaps",
             "dock-profiles-runtime-review",
-            "native-post-v0025-profiles"
+            "native-post-v0025-profiles",
+            "llm-profiles-service-runtime-review",
+            "llm-profiles-ops-runtime-review",
+            "llm-legacy-sync-runtime-review",
+            "native-post-v0025-bindings"
           ],
-          "limitation": "Disable/delete select a fallback or expose paused-needs-profile, reconcile stale model bindings, and provide revision-guarded undo across auxiliary services. The host event boundary is coordinated; no broader filesystem transaction is claimed."
+          "limitation": "Unavailable fixed enhancement accounts pause. Losing the last suggestion account persists a pause. Undo compares affected selections and effective models while retaining unrelated preferences. Multi-file compensation does not coordinate independent writers."
         },
         {
           "id": "circular-theme-transition",
@@ -3816,7 +3864,10 @@
             "enhancer-rpc-runtime-review",
             "dock-ai-runtime-review",
             "native-post-v0024-prompt",
-            "native-v0.0.25"
+            "native-v0.0.25",
+            "llm-profiles-service-runtime-review",
+            "llm-profiles-ops-runtime-review",
+            "native-post-v0025-bindings"
           ],
           "limitation": "References/attachments/pending/session changes refuse unsafe replacement; no auto submit. Auxiliary profile gaps under prismDock."
         }

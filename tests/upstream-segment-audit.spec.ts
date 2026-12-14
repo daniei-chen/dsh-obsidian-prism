@@ -90,6 +90,9 @@ const expectedRuntimeReviews = [
   'dock-ai-runtime-review',
   'dock-about-runtime-review',
   'dock-profiles-runtime-review',
+  'llm-profiles-service-runtime-review',
+  'llm-profiles-ops-runtime-review',
+  'llm-legacy-sync-runtime-review',
 ]
 
 describe('exhaustive pinned upstream segment inventory', () => {

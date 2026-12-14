@@ -1291,10 +1291,13 @@ interface ProfileUndoEntry {
   committedProfile?: ThoughtEndpointProfile
   previousActiveProfileId: string
   committedActiveProfileId: string
+  committedTranslationModel: string
   expiresAt: number
   timer: ReturnType<typeof setTimeout>
 }
 
+const PROFILE_LIMIT = 16
+const PROFILE_LIMIT_ERROR = `Maximum of ${PROFILE_LIMIT} profiles exceeded`
 const PROFILE_UNDO_TTL_MS = 20_000
 const PROFILE_UNDO_MAX = 24
 const VALID_PROVIDER_PROTOCOLS = new Set<ThoughtProviderProtocol>(['openai-compat', 'gemini', 'anthropic'])
@@ -1493,6 +1496,8 @@ export interface ThoughtProxyConfig {
 
 /** Configuration options accepted by {@link ThoughtProxyService}. */
 export interface ThoughtProxyServiceOptions {
+  /** Stage dependent model edits and return a compensating write for a failed commit. */
+  beforeDefaultModelChange?: (id: string, oldModel: string) => () => void
   configPath?: string
   fetchImpl?: FetchLike
   dnsLookup?: (hostname: string) => Promise<Array<{ address: string } | string>>
@@ -1641,6 +1646,7 @@ function defaultThoughtConfigPath(): string {
  * `/models` & `/chat/completions` streaming, Machine Translate fallback, and diagnostics.
  */
 export class ThoughtProxyService {
+  private readonly beforeDefaultModelChange: ThoughtProxyServiceOptions['beforeDefaultModelChange']
   /** Absolute filesystem path where Thought Proxy settings and profiles are stored (`0o600`). */
   readonly configPath: string
   private readonly fetchImpl: FetchLike
@@ -1661,6 +1667,7 @@ export class ThoughtProxyService {
   private readonly waitQueue: Array<() => void> = []
 
   constructor(options: ThoughtProxyServiceOptions = {}) {
+    this.beforeDefaultModelChange = options.beforeDefaultModelChange
     this.configPath = options.configPath ?? defaultThoughtConfigPath()
     this.hasCustomFetchImpl = options.fetchImpl !== undefined
     /* v8 ignore next -- global fetch fallback */
@@ -1679,7 +1686,7 @@ export class ThoughtProxyService {
       const raw = fs.readFileSync(this.configPath, 'utf8')
       const parsed = JSON.parse(raw) as Partial<ThoughtProxyConfig>
       const profiles = Array.isArray(parsed.profiles)
-        ? parsed.profiles.slice(0, 16).map(p => ({
+        ? parsed.profiles.slice(0, PROFILE_LIMIT).map(p => ({
           id: typeof p.id === 'string' && p.id !== '' ? p.id : crypto.randomUUID(),
           name: typeof p.name === 'string' ? p.name.slice(0, 120) : 'Profile',
           baseUrl: typeof p.baseUrl === 'string' ? p.baseUrl.slice(0, 500) : '',
@@ -1716,8 +1723,8 @@ export class ThoughtProxyService {
   private importConfig(payload: Record<string, unknown>): Record<string, unknown> {
     const conflict = rejectSettingsConflict(payload, this.getPublicState())
     if (conflict !== undefined) return conflict
-    if (!Array.isArray(payload.profiles) || payload.profiles.length === 0 || payload.profiles.length > 16) {
-      return { ok: false, error: 'Import requires between 1 and 16 profiles' }
+    if (!Array.isArray(payload.profiles) || payload.profiles.length === 0 || payload.profiles.length > PROFILE_LIMIT) {
+      return { ok: false, error: `Import requires between 1 and ${PROFILE_LIMIT} profiles` }
     }
     const parsed = validateImportedConfigJson(JSON.stringify({ thought: payload }))
     if (!parsed.ok || parsed.thought?.profiles?.length !== payload.profiles.length) {
@@ -1740,7 +1747,7 @@ export class ThoughtProxyService {
         imported.push(existing)
         continue
       }
-      if (profiles.length >= 16) return { ok: false, error: 'Maximum of 16 profiles exceeded' }
+      if (profiles.length >= PROFILE_LIMIT) return { ok: false, error: PROFILE_LIMIT_ERROR }
       const restored: ThoughtEndpointProfile = {
         id: crypto.randomUUID(), name, baseUrl: checked.url, model, apiKey: '',
         protocol, enabled: true, lastUsedAt: 0, updatedAt: Date.now(),
@@ -1833,7 +1840,7 @@ export class ThoughtProxyService {
    * @param payload - Settings patch or profile upsert/delete mutation, with optional expectedRevision.
    * @returns Updated sanitized state, validation error, or conflict without writing.
    */
-  saveSettings(payload: Record<string, unknown>): Record<string, unknown> {
+  saveSettings(payload: Record<string, unknown>, stageUndo?: () => () => void): Record<string, unknown> {
     const conflict = rejectSettingsConflict(payload, this.getPublicState())
     if (conflict !== undefined) return conflict
     const next = { ...this.config, profiles: this.config.profiles.map(p => ({ ...p })) }
@@ -1878,15 +1885,11 @@ export class ThoughtProxyService {
     if (typeof payload.translateTitles === 'boolean') {
       next.translateTitles = payload.translateTitles
     }
-    if (typeof payload.activeProfileId === 'string') {
-      next.activeProfileId = payload.activeProfileId
-    }
-    if (payload.undoProfileToken !== undefined) return this.undoProfile(payload.undoProfileToken)
+    if (payload.undoProfileToken !== undefined) return this.undoProfile(payload.undoProfileToken, stageUndo)
+    const hasUpsert = typeof payload.upsertProfile === 'object' && payload.upsertProfile !== null
     if (typeof payload.deleteProfileId === 'string') {
-      const id = payload.deleteProfileId
-      if (next.profiles.some(profile => profile.id === id)) {
-        return this.changeProfileAvailability(id, 'delete', payload)
-      }
+      const id = payload.deleteProfileId.trim()
+      return this.changeProfileAvailability(id, 'delete', payload)
     }
     if (typeof payload.disableProfileId === 'string') {
       return this.changeProfileAvailability(payload.disableProfileId, 'disable', payload)
@@ -1894,9 +1897,10 @@ export class ThoughtProxyService {
     if (typeof payload.enableProfileId === 'string') {
       return this.changeProfileAvailability(payload.enableProfileId, 'enable', payload)
     }
-    if (typeof payload.upsertProfile === 'object' && payload.upsertProfile !== null) {
+    if (hasUpsert) {
       const up = payload.upsertProfile as Record<string, unknown>
       const id = typeof up.id === 'string' && up.id !== '' ? up.id : crypto.randomUUID()
+      if (!validTranslationProfileId(id)) return { ok: false, reason: 'profile-unavailable', error: 'Invalid auxiliary profile ID' }
       const existing = next.profiles.find(p => p.id === id)
       if (Object.hasOwn(up, 'protocol') && asProviderProtocol(up.protocol) === undefined) {
         return { ok: false, error: 'Unsupported auxiliary provider protocol' }
@@ -1921,15 +1925,29 @@ export class ThoughtProxyService {
         updatedAt: Date.now(),
       }
       const idx = next.profiles.findIndex(p => p.id === id)
+      // beta.10 reconcileProfileModelOverrides: a copy of the old default
+      // follows the new default. A genuinely distinct override stays pinned.
+      if (existing?.model && existing.model !== nextProf.model && next.translationModels[id] === existing.model) {
+        next.translationModels = { ...next.translationModels }
+        delete next.translationModels[id]
+      }
       if (idx >= 0) next.profiles[idx] = nextProf
-      else if (next.profiles.length < 16) next.profiles.push(nextProf)
-      else return { ok: false, error: 'Maximum of 16 profiles exceeded' }
+      else if (next.profiles.length < PROFILE_LIMIT) next.profiles.push(nextProf)
+      else return { ok: false, error: PROFILE_LIMIT_ERROR }
       next.activeProfileId = id
+    } else if (typeof payload.activeProfileId === 'string') {
+      next.activeProfileId = payload.activeProfileId
     }
-    if (next.activeProfileId !== '' && !next.profiles.some(p => p.id === next.activeProfileId && p.enabled)) {
-      return { ok: false, error: 'Active translation profile was not found' }
+    if (next.activeProfileId !== '') {
+      const active = next.profiles.find(p => p.id === next.activeProfileId && p.enabled)
+      if (!active) return { ok: false, error: 'Active translation profile was not found' }
+      if (!hasUpsert && active.id !== this.config.activeProfileId) active.lastUsedAt = Date.now()
     }
-    return this.commitSettings(next, payload)
+    const previous = hasUpsert ? this.config.profiles.find(p => p.id === next.activeProfileId) : undefined
+    const rollback = previous?.model && previous.model !== next.profiles.find(p => p.id === previous.id)?.model
+      ? this.beforeDefaultModelChange?.(previous.id, previous.model) : undefined
+    try { return this.commitSettings(next, payload) }
+    catch (error) { rollback?.(); throw error }
   }
 
   private commitSettings(next: ThoughtProxyConfig, payload: Record<string, unknown>): Record<string, unknown> {
@@ -1974,6 +1992,7 @@ export class ThoughtProxyService {
       ...(committedProfile === undefined ? {} : { committedProfile }),
       previousActiveProfileId,
       committedActiveProfileId,
+      committedTranslationModel: this.translationModel(this.resolveProfile(), undefined),
       expiresAt: Date.now() + PROFILE_UNDO_TTL_MS,
       timer,
     })
@@ -1989,12 +2008,13 @@ export class ThoughtProxyService {
     const previous = this.config
     const target = previous.profiles.find(profile => profile.id === id)
     if (target === undefined) return { ok: false, error: 'Auxiliary profile was not found' }
+    const active = this.resolveProfile()
     if (operation === 'enable') {
       const next: ThoughtProxyConfig = {
         ...previous,
-        activeProfileId: id,
+        activeProfileId: active?.id ?? id,
         profiles: previous.profiles.map(profile => profile.id === id
-          ? { ...profile, enabled: true, lastUsedAt: Date.now(), updatedAt: Date.now() }
+          ? { ...profile, enabled: true }
           : profile),
       }
       this.saveConfig(next)
@@ -2004,23 +2024,25 @@ export class ThoughtProxyService {
       return { ...this.getPublicState(), enabledProfileId: id }
     }
 
-    const previousActiveProfileId = previous.activeProfileId
     const profileIndex = previous.profiles.indexOf(target)
     let profiles = operation === 'delete'
       ? previous.profiles.filter(profile => profile.id !== id)
       : previous.profiles.map(profile => profile.id === id
         ? { ...profile, enabled: false, updatedAt: Date.now() }
         : profile)
+    // A suggester bound to the removed profile still needs a ranked replacement
+    // even when translation keeps its current provider.
+    const keepActive = active !== undefined && active.id !== id
     const fallback = profiles.filter(profile => profile.enabled)
       .sort((a, b) => b.lastUsedAt - a.lastUsedAt || b.updatedAt - a.updatedAt)[0]
-    if (fallback !== undefined) {
+    if (!keepActive && fallback !== undefined) {
       profiles = profiles.map(profile => profile.id === fallback.id
         ? { ...profile, lastUsedAt: Date.now() }
         : profile)
     }
     const next: ThoughtProxyConfig = {
       ...previous,
-      activeProfileId: fallback?.id ?? '',
+      activeProfileId: keepActive ? active.id : fallback?.id ?? '',
       profiles,
       translationModels: savedTranslationModels(previous.translationModels, profiles),
     }
@@ -2032,7 +2054,7 @@ export class ThoughtProxyService {
     const undoToken = this.rememberProfileUndo(
       { ...target }, profileIndex, operation,
       committedProfile === undefined ? undefined : { ...committedProfile },
-      previousActiveProfileId, next.activeProfileId,
+      previous.activeProfileId, next.activeProfileId,
       Object.hasOwn(previous.translationModels, id) ? previous.translationModels[id] : undefined,
     )
     return {
@@ -2044,7 +2066,7 @@ export class ThoughtProxyService {
     }
   }
 
-  private undoProfile(rawToken: unknown): Record<string, unknown> {
+  private undoProfile(rawToken: unknown, stageUndo?: () => () => void): Record<string, unknown> {
     const token = typeof rawToken === 'string' ? rawToken : ''
     const entry = this.profileUndo.get(token)
     if (entry === undefined || entry.expiresAt <= Date.now()) {
@@ -2056,20 +2078,30 @@ export class ThoughtProxyService {
     const profileMatches = entry.operation === 'delete'
       ? currentProfile === undefined
       : currentProfile !== undefined && JSON.stringify(currentProfile) === JSON.stringify(entry.committedProfile)
-    if (!profileMatches) {
+    const translationRebound = entry.previousActiveProfileId === entry.profile.id
+    const bindingChanged = translationRebound && (this.config.activeProfileId !== entry.committedActiveProfileId
+      || this.translationModel(this.resolveProfile(), undefined) !== entry.committedTranslationModel)
+    if (!profileMatches || bindingChanged) {
       return { ...this.getPublicState(), ok: false, code: 'undo-conflict', error: 'Profile settings changed after this removal' }
     }
     const profiles = [...this.config.profiles]
     const existingIndex = profiles.findIndex(profile => profile.id === entry.profile.id)
     if (existingIndex >= 0) profiles[existingIndex] = entry.profile
-    else profiles.splice(Math.min(entry.profileIndex, profiles.length), 0, entry.profile)
+    else {
+      if (profiles.length >= PROFILE_LIMIT) {
+        return { ...this.getPublicState(), ok: false, code: 'undo-conflict', error: PROFILE_LIMIT_ERROR }
+      }
+      profiles.splice(Math.min(entry.profileIndex, profiles.length), 0, entry.profile)
+    }
     const activeProfileId = this.config.activeProfileId === entry.committedActiveProfileId
       ? entry.previousActiveProfileId
       : this.config.activeProfileId
     const translationModels = { ...this.config.translationModels }
     if (entry.operation === 'delete' && entry.translationModel) translationModels[entry.profile.id] = entry.translationModel
     const next = { ...this.config, profiles, activeProfileId, translationModels }
-    this.saveConfig(next)
+    const rollback = stageUndo?.()
+    try { this.saveConfig(next) }
+    catch (error) { rollback?.(); throw error }
     this.config = next
     this.lastMutationId = undefined
     clearTimeout(entry.timer)
@@ -2194,6 +2226,7 @@ export class ThoughtProxyService {
     const endpoint = this.diagnosticEndpoint(payload)
     if (!endpoint.ok) return { ...endpoint, status: 0 }
     const { baseUrl, apiKey, protocol } = endpoint
+    const secrets = [...new Set([apiKey, ...this.config.profiles.map(profile => profile.apiKey)].filter(Boolean))]
     let status = 0
     try {
       const headers: Record<string, string> = { Accept: 'application/json' }
@@ -2233,28 +2266,34 @@ export class ThoughtProxyService {
       status = res.status
       if (!res.ok) {
         const snippet = originalNotFoundSnippet ?? await readResponseTextBounded(res, 4096, signal)
-        return { ok: false, status, error: redactWithKeys(`HTTP ${String(res.status)}: ${snippet}`, [apiKey]) }
+        return { ok: false, status, error: redactWithKeys(`HTTP ${String(res.status)}: ${snippet}`, secrets) }
       }
-      const text = await readResponseTextBounded(res, 512 * 1024, signal)
+      const text = await readResponseTextBounded(res, 4 * 1024 * 1024, signal)
       signal?.throwIfAborted()
-      const parsed = JSON.parse(text) as {
-        data?: Array<{ id?: string; name?: string; model?: string }>
-        models?: Array<{ name?: string; id?: string; model?: string } | string>
+      // beta.10 llm-profiles-ops.parseModels: identifier preference follows
+      // the catalog container, not the configured protocol of a gateway.
+      let parsed: unknown
+      try { parsed = JSON.parse(text) } catch { throw new Error('Invalid model catalog response') }
+      if (!parsed || typeof parsed !== 'object') throw new Error('Invalid model catalog response')
+      const ids = new Set<string>()
+      const collect = (items: unknown, keys: string[]) => {
+        if (!Array.isArray(items)) return
+        for (const entry of items) {
+          const raw = typeof entry === 'string' ? entry : keys.map(key => entry?.[key])
+            .find(value => typeof value === 'string' && value.trim())
+          const id = raw?.trim().replace(/^models\//i, '').trim()
+          if (id && !secrets.some(secret => id.includes(secret))) ids.add(id)
+        }
       }
-      const candidates = [
-        ...(Array.isArray(parsed.data) ? parsed.data : []),
-        ...(Array.isArray(parsed.models) ? parsed.models : []),
-      ]
-      const models = [...new Set(candidates.map(item => {
-        if (typeof item === 'string') return item
-        return protocol === 'gemini' ? (item.name ?? item.id ?? item.model ?? '') : (item.id ?? item.model ?? item.name ?? '')
-      }).map(id => id.trim().replace(/^models\//i, '')).filter(Boolean))].sort((a, b) => a.localeCompare(b))
+      collect(Array.isArray(parsed) ? parsed : 'data' in parsed ? parsed.data : undefined, ['id', 'model', 'name'])
+      if ('models' in parsed) collect(parsed.models, ['name', 'id', 'model'])
+      const models = [...ids].sort((a, b) => a.localeCompare(b))
       return { ok: true, status, models }
     } catch (err) {
       if (isCancelled(err, signal)) return { ok: false, status, cancelled: true, reason: 'cancelled' }
       return {
         ok: false, status,
-        error: redactWithKeys(err instanceof Error ? err.message : String(err), [apiKey]),
+        error: redactWithKeys(err instanceof Error ? err.message : String(err), secrets),
       }
     }
   }

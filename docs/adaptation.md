@@ -1,5 +1,7 @@
 # Upstream adaptation and settings status
 
+**Service bindings.** The profile editor shows the saved translation, suggestion and enhancement accounts separately. Disabling another account leaves the current selection intact. Suggestions pause after losing the last service until the user selects one. A pinned enhancer waits for its own account. Changing a shared default clears overrides that mirrored it, preserving independent choices.
+
 **Service drafts.** When switching or copying a service with unsaved edits, stay, discard, or save before continuing. Copy keeps the draft address, model and protocol without a key. Ctrl/Cmd+S saves the service when a profile field has focus. Model search filters the fetched catalog locally. [Installed checks](upstream-evidence/native-post-v0025-profiles.json).
 
 **Update channels.** Changing the selected channel starts a fresh check even if the previous request is outstanding. Both the plugin details and settings card keep the newest result. The native plugin manager handles package changes. [Installed evidence](upstream-evidence/native-v0.0.25.json).

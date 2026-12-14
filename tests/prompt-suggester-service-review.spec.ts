@@ -38,6 +38,60 @@ const payload = { turns: [{ role: 'user', text: 'Verify the requested fix' }, { 
 const completion = (text: string) => ({ ok: true, body: { choices: [{ message: { content: text } }] } })
 
 describe('prompt suggester host request lifetime', () => {
+  it('blocks unloaded or disabled saved bindings without redirecting to a different provider or changing persisted settings', async () => {
+    const { service, thought } = setup()
+    thought.saveSettings({ upsertProfile: { id: 'other', baseUrl: 'http://127.0.0.1:5192/other', model: 'chat' } })
+    thought.saveSettings({ disableProfileId: 'fixture' })
+    const reloaded = new PromptSuggesterService({ configPath: service.configPath, thoughtProxy: thought })
+    const chat = vi.mocked(thought.requestChat).mockResolvedValue(completion('Wrong provider'))
+    const catalog = vi.spyOn(thought, 'fetchModels').mockResolvedValue({ ok: true, models: ['other'] })
+    const before = reloaded.getPublicState()
+    expect(before).toMatchObject({ activeProfileId: '', bindingStatus: 'PAUSED_NEEDS_PROFILE' })
+    const disk = fs.readFileSync(service.configPath, 'utf8')
+    const unavailable = { ok: false, reason: 'profile-unavailable' }
+    for (const id of ['fixture', 'missing', '__proto__', 'constructor', null, 1]) {
+      expect(reloaded.saveWorkbenchConfig({ activeProfileId: id, enabled: false })).toMatchObject(unavailable)
+      expect(reloaded.saveWorkbenchConfig({ profileId: id, model: 'other', ttlMinutes: 60 })).toMatchObject(unavailable)
+    }
+    expect(reloaded.getPublicState()).toEqual(before)
+    expect(fs.readFileSync(service.configPath, 'utf8')).toBe(disk)
+    expect(await reloaded.fetchModels()).toMatchObject(unavailable)
+    expect(await reloaded.suggest(payload)).toMatchObject(unavailable)
+    expect(await reloaded.testConnection()).toMatchObject(unavailable)
+    expect(catalog).not.toHaveBeenCalled()
+    expect(chat).not.toHaveBeenCalled()
+  })
+
+  it.each(['fixture', ''])('persists the pause after losing the last profile (%j) until explicit selection', async activeProfileId => {
+    const { service, thought } = setup()
+    service.saveWorkbenchConfig({ activeProfileId })
+    const previousBinding = service.boundProfileId
+    expect(thought.saveSettings({ deleteProfileId: 'fixture' })).toMatchObject({ ok: true })
+    service.reconcileProfileLifecycle({ profileId: 'fixture', previousBinding, fallbackProfileId: '', deleted: true })
+    thought.saveSettings({ upsertProfile: { id: 'other', baseUrl: 'http://127.0.0.1:5192/other', model: 'chat' } })
+    const reloaded = new PromptSuggesterService({ configPath: service.configPath, thoughtProxy: thought })
+    expect(reloaded.saveWorkbenchConfig({ enabled: true, ttlMinutes: 30 })).toMatchObject({ bindingStatus: 'PAUSED_NEEDS_PROFILE' })
+    const chat = vi.mocked(thought.requestChat).mockResolvedValue(completion('Selected provider'))
+    expect(await reloaded.suggest(payload)).toMatchObject({ ok: false, reason: 'profile-unavailable' })
+    expect(chat).not.toHaveBeenCalled()
+    expect(reloaded.saveWorkbenchConfig({ activeProfileId: activeProfileId ? 'other' : '' })).toMatchObject({ activeProfileId: 'other', bindingStatus: 'ready' })
+    expect(await reloaded.suggest(payload)).toMatchObject({ ok: true, suggestion: 'Selected provider' })
+    expect(chat.mock.calls.map(call => call[0])).toEqual(['other'])
+  })
+
+  it('retires implicit suggestions and catalogs when the followed profile changes without editing the old endpoint', async () => {
+    const { service, thought, calls } = setup()
+    service.saveWorkbenchConfig({ activeProfileId: '' })
+    vi.spyOn(thought, 'fetchModels').mockResolvedValue({ ok: true, models: ['stale'] })
+    const catalog = service.fetchModels()
+    const pending = service.suggest(payload)
+    thought.saveSettings({ upsertProfile: { id: 'other', baseUrl: 'http://127.0.0.1:5192/other', model: 'chat' } })
+    calls[0]!.finish(completion('Wrong provider'))
+    expect(await pending).toMatchObject({ ok: false, cancelled: true })
+    expect(await catalog).toMatchObject({ ok: false, cancelled: true })
+    expect(service.getPublicState()).toMatchObject({ activeProfileId: 'other', cacheSize: 0 })
+  })
+
   it('does not redirect an explicit missing profile to the first enabled provider', async () => {
     const { service, thought, calls } = setup()
     const catalog = vi.spyOn(thought, 'fetchModels').mockResolvedValue({ ok: true, models: ['fallback'] })

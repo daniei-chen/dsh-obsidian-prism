@@ -48,9 +48,10 @@ interface ProfileLifecycleUndoEntry {
   profileId: string
   timer: ReturnType<typeof setTimeout>
   suggester: ReturnType<PromptSuggesterService['captureProfileLifecycleState']>
-  enhancer: ReturnType<PromptEnhancerService['captureProfileLifecycleState']>
-  committedSuggesterRevision: string
-  committedEnhancerRevision: string
+  committed: ReturnType<PromptSuggesterService['captureProfileLifecycleState']>
+  affected: boolean
+  boundProfileId: string
+  boundModel: string
 }
 
 function escapeMetaAttr(val: string): string {
@@ -87,7 +88,9 @@ export class PrismHostGateway {
     const omniOpts: NonNullable<PrismHostGatewayOptions['omni']> = { ...options.omni }
     if (resolvedToken !== undefined) omniOpts.token = resolvedToken
     this.omni = new OmniHostController(omniOpts)
-    this.thought = new ThoughtProxyService(options.thought)
+    this.thought = new ThoughtProxyService({ ...options.thought,
+      beforeDefaultModelChange: (id, model) => this.stageModelChange(id, model),
+    })
     const sugOpts: { thoughtProxy: ThoughtProxyService; configPath?: string } = {
       thoughtProxy: this.thought,
     }
@@ -147,18 +150,38 @@ export class PrismHostGateway {
     return true
   }
 
+  private stageModelChange(id: string, oldModel: string): () => void {
+    const suggestion = this.suggester.captureProfileLifecycleState()
+    const enhancement = this.enhancer.captureProfileLifecycleState()
+    const rollback = () => {
+      const suggesterRevision = this.suggester.captureProfileLifecycleState().revision
+      const enhancerRevision = this.enhancer.captureProfileLifecycleState().revision
+      if (suggesterRevision !== suggestion.revision) this.suggester.restoreProfileLifecycleState(suggestion, suggesterRevision)
+      if (enhancerRevision !== enhancement.revision) this.enhancer.restoreProfileLifecycleState(enhancement, enhancerRevision)
+    }
+    try {
+      this.suggester.clearMirroredModel(id, oldModel)
+      this.enhancer.clearMirroredModel(id, oldModel)
+    } catch (error) { rollback(); throw error }
+    return rollback
+  }
+
   private rememberProfileLifecycleUndo(token: string, profileId: string,
     suggester: ReturnType<PromptSuggesterService['captureProfileLifecycleState']>,
-    enhancer: ReturnType<PromptEnhancerService['captureProfileLifecycleState']>): void {
+    previousBinding: string): void {
+    for (const [key, value] of this.profileLifecycleUndo) {
+      if (value.profileId === profileId) this.clearProfileLifecycleUndo(key)
+    }
     const timer = setTimeout(() => this.profileLifecycleUndo.delete(token), 20_000)
     timer.unref?.()
     this.profileLifecycleUndo.set(token, {
       profileId,
       timer,
       suggester,
-      enhancer,
-      committedSuggesterRevision: String(this.suggester.getPublicState().revision ?? ''),
-      committedEnhancerRevision: String(this.enhancer.getPublicState().revision ?? ''),
+      committed: this.suggester.captureProfileLifecycleState(),
+      affected: previousBinding === profileId || suggester.config.activeProfileId === profileId,
+      boundProfileId: this.suggester.boundProfileId,
+      boundModel: this.suggester.boundModel,
     })
   }
 
@@ -168,26 +191,11 @@ export class PrismHostGateway {
     this.profileLifecycleUndo.delete(token)
   }
 
-  private prepareProfileLifecycleUndo(token: string): ProfileLifecycleUndoEntry | undefined {
+  private prepareProfileLifecycleUndo(token: string) {
     const entry = this.profileLifecycleUndo.get(token)
     if (entry === undefined) return undefined
-    const currentSuggesterRevision = String(this.suggester.getPublicState().revision ?? '')
-    const currentEnhancerRevision = String(this.enhancer.getPublicState().revision ?? '')
-    if (currentSuggesterRevision !== entry.committedSuggesterRevision
-      || currentEnhancerRevision !== entry.committedEnhancerRevision) {
-      return undefined
-    }
-    return entry
-  }
-
-  private restoreProfileLifecycle(entry: ProfileLifecycleUndoEntry): boolean {
-    const suggesterRestored = this.suggester.restoreProfileLifecycleState(
-      entry.suggester, entry.committedSuggesterRevision,
-    )
-    const enhancerRestored = this.enhancer.restoreProfileLifecycleState(
-      entry.enhancer, entry.committedEnhancerRevision,
-    )
-    return suggesterRestored && enhancerRestored
+    if (entry.affected && (this.suggester.boundProfileId !== entry.boundProfileId || this.suggester.boundModel !== entry.boundModel)) return undefined
+    return this.suggester.planBindingUndo(entry.profileId, entry.suggester.config, entry.committed.config, entry.affected)
   }
 
   /**
@@ -377,19 +385,21 @@ export class PrismHostGateway {
               const previousProfile = isProfileLifecycleSave
                 ? this.thought.getInternalProfiles().find(profile => profile.id === profileId)
                 : undefined
-              const suggesterSnapshot = isProfileLifecycleSave ? this.suggester.captureProfileLifecycleState() : undefined
-              const enhancerSnapshot = isProfileLifecycleSave ? this.enhancer.captureProfileLifecycleState() : undefined
-              result = await this.thought.handleAction(action, params, operation.signal)
+              const suggesterSnapshot = isProfileLifecycleSave || undoEntry ? this.suggester.captureProfileLifecycleState() : undefined
+              const previousBinding = isProfileLifecycleSave ? this.suggester.boundProfileId : ''
+              // Keep settings and dependent bindings in one synchronous turn.
+              const stageUndo = undoEntry && suggesterSnapshot ? () => {
+                if (!this.suggester.restoreProfileLifecycleState(undoEntry, undoEntry.revision)) throw new Error('Suggestion binding changed')
+                const applied = this.suggester.captureProfileLifecycleState().revision
+                return () => { this.suggester.restoreProfileLifecycleState(suggesterSnapshot, applied) }
+              } : undefined
+              result = isProfileLifecycleSave || isProfileUndo ? this.thought.saveSettings(params, stageUndo)
+                : await this.thought.handleAction(action, params, operation.signal)
               if (action === 'save-config' && result.ok === true) this.enhancer.cancelChangedBindings()
               if (undoEntry !== undefined && result.ok === true && result.restored === true) {
-                const restored = this.restoreProfileLifecycle(undoEntry)
-                if (!restored) {
-                  result = { ...result, ok: false, code: 'undo-conflict', error: 'Profile bindings changed during restore' }
-                } else {
-                  this.clearProfileLifecycleUndo(undoToken)
-                }
+                this.clearProfileLifecycleUndo(undoToken)
               } else if (isProfileLifecycleSave && result.ok === true && typeof result.undoToken === 'string'
-                && suggesterSnapshot !== undefined && enhancerSnapshot !== undefined) {
+                && suggesterSnapshot !== undefined) {
                 const fallbackProfileId = typeof result.fallbackProfileId === 'string' ? result.fallbackProfileId : ''
                 const deleted = typeof params.deleteProfileId === 'string'
                 try {
@@ -399,18 +409,27 @@ export class PrismHostGateway {
                     deleted,
                     disabled: !deleted,
                     previousModel: previousProfile?.model,
+                    previousBinding,
                   })
                   this.enhancer.reconcileProfileLifecycle({ profileId, fallbackProfileId, deleted })
-                  this.rememberProfileLifecycleUndo(result.undoToken, profileId, suggesterSnapshot, enhancerSnapshot)
+                  this.rememberProfileLifecycleUndo(result.undoToken, profileId, suggesterSnapshot, previousBinding)
                   result = { ...result, bindingSync: 'ready' }
                 } catch {
                   const currentSuggesterRevision = String(this.suggester.getPublicState().revision ?? '')
-                  const currentEnhancerRevision = String(this.enhancer.getPublicState().revision ?? '')
-                  this.suggester.restoreProfileLifecycleState(suggesterSnapshot, currentSuggesterRevision)
-                  this.enhancer.restoreProfileLifecycleState(enhancerSnapshot, currentEnhancerRevision)
-                  await this.thought.handleAction('save-config', { undoProfileToken: result.undoToken }, operation.signal)
+                  this.thought.saveSettings({ undoProfileToken: result.undoToken })
+                  if (suggesterSnapshot.revision !== currentSuggesterRevision) this.suggester.restoreProfileLifecycleState(suggesterSnapshot, currentSuggesterRevision)
                   result = { ok: false, error: 'Profile binding synchronization failed' }
                 }
+              }
+            }
+            // Only expose confirmed service IDs. A pinned enhancer must stay pinned
+            // during disable/delete even if translation and suggestions fall back.
+            if (Array.isArray(result.profiles) && (action === 'get-config' || action === 'save-config')) {
+              const active = typeof result.activeProfileId === 'string' ? result.activeProfileId : ''
+              result.profileBindings = {
+                thought: active,
+                suggester: this.suggester.boundProfileId,
+                promptEnhancer: this.enhancer.boundProfileId || active,
               }
             }
           } else if (pathname === '/prism-api/suggester/rpc') {

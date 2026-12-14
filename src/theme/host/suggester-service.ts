@@ -40,6 +40,8 @@ export interface SuggesterConfig {
   enabled: boolean
   ttlMinutes: number
   activeProfileId: string
+  /** Losing the last service must not silently opt a user into following a new one. */
+  pausedNeedsProfile?: true
   modelsByProfile: Record<string, string>
 }
 
@@ -316,6 +318,7 @@ export class PromptSuggesterService {
         enabled: raw.enabled === true,
         ttlMinutes: Number.isFinite(ttl) ? Math.max(1, Math.min(120, Math.round(ttl))) : 15,
         activeProfileId: typeof raw.activeProfileId === 'string' ? raw.activeProfileId : '',
+        ...(raw.pausedNeedsProfile === true ? { pausedNeedsProfile: true } : {}),
         modelsByProfile,
       }
     } catch {
@@ -331,6 +334,17 @@ export class PromptSuggesterService {
     this.cache.clear()
   }
 
+  /** Only an intentional follow binding may use the translation service's default. */
+  private resolveBinding(override?: string) {
+    if (!override && this.config.pausedNeedsProfile) return undefined
+    const id = override || this.config.activeProfileId
+    if (id && (Object.hasOwn(Object.prototype, id) || id === 'prototype')) return undefined
+    const profile = this.thoughtProxy.resolveProfile(id)
+    return id && profile?.id !== id ? undefined : profile
+  }
+
+  get boundProfileId(): string { return this.resolveBinding()?.id ?? '' }
+
   /**
    * Return public config state without exposing raw profile API keys.
    * @returns Public suggester state and shared profile summaries.
@@ -343,8 +357,8 @@ export class PromptSuggesterService {
       lastMutationId: this.lastMutationId,
       enabled: this.config.enabled,
       ttlMinutes: this.config.ttlMinutes,
-      activeProfileId: this.thoughtProxy.resolveProfile(this.config.activeProfileId)?.id ?? '',
-      bindingStatus: this.thoughtProxy.resolveProfile(this.config.activeProfileId) ? 'ready' : (this.config.enabled ? 'PAUSED_NEEDS_PROFILE' : 'off'),
+      activeProfileId: this.boundProfileId,
+      bindingStatus: this.boundProfileId ? 'ready' : (this.config.enabled ? 'PAUSED_NEEDS_PROFILE' : 'off'),
       modelsByProfile: { ...this.config.modelsByProfile },
       profiles: Array.isArray(thoughtPub.profiles)
         ? (thoughtPub.profiles as Array<{ enabled?: boolean }>).filter(profile => profile.enabled !== false)
@@ -358,6 +372,37 @@ export class PromptSuggesterService {
     return { config: { ...this.config, modelsByProfile: { ...this.config.modelsByProfile } }, revision: getSettingsRevision(this.config) }
   }
 
+  /** Only revert fields touched by the lifecycle action. Preserve later TTL,
+   * enablement and other accounts' model choices. */
+  planBindingUndo(id: string, before: SuggesterConfig, committed: SuggesterConfig, affected: boolean) {
+    const current = this.captureProfileLifecycleState()
+    const next = current.config
+    if (affected) {
+      if (next.activeProfileId !== committed.activeProfileId || next.pausedNeedsProfile !== committed.pausedNeedsProfile) return undefined
+      next.activeProfileId = before.activeProfileId
+      if (before.pausedNeedsProfile) next.pausedNeedsProfile = true
+      else delete next.pausedNeedsProfile
+    }
+    if (before.modelsByProfile[id] !== committed.modelsByProfile[id]) {
+      if (next.modelsByProfile[id] !== committed.modelsByProfile[id]) return undefined
+      if (before.modelsByProfile[id]) next.modelsByProfile[id] = before.modelsByProfile[id]
+      else delete next.modelsByProfile[id]
+    }
+    return current
+  }
+
+  get boundModel(): string {
+    const profile = this.resolveBinding()
+    return profile ? this.config.modelsByProfile[profile.id] ?? profile.model : ''
+  }
+
+  clearMirroredModel(id: string, oldModel: string): void {
+    if (this.config.modelsByProfile[id] !== oldModel) return
+    const next = this.captureProfileLifecycleState().config
+    delete next.modelsByProfile[id]
+    this.saveConfig(next, undefined)
+  }
+
   /** Rebind a removed profile and reconcile a model override that only mirrored its old default. */
   reconcileProfileLifecycle(change: {
     profileId: string
@@ -365,15 +410,19 @@ export class PromptSuggesterService {
     deleted: boolean
     disabled?: boolean
     previousModel?: string
+    previousBinding?: string
   }): Record<string, unknown> {
     const next: SuggesterConfig = { ...this.config, modelsByProfile: { ...this.config.modelsByProfile } }
     const oldModel = change.previousModel ?? ''
     if (Object.hasOwn(next.modelsByProfile, change.profileId)
-      && (change.deleted || (oldModel !== '' && next.modelsByProfile[change.profileId] === oldModel))) {
+      && (change.deleted || (!change.disabled && oldModel !== '' && next.modelsByProfile[change.profileId] === oldModel))) {
       Reflect.deleteProperty(next.modelsByProfile, change.profileId)
     }
-    if (next.activeProfileId === change.profileId && (change.deleted || change.disabled === true)) {
-      next.activeProfileId = change.fallbackProfileId
+    const affected = next.activeProfileId === change.profileId || (!next.activeProfileId && change.previousBinding === change.profileId)
+    if (affected && (change.deleted || change.disabled === true)) {
+      // Preserve follow mode while another translation service is available.
+      if (next.activeProfileId) next.activeProfileId = change.fallbackProfileId
+      if (!change.fallbackProfileId) next.pausedNeedsProfile = true
     }
     this.saveConfig(next, undefined)
     this.cache.clear()
@@ -409,10 +458,18 @@ export class PromptSuggesterService {
         next.ttlMinutes = Math.max(1, Math.min(120, Math.round(ttl)))
       }
     }
-    if (typeof payload.activeProfileId === 'string') {
+    if (Object.hasOwn(payload, 'activeProfileId')) {
+      if (typeof payload.activeProfileId !== 'string' || (payload.activeProfileId && !this.resolveBinding(payload.activeProfileId))) {
+        return { ok: false, reason: 'profile-unavailable' }
+      }
       next.activeProfileId = payload.activeProfileId
+      delete next.pausedNeedsProfile
     }
-    if (typeof payload.profileId === 'string' && payload.profileId !== '' && typeof payload.model === 'string') {
+    if (Object.hasOwn(payload, 'model') || Object.hasOwn(payload, 'profileId')) {
+      if (typeof payload.profileId !== 'string' || !payload.profileId || !this.resolveBinding(payload.profileId)) {
+        return { ok: false, reason: 'profile-unavailable' }
+      }
+      if (typeof payload.model !== 'string') return { ok: false, reason: 'invalid-model' }
       const m = payload.model.trim().slice(0, 120)
       if (m === '') Reflect.deleteProperty(next.modelsByProfile, payload.profileId)
       else next.modelsByProfile[payload.profileId] = m
@@ -429,16 +486,14 @@ export class PromptSuggesterService {
    */
   async fetchModels(payload: Record<string, unknown> = {}, signal?: AbortSignal): Promise<Record<string, unknown>> {
     if (payload.profileId !== undefined && typeof payload.profileId !== 'string') return { ok: false, reason: 'profile-unavailable' }
-    const profileId = payload.profileId || this.config.activeProfileId
-    const selected = this.thoughtProxy.resolveProfile(profileId)
-    // The shared resolver may fall back to the first enabled profile. An
-    // explicit settings query must never silently target that other provider.
-    if (payload.profileId && selected?.id !== profileId) return { ok: false, reason: 'profile-unavailable' }
+    const profileId = payload.profileId
+    const selected = this.resolveBinding(profileId)
+    if (!selected) return { ok: false, reason: 'profile-unavailable' }
     const identity = JSON.stringify(selected)
     const start = performance.now()
     // Only the shared profile editor owns endpoint and credential changes.
-    const res = await this.thoughtProxy.fetchModels({ profileId: selected?.id ?? '' }, signal)
-    if (signal?.aborted || identity !== JSON.stringify(this.thoughtProxy.resolveProfile(profileId))) {
+    const res = await this.thoughtProxy.fetchModels({ profileId: selected.id }, signal)
+    if (signal?.aborted || identity !== JSON.stringify(this.resolveBinding(profileId))) {
       return { ok: false, cancelled: true, reason: 'cancelled' }
     }
     if (res.ok !== true) return res
@@ -481,11 +536,11 @@ export class PromptSuggesterService {
     }
 
     if (payload.profileId !== undefined && typeof payload.profileId !== 'string') return { ok: false, reason: 'profile-unavailable' }
-    const profileId = typeof payload.profileId === 'string' && payload.profileId !== ''
-      ? payload.profileId
-      : this.config.activeProfileId
-    const profile = this.thoughtProxy.resolveProfile(profileId)
-    if (payload.profileId && profile?.id !== profileId) return { ok: false, reason: 'profile-unavailable' }
+    const profileId = payload.profileId
+    const profile = this.resolveBinding(profileId)
+    if (!profile && (profileId || this.config.activeProfileId || this.config.pausedNeedsProfile)) {
+      return { ok: false, reason: 'profile-unavailable' }
+    }
     if (profile === undefined || profile.baseUrl === '') {
       return { ok: false, reason: 'no-profile', error: 'No AI endpoint profile configured' }
     }
@@ -540,7 +595,7 @@ export class PromptSuggesterService {
         temperature: payload.forceRefresh === true ? 0.4 : 0.2,
         maxTokens: 160,
       }, operationSignal)
-      if (JSON.stringify(this.thoughtProxy.resolveProfile(profile.id)) !== profileIdentity) abortCtl.abort()
+      if (JSON.stringify(this.resolveBinding(profileId)) !== profileIdentity) abortCtl.abort()
       operationSignal.throwIfAborted()
       if (response.ok !== true) {
         return {

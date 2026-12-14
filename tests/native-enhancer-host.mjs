@@ -34,7 +34,7 @@ function loopbackProvider() {
         if (fixtureCatalog.response === 'empty') { res.end(JSON.stringify({ data: [] })); return }
         if (fixtureCatalog.response === 'listed') { res.end(JSON.stringify({ data: [{ id: 'models/fixture-default' }] })); return }
         if (fixtureCatalog.response === 'editor') {
-          res.end(JSON.stringify({ data: [{ id: 'fixture-default' }, { id: 'Vendor/Model-B' }, { id: 'fixture-default' }] }))
+          res.end(JSON.stringify([{ id: 'fixture-default' }, { id: '', model: 'models/Vendor/Model-B' }, 'fixture-default', null]))
           return
         }
         res.end(JSON.stringify({ data: [{ id: model }, { id: model }, { id: 'gsk_FixtureCatalog1234' }] }))
@@ -293,8 +293,22 @@ export async function checkInstalledEnhancer(page, home, checks) {
       assert.ok(!rejected.ok && rejected.reason === 'profile-unavailable', `Disabled binding must block ${action}`)
     }
     assert.deepEqual(routes, [catalogRoute, messageRoute])
+    assert.deepEqual(disabled.profileBindings, {thought:fallback, suggester:fallback, promptEnhancer:profileId})
+    const settings = settingsDialog(page)
+    const service = feature => settings.locator('[data-prism-service-binding="' + feature + '"]')
+    await settings.locator('[data-prism-tab="thought"]').click()
+    await service('promptEnhancer').and(page.locator('[data-unavailable]')).waitFor({timeout:7000})
+    assert.equal(await service('promptEnhancer').locator('bdi').innerText(),profileId)
+    for(const feature of ['thought','suggester']) assert.equal(await service(feature).locator('bdi').innerText(),fallback)
+    await settings.locator('[data-prism-tab="beta"]').click()
+    const selectedSuggestion = settings.locator('[data-prism-suggester-profile]')
+    await selectedSuggestion.waitFor({ timeout: 6000 })
+    assert.equal(await selectedSuggestion.inputValue(), fallback)
+    assert.equal(await selectedSuggestion.locator('option[value="' + profileId + '"]').count(), 0)
+    await settings.locator('[data-prism-tab="workspace"]').click()
     const undone = await rpc('thought', 'save-config', { undoProfileToken: disabled.undoToken })
     assert.ok(undone.ok && undone.restored)
+    assert.deepEqual(undone.profileBindings, {thought:profileId, suggester:profileId, promptEnhancer:profileId})
     const restored = await clickRpc('load', 'get-config')
     assert.deepEqual(restored.config, expected)
     assert.ok(restored.resolvedProfileId === profileId && restored.bindingStatus === 'ready')
@@ -673,6 +687,20 @@ export async function checkInstalledEnhancer(page, home, checks) {
         const options = () => picker.evaluate(el => Array.from(el.options, option => option.value).filter(Boolean).sort())
         const allModels = [primary.model, 'Vendor/Model-B'].sort()
         assert.deepEqual(await options(), allModels)
+        for(const feature of ['thought','suggester','promptEnhancer']) {
+          assert.equal(await service(feature).locator('bdi').innerText(),profileId)
+          assert.equal(await service(feature).getAttribute('data-unavailable'),null)
+          const box = await service(feature).boundingBox()
+          assert.ok(box && box.x >= -1 && box.x+box.width <= 391)
+        }
+        checks.push('With a pinned enhancer, disabling its service shows unavailable while translation and suggestions move to the fallback. Undo restores all three service labels and they fit the 390px settings panel.')
+        const rows = await dialog.locator('[data-prism-service-binding]').evaluateAll(items => items.map(item => {
+          const box = item.getBoundingClientRect()
+          return { left: box.left, top: box.top, bottom: box.bottom, fits: item.scrollWidth <= item.clientWidth + 1 }
+        }))
+        assert.equal(rows.length, 3)
+        assert.ok(rows.every((row, i) => row.fits && row.left === rows[0].left && (!i || row.top >= rows[i - 1].bottom - 1)))
+        await dialog.locator('[data-prism-profile-bindings]').screenshot({ path:join(process.env.PRISM_PROBE_OUTPUT, 'bindings-390.png'), animations:'disabled' })
         assert.equal(await picker.inputValue(), primary.model)
         for (const [query, matches] of [['  vEnDoR/  ', ['Vendor/Model-B']], ['missing-model', []], ['', allModels]]) {
           await filter.fill(query)
@@ -712,6 +740,9 @@ export async function checkInstalledEnhancer(page, home, checks) {
         assert.ok(selectedState.ok && selectedState.activeProfileId === fallback)
         await guard.waitFor({ state: 'hidden' })
         assert.equal(await selector.inputValue(), fallback)
+        await service('thought').locator('bdi').filter({ hasText:fallback }).waitFor({timeout:5000})
+        assert.equal(await service('suggester').locator('bdi').innerText(),fallback)
+        assert.equal(await service('promptEnhancer').locator('bdi').innerText(),profileId)
         assert.equal(await profileModel.inputValue(), destination.model)
         assert.equal(await filter.count(), 0)
         const confirmed = await rpc('thought', 'get-config')
@@ -805,6 +836,50 @@ export async function checkInstalledEnhancer(page, home, checks) {
         assert.deepEqual(restored.profiles, original.profiles)
         assert.equal(restored.activeProfileId, profileId)
       }
+      const beforeLifecycle = routes.length
+      const shared = params => rpc('thought', 'save-config', params)
+      const suggestSettings = params => rpc('suggester', 'save-config', params)
+      const selected = await suggestSettings({ activeProfileId: profileId })
+      assert.equal(selected.activeProfileId, profileId)
+      const inactive = await shared({ disableProfileId: fallback })
+      assert.ok(inactive.ok && inactive.activeProfileId === profileId && inactive.profileBindings.suggester === profileId)
+      for (const patch of [{ activeProfileId: fallback }, { profileId: fallback, model }]) {
+        const rejected = await suggestSettings({ expectedRevision: selected.revision, ...patch })
+        assert.ok(!rejected.ok && rejected.reason === 'profile-unavailable')
+      }
+      assert.equal((await rpc('suggester', 'get-config')).revision, selected.revision)
+      const reenabled = await shared({ enableProfileId: fallback })
+      assert.deepEqual(reenabled.profileBindings, { thought: profileId, suggester: profileId, promptEnhancer: profileId })
+      assert.equal(routes.length, beforeLifecycle)
+      checks.push('A stale suggestion profile and model save both fail without changing the stored revision. Re-enabling the other account preserves all three current bindings and sends no request.')
+
+      assert.equal((await shared({ disableProfileId: fallback })).ok, true)
+      const last = await shared({ disableProfileId: profileId })
+      assert.equal(last.profileBindings.suggester, '')
+      assert.equal((await shared({ enableProfileId: fallback })).profileBindings.suggester, '')
+      const noTarget = await suggestSettings({ enabled: true })
+      assert.equal(noTarget.bindingStatus, 'PAUSED_NEEDS_PROFILE')
+      for (const action of ['fetch-models', 'test-connection', 'suggest']) {
+        const refused = await rpc('suggester', action, { turns: [{role:'user', text:'Unrouted synthetic context'}] })
+        assert.ok(!refused.ok && refused.reason === 'profile-unavailable', action)
+      }
+      await dialog.locator('[data-prism-tab="beta"]').click()
+      await selectedSuggestion.waitFor()
+      await page.waitForFunction(() => {
+        const el = document.querySelector('[data-prism-suggester-profile]')
+        return el?.value === '' && el.options.length === 2 && document.querySelector('[data-prism-suggester-fetch]')?.disabled
+      })
+      assert.ok(await dialog.locator('[data-prism-suggester-model]').isDisabled())
+      assert.equal(routes.length, beforeLifecycle)
+      const restoredService = await shared({ enableProfileId: profileId })
+      assert.equal(restoredService.activeProfileId, fallback)
+      assert.equal(restoredService.profileBindings.suggester, '')
+      assert.equal((await suggestSettings({ activeProfileId: profileId })).bindingStatus, 'ready')
+      assert.equal((await rpc('suggester','fetch-models')).ok, true)
+      assert.deepEqual(routes.slice(beforeLifecycle), [catalogRoute])
+      assert.equal((await shared({ activeProfileId: profileId })).ok, true)
+      assert.equal((await suggestSettings({ activeProfileId: '', enabled: false })).ok, true)
+      checks.push('Losing the last suggestion service leaves a blank selector with model actions disabled. Re-enabling accounts does not resume context, diagnostics or catalog traffic. Explicit selection restores only the selected local catalog.')
       assert.deepEqual(denied, [], 'Unexpected external translation attempt blocked by the loopback fixture')
     } finally {
       const reset = await rpc('thought', 'save-config', { proxyMode: thought.proxyMode, proxyUrl: '' })

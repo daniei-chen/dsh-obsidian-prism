@@ -1,5 +1,7 @@
 # beta.10 上游通道覆盖审计
 
+**服务关联和模型目录。** [服务](upstream-evidence/llm-profiles-service-runtime-review.json)、[操作](upstream-evidence/llm-profiles-ops-runtime-review.json)和[旧版同步](upstream-evidence/llm-legacy-sync-runtime-review.json)新增 214 段、1,979 行。累计完整审查 112 份、部分审查 11 份、627 份尚未审查，共 2,563 段、51,050 行。文件审查数不代表功能完成比例。[隔离安装](upstream-evidence/native-post-v0025-bindings.json)覆盖关联标签、失效暂停、显式恢复、数组目录和侧栏。旧版密钥双向同步、跨进程写入保护仍有差异。
+
 **配置编辑器。** [服务配置](upstream-evidence/dock-profiles-runtime-review.json)逐段核对上游 166 行、48 段，累计完整审查 109 份、部分审查 11 份、630 份尚未审查；共 2,349 段、49,071 行。[后续构建安装验证](upstream-evidence/native-post-v0025-profiles.json)覆盖 390px 本地筛选、复制不带密钥、保存后切换和两窗口冲突重试。
 
 **v0.0.25。** [关于和更新](upstream-evidence/dock-about-runtime-review.json)核对上游 52 行、14 段。累计完整审查 108 份、部分审查 11 份、631 份尚未审查；共 2,301 段、48,905 行。[安装验收](upstream-evidence/native-v0.0.25.json)覆盖切换渠道时返回的旧响应，以及本版翻译、推理等级与原生侧栏行为。

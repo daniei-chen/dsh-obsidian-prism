@@ -1,0 +1,803 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "src/daemon/llm-legacy-sync.mjs",
+      "bytes": 28155,
+      "lines": 604,
+      "sha256": "ca7f92e029cde12e5087b3558f17609cd4c96ee0f1940db2a8290dbefacb2410",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 7,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts",
+            "src/theme/host/settings-revision.ts"
+          ],
+          "mapping": "path-guard.ts L361-422 supplies assertNoSymlink and atomicWriteFileExclusiveSync. settings-revision.ts L22-29 hashes configuration content. Neither exports the cross-process lock that the daemon imports and re-exports here.",
+          "sha256": "3a6dab1bb622698fb38b67ab952f101db93759e22e2e973e721b23c5a65227d4"
+        },
+        {
+          "startLine": 8,
+          "endLine": 16,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts",
+            "src/theme/host/private-config-paths.ts"
+          ],
+          "mapping": "pathExistsOrSymlink counts every lstat outcome except ENOENT as a reason to consider locking. path-guard.ts L361-387 checks path components for unsafe links and file types. prismConfigPath in private-config-paths.ts L13-19 has no lock eligibility probe.",
+          "sha256": "bd3deb347cb20d1e2209ff06240aab9e7167902348cc3275afa929159ebf6833"
+        },
+        {
+          "startLine": 17,
+          "endLine": 22,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/private-config-paths.ts",
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "private-config-paths.ts L5-23 places ui-prism-thought.json and ui-prism-suggester.json under the Harness home. PrismHostGateway L90-99 shares ThoughtProxyService with Suggester and Enhancer. Neither obsidian-prism-thought.json nor obsidian-prism-suggester.json is a native sync source.",
+          "sha256": "fce9469c5a2a70873607e8f1380e3798027a5d2864adfde5d6d80b3a00b712ad"
+        },
+        {
+          "startLine": 23,
+          "endLine": 25,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "ThoughtProxyService L1298-1302 caps the directory at 16 instead of 32. translate L2530-2534 consumes ai or machine per request. Suggester L337-361 and Enhancer L59-66 report their own binding status. There is no common legacy off/machine/llm binding record.",
+          "sha256": "d7695b8a6cad23125d97e8129df0b1701ee7567856055d29066f17a091c39c0f"
+        },
+        {
+          "startLine": 26,
+          "endLine": 30,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "thought-proxy.ts L1517-1537 rejects reserved keys for translationModels. Upsert L1898-1901 accepts a nonempty ID or generates a UUID. Suggester L338-343 guards inherited names. The host has no shared idOf filter, 64-character legacy ID limit or 36-character runtimeId hash mapping.",
+          "sha256": "4272e0374cd1cdb88b864a813b96f489c403abbe537291fc0f9ef635da01a160"
+        },
+        {
+          "startLine": 31,
+          "endLine": 36,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/settings-revision.ts"
+          ],
+          "mapping": "getSettingsRevision in settings-revision.ts L22-29 computes a process-keyed HMAC over sorted configuration fields. It cannot identify a file replaced at the same path, even though fileStamp includes mtime, ctime, inode and size.",
+          "sha256": "fc01002f84c26d0094953e4e58e14822efa0a1e11732f5da6fb590d12aa355b0"
+        },
+        {
+          "startLine": 37,
+          "endLine": 51,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "PrismHostGateway L377-383 captures service configuration before disable/delete. Suggester L371-372 and Enhancer L69-70 copy objects. ConfigSnapshotService.create L101-114 stores sanitized settings. None records the pre-write existence, original file text and disk revision returned by captureFileSnapshot.",
+          "sha256": "6936ee058e3a8f37d348a9a630e4850614c5981bf675772e4f7cc222df6733f5"
+        },
+        {
+          "startLine": 52,
+          "endLine": 68,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/settings-revision.ts",
+            "src/theme/host/path-guard.ts",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "rejectSettingsConflict in settings-revision.ts L38-43 compares an optional expectedRevision with the service state. Thought commitSettings L1940-1945 and the atomic writer in path-guard.ts L396-408 do not reread the target revision and text before replacement. An external same-size edit can escape detection.",
+          "sha256": "3175f325e495642fa783c124d4863b1ff2acdb225739267f4d94560c78f7608b"
+        },
+        {
+          "startLine": 69,
+          "endLine": 84,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "rollbackWrittenFiles walks successful writes in reverse and skips a file changed since its write. The gateway catch at prism-gateway.ts L408-414 supplies freshly read current revisions to the restore methods. Those comparisons cannot establish that the failed operation still owns each revision.",
+          "sha256": "47dbcb3f0234f097ccbfdbfa34b522d7149e40cf2cbb23077fe9297b16328bc6"
+        },
+        {
+          "startLine": 85,
+          "endLine": 96,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "path-guard.ts L396-422 can replace a file with mode 0600. Suggester L402-408, Enhancer L80-86 and Thought undoProfile L2055-2091 serialize prior logical values. They neither preserve original formatting nor unlink a file created by a failed operation.",
+          "sha256": "7dce5cd5d7880d55eff26129a8840f76051ef1a4bade73bfd05120bc98299444"
+        },
+        {
+          "startLine": 97,
+          "endLine": 103,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "PrismHostGateway.restoreProfileLifecycle L183-190 combines two boolean results. The recovery path at L408-414 has no per-file exception collection or restored-revision map. A throwing restore can interrupt the remaining recovery steps.",
+          "sha256": "75f1a5f1a845be278a045c9b78ae526f391c95fc1af3c0289b0b45cb4099355a"
+        },
+        {
+          "startLine": 104,
+          "endLine": 118,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "Thought loadConfig L1678-1711 and Suggester loadConfig L302-327 read their own JSON at construction and fall back to defaults on errors. Neither strips a BOM, invokes assertNoSymlink on that read, nor distinguishes unchanged, absent and unreadable sources as readSource does. Enhancer L22-29 guards and bounds its separate read.",
+          "sha256": "6220b40041e143a88723ec8f74544ffd50870e73aeef0a735736acaff8dfc09a"
+        },
+        {
+          "startLine": 119,
+          "endLine": 130,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "readLegacySnapshot rejects a malformed existing file with config_write_failed before mirroring. Thought saveConfig L1713-1715 and Suggester saveConfig L329-335 write service state without this preflight. An unsuccessful initial parse does not itself prevent a later save over the file.",
+          "sha256": "3c30e49dce216d958ec3935366a9560257c6683458d2c413995814db4c89756a"
+        },
+        {
+          "startLine": 131,
+          "endLine": 135,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "Thought importConfig L1718-1730 requires a nonempty profiles array. validateImportedConfigJson in schema.ts L1143-1164 reads baseUrl and model. There is no conversion of a flat apiUrl or baseUrl record into a default row with id, profileId or activeProfileId.",
+          "sha256": "4f6afc5d4d77121b8092b90cb608ace9af89a67816ecb9ead5a979becc31237f"
+        },
+        {
+          "startLine": 136,
+          "endLine": 145,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The native profile shape at thought-proxy.ts L1261-1271 and loadConfig L1683-1707 contain no legacyOrigin, legacyProfileId or legacySyncedIds. A previous ownership set cannot be reconstructed from these records.",
+          "sha256": "551041265fa36e104871f3493469c76a341246135830bcef691e47e1276f1dc8"
+        },
+        {
+          "startLine": 146,
+          "endLine": 149,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "changeProfileAvailability in thought-proxy.ts L2019-2027 ranks enabled replacements by descending lastUsedAt and then updatedAt. The ranking applies to lifecycle changes. resolveProfile L1789-1793 otherwise falls back to the first enabled record.",
+          "sha256": "01200e6dfbef7d5c63370e56a62f8b8640c1f7c1a8b53c922a7801520a765d41"
+        },
+        {
+          "startLine": 150,
+          "endLine": 167,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "storedKeyForOrigin L1311-1316 compares validated origins, allowing a path change on the same scheme, host and effective port. validateOpenAiBaseUrl L317-349 defaults a schemeless address to HTTPS. The upstream comparator assumes HTTP for bare localhost, 127.0.0.1 and bracketed IPv6 loopback.",
+          "sha256": "d6a7a7cdc0b2e7fc006d147c58cd00fdf8e673d54a51fc81f3610556e3473773"
+        },
+        {
+          "startLine": 168,
+          "endLine": 178,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "Upstream importProfiles skips malformed, duplicate or reserved legacy IDs and requires a model. Native importConfig L1721-1737 rejects a batch outside 1-16 or with lost rows. schema.ts L1145-1163 requires an HTTP(S) baseUrl, permits an empty model and ignores apiUrl, defaultModel and source IDs.",
+          "sha256": "06b7ef5a61ac5a74944baffafdc45b4273ee11f143f7b932cb157ff3d80bc3ad"
+        },
+        {
+          "startLine": 179,
+          "endLine": 188,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Upstream matches provenance or runtime ID and aliases a Suggester mirror only when URL and any supplied key agree. Thought importConfig L1738-1744 matches name, normalized URL, model and protocol. Suggester getPublicState L352-365 consumes the shared directory and owns no mirrored credential rows.",
+          "sha256": "0d782e129382a4045689877479503a732744d5dc5e93d0d1f37c354336156f6a"
+        },
+        {
+          "startLine": 189,
+          "endLine": 191,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Thought importConfig L1745-1752 allocates UUIDs for unmatched profiles and fails the batch on capacity overflow. It does not mint legacy_<origin>_<runtimeId> aliases or silently skip a colliding alias.",
+          "sha256": "4c36189238bd0a336299effcb9ca885943908a98a4600d7588d544b4e20cd3d0"
+        },
+        {
+          "startLine": 192,
+          "endLine": 193,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "translationModel L1795-1799 and the separate translationProfileId mutation at L1842-1852 preserve the shared model. The host never infers a translation override by comparing a mirrored Thought row with a current binding.",
+          "sha256": "bcaec81fc73b287cbdfe4d2dba5120a5d5b22c38b3b7c1bac5be12cd209f9d77"
+        },
+        {
+          "startLine": 194,
+          "endLine": 199,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Upstream recognizes bullet and asterisk masks, clears a supplied empty key and drops stale keys on origin changes. Thought upsert L1905-1912 uses clearApiKey for removal and treats blank input as same-origin reuse. Nonempty mask text is not specially recognized there. Portable import L1740-1748 never copies an incoming key.",
+          "sha256": "2fc00a0e797fae7cdec050bc02927602583305a623b8ee93b3fb0186744dbe09"
+        },
+        {
+          "startLine": 200,
+          "endLine": 205,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "Thought upsert L1902-1919 accepts an explicit supported protocol or retains the prior protocol even on address edits. It stores model and defaults the name to Profile. Legacy provider aliases, origin-based names and a distinct mirrored defaultModel field are absent.",
+          "sha256": "ff559e3765547d5852fd91d54fe233120907c44c5980c71b8421dd88f7428892"
+        },
+        {
+          "startLine": 206,
+          "endLine": 211,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "ThoughtEndpointProfile L1261-1271 has no timeoutMs, useProxy or allowInsecureHttp fields. saveSettings L1860-1876 and resolveEffectiveProxyUrl L2100 onward apply service-wide proxy policy. No per-profile proxy or insecure HTTP consent is inherited from a legacy file.",
+          "sha256": "022b4da865823cd0adcdc2b552438e2b790ea6ae96495738d01ca68b62116017"
+        },
+        {
+          "startLine": 212,
+          "endLine": 216,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Thought upsert L1920-1928 sets enabled and both timestamps. Import L1746-1749 creates enabled records without source identity. There is no combination of the prior and incoming disabled flags or persisted ownership metadata as in the legacy merge.",
+          "sha256": "7e1783a785875b7f09ecce1330bb1f552c312c689ec38088f21a23d577c17111"
+        },
+        {
+          "startLine": 217,
+          "endLine": 229,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "importConfig L1733-1769 reuses exact matches and publishes only after validating and writing the batch. A bad row can fail the whole import. Native upsert L1921-1928 refreshes timestamps even for repeated values. It returns no source ID map or ownedIds set.",
+          "sha256": "42f8d051e5adcf0997137ed8842bf3a410315b750cc18868e0025377fc52cb9b"
+        },
+        {
+          "startLine": 230,
+          "endLine": 238,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "The gateway captures the prior Suggester binding at L380-382 before Thought changes availability. Thought L2019-2034 keeps an unaffected active profile. Suggester L390-396 checks whether its binding was affected. There is no batch removedSet or selected legacy row with priority over the ranked fallback.",
+          "sha256": "188a52252d638945a81a4f7c38116c0c9859c5f053ea57784080b5758d858b06"
+        },
+        {
+          "startLine": 239,
+          "endLine": 252,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Thought changeProfileAvailability L2021-2050 selects a replacement or clears the active ID. savedTranslationModels L1529-1537 keeps overrides for retained profiles, including disabled ones. translate L2651-2663 can fall back to machine translation at request time. Removal does not rewrite a persisted off/machine/llm mode.",
+          "sha256": "ee2d58dc4ca45a4f9ddc395ba13a08c15910f86176bbf1fc95a364cde00fe819"
+        },
+        {
+          "startLine": 253,
+          "endLine": 262,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "Suggester reconcileProfileLifecycle L376-399 redirects affected explicit bindings, preserves follow mode and can persist pausedNeedsProfile. Enhancer L56-77 deliberately retains a fixed profile ID and reports an unavailable binding. It does not automatically redirect a private prompt to a fallback account or erase its override.",
+          "sha256": "4373f60049368108b5352f72291583109f66d7109ab5e766797f5808b70fe830"
+        },
+        {
+          "startLine": 263,
+          "endLine": 275,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "Upstream removes IDs previously owned by this source only when the other source has no claim. Thought importConfig L1731-1766 adds or reuses records without pruning. Gateway L366-383 handles explicit delete and disable operations. Omitting a row from a portable import cannot remove it.",
+          "sha256": "5f4eccf790dd4394e80ea952d02ad09127a4a42d42da08747f44b2a2df7ff84d"
+        },
+        {
+          "startLine": 276,
+          "endLine": 282,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Thought importConfig L1753-1764 selects by validated position or name and otherwise keeps the current ID or first imported ID. Suggester resolveBinding L338-344 follows Thought only when unpinned and unpaused. Neither resolves a legacy runtime ID through a per-source map.",
+          "sha256": "60cbbdddf0f7e65cde2977071bda59bd2c5f4921d347f6db62c65e5112d8bc99"
+        },
+        {
+          "startLine": 283,
+          "endLine": 290,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Thought translationModel L1795-1799 selects explicit request, saved per-profile override, then shared model. normalizedTranslationModel L1522-1526 rejects values over 140 characters. No raw.mode import, mirrored override recognition or llm-to-off correction runs on source changes.",
+          "sha256": "22be98e73b3aa73f8a38b6b9394ef78d428bc3505be57d92edbfd9b3a5768062"
+        },
+        {
+          "startLine": 291,
+          "endLine": 295,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Suggester loadConfig L302-326 restores modelsByProfile, enabled and pausedNeedsProfile. saveWorkbenchConfig L417-447 validates bindings and stores overrides up to 120 characters. It does not merge a 140-character legacy modelOverride or infer intent from a mirrored disabled row.",
+          "sha256": "c5d2be3b1045469ab174cf3b09ec3bc77ebe98b9a3fda0a03a7e2f8096979c6e"
+        },
+        {
+          "startLine": 296,
+          "endLine": 302,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "PrismHostGateway L392-407 reconciles an explicit lifecycle operation. Thought importConfig L1758-1773 commits a profile list and active selection without recomputing removed bindings or saving legacySyncedIds for either origin.",
+          "sha256": "8fbdf2ea794244099e57d43e8f15c18e67a1591ba81dae16f9d1f1a852b22b0f"
+        },
+        {
+          "startLine": 303,
+          "endLine": 312,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/host/private-config-paths.ts",
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "syncFromLegacyFiles accepts multiple directories and can resolve fresh state inside the operation. private-config-paths.ts L13-23 chooses one Harness home. PrismHostGateway L90-99 constructs service instances once and has no legacy state resolver or revision ledger.",
+          "sha256": "b93d1dd868fdcfd13b0922d9bf537e0ff07094db496e20f56dc105520dc0fb42"
+        },
+        {
+          "startLine": 313,
+          "endLine": 328,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Thought L1666-1683 and Suggester L297-308 each read one configured path. There is no first-present source search, separate primary revision or rule by which an unreadable primary blocks a secondary source.",
+          "sha256": "d440f42c1cae4618df854a16ebae973f63831652849fd5a10f0972c77200db70"
+        },
+        {
+          "startLine": 329,
+          "endLine": 335,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "The native loadConfig methods at thought-proxy.ts L1678-1711 and suggester-service.ts L302-327 handle missing files at startup only. No saved source revision is removed when all candidate files disappear. Upstream this branch clears the revision without deleting profiles.",
+          "sha256": "e1539cac1974768d2a80f190288f5823b969bc19fa6f196d1edb031238c82328"
+        },
+        {
+          "startLine": 336,
+          "endLine": 340,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Thought importConfig L1765-1773 publishes a settings revision and mutation receipt. It records neither source mtime nor lastLegacySyncAt and invokes no onPrimaryRevisions callback.",
+          "sha256": "26c0206379c9dbf7338f7132ec595fe00821c4166c1396398827d51a14fc59c1"
+        },
+        {
+          "startLine": 341,
+          "endLine": 346,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The translation entry point at thought-proxy.ts L2530-2547 selects AI or machine for a request. No sync hook applies an out-of-band thoughtMode or defers an llm mode change pending a legacy profile.",
+          "sha256": "427dc5e2a54102b1c78ab2a9038293ebb1150dfa3589773e1395e8991ed5ca3f"
+        },
+        {
+          "startLine": 347,
+          "endLine": 352,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/settings-revision.ts"
+          ],
+          "mapping": "commitSettings L1940-1945 writes before comparing content revisions for cache invalidation. It can rewrite equal state. The syncFromLegacyFiles saveState(next, baseState) callback runs only when the state object changes.",
+          "sha256": "ace400aec5153bfb78fb653af0a39138df92d97e2d284cd9eb47845de94a74b5"
+        },
+        {
+          "startLine": 353,
+          "endLine": 360,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts",
+            "src/theme/host/private-config-paths.ts"
+          ],
+          "mapping": "The writer in path-guard.ts L396-408 exclusively creates a randomized temporary file. That does not serialize the read-modify-write cycle across processes. No conditional lock based on existing directories, legacy files or prior revisions, lock timeout or stale lock TTL is present.",
+          "sha256": "3cba6605e95aaa7ba93685250742cbe2bb08ce7b1277b00f86724e8238ebcf4c"
+        },
+        {
+          "startLine": 361,
+          "endLine": 368,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Thought saveConfig L1713-1715 owns the credential-bearing configuration. getPublicState L1806-1823 masks keys. Suggester L352-365 receives filtered public profiles. No legacyCredentials projection copies the raw key and transport options into a second file.",
+          "sha256": "27949f376366266eef57753d2af3a7a113b35c286db93020bd6d1b44f2ef66a9"
+        },
+        {
+          "startLine": 369,
+          "endLine": 376,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "mergeThought builds a required union of the two bound providers under shortened IDs. Thought L1683-1707 stores the shared directory including disabled entries. Suggester.resolveBinding L338-344 resolves local IDs directly. No secondary Thought rows are assembled.",
+          "sha256": "2ca1eb86aaeb777bceb1fd9cc1a84c8890436104b4eee2f2ec3f644eef184801"
+        },
+        {
+          "startLine": 377,
+          "endLine": 381,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Translation overrides stay in translationModels and are resolved by translationModel L1795-1799. The native service does not copy the effective override into a required row alongside the shared default or preserve fields from an old legacy row.",
+          "sha256": "6c2545d4ecca94e20b3c1ce7a84f0914b6144b0bf6504925047136634eb1e6ac"
+        },
+        {
+          "startLine": 382,
+          "endLine": 386,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Thought importConfig L1731-1752 retains unrelated local profiles. loadConfig L1684-1695 reconstructs known profile fields only. There is no pass over legacy rows to preserve third-party fields, remove retired mirrored rows or refresh their credentials.",
+          "sha256": "f09789400046b367a175fe07acfc1612aa02eba62d5304f28ab55baa00aeb597"
+        },
+        {
+          "startLine": 387,
+          "endLine": 399,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Thought loadConfig L1696-1707 and saveSettings L1860-1876 support auto, custom and direct proxy modes. The native file contains activeProfileId and translationModels. No top-level apiUrl alias, raw credential mirror, legacy mode or first-row rewrite is emitted.",
+          "sha256": "b1d98ae87a552eb2c6cd1074eaff30f3191a096233b07eddbe45cd4983380137"
+        },
+        {
+          "startLine": 400,
+          "endLine": 410,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Suggester loadConfig L302-326 reads only native options and model bindings. saveConfig L329-335 serializes that configuration. It never matches old Suggester profile rows by provenance, updates their credentials or removes inactive mirror rows.",
+          "sha256": "e1d48fdcab3f8275e2314130417b9d03ef55c79867094513828d8955a59ba6fd"
+        },
+        {
+          "startLine": 411,
+          "endLine": 413,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Suggester L516-518 uses an explicit model, its own modelsByProfile entry or profile.model. Thought overrides resolve separately at L1795-1799. A shared account therefore requires no extra legacy model entry to counteract the translation override.",
+          "sha256": "13ce7282ae636ec617294aef988b758d7bd1b9f7eebe2fcb8101e38299c6e70e"
+        },
+        {
+          "startLine": 414,
+          "endLine": 426,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Suggester L315-323 and L376-396 persist enabled, activeProfileId, optional pausedNeedsProfile and independent model choices. Pause gates resolution without forcing enabled to false. The host writes no duplicate profileId, apiUrl, modelOverride or raw credentials to this file.",
+          "sha256": "2bbd23eba8a5eef0fa5d81fe6d2a7d4e471e611744f050d9e5341578b935b851"
+        },
+        {
+          "startLine": 427,
+          "endLine": 443,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "collectMirroredSyncedIds deduplicates matched IDs and excludes foreign or previously claimed records. ThoughtEndpointProfile L1261-1271 and SuggesterConfig L39-46 have no source-ownership fields. There is no matching pass after local saves.",
+          "sha256": "c69dcc6d53d63c8a0f878de6237e33be1bb9d9bf823b6b5c5b18bbff0be8669f"
+        },
+        {
+          "startLine": 444,
+          "endLine": 454,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "The gateway exposes profileBindings at L418-426. Suggester.boundProfileId L346 resolves the current selection. Enhancer.boundProfileId L56-57 preserves a pin even when unavailable. These values describe native service choices and do not select two enabled mirror targets.",
+          "sha256": "571beef7bacdace9e200e2195a2419d6baa4a66a66feaadc3f8da934c88a9151"
+        },
+        {
+          "startLine": 455,
+          "endLine": 461,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "PrismHostGateway L150-163 stores expiring undo entries. Thought L2029-2045 filters per-profile translation overrides and records an undo token. There is no caller-provided write journal or pair of filtered sync ownership lists.",
+          "sha256": "6a5b8cc3d674eb10a812b8c04fd7fd8e70428c4cd8aa9752ea2aac5ddf18c557"
+        },
+        {
+          "startLine": 462,
+          "endLine": 474,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/settings-revision.ts"
+          ],
+          "mapping": "prepareProfileLifecycleUndo in prism-gateway.ts L171-180 checks committed service revisions for an explicit undo. rejectSettingsConflict L38-43 checks a supplied service revision. Neither reads both files and compares expected disk revisions before the first write.",
+          "sha256": "4ea1e4e50b3f3aec37d98ffb3da2c51fd521200a5b399c4d279780eea67efe85"
+        },
+        {
+          "startLine": 475,
+          "endLine": 486,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "mirrorToLegacyFiles skips an absent file with no applicable binding and chooses a merge per origin. The gateway L365-407 dispatches a Thought mutation and reconciles dependents only for disable or delete. It never conditionally creates a legacy file or clears a mirror revision.",
+          "sha256": "f63025ad6512511d9f5bef6b55b07893ad856f186ea305fad80073cf50cb3f0a"
+        },
+        {
+          "startLine": 487,
+          "endLine": 490,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/settings-revision.ts"
+          ],
+          "mapping": "The daemon compares serialized objects, then checks the prior stamp and text immediately before writing. Thought commitSettings L1940-1945, settings-revision.ts L38-43 and path-guard.ts L406-408 lack that disk comparison. The final path safety check protects file type, not content freshness.",
+          "sha256": "0862c49b16a0f073cfb881fa5975aa8fe3489236f097add16ee7604e98edb705"
+        },
+        {
+          "startLine": 491,
+          "endLine": 501,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Thought saveConfig L1713-1715 and Suggester saveConfig L329-335 use the mode-0600 temp-and-rename writer at path-guard.ts L396-422. No post-write stamp, previous bytes or written text are appended to a transaction journal.",
+          "sha256": "5efa3ce4f4d6df3f1ca6df58ab78df07b73074efb25434196282b1a1cfaef9c4"
+        },
+        {
+          "startLine": 502,
+          "endLine": 505,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/settings-revision.ts"
+          ],
+          "mapping": "On an unchanged mirror the daemon retains its disk revision and advances lastLegacySyncAt from the source. Thought commitSettings L1940-1945 only compares in-memory content revisions to decide whether to clear caches.",
+          "sha256": "f247661b4f573f6322e9d65b00f8ee7862d5d342a1e260aa53dc369413d215cc"
+        },
+        {
+          "startLine": 506,
+          "endLine": 514,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "The Thought-first claim order prevents Suggester from claiming the same unowned row. PrismHostGateway L397-407 records native service snapshots for undo after reconciliation. It has no claimedByThought set or final save of combined mirror ownership.",
+          "sha256": "41a2a6b504c0f738c2a1300639b71378286e69f375e8294ef24181a09efca08c"
+        },
+        {
+          "startLine": 515,
+          "endLine": 518,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "The journal branch joins a caller-owned transaction without running separate rollback. PrismHostGateway L383-407 invokes service mutations sequentially and has no journal argument or outer transaction participant API.",
+          "sha256": "efe8c602262ed9f3e45ed079903fc2d05ee13e6a01700836acec13144165e663"
+        },
+        {
+          "startLine": 519,
+          "endLine": 532,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "The gateway catch at L408-414 attempts logical restoration and returns a generic synchronization failure if all steps return. It neither reports rollbackConflicts per file nor aggregates restoration failures. A thrown restore bypasses later attempts.",
+          "sha256": "4e38591a4e5c675966771e4f117eaf41624eea38b4b2e08a00b7f27784e99ff5"
+        },
+        {
+          "startLine": 533,
+          "endLine": 536,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/private-config-paths.ts",
+            "src/theme/host/path-guard.ts"
+          ],
+          "mapping": "private-config-paths.ts L5-23 defines no llm-profiles.json lock target. atomicWriteFileExclusiveSync L396-422 protects one replacement and exposes no lockFilePath, lockTimeoutMs or staleTtlMs for standalone mirroring.",
+          "sha256": "a4124a9519142d2fa8ccc841e4f08058387d8956e07401e9d3d1895f698c8eba"
+        },
+        {
+          "startLine": 537,
+          "endLine": 549,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/settings-revision.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "runLegacyPersistTransaction takes a store lock and checks prior disk revision and optional text before any writes. Thought saveSettings L1838-1841 calls rejectSettingsConflict against getPublicState. PrismHostGateway L377-383 snapshots service objects without a shared disk lock or previous store text.",
+          "sha256": "cf02e3c363c437e9d9d32f8bda219878549754ca796ec7bde5fd167e4f6a4f18"
+        },
+        {
+          "startLine": 550,
+          "endLine": 558,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The daemon mirrors first and checks the store snapshot a second time inside saveState. PrismHostGateway L383-405 commits the Thought operation before dependent reconciliation. changeProfileAvailability L2035-2038 publishes that change without a second disk comparison.",
+          "sha256": "6c6f67e56dc0427dcd607df7d72ac8e5d6b77a8858e63b17ae4fd18c5cfe728e"
+        },
+        {
+          "startLine": 559,
+          "endLine": 567,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Thought L2035-2051 records the removed profile, binding information and a short-lived undo token after writing. Gateway L405-407 stores dependent snapshots afterward. Neither includes the exact store revision and text in a journal shared with prior writes.",
+          "sha256": "5f4be76e022407a19acc2e5142f5fd71acb5be739f5ba8b1d223f06de5088727"
+        },
+        {
+          "startLine": 568,
+          "endLine": 569,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "The closest post-persist operations are enhancer cancellation and binding reconciliation in PrismHostGateway L383-408. Only the reconciliation block has its own compensation handler. There is no transaction-wide afterPersistFn covering every store save and follow-up action.",
+          "sha256": "cafd0265a9c02136ee734a1021a3413b3df7f026cf622b7c891336c17fdadab8"
+        },
+        {
+          "startLine": 570,
+          "endLine": 579,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "The gateway stages dependent default-model and undo changes before a Thought save. It attempts compensation after an ordinary failure. A lifecycle save can ask Thought to undo and restore a changed suggestion snapshot. No disk ownership journal protects against concurrent processes.",
+          "sha256": "2346997f1bef3056866bf009290af5500dcf6aad0e03142cf015f215137e03ec"
+        },
+        {
+          "startLine": 580,
+          "endLine": 584,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/settings-revision.ts"
+          ],
+          "mapping": "PrismHostGateway L408-414 returns a generic failure. settings-revision.ts L38-43 can return current public state for a stale edit. Neither carries the restored store text, store revision or expectedLegacyRevisions collected in _rollbackMeta.",
+          "sha256": "e19f38778422e22d97b58da6d6df6f7df67d3d68ef0a1f586a6228d7e60c0af6"
+        },
+        {
+          "startLine": 585,
+          "endLine": 589,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Manual undo can return undo-conflict after gateway binding checks at L370-372 or profile checks at thought-proxy.ts L2063-2076. Failure compensation L408-414 does not report files skipped for concurrent modification or attach a rollbackConflicts list.",
+          "sha256": "c081d526dfb700204c4058f004e1f5688038406b5f8e2eca79d2c6f20f3729da"
+        },
+        {
+          "startLine": 590,
+          "endLine": 595,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "Compensating writes can fail independently. There is no AggregateError reporting the original failure and all rollback failures or skipped files.",
+          "sha256": "81e9f621faf99498d584c90618c16ad474aeb82ad655b5398d2903ccf1906ada"
+        },
+        {
+          "startLine": 596,
+          "endLine": 604,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/settings-revision.ts"
+          ],
+          "mapping": "The native success response includes a service revision, public profile data and, for applicable gateway actions, bindingSync and profileBindings at L407-426. It has no pair of expected disk revisions for the next legacy transaction. settings-revision.ts L22-29 limits revision identity to this Host process.",
+          "sha256": "1a14243df3ce6fb56e90a0f4ab18af7ada70ccd80818d027248ccc83339975dc"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/config-profile-import.client.spec.ts",
+    "tests/auxiliary-profiles-protocols.spec.ts",
+    "tests/thought-model-override.spec.ts",
+    "tests/prompt-suggester-service-review.spec.ts",
+    "tests/enhancer-service.spec.ts",
+    "tests/service-settings-revisions.client.spec.ts",
+    "tests/settings-concurrency.client.spec.tsx"
+  ],
+  "limits": [
+    "The ranges cover only src/daemon/llm-legacy-sync.mjs at the pinned commit. Each nativeFiles entry points to an implementation or the nearest boundary where the upstream behavior is absent. Source review does not establish runtime parity.",
+    "The shared native directory accepts an explicit metadata import. It does not discover the two legacy files, synchronize their credentials, assign ownership, propagate deletions or write mirrors. No migration of legacy secrets is claimed.",
+    "Native profile capacity, implicit URL scheme, override handling and the fixed Enhancer binding differ from the daemon. A missing fixed account blocks enhancement. Preserving that account boundary is deliberate.",
+    "The native writer replaces one file at a time. Process-local revision checks and short-lived undo cannot guarantee isolation from external writers or recovery of a partially committed set of files. The upstream journal also lives in memory and does not establish recovery after a process crash.",
+    "The validation list identifies related native tests by source inspection. No tests or Host processes were run for this review."
+  ],
+  "installedValidation": {
+    "status": "scoped",
+    "evidence": "docs/upstream-evidence/native-post-v0025-profiles.json",
+    "scope": "The existing installed record covers two settings pages in one browser context, stale-save handling, translation model selection and fixed Enhancer disable/undo. It provides no installed validation of legacy file synchronization or cross-process transactions.",
+    "remaining": [
+      "No installed evidence covers import from primary and fallback legacy directories, ownership collisions, masked keys, deletion reconciliation or a round trip through both legacy files.",
+      "No independent writer exercised an equal-size file replacement, lock contention or a write between the initial read and the final rename.",
+      "No recorded failure injection covers a failed dependent write, a second failure during compensation, external edits during rollback, removal of a newly created file or retry with refreshed revisions."
+    ]
+  }
+}

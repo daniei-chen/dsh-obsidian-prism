@@ -468,6 +468,38 @@ describe('Prism settings response ordering', () => {
     expect(keyInput().value).toBe('synthetic-draft-key')
   })
 
+  it('keeps the confirmed fallback when an old suggester read arrives after a profile change', async () => {
+    const f = mountSettings(true, false, 'auto', true, 'ai')
+    thoughtTab()
+    await waitFor(() => expect(f.requests.some(r => r.route.includes('/thought/'))).toBe(true))
+    const earlier = f.requests.filter(r => r.route.includes('/suggester/')).at(-1)!
+    const profiles = [profileA, { ...profileB, name: profileA.name }]
+    const state = { ...saved, revision:'before-disable', profiles, profileBindings:{thought:'a',suggester:'a',promptEnhancer:'a'} }
+    await settle(f.requests.filter(r => r.route.includes('/thought/')).at(-1)!, state)
+    const binding = (feature:string) => document.querySelector('[data-prism-service-binding="' + feature + '"]')!
+    const selected = (feature:string) => binding(feature).querySelector('bdi')?.textContent
+    expect(selected('thought')).toBe('Profile A · #1')
+    fireEvent.click(document.querySelector('[data-prism-thought-disable-profile]')!)
+    await waitFor(() => expect(f.mutations()).toHaveLength(1))
+    const fallback = { ...state, revision:'after-disable', profiles:[{...profileA,enabled:false},profiles[1]], activeProfileId:'b', undoToken:'fixture',
+      profileBindings:{thought:'b',suggester:'b',promptEnhancer:'a'} }
+    await settle(f.mutations()[0]!, fallback)
+    expect(selected('thought')).toBe('Profile A · #2')
+    expect(selected('suggester')).toBe('Profile A · #2')
+    expect(selected('promptEnhancer')).toBe('Profile A · #1')
+    expect(binding('promptEnhancer').hasAttribute('data-unavailable')).toBe(true)
+    await settle(earlier, savedSuggester)
+    expect(selected('suggester')).toBe('Profile A · #2')
+    fireEvent.click(document.querySelector('[data-prism-thought-undo-profile]')!)
+    await waitFor(() => expect(f.mutations()).toHaveLength(2))
+    await settle(f.mutations()[1]!, {...state,restored:true})
+    expect(selected('suggester')).toBe('Profile A · #1')
+    expect(binding('promptEnhancer').hasAttribute('data-unavailable')).toBe(false)
+    fireEvent.change(input('Profile Name'), {target:{value:'unsubmitted'}})
+    expect(selected('thought')).toBe('Profile A · #1')
+    expect(document.querySelector('[data-prism-profile-bindings]')?.textContent).not.toContain('***')
+  })
+
   it('keeps an edited service until the user chooses to stay, discard or save before leaving', async () => {
     const f = mountSettings()
     thoughtTab()

@@ -64,6 +64,9 @@ export const RUNTIME_REVIEW_DOCUMENTS = [
   'dock-ai-runtime-review',
   'dock-about-runtime-review',
   'dock-profiles-runtime-review',
+  'llm-profiles-service-runtime-review',
+  'llm-profiles-ops-runtime-review',
+  'llm-legacy-sync-runtime-review',
 ]
 // This is an explicit evidence allowlist, independent of channel/requirement status.
 export const REVIEW_DOCUMENTS = [

@@ -1,5 +1,7 @@
 # Plugin development
 
+**Binding acceptance.** Use an isolated Host with two distinct loopback paths. At 390px inspect all three service labels. Disable the last service and enable a different one. Check the blank suggestion selector and zero catalog, generation or diagnostic requests before explicit selection. Only the selected catalog should receive a request afterwards. Controlled tests cover model reconciliation, write compensation, stale replies and undo conflicts.
+
 **Profile acceptance.** The isolated enhancer Host probe verifies local filtering and two editors using one service. Observe the rejected revision before explicitly retrying a switch. The separate suggestion settings runner uses a synthetic profile and a page-local clipboard stub to exercise the draft-key controls.
 
 **Channel race.** Run the isolated browser runner with `--update-check` and automatic updates off. The probe checks the entry and manual reads, delays a synthetic HTTP 503, switches the original preference back and blocks package writes.

@@ -57,6 +57,9 @@ describe('Beta configuration commit points', () => {
     const directory = fixtureDirectory()
     const configPath = path.join(directory, 'suggester.json')
     const thoughtProxy = new ThoughtProxyService({ configPath: path.join(directory, 'thought.json') })
+    for (const id of ['first', 'second']) {
+      expect(thoughtProxy.saveSettings({ upsertProfile: { id, baseUrl: `http://127.0.0.1:5192/${id}`, model: 'chat' } })).toMatchObject({ ok: true })
+    }
     const service = new PromptSuggesterService({ configPath, thoughtProxy })
     service.saveWorkbenchConfig({ enabled: true, ttlMinutes: 15, activeProfileId: 'first', profileId: 'first', model: 'old-model' })
     const before = service.getPublicState()

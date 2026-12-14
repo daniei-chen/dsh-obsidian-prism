@@ -394,10 +394,10 @@ describe('Host coverage closure: ThoughtProxy, InlineDiff, OmniServer', () => {
     if (origDsh === undefined) Reflect.deleteProperty(process.env, 'DSH_HOME')
     else process.env.DSH_HOME = origDsh
 
+    expect(tp.saveSettings({ deleteProfileId: 'other' })).toMatchObject({ ok: false })
     tp.saveSettings({
       proxyUrl: '',
       activeProfileId: 'p1',
-      deleteProfileId: 'other',
       upsertProfile: { id: 'p2', baseUrl: 'http://127.0.0.1:11434/v1', model: 'qwen3' },
     })
     tp.saveSettings({

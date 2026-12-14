@@ -205,7 +205,14 @@ function diagnosticView(mode: 'ai' | 'machine', branch?: DiagnosticBranch): Thou
   return { mode, status, result, hint: 'thoughtDiagTestHint' }
 }
 
+interface ProfileBindings {
+  thought: string
+  suggester: string
+  promptEnhancer: string
+}
+
 interface ThoughtRpcState {
+  profileBindings?: ProfileBindings
   cacheSize?: number
   translationModels?: Record<string, string>
   ok?: boolean
@@ -442,6 +449,7 @@ export function PrismSettingsSection({
   const fontResetPending = useRef<Record<FontRole, symbol | null>>({ chat: null, code: null })
   const [thoughtProfiles, setThoughtProfiles] = useState<ThoughtProfileSummary[]>([])
   const [thoughtActiveProfileId, setThoughtActiveProfileId] = useState('')
+  const [profileBindings, setProfileBindings] = useState<ProfileBindings>()
   const [thoughtProfileName, setThoughtProfileName] = useState('')
   const [thoughtBaseUrl, setThoughtBaseUrl] = useState('')
   const [thoughtApiKey, setThoughtApiKey] = useState('')
@@ -549,8 +557,7 @@ export function PrismSettingsSection({
   const suggesterQuery = useRef<AbortController | null>(null)
   const suggesterFeedback = useRef<SettingsTicket | null>(null)
   const [suggesterBusy, setSuggesterBusy] = useState<'fetch-models' | 'test-connection'>()
-  const suggesterProfile = suggesterActiveProfileId
-    ? suggesterProfiles.find(p => p.id === suggesterActiveProfileId) : suggesterProfiles[0]
+  const suggesterProfile = suggesterProfiles.find(p => p.id === suggesterActiveProfileId)
   const suggesterProfileId = suggesterProfile?.id ?? ''
   const suggesterModel = suggesterModelsByProfile[suggesterProfileId] ?? ''
   const suggesterOwner = JSON.stringify([suggesterProfileId, suggesterProfile?.baseUrl, suggesterProfile?.protocol, suggesterProfile?.maskedApiKey])
@@ -1085,7 +1092,21 @@ export function PrismSettingsSection({
       setThoughtCustomPrompt(res.customPrompt)
     }
     if (res.translationModels) setTranslationModels(res.translationModels)
-    if (Array.isArray(res.profiles)) setThoughtProfiles(res.profiles)
+    if (Array.isArray(res.profiles)) {
+      setThoughtProfiles(res.profiles)
+      setProfileBindings(res.profileBindings)
+      // A profile lifecycle write can move suggestions without a second save.
+      // Retire outstanding reads of just these fields, keeping pending edits
+      // and other preferences (TTL, enabled state, per-service models) intact.
+      if (res.profileBindings) {
+        const id = res.profileBindings.suggester
+        if (canApplyBetaField('suggester', 'activeProfileId')) {
+          operations.current.confirmedSuggester = { ...operations.current.confirmedSuggester, activeProfileId: id }
+          setSuggesterActiveProfileId(id)
+        }
+        if (canApplyBetaField('suggester', 'profiles')) setSuggesterProfiles(res.profiles.filter(p => p.enabled !== false))
+      }
+    }
     if (typeof res.undoToken === 'string') setThoughtUndoToken(res.undoToken)
     else if (res.restored === true) setThoughtUndoToken('')
     if (typeof res.translateToolSummaries === 'boolean') setThoughtToolSummaries(res.translateToolSummaries)
@@ -1365,12 +1386,17 @@ export function PrismSettingsSection({
       if (res[key] !== undefined && isFreshBetaField('suggester', key, snapshot)) Object.assign(confirmed, { [key]: res[key] })
     }
     operations.current.confirmedSuggester = confirmed
+
     if (Array.isArray(res.profiles) && canApplyBetaField('suggester', 'profiles', snapshot)) setSuggesterProfiles(res.profiles)
     if (typeof res.enabled === 'boolean' && canApplyBetaField('suggester', 'enabled', snapshot)) setSuggesterEnabled(res.enabled)
     if (typeof res.ttlMinutes === 'number' && Number.isFinite(res.ttlMinutes) && canApplyBetaField('suggester', 'ttlMinutes', snapshot)) {
       setSuggesterTtlMinutes(res.ttlMinutes)
     }
-    if (typeof res.activeProfileId === 'string' && canApplyBetaField('suggester', 'activeProfileId', snapshot)) setSuggesterActiveProfileId(res.activeProfileId)
+    if (typeof res.activeProfileId === 'string' && canApplyBetaField('suggester', 'activeProfileId', snapshot)) {
+      const id = res.activeProfileId
+      setSuggesterActiveProfileId(id)
+      setProfileBindings(previous => previous && { ...previous, suggester: id })
+    }
     if (res.modelsByProfile && typeof res.modelsByProfile === 'object') {
       const models = res.modelsByProfile
       const ids = new Set([
@@ -2789,7 +2815,9 @@ export function PrismSettingsSection({
           <div className={css.tabBody}>
             <RuntimeSettings settings={settings} locale={locale} setField={setField} nativeHost={nativeHost} />
             {nativeHost && <NativeStorageSettings storageGuard={settings.enabled ? settings.storageGuard : 'off'} visible={show('workspace')} locale={locale} />}
-            {nativeHost && settings.promptEnhancer === 'on' && <EnhancerSettings locale={locale} onSetup={() => {
+            {nativeHost && settings.promptEnhancer === 'on' && <EnhancerSettings locale={locale}
+              onBindingSaved={id => setProfileBindings(previous => previous && { ...previous, promptEnhancer: id || previous.thought })}
+              onSetup={() => {
               setSettingsQuery(''); setModifiedOnly(false); setTab('thought'); tabButtons.current.thought?.focus()
             }} />}
             {nativeHost && <CustomCssSettings settings={settings} locale={locale} setField={setField} />}
@@ -3540,8 +3568,8 @@ export function PrismSettingsSection({
                   onChange={event => requestProfile({ kind: 'select', id: event.target.value })}
                 >
                   {!thoughtActiveProfileId && <option value="" disabled>—</option>}
-                  {thoughtProfiles.map(p => (
-                    <option key={p.id} value={p.id} disabled={p.enabled === false}>{p.name}{p.enabled === false ? ' · disabled' : ''}</option>
+                  {thoughtProfiles.map((p, index) => (
+                    <option key={p.id} value={p.id} disabled={p.enabled === false}>{p.name}{thoughtProfiles.some(other => other.id !== p.id && other.name === p.name) ? ' · #' + (index + 1) : ''}{p.enabled === false ? ' · ' + copy.unavailable : ''}</option>
                   ))}
                 </select>
                 <button
@@ -3590,6 +3618,21 @@ export function PrismSettingsSection({
                   </button>
                 )}
               </div>
+              {profileBindings && thoughtProfiles.length > 0 && <dl className={css.serviceBindings} data-prism-profile-bindings="">
+                {(['thought', 'suggester', 'promptEnhancer'] as const).map(feature => {
+                  const id = profileBindings[feature]
+                  const profile = thoughtProfiles.find(p => p.id === id)
+                  const label = feature === 'thought' ? t('tabThought') : feature === 'suggester' ? t('suggesterSectionTitle') : copy.title
+                  const mode = feature === 'thought' ? settings.thoughtTranslate : feature === 'suggester' ? (suggesterEnabled ? 'on' : 'off') : settings.promptEnhancer
+                  const unavailable = !profile || profile.enabled === false
+                  const state = unavailable ? copy.unavailable : mode === 'off' ? t('offLabel') : mode === 'machine' ? t('thoughtModeMachine') : t('onLabel')
+                  const duplicate = profile && thoughtProfiles.some(p => p.id !== id && p.name === profile.name)
+                  return <div key={feature} data-prism-service-binding={feature} data-unavailable={unavailable || undefined}>
+                    <dt>{label}</dt>
+                    <dd><bdi>{profile?.name || '—'}{duplicate ? ' · #' + (thoughtProfiles.indexOf(profile) + 1) : ''}</bdi><span>{state}</span></dd>
+                  </div>
+                })}
+              </dl>}
               {profileDestination && <div className={css.profileGuard} data-prism-profile-guard=""
                 role="group" aria-labelledby={tabGroupId + '-dirty-question'}
                 onKeyDown={event => {

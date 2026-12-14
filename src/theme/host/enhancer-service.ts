@@ -53,6 +53,18 @@ export class PromptEnhancerService {
     return getSettingsRevision({ profile, activation: this.activation })
   }
 
+  /** Empty follows the shared selection. Keep an unavailable pin distinct from a fallback. */
+  get boundProfileId(): string { return this.config.profileId }
+
+  clearMirroredModel(id: string, oldModel: string): void {
+    if (this.config.model !== oldModel || this.resolveProfile(this.config.profileId)?.id !== id) return
+    const next = { ...this.config, model: '' }
+    atomicWriteFileExclusiveSync(this.file, JSON.stringify(next, null, 2), 0o600)
+    this.config = next
+    this.lastMutationId = undefined
+    this.cancelChangedBindings()
+  }
+
   getPublicState(): Record<string, unknown> {
     this.syncEnablement()
     const profile = this.resolveProfile(this.config.profileId)

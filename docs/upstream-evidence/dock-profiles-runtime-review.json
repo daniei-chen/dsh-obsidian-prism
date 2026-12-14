@@ -93,14 +93,16 @@
         {
           "startLine": 18,
           "endLine": 18,
-          "status": "no-active-consumer",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/host/thought-proxy.ts",
             "src/theme/host/suggester-service.ts",
             "src/theme/host/enhancer-service.ts",
-            "src/theme/client/ui/PrismSettingsSection.tsx"
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/prism-gateway.ts",
+            "tests/native-enhancer-host.mjs"
           ],
-          "mapping": "The shared profile summary has no usedBy array. Thought, suggestions and enhancement resolve their own selections. The profile editor does not merge them into a list of feature badges.",
+          "mapping": "The gateway attaches confirmed IDs for translation, suggestions and enhancement to profile responses. Separate selectors can resolve different accounts. The directory never infers a pinned enhancer from the current translation selection.",
           "sha256": "0f982049a11df853367e925094966af4f5bbd88c8b20553fa259304a981c3d9f"
         },
         {
@@ -523,14 +525,16 @@
         {
           "startLine": 157,
           "endLine": 158,
-          "status": "no-active-consumer",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
             "src/theme/host/thought-proxy.ts",
             "src/theme/host/suggester-service.ts",
-            "src/theme/host/enhancer-service.ts"
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/prism-gateway.ts",
+            "tests/native-enhancer-host.mjs"
           ],
-          "mapping": "There are no per-profile usage badges for translation, suggestions and enhancement. A selected translation profile does not by itself identify the effective profiles of the other two features.",
+          "mapping": "The native profile editor displays a three-row list of bindings and unavailable states at 390px. Labels are disambiguated when names repeat. A disabled pin remains identifiable. These are confirmed service associations, not per-profile traffic statistics.",
           "sha256": "f11897a16009db57c095b1c4f3623c4e128cbc9adcd797c809643e044b1ed815"
         },
         {
@@ -576,11 +580,12 @@
   ],
   "installedValidation": {
     "status": "scoped",
-    "evidence": "docs/upstream-evidence/native-post-v0025-profiles.json",
-    "scope": "Two installed settings pages shared a browser context. A peer Ctrl+S triggered a revision conflict; the first editor preserved its draft and required an explicit retry before switching. At 390px the editor filtered a local catalog without a second request. A separate controlled profile fixture exercised Copy, Stay and Discard and a stub clipboard.",
+    "evidence": "docs/upstream-evidence/native-post-v0025-bindings.json",
+    "scope": "Isolated installed profile: service labels, 390px layout, disable, undo, stale suggestion writes, loss of the last suggestion account, explicit recovery, and a peer editor revision conflict. An isolated provider confirmed zero traffic while paused.",
     "remaining": [
+      "Default-model cleanup, failure compensation and conflicts after changing the replacement model are tested in focused Host fixtures. No crash-recovery or interprocess transaction claim.",
       "Physical IME interaction and an operating system clipboard were not tested.",
-      "Closing the outer settings panel and data retention remain native. No per-profile usage badges or separate timeout controls were verified."
+      "Closing the outer settings panel and data retention remain native. No separate timeout controls were verified."
     ]
   }
 }

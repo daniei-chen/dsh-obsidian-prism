@@ -1,0 +1,827 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "src/daemon/llm-profiles-service.mjs",
+      "bytes": 37946,
+      "lines": 770,
+      "sha256": "f15a0676410a887c47c22550a16b2a28cd793d4d2fac0a0d566a87d1205793e8",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 18,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/path-guard.ts",
+            "src/theme/host/private-config-paths.ts"
+          ],
+          "mapping": "The daemon imports Node primitives and the shared network and file guards for an independent profile store. PrismGateway creates ThoughtProxyService for the auxiliary directory. It uses the plugin path guard and its own outbound checks, independently of the Harness model catalog.",
+          "sha256": "095d62b2870f83af98e679e81f26191ae90ae4f1ac7aef5438a72677cca4f796"
+        },
+        {
+          "startLine": 19,
+          "endLine": 28,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "The service delegates profile operations and legacy transactions to two sibling modules. In DSH, Thought owns edits and discovery. The gateway coordinates removal and undo with the two consumers. No legacy synchronizer is wired into that path.",
+          "sha256": "3dc92069274a4aab8b87f0f46375cf1eb11e5c21c7db54df67998e8b0f7f3511"
+        },
+        {
+          "startLine": 29,
+          "endLine": 34,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/private-config-paths.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "The same three protocols and three consumer names appear in the Host. The thoughtTranslate setting uses ai for the LLM path alongside machine and off. There is no llm-profiles.json filename contract or re-export of legacy filenames.",
+          "sha256": "fda2530723d556ee1ab40f77b93431c9d05e8628f6d1b6d7801a1c3078a3f48b"
+        },
+        {
+          "startLine": 35,
+          "endLine": 42,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Upstream defines 32 profiles, a 1–120 second timeout range, a 512-character error excerpt and control and reserved-key restrictions. Thought caps the directory at 16. It bounds catalog errors at 4096 bytes and applies separate checks to URLs, IDs and translation overrides.",
+          "sha256": "373960121ba0342c08ce2576419b1da4fa013166d7280ddd5f3784fc4af7a1fa"
+        },
+        {
+          "startLine": 43,
+          "endLine": 50,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/shared/schema.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts",
+            "src/host.ts"
+          ],
+          "mapping": "All three features default off in the plugin settings or suggestion config. Thought uses activeProfileId and translationModels. Suggestions keep their own selector and model map. The enhancer has a selector and one override, with enablement supplied by the Host. Empty selectors can follow the active endpoint.",
+          "sha256": "a2e870d7ac42c1c9ef13bb901aa474c0397e8d78ebdb671c44b5df55d21b0dbb"
+        },
+        {
+          "startLine": 51,
+          "endLine": 64,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "The upstream v1 store holds profiles, three cloned binding records and legacy sync metadata. ThoughtProxyConfig v1 owns profiles and translation settings. The other services use their own configs and captureProfileLifecycleState snapshots rather than one cloneBindings object.",
+          "sha256": "642c895a7fcbdccd1e6db6d211c29b1565477f61f99b6c0d8a96dc2257e34893"
+        },
+        {
+          "startLine": 65,
+          "endLine": 70,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Upstream treats missing, empty, four-star or matching masked input as a request to preserve the secret. The editor shows maskedApiKey as a placeholder. Host upsert and diagnostics treat nonempty input as a new literal, without recognizing echoed profile masks.",
+          "sha256": "6d0bc053b4106bcd859909f5bdc4cc479f98d7edf37bc2368a60b6b366215284"
+        },
+        {
+          "startLine": 71,
+          "endLine": 81,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Upstream compares normalized origins before inheriting a key, including a cleared or invalid new base. storedKeyForOrigin compares validated origins and can reuse the key across path changes. A different origin loses the saved key. Local keyless targets may still proceed without an explicit re-entry error.",
+          "sha256": "8d8d7a6d8ba3c32885d8b17a04607b94b997b21d35d7ae98055179c8634eef29"
+        },
+        {
+          "startLine": 82,
+          "endLine": 87,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Upstream resolves explicit clearing before inheritance and cleans the result. upsertProfile.clearApiKey clears the saved key even for a remote endpoint. Diagnostic requests instead take a trimmed typed key or the same-origin stored key and do not implement the clear flag.",
+          "sha256": "a02dbfdc5df47eeaa5e998d7c697be0a869f528128003c5c2c3338d79bac6476"
+        },
+        {
+          "startLine": 88,
+          "endLine": 108,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "hostOf adds a parse scheme and normalizes the host for inference. inferProtocol recognizes Google except its OpenAI path and recognizes Anthropic, after checking a normalized explicit protocol. asProviderProtocol requires an exact supported value. Missing values use an existing protocol or OpenAI compatibility, without hostname inference.",
+          "sha256": "5981d461b3d8e15c8460a8bf734f121429ca45d876a1a4c2853ddcd3a96d38ad"
+        },
+        {
+          "startLine": 109,
+          "endLine": 113,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "clampTimeoutMs rounds finite input into 1000–120000 ms with a 60000 ms default. Thought stores no per-profile deadline. The enhancer sets its own operation timeout, which does not configure shared catalog queries.",
+          "sha256": "ad398935977ed4682930369b88997ce6982976f28fcd95a63eb8d71d85ebcf1a"
+        },
+        {
+          "startLine": 114,
+          "endLine": 118,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "sanitizeProfileId filters to 64 ASCII letters, digits, underscores or hyphens, excludes reserved names and supplies an indexed or random ID. Thought generates UUIDs for new unnamed IDs. Upsert rejects reserved, untrimmed or control-bearing IDs but does not apply the same character set or length cap. Load accepts nonempty stored strings.",
+          "sha256": "80372935d30d2885855130022a47cabdb645c84a03afe3b87eb4d8a4d1296912"
+        },
+        {
+          "startLine": 119,
+          "endLine": 129,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "normalizeBaseUrl cleans input, rejects control characters, defaults bare localhost, 127.0.0.1 and bracketed ::1 to HTTP and removes trailing slashes. validateOpenAiBaseUrl rejects internal whitespace and defaults even bare loopback to HTTPS.",
+          "sha256": "1db65523c603077bba31501c369382bdbb795d24b2a02c91aaced95c07cbff91"
+        },
+        {
+          "startLine": 130,
+          "endLine": 137,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Both parsers require HTTP(S) and disallow embedded credentials. Upstream rejects queries, fragments and URLs longer than 1024 characters. Thought rebuilds origin plus pathname, dropping query and fragment, and uses a separate 500-character truncation on config load.",
+          "sha256": "a8330b400186f5b4bbb556149a2324c854c8b5687ea749c1de01708e51324303"
+        },
+        {
+          "startLine": 138,
+          "endLine": 148,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "parseProfileEndpoint requires allowInsecureHttp for non-loopback HTTP and reports http_requires_opt_in. The Host validator reports insecureHttp but upsert and diagnosticEndpoint have no consent setting or equivalent rejection on that flag.",
+          "sha256": "06758cf85ec156e6d453f1989b2ac5aeef5d71c8a0ae12e28f9746f9d49d2cd6"
+        },
+        {
+          "startLine": 149,
+          "endLine": 157,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "assertStaticProfileSafety checks blocked ports, blocked hosts and non-loopback private or reserved IP literals before accepting a draft. Thought checks the host and port on save. Its broader private-address checks run on outbound requests, separately from keyless eligibility.",
+          "sha256": "a9852732e50af783bb171ba40b66b4e3620fac2e4e0785b62f71790c24ab3087"
+        },
+        {
+          "startLine": 158,
+          "endLine": 178,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The upstream loader builds a profile with a 64-character name, a 140-character defaultModel or model, enabled flag, timestamps and optional legacy provenance. Thought loads name and model up to 120 characters each and key up to 512. It keeps timestamps and enabled, without per-profile timeout, proxy choice, HTTP consent or legacy origin.",
+          "sha256": "a001a854992140b09ebb1931691e540402a0cdff15b51b3685a98775ba568259"
+        },
+        {
+          "startLine": 179,
+          "endLine": 191,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts",
+            "src/host.ts"
+          ],
+          "mapping": "normalizeToggleBinding drops invalid selectors and their overrides, allowing an enabled but unbound feature only with PAUSED_NEEDS_PROFILE. Suggestions can follow Thought or persist pausedNeedsProfile. Enhancement can follow Thought or retain an unavailable pin and report a paused status independently of the Host enable flag.",
+          "sha256": "862c757c20a11adec49ccb015ba6dffe5a23d14db8b2cc23c61a425ab5b8b4a4"
+        },
+        {
+          "startLine": 192,
+          "endLine": 210,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/shared/schema.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "Upstream keeps only enabled IDs, turns an unbound llm mode off and trims bound overrides to 140 characters. DSH keeps the translation mode in Harness settings and model overrides by local profile ID, including disabled profiles. A missing endpoint does not rewrite that mode.",
+          "sha256": "610b85b7a8641a0d5b2d5fa11010460971be1d75649e63e79f65b76419f0e272"
+        },
+        {
+          "startLine": 211,
+          "endLine": 223,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/private-config-paths.ts"
+          ],
+          "mapping": "normalizeLegacySyncedIds filters and deduplicates known IDs by thought or suggester origin or reconstructs them from profile metadata. The plugin has neither an origin map nor a list of legacy IDs to synchronize.",
+          "sha256": "074dac785f3244c8fe6ac869d125edc6d083dd24b7ba999c367f884ae6293dda"
+        },
+        {
+          "startLine": 224,
+          "endLine": 237,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "normalizeStore skips malformed rows and normalization failures, ignores duplicate IDs and stops at 32 accepted records. Thought loadConfig maps the first 16 entries without ID deduplication. An exception during that load falls back to the default config for the entire directory.",
+          "sha256": "d6a13e13c80030c1dae0cf85b1fcc0ab7c66ee741160281cee4aca5464f353d4"
+        },
+        {
+          "startLine": 238,
+          "endLine": 248,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/settings-revision.ts"
+          ],
+          "mapping": "Upstream rebuilds bindings from enabled IDs and retains legacy revision strings and lastLegacySyncAt. Thought filters translation overrides against existing profiles, while each consumer resolves availability. Settings revisions describe current config objects, without legacy file stamps.",
+          "sha256": "f1eb43c7bb1c904f92ae6cc9ca78764ebdb1957d02d99f48fda6224e195b4a93"
+        },
+        {
+          "startLine": 249,
+          "endLine": 265,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "validateOutboundProfileUrl rechecks syntax, scheme, userinfo and the non-loopback HTTP policy at dispatch. DSH separates base URL parsing from requestOutbound. Its network guard checks scheme, host and port but does not enforce the upstream per-profile HTTP opt-in.",
+          "sha256": "32215898fe91529abec71cc747778ee92070fd24dd81cf680fd84b8f0615bec2"
+        },
+        {
+          "startLine": 266,
+          "endLine": 282,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The upstream wrapper forwards DNS, proxy and interface options to net-guard and supplies missing loopback addresses for pinning. It does not forward the caller signal here. Thought checks returned DNS answers, accepts an injected lookup and returns early for loopback. It has no corresponding proxy-resolution exceptions or loopback address synthesis.",
+          "sha256": "0351ee882e217f224ac6baffbdae69784ddd21e6504c174210c951836fea96e6"
+        },
+        {
+          "startLine": 283,
+          "endLine": 293,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "buildProbeRequest normalizes the base, checks remote HTTP again, infers a protocol and starts a JSON catalog request. queryModels uses diagnosticEndpoint and an explicit or saved protocol, with the same Accept header but different scheme and inference rules.",
+          "sha256": "273f1772def050a8a30bfdcf3141d7a33e8b27f13badb4c416d8a5daa0d3f91b"
+        },
+        {
+          "startLine": 294,
+          "endLine": 307,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "resolveModelsEndpoint and queryModels preserve existing /models and version paths. Gemini uses /v1beta/models and x-goog-api-key, Anthropic uses /v1/models with anthropic-version 2023-06-01 and x-api-key, and OpenAI-compatible requests append /models and use Bearer authorization. Each key header is conditional.",
+          "sha256": "22e9a6584837515f61f10b221f5f88a399f7e2d4452db223ae2b39894c200afa"
+        },
+        {
+          "startLine": 308,
+          "endLine": 318,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/private-config-paths.ts",
+            "src/theme/host/path-guard.ts"
+          ],
+          "mapping": "Upstream resolves a configurable store under .gemini/config/plugins/obsidian-prism by default. Thought uses configPath or ui-prism-thought.json under DSH_HOME or ~/.dsh. The directory holds auxiliary endpoints, separate from Harness account credentials.",
+          "sha256": "4f54c1d4214a005b107ab23693e40076fca4eb755973ccc36cdd00100568641d"
+        },
+        {
+          "startLine": 319,
+          "endLine": 336,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/private-config-paths.ts"
+          ],
+          "mapping": "The constructor builds legacy search paths, injected transports, logger and sync hooks, lazy revision state and an undo map. Thought accepts fetch and DNS overrides, loads on construction and tracks undo in memory. Suggestions and enhancement load separately. No legacy directory search or network-interface callback is configured.",
+          "sha256": "e0fdd72a305d73b68b9249cd0b65a90715be9c32966510f8c6fcab745ccc8905"
+        },
+        {
+          "startLine": 337,
+          "endLine": 349,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "Upstream gathers every stored key plus a draft key and redacts before invoking its optional logger, swallowing logger failures. Thought queryModels passes only the effective key to redactWithKeys. The enhancer gathers all saved keys. Neither establishes a uniform all-profile logging policy for every RPC.",
+          "sha256": "1325fe36402b0f3c490da43e1869dcbd648dde261e065dad85653da50131cec7"
+        },
+        {
+          "startLine": 350,
+          "endLine": 360,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/path-guard.ts",
+            "src/theme/host/settings-revision.ts"
+          ],
+          "mapping": "_writeStore checks symlinks, atomically writes formatted JSON plus LF with mode 0600 and remembers both file stamp and original text. Thought uses an exclusive temporary file, destination checks, rename and best-effort chmod. Its public revision is a keyed digest of canonical settings, without the disk text or stamp.",
+          "sha256": "097aaf31625b1cad95da60a72fc5376e4d0381dc2d24eab688de8165797ef825"
+        },
+        {
+          "startLine": 361,
+          "endLine": 364,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "_notifyLegacySync tolerates an absent or throwing legacy sync callback. The Host has no legacy synchronization callback. Its post-save gateway work concerns local consumer bindings.",
+          "sha256": "8b29e6b1359d6ed3763274583d9b15a6488f703f534d80456d69d8f91bceaab4"
+        },
+        {
+          "startLine": 365,
+          "endLine": 383,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/settings-revision.ts"
+          ],
+          "mapping": "_persistTransaction gives runLegacyPersistTransaction the previous state, text, store and legacy revisions, writer and optional post-write hook. The gateway stages dependent model changes before a Thought save. Disable and delete update Thought first, then reconcile consumers. These operations have no shared disk compare-and-swap.",
+          "sha256": "5b928dfba46fc49c1439e1fb5f95dae50a7427e8f660516616ff42aa190133fb"
+        },
+        {
+          "startLine": 384,
+          "endLine": 399,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "On failure upstream restores the previous store and revision metadata from the rollback error and rethrows. _persist uses this transaction by default. The gateway attempts compensating writes for staged model changes, binding reconciliation and undo. Independent writes cannot guarantee exact file restoration after interruption.",
+          "sha256": "1e009b44ae133802a7344805902b319fd16f57fe31f28c12cac90494e4f11ea6"
+        },
+        {
+          "startLine": 400,
+          "endLine": 418,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/settings-revision.ts"
+          ],
+          "mapping": "loadStore compares the current revision and file text, strips a leading BOM, normalizes an object or falls back to defaults, and resets legacy expectations on change. Thought reads JSON once in loadConfig with a fallback on failure. get-config reads memory without stripping a BOM or checking for external edits.",
+          "sha256": "50ede222517f3252858ab6122531aee9a5d6f1d5db6a4f1924f5b624c07273c1"
+        },
+        {
+          "startLine": 419,
+          "endLine": 430,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/private-config-paths.ts"
+          ],
+          "mapping": "syncFromLegacyFiles receives search directories, a refresh function, thought mode and lock path. Its normalization callback checks imported endpoints and tracks primary revisions. Host import-config instead validates an explicit metadata batch, matches local identities by name, URL, model and protocol, and gives new profiles fresh IDs and empty keys.",
+          "sha256": "30a3993aa7616366ebd870cbac2921ee2eca6b4ef9ca5d7c0473f89f48aef015"
+        },
+        {
+          "startLine": 431,
+          "endLine": 441,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/settings-revision.ts"
+          ],
+          "mapping": "Upstream rechecks the store snapshot before a legacy sync write, reports config_write_conflict on mismatch and notifies on success. rejectSettingsConflict can check a supplied expectedRevision against in-memory state. It neither locks legacy files nor compares stored bytes before synchronization.",
+          "sha256": "a9c9ffedd480da711efc804b687de97e502e0b6df5e8b45614b2e830c3329fbe"
+        },
+        {
+          "startLine": 442,
+          "endLine": 449,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "reload drops cached state, disk text and both sets of revision expectations before calling loadStore. Thought handleAction exposes get-config and clear-cache. Neither reconstructs the directory from disk.",
+          "sha256": "489fed5e0bbb8af5ce7e6b09e1ba911767242ee95a081656f431fb31b0005a3a"
+        },
+        {
+          "startLine": 450,
+          "endLine": 461,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "_sanitizeProfile masks apiKey and adds hasApiKey, timestamps, transport settings, legacy origin and a usedBy list from matching IDs. PublicThoughtEndpointProfile uses maskedApiKey, hasApiKey, model and enabled. The settings view shows feature-to-profile assignments separately. Per-profile usedBy and transport metadata are absent.",
+          "sha256": "ce5f355858ce0a57d7bc2bacc59fb4ca7ee44df33c140e1880819e179d770fa3"
+        },
+        {
+          "startLine": 462,
+          "endLine": 466,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "getSanitizedState returns version, sanitized profiles and three cloned binding records. On Thought get-config and save-config the gateway adds profileBindings with the active ID, the resolved suggester ID and the enhancer pin or active ID. A retained pin can name an unavailable target. Modes and overrides are not all present in this map.",
+          "sha256": "24826b8b47bcc82cfd6e3dd29218233b11e2288112b9a2049843931dcde6cd39"
+        },
+        {
+          "startLine": 467,
+          "endLine": 471,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "getProfileSecret returns a detached profile by exact ID, including disabled entries, or null. The internal getInternalProfiles method returns the configured array typed readonly, not cloned records. Secret access stays in Host code and is separate from masked RPC summaries.",
+          "sha256": "e0731f05760dda3cc845c87301668181175011eb7b150088742b9f92d6980254"
+        },
+        {
+          "startLine": 472,
+          "endLine": 479,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "resolveBinding checks the consumer name and enabled profile and prefers its override, without checking the feature toggle here. Thought resolveProfile can fall back to the first enabled record. Explicit diagnostics and both pinned consumers enforce identity. Translation and suggestions can override by ID, while the enhancer keeps one model for its selector.",
+          "sha256": "1de084e9deb59571b52a1057c4f8befe10f9accf64c62f2f3e67f1f2643a850c"
+        },
+        {
+          "startLine": 480,
+          "endLine": 491,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "_prepareProfile requires a non-array draft, accepts id or profileId, checks creation capacity and normalizes a provider alias including openai. Thought saveSettings expects upsertProfile.id, uses exact protocol names and enforces its smaller cap on insertion.",
+          "sha256": "4f406203c1b8f1f5567123abd42205cb1da2c79309d8e60dea892a3fec252149"
+        },
+        {
+          "startLine": 492,
+          "endLine": 505,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Upstream inherits HTTP consent, checks a nonempty normalized URL and distinguishes invalid_url, ssrf_blocked, http_requires_opt_in and ai_reenter_key_for_new_url. Thought requires a valid nonempty URL, allows explicit key clearing and uses ordinary validation or missing-key errors instead of that structured response.",
+          "sha256": "211633d7b6c519e3235b8f4b142a2e7bc91e0f0ff7d660b9c66448ac500c58cc"
+        },
+        {
+          "startLine": 506,
+          "endLine": 524,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The prepared candidate retains the previous record and index, supports defaultModel or model and carries enabled state, connection options and legacy identity forward. Thought uses model, a name fallback of the existing name or Profile and fresh timestamps. It selects the upserted ID and requires it to be enabled.",
+          "sha256": "37838cf3be1486e8aab35bb9a019e6f9911a69b51e99ba7e76b819247c4d4c4e"
+        },
+        {
+          "startLine": 525,
+          "endLine": 535,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "_insertPreparedProfile replaces or appends, reconciles overrides and persists before returning masked state. Thought upsert selects the saved ID. For a changed nonempty default, it clears a matching translation override. The gateway stages matching suggestion and resolved enhancer edits and provides a rollback callback if the Thought write fails.",
+          "sha256": "981a1beb530115e7bb7b92380a69e8d49c814b9c385db543476115fc9bf333e9"
+        },
+        {
+          "startLine": 536,
+          "endLine": 542,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "saveProfile accepts clearStaleOverrides in options or the draft. Its delegated reconciliation can force clearing even distinct choices. DSH clearMirroredModel targets a copy of the old default for the affected ID. Independent choices survive and there is no shared force-clear flag.",
+          "sha256": "a4bf800ed1c2fb8f9dd54f33be2a3f987e455961c802d037bc717153e9fe84e4"
+        },
+        {
+          "startLine": 543,
+          "endLine": 546,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "Availability and token undo delegate to llm-profiles-ops. Thought ranks enabled replacements by last use and update time. Its 20-second undo checks profile and affected translation state. The gateway stages a targeted suggestion undo that preserves unrelated edits. Suggestions can fall back or pause. A pinned enhancer keeps its unavailable ID.",
+          "sha256": "d3925748facb417f776e02727f7e8398a7640fc19154e5e0cde8a6c39d483c95"
+        },
+        {
+          "startLine": 547,
+          "endLine": 549,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "Upstream delegates fetchModels and validateAndSaveProfile separately. The latter can test a changed connection before inserting and recheck the candidate after the probe. Thought offers independent fetch-models, test-connection and save-config actions. A successful save alone indicates no provider verification.",
+          "sha256": "d1a810661786363344c642a06ada9fecb13443ee85987f5ca844730bc69f7fca"
+        },
+        {
+          "startLine": 550,
+          "endLine": 566,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "saveBindings validates one object patch, clones the current bindings and checks each supplied own consumer entry and ID against enabled profiles. DSH validates selectors through separate services. The gateway summarizes the three IDs but does not accept one atomic multi-consumer binding patch.",
+          "sha256": "09776bad48604947f0fa90d3521c88b73b91e2927996a999b792702b677a6564"
+        },
+        {
+          "startLine": 567,
+          "endLine": 574,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/shared/schema.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Upstream trims overrides to 140 characters, restricts Thought mode and requires a selected profile for llm. Thought saves an enabled profile and a validated translationModel as a pair. Empty input deletes the override. Harness owns the mode independently, and suggestion choices use their own model map.",
+          "sha256": "c90ec07a428a204823f7cb425322e80de2e68b2a11c01de92233fcfafd50c77a"
+        },
+        {
+          "startLine": 575,
+          "endLine": 582,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts",
+            "src/host.ts"
+          ],
+          "mapping": "Upstream removes the paused marker on assignment or explicit disable and otherwise requires an ID for an enabled toggle unless paused. Suggestions persist enabled and pausedNeedsProfile. The enhancer takes its enablement from Harness and derives PAUSED_NEEDS_PROFILE or PAUSED_NEEDS_MODEL at read time.",
+          "sha256": "72877a0de265262037c4ac63a7bcc70b8b6209f04c2736c6122f909d3e971282"
+        },
+        {
+          "startLine": 583,
+          "endLine": 591,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/settings-revision.ts",
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Upstream timestamps explicitly referenced IDs, delegates commitBindings with the Thought mode flag and distinguishes write conflict from failure. Thought timestamps upserts and changed active selections. Independent consumer saves do not touch that usage stamp. Optional expectedRevision checks report settings conflicts for individual services.",
+          "sha256": "e97cb267ba769d235ee3e1c8ea6ea7f26323e56b2e365280fc5b83753b270441"
+        },
+        {
+          "startLine": 592,
+          "endLine": 593,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "clearAllApiKeys delegates a bulk operation that can also pause consumers and clears the upstream undo map. Thought supports per-profile clearApiKey. No shared Host action clears the entire directory, pauses all affected bindings and invalidates undo records together.",
+          "sha256": "8fbef60ef4036d2da22eb10bf633c6a7c758c3b3ce877ae42239888912df8f0b"
+        },
+        {
+          "startLine": 594,
+          "endLine": 607,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "_resolveTestTarget looks up string IDs including disabled records, rejects a missing explicit profileId, allows an unmatched draft id and checks key re-entry. diagnosticProfile uses the active selection when profileId is omitted, treats an empty ID as a standalone draft and requires an enabled exact match for a nonempty ID.",
+          "sha256": "e97b46f5b54073ab640198b0adff71f076ea43394b3767057b922c38ead642d6"
+        },
+        {
+          "startLine": 608,
+          "endLine": 621,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Upstream builds a test-only endpoint by merging URL, key, protocol, timeout, proxy and HTTP consent with the stored profile. diagnosticEndpoint prefers a nonblank draft URL and typed key, validates before same-origin inheritance and requires a key for non-keyless targets. It has no per-draft transport settings.",
+          "sha256": "96f123b21a6053fe9a53f19adb5c7ab5992e5950aad7863ff3472c813a780d44"
+        },
+        {
+          "startLine": 622,
+          "endLine": 638,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "testProfile resolves the target, collects secrets and prepares a catalog GET, reporting zero latency on invalid input. Thought fetch-models validates a draft and queries its catalog. diagnose uses a saved profile for the AI catalog. test-connection requires a model and translates the fixed text “Checking connection latency.”",
+          "sha256": "8a54bc0fc09226daca80c5ca3fba33ca16931d1e0bebfc287d2836ab0b5cc687"
+        },
+        {
+          "startLine": 639,
+          "endLine": 644,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "Upstream selects a per-call or service fetch and starts an abort timer using the clamped override or profile timeout. Thought injects fetch at construction and accepts a caller signal from the gateway. queryModels has no equivalent local deadline. The enhancer adds a separate deadline for its own operations.",
+          "sha256": "63bb414f81d79d72b353eee2f047aa61b5e2900c646f2015d6bc062fffe21388"
+        },
+        {
+          "startLine": 645,
+          "endLine": 661,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Upstream consults configured proxies only for eligible profiles and rejects certain proxy targets before sending. Thought uses one direct, custom or auto setting. Auto honors loopback and NO_PROXY exclusions. A configured custom proxy takes a different route and there is no per-profile useProxy switch.",
+          "sha256": "a26c7b4563d8bdbb3947029553cd4885136a63b3663c0f208c9d4a59c93e7064"
+        },
+        {
+          "startLine": 662,
+          "endLine": 678,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The probe passes resolver and proxy context to validateOutboundProfileUrl and classifies blocked, timed-out and unreachable targets before dispatch. Thought requestOutbound verifies the URL before fetch and checks cancellation around that operation. queryModels reports cancellation or a redacted error without the same blocked and latency fields.",
+          "sha256": "95ea2185098bcfa998536c7f0442dbc1f6ba22d08b765b80f5b58b5ccbe4519f"
+        },
+        {
+          "startLine": 679,
+          "endLine": 693,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Outside custom fetch, upstream derives a pinned address and family, filters proxy fake addresses and requires a validated address for a direct probe. Thought checks DNS results but does not pass the returned addresses to executeFetch. The direct and tunnel paths still receive a hostname.",
+          "sha256": "2e25d09ccf965260863c174caf95788477c6b417cc9b995c735056dc26ae2156"
+        },
+        {
+          "startLine": 694,
+          "endLine": 703,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "sendProbeOnce performs GET with manual redirect handling and selects injected fetch, proxy request or a pinned probe with response options. Thought uses requestOutbound and fetchNoRedirect with redirect error handling, and reads a bounded response in queryModels. It does not expose the upstream requestImpl contract.",
+          "sha256": "309d83917f0b13de71076368dea7d93ba656ae0840ce623e7cae8ccfb1ab359a"
+        },
+        {
+          "startLine": 704,
+          "endLine": 717,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Both catalog paths retry /v1/models only for a bare OpenAI-compatible origin returning 404. Only a successful retry replaces the first response. queryModels preserves the original failure excerpt when the retry fails and propagates cancellation.",
+          "sha256": "a133fe0f59bbf68a80504c70dca5b07fbff9ed9fd20c8761964f9e84eba5c1d3"
+        },
+        {
+          "startLine": 718,
+          "endLine": 724,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Upstream measures latency after the probe, logs redirects and returns blocked plus HTTP status. fetchNoRedirect requests redirect rejection and cancels a returned 3xx body before throwing. The Thought catalog RPC does not preserve the same redirect result shape.",
+          "sha256": "e4578c07fbc18bacc4f13fd11adb994d0b58a62d90e7ca70d9c64197345e943b"
+        },
+        {
+          "startLine": 725,
+          "endLine": 731,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "For HTTP errors the daemon takes up to 4096 characters, redacts with the collected secrets and truncates the snippet to 512 characters. Thought reads at most 4096 bytes with a size error on overflow and passes the active credential to redactWithKeys. There is no identical excerpt or all-key policy.",
+          "sha256": "cdb1f57f600f605b48f4807b13cadede01af275f9b79624c9ff5175ad720dd82"
+        },
+        {
+          "startLine": 732,
+          "endLine": 742,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "queryModels reads a bounded 4 MiB model catalog, supports array, data and models shapes, and removes entries containing a key from the draft endpoint or any saved auxiliary profile. Error text goes through the native redactor. Diagnosis and feature-specific model curation have separate return shapes.",
+          "sha256": "6936abf8e25048ca4775604e251301f6dbee93a372bc70a450033f5bda0f7175"
+        },
+        {
+          "startLine": 743,
+          "endLine": 744,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "A successful probe reports status, latency, protocol, a redacted endpoint and optional models. Thought fetchModels omits HTTP status. diagnose reports AI status, latency and catalog membership. Enhancement provides its own protocol, profile and timing fields. A catalog result alone does not demonstrate generation.",
+          "sha256": "0749b222a6077672170ad5cf025211a38281bd00c015820bf1eb24e13fd4485f"
+        },
+        {
+          "startLine": 745,
+          "endLine": 761,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Upstream logs redacted transport failures and distinguishes timeout, proxy_error and network_unreachable with elapsed time. Thought queryModels returns cancelled for cancellation and otherwise an error with the effective key redacted. It does not reproduce the three transport codes.",
+          "sha256": "2a442946afdb5f2b24cbb83f2d858a6f2b732a29c266b1aefccbdb78fbadffe2"
+        },
+        {
+          "startLine": 762,
+          "endLine": 767,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "The daemon always clears its own timer in finally. The gateway detaches request abort and response close listeners after RPC completion. The bounded reader handles cancellation separately from the lifetime of the incoming request.",
+          "sha256": "d5a9934a3868581e991a15172bc592c7b852ee7c7f59f094cd802430677b1248"
+        },
+        {
+          "startLine": 768,
+          "endLine": 770,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/thought-proxy.ts",
+            "src/host.ts"
+          ],
+          "mapping": "createLlmProfilesService returns a standalone daemon instance. The Harness plugin constructs PrismGateway, which creates one ThoughtProxyService and passes that instance to both consumers. It exports no equivalent daemon factory.",
+          "sha256": "da8d8c7e0a2536debef144967314f968dd8cc4ed2fb1aee5ccbc5e2fd4fc2341"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/auxiliary-profiles-protocols.spec.ts",
+    "tests/thought-proxy-base-url.client.spec.ts",
+    "tests/thought-model-override.spec.ts",
+    "tests/config-profile-import.client.spec.ts",
+    "tests/prompt-suggester-service-review.spec.ts",
+    "tests/enhancer-service.spec.ts",
+    "tests/enhancer-transport.spec.ts",
+    "tests/native-suggester-host.mjs",
+    "tests/native-enhancer-host.mjs"
+  ],
+  "limits": [
+    "Only src/daemon/llm-profiles-service.mjs is covered by these hashes. References to llm-profiles-ops.mjs, llm-legacy-sync.mjs and net-guard.mjs explain call boundaries. They do not establish coverage or parity for those modules.",
+    "The native directory serves translation, suggestions and enhancement. Harness retains primary accounts and model selection. DSH stores at most 16 auxiliary profiles rather than 32 and does not load or synchronize the upstream daemon files.",
+    "Single-file atomic replacement, optional in-memory revision checks and compensating writes for selected changes do not provide disk snapshot comparison or an all-files transaction. There is no combined saveBindings, forced override reset or clear-all-keys action.",
+    "A changed default can clear copies of the previous model. Dedicated overrides remain. Availability and undo depend on which consumer was affected. A reported binding ID need not refer to an enabled endpoint or an active feature.",
+    "Same-origin credential inheritance, keyless eligibility, HTTP consent, proxy routing, DNS checks, timeouts and redaction have different contracts. No equivalence to the delegated network guard or the pinned probe transport is claimed.",
+    "Catalog discovery, saved-profile diagnosis, fixed-input generation tests and saving a profile are distinct operations. A successful save or catalog response alone does not confirm that the configured model can generate a response."
+  ],
+  "installedValidation": {
+    "status": "scoped",
+    "evidence": "docs/upstream-evidence/native-post-v0025-bindings.json",
+    "scope": "Isolated installed profile: service labels, 390px layout, disable, undo, stale suggestion writes, loss of the last suggestion account, explicit recovery, and a peer editor revision conflict. An isolated provider confirmed zero traffic while paused.",
+    "remaining": [
+      "Default-model cleanup, failure compensation and conflicts after changing the replacement model are tested in focused Host fixtures. No crash-recovery or interprocess transaction claim."
+    ]
+  }
+}
