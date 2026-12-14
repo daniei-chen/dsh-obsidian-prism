@@ -153,6 +153,12 @@ const SETTING_SELECTOR = '[data-prism-setting]'
 const SETTING_LABEL_SELECTOR = `.${css.rowTitle},.${css.rowHint},legend`
 type ThoughtProxyModeValue = 'auto' | 'custom' | 'direct'
 
+type ProfileDestination = { kind: 'select'; id: string } | { kind: 'copy' | 'new' }
+  | { kind: 'manage'; action: 'deleteProfileId' | 'disableProfileId' | 'enableProfileId' | 'undoProfileToken'; value: string }
+
+// The upstream Dock removes invisible paste artifacts at field boundaries.
+const profileText = (value: string): string => value.replace(/[\u200B-\u200D\uFEFF]/g, '').trim()
+
 interface ThoughtProfileSummary {
   id: string
   name: string
@@ -455,9 +461,56 @@ export function PrismSettingsSection({
   const copy = enhancerCopy[locale]
   const [thoughtProtocol, setThoughtProtocol] = useState<'openai-compat' | 'gemini' | 'anthropic'>('openai-compat')
   const [thoughtModels, setThoughtModels] = useState<string[]>([])
+  const [modelFilter, setModelFilter] = useState('')
+  const modelQuery = modelFilter.trim().toLowerCase()
+  const filteredModels = modelQuery ? thoughtModels.filter(id => id.toLowerCase().includes(modelQuery)) : thoughtModels
+  const [profileDestination, setProfileDestination] = useState<ProfileDestination>()
+  const [leavingProfile, setLeavingProfile] = useState(false)
+  const stayButton = useRef<HTMLButtonElement>(null)
+  const profileSelector = useRef<HTMLSelectElement>(null)
+  const profileNameInput = useRef<HTMLInputElement>(null)
+  const profileKeyInput = useRef<HTMLInputElement>(null)
+  const [invalidKey, setInvalidKey] = useState(false)
+  const [keyVisible, setKeyVisible] = useState(false)
+  const [keyFeedback, setKeyFeedback] = useState<'copied' | 'failed'>()
+  const copyEpoch = useRef(0)
+  const shortcutSave = useRef<Promise<void> | undefined>(undefined)
+  useLayoutEffect(() => {
+    setInvalidKey(false)
+    setKeyFeedback(undefined)
+    setKeyVisible(false)
+    return () => { copyEpoch.current++ }
+  }, [thoughtActiveProfileId, thoughtApiKey, thoughtBaseUrl, tab])
+  useEffect(() => {
+    if (keyFeedback === undefined) return
+    const timer = window.setTimeout(() => setKeyFeedback(undefined), 1500)
+    return () => window.clearTimeout(timer)
+  }, [keyFeedback])
+  const copyDraftKey = async () => {
+    const key = profileText(thoughtApiKey)
+    if (!key) return
+    const epoch = ++copyEpoch.current
+    setKeyFeedback(undefined)
+    try {
+      await navigator.clipboard.writeText(key)
+      if (epoch === copyEpoch.current) setKeyFeedback('copied')
+    } catch {
+      if (epoch === copyEpoch.current) setKeyFeedback('failed')
+    }
+  }
+  const profileLeaveTicket = useRef<ProfileDestination | undefined>(undefined)
+  useLayoutEffect(() => {
+    if (profileDestination) stayButton.current?.focus({ preventScroll: true })
+  }, [profileDestination])
+  useLayoutEffect(() => {
+    setProfileDestination(undefined)
+    setLeavingProfile(false)
+    return () => { profileLeaveTicket.current = undefined }
+  }, [tab])
   const thoughtQuery = useRef<AbortController | null>(null)
   useLayoutEffect(() => {
     setThoughtModels([])
+    setModelFilter('')
     setDiagnosing(false)
     return () => { thoughtQuery.current?.abort(); thoughtQuery.current = null }
   }, [thoughtActiveProfileId, thoughtBaseUrl, thoughtApiKey, thoughtMaskedApiKey, thoughtProtocol, tab, serviceRevision])
@@ -563,6 +616,13 @@ export function PrismSettingsSection({
     profile: { id: '' },
   })
 
+  const selectedProfile = thoughtProfiles.find(p => p.id === thoughtActiveProfileId)
+  const profileChanged = !!thoughtApiKey.trim() || thoughtProfileName !== (selectedProfile?.name ?? '')
+    || thoughtBaseUrl !== (selectedProfile?.baseUrl ?? '') || thoughtModel !== (selectedProfile?.model ?? '')
+    || thoughtProtocol !== (selectedProfile?.protocol ?? 'openai-compat')
+  const profileDirty = operations.current.dirty.thought && (profileChanged
+    || thoughtProxyMode !== (operations.current.confirmedThought?.proxyMode ?? 'auto')
+    || thoughtProxyUrl !== (operations.current.confirmedThought?.proxyUrl ?? ''))
   const show = (id: Exclude<TabId, 'all'>): boolean => tab === id || tab === 'all'
   const t = (key: PrismI18nKey): string => translatePrism(locale, key)
   useEffect(() => {
@@ -747,6 +807,10 @@ export function PrismSettingsSection({
       suggesterQuery.current.abort()
       suggesterQuery.current = null
       setSuggesterBusy(undefined)
+    }
+    if (area === 'thought') {
+      profileLeaveTicket.current = undefined
+      setProfileDestination(undefined)
     }
     if (area === 'thought' && thoughtQuery.current) {
       thoughtQuery.current.abort()
@@ -1071,7 +1135,7 @@ export function PrismSettingsSection({
 
   const mutateThought = (
     params: Record<string, unknown>,
-    options: { replaceDraft?: boolean; success?: string; failure?: string; rollbackSelection?: boolean; profile?: { id: string } } = {},
+    options: { replaceDraft?: boolean; success?: string; failure?: string; rollbackSelection?: boolean; profile?: { id: string }; saved?: (state: ThoughtRpcState) => void } = {},
   ): Promise<void> => {
     const mutationId = crypto.randomUUID()
     const revisions = operations.current.revisions
@@ -1107,6 +1171,11 @@ export function PrismSettingsSection({
         applyThoughtRpcState(operations.current.confirmedThought)
       }
       if (isCurrent(ticket, 'thought')) setThoughtWbStatus({ error, conflict })
+      if (canUpdateDraft(ticket, 'thought') && options.profile && error === 'API key is required for non-local endpoints') {
+        setInvalidKey(true)
+        profileKeyInput.current?.focus()
+        setThoughtWbStatus({ error: t('thoughtNewKeyRequired') })
+      }
     }
     return enqueueOperation(['thought'], async (ticket, signal) => {
       const expectedRevision = await revisionForWrite('thought', baseline, signal)
@@ -1137,7 +1206,10 @@ export function PrismSettingsSection({
         applyThoughtRpcState(res, canUpdateDraft(ticket, 'thought') && (options.replaceDraft === true || !operations.current.dirty.thought))
       }
       publishThoughtFlags(res, !!translationId || params.stylePreset !== undefined)
-      if (options.success !== undefined && canUpdateDraft(ticket, 'thought')) setThoughtWbStatus(options.success)
+      if (canUpdateDraft(ticket, 'thought')) {
+        if (options.success !== undefined) setThoughtWbStatus(options.success)
+        options.saved?.(res)
+      }
     }, async (ticket, error, signal) => {
       reportFailure(ticket, error instanceof Error ? error.message : (options.failure ?? t('operationError')), false)
       // A transport failure can follow a committed write. Reconcile before the next queued mutation.
@@ -1182,11 +1254,83 @@ export function PrismSettingsSection({
     setThoughtMaskedApiKey('')
     setThoughtHasApiKey(false)
     setThoughtModels([])
+    setModelFilter('')
     if (!copy) {
       setThoughtBaseUrl('')
       setThoughtModel('')
       setThoughtProtocol('openai-compat')
     }
+  }
+
+  const saveProfile = (saved?: (state: ThoughtRpcState) => void): Promise<void> | undefined => {
+    if (!profileText(thoughtBaseUrl) && profileChanged) {
+      setThoughtWbStatus({ error: t('thoughtUrlRequired') })
+      return
+    }
+    const params: Record<string, unknown> = {
+      proxyMode: thoughtProxyMode,
+    }
+    if (thoughtSavedMaskedProxy === '' || thoughtProxyUrl.trim() !== thoughtSavedMaskedProxy) {
+      params.proxyUrl = thoughtProxyUrl
+    }
+    if (profileText(thoughtBaseUrl) !== '') {
+      const upsert: Record<string, unknown> = {
+        name: profileText(thoughtProfileName) || 'Profile',
+        baseUrl: profileText(thoughtBaseUrl),
+        model: profileText(thoughtModel),
+        protocol: thoughtProtocol,
+      }
+      if (thoughtActiveProfileId !== '') upsert.id = thoughtActiveProfileId
+      if (profileText(thoughtApiKey) !== '') upsert.apiKey = profileText(thoughtApiKey)
+      params.upsertProfile = upsert
+    }
+    return mutateThought(params, { replaceDraft: true, success: 'Saved', failure: 'Save failed', profile: operations.current.profile, saved })
+  }
+
+  const goToProfile = (destination: ProfileDestination, state = operations.current.confirmedThought) => {
+    setProfileDestination(undefined)
+    if (destination.kind === 'manage') {
+      void mutateThought({ [destination.action]: destination.value }, { replaceDraft: true, success: copy.saved })
+      return
+    }
+    if (destination.kind !== 'select') {
+      startProfileDraft(destination.kind === 'copy')
+      profileNameInput.current?.focus()
+      return
+    }
+    const profile = state?.profiles?.find(p => p.id === destination.id && p.enabled !== false)
+    if (!profile) { setThoughtWbStatus({ error: t('settingsConflict'), conflict: true }); return }
+    operations.current.profile = { id: profile.id }
+    setThoughtActiveProfileId(profile.id)
+    setThoughtProfileName(profile.name)
+    setThoughtBaseUrl(profile.baseUrl)
+    setThoughtModel(profile.model)
+    setThoughtProtocol(profile.protocol ?? 'openai-compat')
+    setThoughtHasApiKey(profile.hasApiKey)
+    setThoughtMaskedApiKey(profile.maskedApiKey)
+    setThoughtApiKey('')
+    void mutateThought({ activeProfileId: profile.id }, { replaceDraft: true, rollbackSelection: true })
+  }
+
+  const requestProfile = (destination: ProfileDestination) => {
+    if (leavingProfile) return
+    if (!profileDirty) { goToProfile(destination); return }
+    setProfileDestination(destination)
+  }
+
+  const saveAndLeave = (destination: ProfileDestination) => {
+    if (profileLeaveTicket.current) return
+    const pending = saveProfile(state => {
+      // A local edit, a newer operation or leaving the tab cancels navigation.
+      if (profileLeaveTicket.current === destination) goToProfile(destination, state)
+    })
+    if (!pending) return
+    profileLeaveTicket.current = destination
+    setLeavingProfile(true)
+    void pending.finally(() => {
+      if (profileLeaveTicket.current === destination) profileLeaveTicket.current = undefined
+      if (operations.current.active && !profileLeaveTicket.current) setLeavingProfile(false)
+    })
   }
 
   const queryThought = (
@@ -3255,7 +3399,7 @@ export function PrismSettingsSection({
 
         {show('thought') && (
           <div className={css.tabBody} data-prism-thought-workbench="" onChangeCapture={event => {
-            if (!(event.target as HTMLElement).closest('[data-prism-thought-binding], [data-prism-thought-prompt], [data-prism-thought-style]')) markEdited('thought')
+            if (!(event.target as HTMLElement).closest('[data-prism-thought-binding], [data-prism-thought-prompt], [data-prism-thought-style], [data-prism-thought-filter], [data-prism-thought-profile-select]')) markEdited('thought')
           }}>
             <div className={css.noticeBanner}>{t('thoughtPrivacyHint')}</div>
 
@@ -3378,6 +3522,7 @@ export function PrismSettingsSection({
             <div className={css.wbCard}>
               <div className={css.castingHead}>
                 <div className={css.wbTitle}>{t('thoughtProfileTitle')}</div>
+                {profileDirty && <span className={css.previewBadge} data-prism-thought-unsaved="">{t('thoughtUnsaved')}</span>}
                 {showKeylessBadge && (
                   <span className={css.previewBadge} data-prism-thought-keyless="">
                     {t('thoughtKeylessBadge')}
@@ -3388,49 +3533,35 @@ export function PrismSettingsSection({
                 <select
                   className={css.wbSelect}
                   aria-label={t('thoughtProfileSelectLabel')}
+                  ref={profileSelector}
+                  data-prism-thought-profile-select=""
                   value={thoughtActiveProfileId}
-                  onChange={(e) => {
-                    const nextId = e.target.value
-                    operations.current.profile = { id: nextId }
-                    setThoughtActiveProfileId(nextId)
-                    const prof = thoughtProfiles.find(p => p.id === nextId)
-                    if (prof) {
-                      setThoughtProfileName(prof.name)
-                      setThoughtBaseUrl(prof.baseUrl)
-                      setThoughtModel(prof.model)
-                      setThoughtProtocol(prof.protocol ?? 'openai-compat')
-                      setThoughtHasApiKey(prof.hasApiKey)
-                      setThoughtMaskedApiKey(prof.maskedApiKey)
-                      setThoughtApiKey('')
-                    }
-                    mutateThought({ activeProfileId: nextId }, { replaceDraft: true, rollbackSelection: true })
-                  }}
+                  disabled={leavingProfile}
+                  onChange={event => requestProfile({ kind: 'select', id: event.target.value })}
                 >
                   {!thoughtActiveProfileId && <option value="" disabled>—</option>}
                   {thoughtProfiles.map(p => (
-                    <option key={p.id} value={p.id}>{p.name}{p.enabled === false ? ' · disabled' : ''}</option>
+                    <option key={p.id} value={p.id} disabled={p.enabled === false}>{p.name}{p.enabled === false ? ' · disabled' : ''}</option>
                   ))}
                 </select>
                 <button
                   type="button"
                   className={css.actionBtn}
                   data-prism-thought-new-profile=""
-                  onClick={() => startProfileDraft(false)}
+                  disabled={leavingProfile} onClick={() => requestProfile({ kind: 'new' })}
                 >
                   {t('thoughtProfileNewBtn')}
                 </button>
                 <button type="button" className={css.actionBtn} data-prism-thought-copy-profile=""
-                  disabled={!thoughtActiveProfileId} onClick={() => startProfileDraft(true)}>
+                  disabled={!thoughtActiveProfileId || leavingProfile} onClick={() => requestProfile({ kind: 'copy' })}>
                   {t('thoughtProfileCopyBtn')}
                 </button>
                 <button
                   type="button"
                   className={css.actionBtn}
                   data-prism-thought-delete-profile=""
-                  disabled={thoughtActiveProfileId === ''}
-                  onClick={() => {
-                    mutateThought({ deleteProfileId: thoughtActiveProfileId }, { replaceDraft: true, success: 'Deleted', failure: 'Delete failed' })
-                  }}
+                  disabled={leavingProfile || !thoughtActiveProfileId}
+                  onClick={() => requestProfile({ kind: 'manage', action: 'deleteProfileId', value: thoughtActiveProfileId })}
                 >
                   {t('thoughtProfileDeleteBtn')}
                 </button>
@@ -3438,8 +3569,8 @@ export function PrismSettingsSection({
                   type="button"
                   className={css.actionBtn}
                   data-prism-thought-disable-profile=""
-                  disabled={thoughtActiveProfileId === '' || thoughtProfiles.find(profile => profile.id === thoughtActiveProfileId)?.enabled === false}
-                  onClick={() => mutateThought({ disableProfileId: thoughtActiveProfileId }, { replaceDraft: true, success: 'Profile disabled', failure: 'Disable failed' })}
+                  disabled={leavingProfile || !thoughtActiveProfileId || selectedProfile?.enabled === false}
+                  onClick={() => requestProfile({ kind: 'manage', action: 'disableProfileId', value: thoughtActiveProfileId })}
                 >
                   {locale.startsWith('zh') ? '停用此端点' : 'Disable profile'}
                 </button>
@@ -3447,39 +3578,77 @@ export function PrismSettingsSection({
                   <button
                     type="button"
                     className={css.actionBtn}
-                    data-prism-thought-clear-key=""
+                    data-prism-thought-clear-key="" disabled={leavingProfile || !selectedProfile}
                     onClick={() => {
-                      if (thoughtActiveProfileId !== '') {
-                        mutateThought({
-                          upsertProfile: { id: thoughtActiveProfileId, baseUrl: thoughtBaseUrl, clearApiKey: true },
-                        }, { replaceDraft: true })
-                      }
+                      setProfileDestination(undefined)
+                      void mutateThought({ upsertProfile: { id: thoughtActiveProfileId, clearApiKey: true } }, {
+                        saved: () => { setThoughtHasApiKey(false); setThoughtMaskedApiKey('') },
+                      })
                     }}
                   >
                     {t('thoughtClearKeyBtn')}
                   </button>
                 )}
               </div>
+              {profileDestination && <div className={css.profileGuard} data-prism-profile-guard=""
+                role="group" aria-labelledby={tabGroupId + '-dirty-question'}
+                onKeyDown={event => {
+                  if (event.key !== 'Escape' || event.nativeEvent.isComposing || leavingProfile) return
+                  event.preventDefault(); event.stopPropagation()
+                  setProfileDestination(undefined); profileSelector.current?.focus()
+                }}>
+                <strong id={tabGroupId + '-dirty-question'} role="alert">{t('thoughtLeave')}</strong>
+                <div className={css.actionRow}>
+                  <button type="button" ref={stayButton} className={css.actionBtn} disabled={leavingProfile}
+                    data-prism-profile-stay="" onClick={() => { setProfileDestination(undefined); profileSelector.current?.focus() }}>
+                    {t('thoughtStay')}
+                  </button>
+                  <button type="button" className={css.actionBtn} disabled={leavingProfile}
+                    data-prism-profile-discard="" onClick={() => goToProfile(profileDestination)}>
+                    {t('thoughtDiscard')}
+                  </button>
+                  {profileDestination.kind !== 'manage' && (
+                    <button type="button" className={css.actionBtn} disabled={leavingProfile} aria-busy={leavingProfile}
+                      data-prism-profile-save-leave="" onClick={() => saveAndLeave(profileDestination)}>
+                      {t('thoughtSaveLeave')}
+                    </button>
+                  )}
+                </div>
+              </div>}
               {(thoughtProfiles.some(profile => profile.enabled === false) || thoughtUndoToken !== '') && (
                 <div className={css.actionRow}>
                   {thoughtProfiles.filter(profile => profile.enabled === false).map(profile => (
                     <button key={profile.id} type="button" className={css.actionBtn} data-prism-thought-enable-profile={profile.id}
-                      onClick={() => mutateThought({ enableProfileId: profile.id }, { replaceDraft: true, success: 'Profile enabled', failure: 'Enable failed' })}>
+                      disabled={leavingProfile} onClick={() => requestProfile({ kind: 'manage', action: 'enableProfileId', value: profile.id })}>
                       {locale.startsWith('zh') ? `启用 ${profile.name}` : `Enable ${profile.name}`}
                     </button>
                   ))}
                   {thoughtUndoToken !== '' && (
                     <button type="button" className={css.actionBtn} data-prism-thought-undo-profile=""
-                      onClick={() => mutateThought({ undoProfileToken: thoughtUndoToken }, { replaceDraft: true, success: 'Profile restored', failure: 'Undo failed' })}>
+                      disabled={leavingProfile} onClick={() => requestProfile({ kind: 'manage', action: 'undoProfileToken', value: thoughtUndoToken })}>
                       {locale.startsWith('zh') ? '撤销最近停用或删除' : 'Undo last profile change'}
                     </button>
                   )}
                 </div>
               )}
-              <div className={css.wbGrid}>
+              <div className={css.wbGrid} data-prism-profile-fields="" onKeyDown={event => {
+                if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
+                if (event.key === 'Escape' && keyVisible) {
+                  event.stopPropagation(); event.preventDefault(); setKeyVisible(false)
+                  return
+                }
+                if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 's') return
+                event.stopPropagation(); event.preventDefault()
+                if (event.repeat || leavingProfile || shortcutSave.current) return
+                setProfileDestination(undefined)
+                const pending = saveProfile()
+                shortcutSave.current = pending
+                void pending?.finally(() => { if (shortcutSave.current === pending) shortcutSave.current = undefined })
+              }}>
                 <input
                   type="text"
                   className={css.wbInput}
+                  ref={profileNameInput}
                   placeholder={t('thoughtProfileNamePlaceholder')}
                   value={thoughtProfileName}
                   onChange={(e) => { setThoughtProfileName(e.target.value) }}
@@ -3498,13 +3667,23 @@ export function PrismSettingsSection({
                   <option value="gemini">Google Gemini</option>
                   <option value="anthropic">Anthropic</option>
                 </select>
-                <input
-                  type="password"
-                  className={css.wbInput}
-                  placeholder={thoughtHasApiKey && thoughtMaskedApiKey !== '' ? `${t('thoughtApiKey')} (${thoughtMaskedApiKey})` : t('thoughtApiKey')}
-                  value={thoughtApiKey}
-                  onChange={(e) => { setThoughtApiKey(e.target.value) }}
-                />
+                <div className={css.profileKey} onBlur={event => {
+                  if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setKeyVisible(false)
+                }}>
+                  <input ref={profileKeyInput} type={keyVisible ? 'text' : 'password'} className={css.wbInput}
+                    autoComplete="off" autoCapitalize="off" spellCheck={false} aria-invalid={invalidKey || undefined}
+                    aria-label={t('thoughtApiKey')}
+                    placeholder={thoughtHasApiKey && thoughtMaskedApiKey !== '' ? t('thoughtApiKey') + ' (' + thoughtMaskedApiKey + ')' : t('thoughtApiKey')}
+                    value={thoughtApiKey} onChange={event => setThoughtApiKey(event.target.value)} />
+                  {!!profileText(thoughtApiKey) && <div className={css.actionRow}>
+                    <button type="button" className={css.actionBtn} aria-pressed={keyVisible} data-prism-profile-reveal=""
+                      onClick={() => setKeyVisible(visible => !visible)}>{t(keyVisible ? 'thoughtHideKey' : 'thoughtShowKey')}</button>
+                    <button type="button" className={css.actionBtn} data-prism-profile-copy-key="" onClick={() => { void copyDraftKey() }}>
+                      {t(keyFeedback === 'copied' ? 'thoughtCopiedKey' : 'thoughtCopyKey')}
+                    </button>
+                    {keyFeedback === 'failed' && <span role="alert">{t('thoughtCopyFailed')}</span>}
+                  </div>}
+                </div>
                 <input
                   type="text"
                   className={css.wbInput}
@@ -3514,20 +3693,25 @@ export function PrismSettingsSection({
                 />
               </div>
 
-              {thoughtModels.length > 0 && (
+              {thoughtModels.length > 0 && <div className={css.modelPicker}>
+                <input type="search" className={css.wbInput} data-prism-thought-filter=""
+                  value={modelFilter} placeholder={t('thoughtModelFilter')} aria-label={t('thoughtModelFilter')}
+                  onChange={event => setModelFilter(event.target.value)} />
+                <span className={css.rowHint} role="status">{filteredModels.length === 0 ? t('thoughtModelNone') : filteredModels.length + ' / ' + thoughtModels.length}</span>
                 <select
                   className={css.wbSelect}
                   data-prism-thought-catalog=""
                   aria-label={t('thoughtModelName')}
-                  value={thoughtModels.includes(thoughtModel) ? thoughtModel : ''}
+                  disabled={filteredModels.length === 0}
+                  value={filteredModels.includes(thoughtModel) ? thoughtModel : ''}
                   onChange={(e) => { setThoughtModel(e.target.value) }}
                 >
                   <option value="" disabled>{t('thoughtModelName')}</option>
-                  {thoughtModels.map(m => (
+                  {filteredModels.map(m => (
                     <option key={m} value={m}>{m}</option>
                   ))}
                 </select>
-              )}
+              </div>}
 
               {translationProfile && <div data-prism-thought-binding="">
                 <label htmlFor={`${tabGroupId}-translation-model`} className={css.rowTitle}>{translationLabel}</label>
@@ -3653,13 +3837,16 @@ export function PrismSettingsSection({
                 <button
                   type="button"
                   className={css.actionBtn}
+                  data-prism-thought-fetch=""
                   onClick={() => {
+                    setThoughtModels([])
+                    setModelFilter('')
                     queryThought({
                       action: 'fetch-models',
                       params: {
                         profileId: thoughtActiveProfileId,
-                        baseUrl: thoughtBaseUrl,
-                        apiKey: thoughtApiKey,
+                        baseUrl: profileText(thoughtBaseUrl),
+                        apiKey: profileText(thoughtApiKey),
                         protocol: thoughtProtocol,
                       },
                     }, (res) => {
@@ -3670,7 +3857,10 @@ export function PrismSettingsSection({
                       const list = [...new Set((res.models ?? []).filter(model => typeof model === 'string' && model.trim()))]
                       setThoughtModels(list)
                       const firstModel = list[0]
-                      if (firstModel !== undefined && !thoughtModel) setThoughtModel(firstModel)
+                      if (firstModel !== undefined && !thoughtModel) {
+                        markEdited('thought')
+                        setThoughtModel(firstModel)
+                      }
                       setThoughtWbStatus(`Loaded ${list.length} models`)
                     }, 'Fetch failed')
                   }}
@@ -3680,26 +3870,7 @@ export function PrismSettingsSection({
                 <button
                   type="button"
                   className={css.actionBtn}
-                  onClick={() => {
-                    const params: Record<string, unknown> = {
-                      proxyMode: thoughtProxyMode,
-                    }
-                    if (thoughtSavedMaskedProxy === '' || thoughtProxyUrl.trim() !== thoughtSavedMaskedProxy) {
-                      params.proxyUrl = thoughtProxyUrl
-                    }
-                    if (thoughtBaseUrl.trim() !== '') {
-                      const upsert: Record<string, unknown> = {
-                        name: thoughtProfileName.trim() || 'Profile',
-                        baseUrl: thoughtBaseUrl.trim(),
-                        model: thoughtModel.trim(),
-                        protocol: thoughtProtocol,
-                      }
-                      if (thoughtActiveProfileId !== '') upsert.id = thoughtActiveProfileId
-                      if (thoughtApiKey.trim() !== '') upsert.apiKey = thoughtApiKey.trim()
-                      params.upsertProfile = upsert
-                    }
-                    mutateThought(params, { replaceDraft: true, success: 'Saved', failure: 'Save failed', profile: operations.current.profile })
-                  }}
+                  aria-keyshortcuts="Control+s Meta+s" disabled={leavingProfile} onClick={() => { setProfileDestination(undefined); void saveProfile() }}
                 >
                   {t('thoughtSaveBtn')}
                 </button>
@@ -3711,9 +3882,9 @@ export function PrismSettingsSection({
                       action: 'test-connection',
                       params: {
                         profileId: thoughtActiveProfileId,
-                        baseUrl: thoughtBaseUrl,
-                        apiKey: thoughtApiKey,
-                        model: translationDraft.trim() || thoughtModel,
+                        baseUrl: profileText(thoughtBaseUrl),
+                        apiKey: profileText(thoughtApiKey),
+                        model: translationDraft.trim() || profileText(thoughtModel),
                         protocol: thoughtProtocol,
                         targetLang: locale,
                       },

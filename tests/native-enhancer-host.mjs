@@ -33,6 +33,10 @@ function loopbackProvider() {
         if (fixtureCatalog.response === 'denied') { res.writeHead(403).end('private-fixture-body'); return }
         if (fixtureCatalog.response === 'empty') { res.end(JSON.stringify({ data: [] })); return }
         if (fixtureCatalog.response === 'listed') { res.end(JSON.stringify({ data: [{ id: 'models/fixture-default' }] })); return }
+        if (fixtureCatalog.response === 'editor') {
+          res.end(JSON.stringify({ data: [{ id: 'fixture-default' }, { id: 'Vendor/Model-B' }, { id: 'fixture-default' }] }))
+          return
+        }
         res.end(JSON.stringify({ data: [{ id: model }, { id: model }, { id: 'gsk_FixtureCatalog1234' }] }))
         return
       }
@@ -428,8 +432,11 @@ export async function checkInstalledEnhancer(page, home, checks) {
       const translationInput = dialog.locator('[data-prism-thought-translation-model]')
       const translationSave = dialog.locator('[data-prism-thought-translation-save]')
       const effective = dialog.locator('[data-prism-thought-translation-effective]')
-      const thoughtResponse = action => page.waitForResponse(response => response.url() === `${app.origin}/prism-api/thought/rpc`
-        && response.request().method() === 'POST' && response.request().postDataJSON().action === action)
+      const thoughtResponse = (action, matches = () => true) => page.waitForResponse(response => {
+        if (response.url() !== `${app.origin}/prism-api/thought/rpc` || response.request().method() !== 'POST') return false
+        const body = response.request().postDataJSON()
+        return body.action === action && matches(body.params)
+      })
       const beforeTranslation = routes.length
       const [hydrated] = await Promise.all([
         thoughtResponse('get-config'), dialog.locator('[data-prism-tab="thought"]').click(),
@@ -638,6 +645,165 @@ export async function checkInstalledEnhancer(page, home, checks) {
       } finally {
         await reader.close()
         await setTranslation('off')
+      }
+
+      const selector = dialog.locator('[data-prism-thought-profile-select]')
+      const fetchCatalog = dialog.locator('[data-prism-thought-fetch]')
+      const filter = dialog.locator('[data-prism-thought-filter]')
+      const picker = dialog.locator('[data-prism-thought-catalog]')
+      const guard = dialog.locator('[data-prism-profile-guard]')
+      const saveLeave = guard.locator('[data-prism-profile-save-leave]')
+      const editorStart = routes.length
+      const original = await rpc('thought', 'get-config')
+      assert.ok(original.ok && original.activeProfileId === profileId)
+      assert.deepEqual(original.profiles, baseline.profiles)
+      const destination = original.profiles.find(item => item.id === fallback)
+      assert.ok(destination?.enabled)
+      const editedModel = 'fixture-edited-primary'
+      const writeStart = writes.length
+      page.on('request', recordWrite)
+      fixtureCatalog.response = 'editor'
+      try {
+        await page.setViewportSize({ width: 390, height: 844 })
+        assert.equal(await selector.inputValue(), profileId)
+        const [fetched] = await Promise.all([thoughtResponse('fetch-models'), fetchCatalog.click()])
+        assert.equal(fetched.request().postDataJSON().params.profileId, profileId)
+        assert.equal((await fetched.json()).ok, true)
+        await filter.waitFor()
+        const options = () => picker.evaluate(el => Array.from(el.options, option => option.value).filter(Boolean).sort())
+        const allModels = [primary.model, 'Vendor/Model-B'].sort()
+        assert.deepEqual(await options(), allModels)
+        assert.equal(await picker.inputValue(), primary.model)
+        for (const [query, matches] of [['  vEnDoR/  ', ['Vendor/Model-B']], ['missing-model', []], ['', allModels]]) {
+          await filter.fill(query)
+          assert.deepEqual(await options(), matches)
+          assert.equal(await picker.isDisabled(), matches.length === 0)
+          if (!matches.length) await dialog.getByText('没有匹配的模型', { exact: true }).waitFor()
+          assert.equal(await picker.inputValue(), query ? '' : primary.model)
+          assert.equal(await profileModel.inputValue(), primary.model)
+          assert.equal(await dialog.locator('[data-prism-thought-unsaved]').count(), 0)
+        }
+        assert.equal((await rpc('thought', 'get-config')).revision, original.revision)
+        assert.equal(writes.length, writeStart)
+        assert.deepEqual(routes.slice(editorStart), [catalogRoute])
+        checks.push('At 390px the installed service editor filters a single loopback catalog locally, ignores case and spaces, disables the empty picker and restores its selection without changing or saving the model.')
+
+        await profileModel.fill(editedModel)
+        await selector.selectOption(fallback)
+        await guard.waitFor()
+        assert.equal(await selector.inputValue(), profileId)
+        assert.equal(await profileModel.inputValue(), editedModel)
+        assert.equal(writes.length, writeStart)
+        for (const control of [selector, filter, picker, guard, saveLeave]) {
+          await control.scrollIntoViewIfNeeded()
+          const box = await control.boundingBox()
+          assert.ok(box && box.width > 0 && box.x >= -1 && box.x + box.width <= 391, 'Service controls must fit at 390px')
+        }
+        const [savedProfile, selectedProfile] = await Promise.all([
+          thoughtResponse('save-config', params => params?.upsertProfile?.id === profileId),
+          thoughtResponse('save-config', params => params?.activeProfileId === fallback),
+          saveLeave.click(),
+        ])
+        const savedState = await savedProfile.json()
+        assert.ok(savedState.ok && savedState.activeProfileId === profileId)
+        assert.equal(savedState.profiles.find(item => item.id === profileId)?.model, editedModel)
+        assert.equal(selectedProfile.request().postDataJSON().params.expectedRevision, savedState.revision)
+        const selectedState = await selectedProfile.json()
+        assert.ok(selectedState.ok && selectedState.activeProfileId === fallback)
+        await guard.waitFor({ state: 'hidden' })
+        assert.equal(await selector.inputValue(), fallback)
+        assert.equal(await profileModel.inputValue(), destination.model)
+        assert.equal(await filter.count(), 0)
+        const confirmed = await rpc('thought', 'get-config')
+        assert.ok(confirmed.ok && confirmed.activeProfileId === fallback)
+        assert.deepEqual(confirmed.profiles, original.profiles.map(item => item.id === profileId ? { ...item, model: editedModel } : item))
+        assert.equal(writes.length, writeStart + 2)
+        checks.push('Save and leave commits the edited primary model before selecting the other service with the acknowledged revision. The target profile remains unchanged.')
+      } finally {
+        page.off('request', recordWrite)
+        fixtureCatalog.response = 'default'
+        await page.setViewportSize(viewport)
+        // Upserting the original service also makes it active again, including after a partial switch.
+        const current = await rpc('thought', 'get-config')
+        if (current.activeProfileId !== profileId || current.profiles.find(item => item.id === profileId)?.model !== primary.model) {
+          const resetProfile = await rpc('thought', 'save-config', { expectedRevision: current.revision,
+            upsertProfile: { id: profileId, model: primary.model } })
+          assert.ok(resetProfile.ok && resetProfile.activeProfileId === profileId)
+          assert.deepEqual(resetProfile.profiles, original.profiles)
+        }
+      }
+      // The cleanup RPC updates the Host. Reopen the editor to verify the persisted selection too.
+      await dialog.locator('[data-prism-tab="workspace"]').click()
+      await dialog.locator('[data-prism-tab="thought"]').click()
+      await page.waitForFunction(id => document.querySelector('[data-prism-thought-profile-select]')?.value === id, profileId)
+      assert.equal(await profileModel.inputValue(), primary.model)
+      assert.deepEqual(routes.slice(editorStart), [catalogRoute])
+      // Two real editors: a peer saves while the first window is deciding whether to leave.
+      const [writer] = await Promise.all([
+        page.waitForEvent('popup'), page.evaluate(() => { window.open('about:blank', '_blank') }),
+      ])
+      const peerErrors = []
+      const peerModel = 'fixture-peer-won-first'
+      const pendingModel = 'fixture-local-retry'
+      try {
+        writer.setDefaultTimeout(12000)
+        writer.on('pageerror', error => peerErrors.push(error.message))
+        await writer.route(/\/api\/session\/prompt\/?(?:\?.*)?$/, route => { peerErrors.push('unexpected prompt'); return route.abort() })
+        await writer.evaluate(() => { window.opener = null })
+        await writer.goto(app.href, { waitUntil: 'domcontentloaded' })
+        await workspace(writer)
+        const panel = settingsDialog(writer)
+        await panel.locator('[data-prism-tab="thought"]').click()
+        const otherModel = panel.getByPlaceholder('模型名称', { exact: true })
+        await writer.waitForFunction(id => document.querySelector('[data-prism-thought-profile-select]')?.value === id, profileId)
+        const base = await rpc('thought', 'get-config')
+        assert.equal(await otherModel.inputValue(), primary.model)
+        await profileModel.fill(pendingModel)
+        await selector.selectOption(fallback)
+        await guard.waitFor()
+        await otherModel.fill(peerModel)
+        const [peerSave, peerRead] = await Promise.all([
+          writer.waitForResponse(r => r.url() === app.origin + '/prism-api/thought/rpc' && r.request().postDataJSON().action === 'save-config'),
+          page.waitForResponse(async r => r.url() === app.origin + '/prism-api/thought/rpc' && r.request().postDataJSON().action === 'get-config'
+            && (await r.json()).profiles?.some(p => p.id === profileId && p.model === peerModel), { timeout: 12000 }),
+          otherModel.press('Control+s'),
+        ])
+        const peerState = await peerSave.json()
+        assert.equal(peerState.ok, true)
+        assert.notEqual(peerState.revision, base.revision)
+        assert.equal((await peerRead.json()).revision, peerState.revision)
+        assert.equal(await profileModel.inputValue(), pendingModel)
+        const [stale] = await Promise.all([thoughtResponse('save-config'), saveLeave.click()])
+        assert.equal(stale.request().postDataJSON().params.expectedRevision, base.revision)
+        const conflict = await stale.json()
+        assert.equal(conflict.code, 'settings-conflict')
+        assert.equal(conflict.revision, peerState.revision)
+        await dialog.getByText('其他窗口已修改设置。草稿已保留，请核对后再次保存。', {exact:true}).waitFor({timeout:6000})
+        assert.equal(await selector.inputValue(), profileId)
+        assert.equal(await profileModel.inputValue(), pendingModel)
+        assert.equal((await rpc('thought', 'get-config')).revision, peerState.revision)
+        const [retry, leave] = await Promise.all([
+          thoughtResponse('save-config', params => params?.upsertProfile?.id === profileId),
+          thoughtResponse('save-config', params => params?.activeProfileId === fallback),
+          saveLeave.click(),
+        ])
+        assert.equal(retry.request().postDataJSON().params.expectedRevision, peerState.revision)
+        const accepted = await retry.json()
+        assert.ok(accepted.ok && accepted.profiles.some(item => item.id === profileId && item.model === pendingModel))
+        assert.equal(leave.request().postDataJSON().params.expectedRevision, accepted.revision)
+        assert.equal((await leave.json()).activeProfileId, fallback)
+        await guard.waitFor({state:'hidden'})
+        assert.equal(await selector.inputValue(), fallback)
+        assert.equal(await profileModel.inputValue(), destination.model)
+        assert.deepEqual(peerErrors, [])
+        assert.deepEqual(routes.slice(editorStart), [catalogRoute])
+        checks.push('Two installed service editors: Ctrl+S in the peer commits first. A stale Save and continue preserves the model draft and original selection. Explicit retry commits the reviewed draft before switching with the new revision.')
+      } finally {
+        await writer.close()
+        const state = await rpc('thought', 'get-config')
+        const restored = await rpc('thought', 'save-config', {expectedRevision:state.revision,upsertProfile:{id:profileId,model:primary.model}})
+        assert.deepEqual(restored.profiles, original.profiles)
+        assert.equal(restored.activeProfileId, profileId)
       }
       assert.deepEqual(denied, [], 'Unexpected external translation attempt blocked by the loopback fixture')
     } finally {

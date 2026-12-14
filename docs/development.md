@@ -1,5 +1,7 @@
 # Plugin development
 
+**Profile acceptance.** The isolated enhancer Host probe verifies local filtering and two editors using one service. Observe the rejected revision before explicitly retrying a switch. The separate suggestion settings runner uses a synthetic profile and a page-local clipboard stub to exercise the draft-key controls.
+
 **Channel race.** Run the isolated browser runner with `--update-check` and automatic updates off. The probe checks the entry and manual reads, delays a synthetic HTTP 503, switches the original preference back and blocks package writes.
 
 **Catalog checks.** On the same disposable installation the enhancer probe tests four AI catalog responses at 390px. Model names are checked by the Host. Neither raw provider replies nor the model list appear in the diagnostic panel.

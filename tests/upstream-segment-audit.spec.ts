@@ -89,6 +89,7 @@ const expectedRuntimeReviews = [
   'enhancer-rpc-runtime-review',
   'dock-ai-runtime-review',
   'dock-about-runtime-review',
+  'dock-profiles-runtime-review',
 ]
 
 describe('exhaustive pinned upstream segment inventory', () => {

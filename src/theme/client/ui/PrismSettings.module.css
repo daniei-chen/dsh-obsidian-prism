@@ -647,6 +647,59 @@
   font-size: 12px;
 }
 
+.profileKey {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.profileKey .actionBtn {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.profileKey [aria-invalid="true"] {
+  border-color: var(--dsw-alias-label-danger, #b84141);
+}
+
+.profileGuard {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-inline-start: 3px solid var(--dsw-alias-border-l2);
+  border-radius: 7px;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-base);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.profileGuard .actionBtn {
+  white-space: normal;
+  text-align: start;
+  max-width: 100%;
+}
+
+.modelPicker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.modelPicker .wbSelect {
+  grid-column: 1 / -1;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.modelPicker .rowHint {
+  max-width: 14ch;
+  overflow-wrap: anywhere;
+}
+
 .thoughtPrompt {
   display: grid;
   min-width: 0;

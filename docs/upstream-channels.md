@@ -1,5 +1,7 @@
 # beta.10 上游通道覆盖审计
 
+**配置编辑器。** [服务配置](upstream-evidence/dock-profiles-runtime-review.json)逐段核对上游 166 行、48 段，累计完整审查 109 份、部分审查 11 份、630 份尚未审查；共 2,349 段、49,071 行。[后续构建安装验证](upstream-evidence/native-post-v0025-profiles.json)覆盖 390px 本地筛选、复制不带密钥、保存后切换和两窗口冲突重试。
+
 **v0.0.25。** [关于和更新](upstream-evidence/dock-about-runtime-review.json)核对上游 52 行、14 段。累计完整审查 108 份、部分审查 11 份、631 份尚未审查；共 2,301 段、48,905 行。[安装验收](upstream-evidence/native-v0.0.25.json)覆盖切换渠道时返回的旧响应，以及本版翻译、推理等级与原生侧栏行为。
 
 **翻译诊断。** [安装验证](upstream-evidence/native-post-v0024-catalog.json)在 390px 窄屏覆盖目录列出模型、缺少模型、空目录和 HTTP 403 四种情况。诊断只读取目录；实际译文单独测试。

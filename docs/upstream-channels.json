@@ -1707,6 +1707,22 @@
       ],
       "scope": "74 functional checks and four installation checks, including saved translation model, two-window refresh, four catalog outcomes and a delayed response during channel changes.",
       "limit": "Isolated Harness web profiles. The translation service used synthetic text and a loopback provider. Two pages shared one browser context. The composer and suggestion settings suites use controlled replies."
+    },
+    "dock-profiles-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/dock-profiles-runtime-review.json"
+      ],
+      "scope": "All 166 lines of the AI profile center in 48 continuous ranges. Dirty profile switching, model filtering and local-only key controls.",
+      "limit": "The host-specific Dock modal and the outer settings lifecycle have separate owners. Selected profile and service preferences do not establish every feature binding."
+    },
+    "native-post-v0025-profiles": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-post-v0025-profiles.json"
+      ],
+      "scope": "61 functional checks and four installation/restart checks including local catalog filtering, guarded Save and continue, Ctrl+S, same-service peer conflict and explicit retry.",
+      "limit": "Two pages shared one context. Synthetic credentials and a page-local clipboard stub exercised key controls. No real conversation was submitted."
     }
   },
   "channels": [
@@ -1979,7 +1995,8 @@
             "src/theme/host/thought-proxy.ts",
             "src/theme/client/ui/PrismSettingsSection.tsx",
             "src/theme/host/thought-upstream/sse-delta-scanner.mjs",
-            "src/theme/client/runtime/dom-observation.ts"
+            "src/theme/client/runtime/dom-observation.ts",
+            "tests/settings-concurrency.client.spec.tsx"
           ],
           "evidence": [
             "thought-specs",
@@ -1989,7 +2006,9 @@
             "dock-ai-runtime-review",
             "native-post-v0024-prompt",
             "native-post-v0024-catalog",
-            "native-v0.0.25"
+            "native-v0.0.25",
+            "dock-profiles-runtime-review",
+            "native-post-v0025-profiles"
           ],
           "limitation": "Cold reasoning, tool summaries and titles wait for the scoped scrollport and its 800px buffer. Cached content remains immediately available. Installed acceptance uses the native disclosure and browser fixtures cover summary and title deferral. Provider quality has separate verification."
         },
@@ -3552,7 +3571,8 @@
             "src/theme/host/prism-gateway.ts",
             "src/theme/client/ui/PrismSettingsSection.tsx",
             "tests/auxiliary-profiles-protocols.spec.ts",
-            "tests/native-prism-gaps.mjs"
+            "tests/native-prism-gaps.mjs",
+            "tests/settings-concurrency.client.spec.tsx"
           ],
           "evidence": [
             "profile-gap-review",
@@ -3560,7 +3580,9 @@
             "dock-ai-runtime-review",
             "native-post-v0024-prompt",
             "native-post-v0024-catalog",
-            "native-v0.0.25"
+            "native-v0.0.25",
+            "dock-profiles-runtime-review",
+            "native-post-v0025-profiles"
           ],
           "limitation": "Gemini and Anthropic are implemented for optional Prism auxiliary endpoints and keep the shared SSRF/permission policy. Harness remains the owner of main-chat providers, credentials and native Sessions."
         },
@@ -3580,11 +3602,15 @@
             "src/theme/host/enhancer-service.ts",
             "src/theme/host/prism-gateway.ts",
             "tests/auxiliary-profiles-protocols.spec.ts",
-            "tests/native-prism-gaps.mjs"
+            "tests/native-prism-gaps.mjs",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-concurrency.client.spec.tsx"
           ],
           "evidence": [
             "profile-gap-review",
-            "native-prism-gaps"
+            "native-prism-gaps",
+            "dock-profiles-runtime-review",
+            "native-post-v0025-profiles"
           ],
           "limitation": "Disable/delete select a fallback or expose paused-needs-profile, reconcile stale model bindings, and provide revision-guarded undo across auxiliary services. The host event boundary is coordinated; no broader filesystem transaction is claimed."
         },
