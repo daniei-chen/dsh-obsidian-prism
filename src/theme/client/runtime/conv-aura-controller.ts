@@ -268,7 +268,7 @@ export class ConvAuraController {
           } },
           { target: this.doc.documentElement, options: {
             attributes: true,
-            attributeFilter: ['data-prism-motion-occluded', 'data-ag-cs-wallpaper', 'data-prism-wallpaper-bottom-aura', 'data-has-browser-hole', 'data-ag-cs-motion', 'data-ag-cs-ambient', 'data-ag-cs-perf-mode'],
+            attributeFilter: ['data-prism-motion-occluded', 'data-ag-cs-wallpaper', 'data-prism-wallpaper-bottom-aura', 'data-prism-wallpaper-peek', 'data-ag-prism-wp-peek', 'data-ag-wp-admire', 'data-ag-wp-bottom-aura', 'data-has-browser-hole', 'data-ag-cs-motion', 'data-ag-cs-ambient', 'data-ag-cs-perf-mode'],
           } },
         ], (records) => {
           /* v8 ignore next -- detached on destroy */
@@ -300,7 +300,7 @@ export class ConvAuraController {
         } },
         { target: this.doc.documentElement, options: {
           attributes: true,
-          attributeFilter: ['data-prism-motion-occluded', 'data-ag-cs-wallpaper', 'data-prism-wallpaper-bottom-aura', 'data-has-browser-hole'],
+          attributeFilter: ['data-prism-motion-occluded', 'data-ag-cs-wallpaper', 'data-prism-wallpaper-bottom-aura', 'data-prism-wallpaper-peek', 'data-ag-prism-wp-peek', 'data-ag-wp-admire', 'data-ag-wp-bottom-aura', 'data-has-browser-hole'],
         } },
       ], (records) => {
         /* v8 ignore next -- detached on destroy */
@@ -482,6 +482,17 @@ export class ConvAuraController {
     this.unmount()
   }
 
+  // Both renderers must stop painting when wallpaper hides the aura. CSS alone
+  // hides its canvas but leaves an active Worker and its backing store running.
+  private wallpaperAllowsAura(root: HTMLElement): boolean {
+    return root.getAttribute('data-ag-cs-wallpaper') !== 'true'
+      || (root.getAttribute('data-prism-wallpaper-bottom-aura') === 'true'
+        && root.getAttribute('data-ag-wp-bottom-aura') !== '0'
+        && !root.hasAttribute('data-prism-wallpaper-peek')
+        && root.getAttribute('data-ag-prism-wp-peek') !== '1'
+        && root.getAttribute('data-ag-wp-admire') !== '1')
+  }
+
   private createNativeController(): NativeConvAuraController {
     const factory = (upstreamConvAuraModule as NativeConvAuraFactory).createConvAuraController
     if (factory === undefined) return {}
@@ -490,6 +501,7 @@ export class ConvAuraController {
       const root = this.doc?.documentElement
       const ambient = root?.getAttribute('data-ag-cs-ambient')
       return root?.getAttribute('data-ag-cs-style') === '1'
+        && this.wallpaperAllowsAura(root)
         && root.getAttribute('data-ag-cs-motion') !== 'off'
         && ambient !== '0'
         && ambient !== '0.0'
@@ -555,9 +567,7 @@ export class ConvAuraController {
     if (this.doc.documentElement.getAttribute('data-has-browser-hole') === 'true') return false
     if (this.doc.body.getAttribute('data-has-browser-hole') === 'true') return false
     if (this.doc.querySelector('[data-has-browser-hole="true"]') !== null) return false
-    if (this.doc.documentElement.getAttribute('data-ag-cs-wallpaper') === 'true'
-      && this.doc.documentElement.getAttribute('data-prism-wallpaper-bottom-aura') !== 'true') return false
-    return true
+    return this.wallpaperAllowsAura(this.doc.documentElement)
   }
 
   private shouldSleep(): boolean {

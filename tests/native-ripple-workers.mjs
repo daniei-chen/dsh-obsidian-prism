@@ -130,7 +130,10 @@ await page.addInitScript(() => {
         const result = send(data, transfer)
         if (data.type === 'init') { record.mode = data.mode; record.canvasId = offscreenIds.get(data.canvas) ?? null; note('init') }
         if (data.type === 'dispose') note('dispose')
-        if (data.type === 'draw') record.draws++
+        if (data.type === 'draw') {
+          record.draws++
+          if (data.hu) record.palette = { baseA: data.hu.baseA, prismB: data.hu.prismB, modes: data.hu.modes, conv: data.hu.pre1[0] >= 8, spec: data.spec }
+        }
         for (const [type, counter] of [['sleep', 'sleeps'], ['clear', 'clears'], ['release', 'releases'], ['resize', 'resizes']]) {
           if (data.type === type) { record[counter]++; note(type) }
         }
@@ -193,8 +196,9 @@ try {
   await dialog.locator('[data-prism-export]').click()
   original = JSON.parse(await dialog.locator('textarea').inputValue()).settings
   assert.ok(original)
-  await importSettings({ ...original, enabled: true, homeRipple: true, homeGlow: true,
-    convRipple: 'full', motionLevel: 'ultra', performanceMode: 'quality', batterySaver: 'off' })
+  const motionSettings = { ...original, enabled: true, homeLayout: 'classic', homeMode: 'classic', homeRipple: true, homeGlow: true, ambientIntensity: '100',
+    convRipple: 'full', motionLevel: 'ultra', performanceMode: 'quality', batterySaver: 'off' }
+  await importSettings(motionSettings)
   await page.locator('[data-sidebar-new-session]').first().click()
   await page.locator('[data-phase="hero"]').waitFor({ state: 'visible' })
   await page.mouse.move(900, 450)
@@ -206,6 +210,12 @@ try {
   evidence.home = await page.evaluate(() => window.__prismWorkerRecords.length)
   checks.push('the real native home renders its light and glyph field in OffscreenCanvas WebGL2 workers')
 
+  await importSettings({ ...motionSettings, homeLayout: 'off', homeMode: 'off' })
+  await page.waitForFunction(() => !document.querySelector('[data-phase="hero"] .ag-cs-ripple-host'))
+  const disabledHome = await page.evaluate(() => window.__prismWorkerRecords.filter(w => w.mode && w.firstFrame).map(w => w.draws))
+  await page.waitForTimeout(300)
+  assert.deepEqual(await page.evaluate(() => window.__prismWorkerRecords.filter(w => w.mode && w.firstFrame).map(w => w.draws)), disabledHome)
+  checks.push('turning the home layout off removes the home layer and stops its Worker draws')
   await revealDemonstrationChats(page)
   await page.locator('[data-sidebar-root] [data-row-key^="session:"]').filter({ hasText: /RC8/ }).first().click()
   await page.locator('.ag-cs-conv-glow').first().waitFor({ state: 'visible' })
@@ -215,7 +225,13 @@ try {
   checks.push('native chat navigation renders the installed conversation glow in its own worker')
 
   // Quality-mode chat idle motion is continuous; home has a legitimate 1200ms idle sleep.
-  const conversationWorkerId = await page.evaluate(count => window.__prismWorkerRecords.slice(count)
+  await page.waitForFunction(() => {
+    const cv = document.querySelector('[data-prism-conversation-surface][data-ag-cs-conv-ripple-host] > [data-ripple-mode="conv"] .ag-cs-ripple-canvas')
+    return document.documentElement.getAttribute('data-ag-cs-conv-ripple') === '1' && cv && document.querySelector('.ag-cs-conv-glow')
+      && window.__prismWorkerRecords.some(w => w.mode === 'field' && w.firstFrame && !w.terminated && window.__prismWorkerCanvases.get(w.canvasId) === cv)
+  })
+  checks.push('conversation glyphs and bottom glow remain available while the home layout is off')
+  let conversationWorkerId = await page.evaluate(count => window.__prismWorkerRecords.slice(count)
     .find(w => w.mode === 'glow' && w.firstFrame && !w.terminated)?.id, evidence.home)
   assert.ok(Number.isInteger(conversationWorkerId))
   await page.waitForFunction(() => !document.hidden && document.documentElement.getAttribute('data-prism-motion-occluded') !== '1')
@@ -276,6 +292,58 @@ try {
     observations: await page.evaluate(() => window.__prismMotionObservations) }
   checks.push('the installed visibility poller pauses real Worker draw posts at controlled 80% coverage and resumes at 20% without focus or pointer input')
 
+  // These inputs isolate the palette protocol. The wallpaper suite separately
+  // drives native saves and checks the resulting attributes on actual media.
+  evidence.controlledFixtures.wallpaper = 'Controlled root palette, live/mono and bottom-aura attributes. Draw payloads captured from real Worker posts.'
+  const paletteFixture = async color => page.evaluate(color => {
+    const root = document.documentElement
+    root.setAttribute('data-prism-wallpaper-bottom-aura', 'true')
+    root.setAttribute('data-ag-cs-wallpaper', 'true')
+    root.setAttribute('data-ag-wp-live', 'light')
+    root.setAttribute('data-ag-wp-persona', color === 'mono' ? 'mono' : 'color')
+    for (let i = 0; i < 4; i++) root.style.setProperty('--ag-wp-glow-' + i, color === 'mono' ? '#000' : color)
+    window.dispatchEvent(new Event('ag-prism-wp-vars-updated'))
+  }, color)
+  const palette = async (id, index) => {
+    await page.waitForFunction(({ id, index }) => {
+      const p = window.__prismWorkerRecords[id].palette
+      return p?.conv && (index === -1 ? p.spec === 5 : p.baseA[index] === 0.86 && p.prismB[index] === 1)
+    }, { id, index })
+    return page.evaluate(id => window.__prismWorkerRecords[id].palette, id)
+  }
+  await paletteFixture('#ff0000')
+  const red = await palette(conversationWorkerId, 0)
+  await paletteFixture('#0000ff')
+  const blue = await palette(conversationWorkerId, 2)
+  await paletteFixture('mono')
+  const mono = await palette(conversationWorkerId, -1)
+  evidence.wallpaperPalette = { red, blue, mono }
+  checks.push('red, blue and mono wallpaper inputs change the real conversation Worker uniforms without replacing its canvas')
+  await page.evaluate(() => document.documentElement.setAttribute('data-prism-wallpaper-bottom-aura', 'false'))
+  await page.waitForFunction(id => {
+    const r = window.__prismWorkerRecords[id]
+    return r.terminated && r.urlRevoked && !window.__prismWorkerCanvases.get(r.canvasId).isConnected && !document.querySelector('.ag-cs-conv-glow')
+  }, conversationWorkerId)
+  const retired = await workerObservation(conversationWorkerId)
+  assert.equal((await workerObservation(conversationWorkerId, 350)).draws, retired.draws)
+  await paletteFixture('#ff0000')
+  const newWorker = await page.waitForFunction(id => {
+    const canvas = document.querySelectorAll('.ag-cs-conv-glow')
+    if (canvas.length !== 1) return false
+    return window.__prismWorkerRecords.find(r => r.id !== id && !r.terminated && r.firstFrame && r.mode === 'glow'
+      && window.__prismWorkerCanvases.get(r.canvasId) === canvas[0])?.id
+  }, conversationWorkerId)
+  conversationWorkerId = await newWorker.jsonValue()
+  evidence.wallpaperPalette.restored = await palette(conversationWorkerId, 0)
+  evidence.wallpaperPalette.retired = retired
+  checks.push('disabling bottom glow detaches the canvas, terminates the Worker and revokes its URL; restoring it paints one new canvas')
+  await page.evaluate(() => {
+    const root = document.documentElement
+    for (const key of ['data-ag-cs-wallpaper', 'data-prism-wallpaper-bottom-aura', 'data-ag-wp-live', 'data-ag-wp-persona']) root.removeAttribute(key)
+    for (let i = 0; i < 4; i++) root.style.removeProperty('--ag-wp-glow-' + i)
+    window.dispatchEvent(new Event('ag-prism-wp-vars-updated'))
+  })
+  await importSettings(motionSettings)
   const fallback = await context.newPage()
   fallback.on('pageerror', error => errors.push(error.message))
   try {
@@ -362,7 +430,18 @@ try {
 } catch (error) {
   errors.push(String(error.message))
   evidence.workers = await page.evaluate(() => window.__prismWorkerRecords).catch(() => undefined)
-  evidence.diagnostics = await page.evaluate(() => ({ paints: window.__prismCanvasPaintRecords,
+  evidence.diagnostics = await page.evaluate(() => ({
+    root: Object.fromEntries([...document.documentElement.attributes].filter(a => /motion|ripple|ambient|wallpaper|browser-hole|ag-cs-style/.test(a.name)).map(a => [a.name,a.value])),
+    hero: document.querySelectorAll('[data-phase="hero"]').length,
+    views: [...document.querySelectorAll('[data-conversation-content][data-content-phase="active"]')].map(v => {
+      const p = v.parentElement
+      return { hidden: v.hidden, display: v.style.display, visibility: v.style.visibility, parent: p?.tagName, parentAttrs: p?.getAttributeNames(),
+        aside: !!p?.closest('aside,[data-side-panel-body]'), nestedAside: !!p?.querySelector('aside,[data-side-panel-body]'),
+        inSubagent: !!v.closest('[data-testid="subagent-tab-conversation"]'), rect: v.getBoundingClientRect().width }
+    }),
+    reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    holes: document.querySelectorAll('[data-has-browser-hole="true"],[data-has-drawer-browser-hole="true"]').length,
+    paints: window.__prismCanvasPaintRecords,
     motion: window.__prismMotionObservations, workerFiles: [...window.__prismWorkerFiles],
     hidden: document.hidden, focused: document.hasFocus(),
     winBlur: document.documentElement.getAttribute('data-ag-cs-win-blur'),

@@ -287,3 +287,9 @@ SOFTWARE.
 The optional CSS starter in `src/theme/client/ui/custom-css-template.ts` adapts `src/utils/custom-css-io.cjs` and `vendor/prism-dock/dock-tab-appearance.js` from RMvdesi / Obsidian Prism beta.10 (GPL-3.0-only). The native settings editor inserts an inert draft and saves only on request.
 
 `src/theme/client/ui/appearance-search.ts`, `appearance-wallpaper-copy.ts`, `FontSaveControl.tsx` and the typography editors adapt the search aliases, wallpaper notices and font save interactions from RMvdesi / Obsidian Prism beta.10 `vendor/prism-dock/dock-tab-appearance.js` (GPL-3.0-only). Harness keeps its native font setters, color scheme and settings navigation.
+
+The beta.10 conversation glow and home interaction changes adapt RMvdesi's
+Obsidian Prism ripple-core.js (horizon shader, color banks, 2D sampling and
+uniforms), conv-aura.js and home-ripple-host.js, GPL-3.0-only, commit
+6a8919dd41ee5db907692d79cbf7094f18787456. Harness uses per-draw palette
+state and retains ownership of composer interactions and session selection.

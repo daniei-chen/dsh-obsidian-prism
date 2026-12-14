@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Obsidian Prism — Home & Conv Ripple Host
-// DeepSeek Harness host-selector adaptation, modified 2026-12-03.
+// DeepSeek Harness host-selector and foreground input adaptation, modified 2026-12-14.
 (function (root) {
   'use strict';
   const M = Math, { max, min, floor, round, ceil, abs, hypot, pow } = M, G = root || (typeof globalThis !== 'undefined' ? globalThis : window);
@@ -11,6 +11,10 @@
   const CA = 'data-ag-cs-conv-ripple', HHA = 'data-ag-cs-conv-ripple-host', LA = 'data-conv-level', WB = 'data-prism-motion-occluded';
   const PP_OPEN = 'data-ag-pp-open';
   const SB = 'aside,[data-side-panel-body]', GCLS = 'ag-cs-brand-glow', GTID = 'onboarding-brand-glow', RCLS = 'ag-cs-ripple-canvas';
+  // The full-width composer and dashboard seats include open background.
+  const FG_CARD = '.surface-composer-card,.ag-cs-home-panel,[data-composer-card],[data-composer-input],[data-ag-cs-home-panel]';
+  const FG_SELECTOR = FG_CARD + ',button,a,input,textarea,select,label,summary,[contenteditable]:not([contenteditable="false"]),[role="textbox"],[role="button"],[role="link"],[role="switch"]';
+  const isHomeForeground = (target) => !!target?.closest?.(FG_SELECTOR);
   const CP = { subtle: [0.6, 0.4, 0.45, 0.55, 32, 340, 72, 196, 0.62, 0.28, 0.72], medium: [0.85, 0.75, 0.75, 0.82, 22, 270, 54, 215, 0.85, 0.34, 0.88], full: [1, 1, 1, 1, 16, 220, 42, 230, 1, 0.4, 1] };
   const isF = (v) => typeof v === 'function', isFin = Number.isFinite, ga = (e, k) => e?.getAttribute?.(k), T = (f) => { try { return f(); } catch {} }, gbr = (e) => e?.getBoundingClientRect?.();
   const ra = (e, k) => { if (e?.hasAttribute?.(k)) e.removeAttribute(k); }, hasH = (e) => ga(e, HA) === 'true' || ga(e, DHA) === 'true';
@@ -55,6 +59,14 @@
     if (!vs.length) return null;
     const ok = (el) => !!(el && el !== d.documentElement && el !== d.body && !el.matches?.(convViewSel) && !hasH(el) && !el.closest?.(SB) && !el.querySelector?.(SB + ',[data-testid="sidebar-split"]>div:first-child') && vs.every((v) => !isF(el.contains) || el.contains(v)));
     const v0 = vs[0];
+    // Harness slot wrappers use display:contents. The marked chat surface is
+    // the same positioned seat as the horizon, even with transcript asides.
+    const seat = v0.closest?.('[data-prism-conversation-surface]');
+    const side = '[data-sidebar-root],[data-side-panel-body],[data-testid="sidebar-split"]>div:first-child';
+    if (seat && seat !== d.body && seat !== d.documentElement && !hasH(seat) && !seat.closest(SB + ',' + side)
+      && !seat.querySelector(side) && vs.every(v => seat.contains(v) && !v.closest(SB))) {
+      return { mode: 'conv', root: seat, level: lv, wf: true, wg: false };
+    }
     for (const s of ['[data-main-content-body]', '.agy-sheet', '[data-split-panes]', '.agy-inset-shell']) {
       const c = v0.closest?.(s);
       if (ok(c)) return { mode: 'conv', root: c, level: lv, wf: true, wg: false };
@@ -97,7 +109,7 @@
   const bindR = (el, m, add) => { const fn = add ? 'addEventListener' : 'removeEventListener', o = add ? { passive: true } : undefined; el[fn]('pointerdown', m.onPress, o); m.onMove && el[fn]('pointermove', m.onMove, o); m.onLeave && el[fn]('pointerleave', m.onLeave, o); };
   const stopT = (m) => { timer = cT(timer); m.rafId = cAF(m.rafId); rRaf = cAF(rRaf); };
   const clrRec = () => { recT = cT(recT); recRaf = cAF(recRaf); };
-  const detR = (m) => { if (m?.root) { bindR(m.root, m, false); m.root = null; } };
+  const detR = (m) => { if (m?.root) { bindR(m.root, m, false); m.resetPointer(); m.root = null; } };
   const stopM = (m) => { stopT(m); clrRec(); rzT = cT(rzT); ro?.disconnect(); };
 
   function parkRipple() {
@@ -114,7 +126,7 @@
   }
   function isIgnC(t, press) {
     if (!t?.closest) return false;
-    if (t.closest(SB + ',.agy-overlay,.aux-drawer-popup')) return true;
+    if (t.closest(SB + ',.agy-overlay,.aux-drawer-popup,[data-composer-card],[data-composer-input],.surface-composer-card,[data-sidebar-root]')) return true;
     const role = ga(t.closest('[role]'), 'role') || '';
     if (role === 'dialog') return true;
     return !!(press && (/^(?:button|textbox|menu|listbox|menuitem|tab|switch)$/.test(role) || t.closest('button,a,input,textarea,select,label,summary,[contenteditable="true"],[data-testid="agent-input-box"],.surface-composer-card,.monaco-editor')));
@@ -151,6 +163,7 @@
     const as = { x: 0, y: 0, active: false };
     mAt = nowOf(); tideAt = 0;
     let lx = null, ly = null, lsa = 0, lcma = 0, carry = 0, tok = null, cRect = null, cRectAt = 0;
+    let onFg = false, fgTarget = null, fgAt = 0, fgHit = false, fgDrag = null;
     let prev = mAt, lastDraw = 0, lastTs = 0, wanted = false, drawn = false, f1 = true, gZero = false;
     let wb = false, pw = 0, ph = 0, shrunk = false, fLost = false, gLost = false, recN = 0, aT = null, wSlp = 0, aWk = 0;
     let rzPend = false, lastLayAt = -1, lastPM = pMode(), wFail = false, fWFail = false;
@@ -347,10 +360,10 @@
       const still = mRed() || str, vsDt = lastTs > 0 && now > lastTs ? now - lastTs : now - lastDraw;
       lastTs = now;
       const rawGap = max(pGap(), +(getMinFrameGapMs?.() || 0) || 0);
-      const minGap = (!isC() || st.convLevel === 'full') && (wv?.active?.() || (as.active && lsa > 0 && now - lsa < 650) || (tideAt > 0 && now - tideAt < 480)) ? (isC() ? max(16, rawGap) : rawGap) : max(33, rawGap);
+      const minGap = (!isC() || st.convLevel === 'full') && (wv?.active?.() || (as.active && !onFg && lsa > 0 && now - lsa < 650) || (tideAt > 0 && now - tideAt < 480)) ? (isC() ? max(16, rawGap) : rawGap) : max(33, rawGap);
       if (!still && drawn && !f1 && minGap > 0 && lastDraw > 0 && now - lastDraw < minGap && !hP()) {
         const rem = minGap - (now - lastDraw);
-        if (isST() && rem > max(8, vsDt + 2)) { timer = cT(timer); timer = ST(() => { timer = 0; wake(); }, max(4, ceil(rem))); } else wake();
+        if (!onFg && isST() && rem > max(8, vsDt + 2)) { timer = cT(timer); timer = ST(() => { timer = 0; wake(); }, max(4, ceil(rem))); } else wake();
         return;
       }
       lastDraw = now;
@@ -391,13 +404,16 @@
 
     st.wake = wake; st.reclaim = reclaim;
     refLv = () => { f1 = true; invAll(); d.hidden ? reclaim() : wake(); };
+    st.resetPointer = () => { lx = ly = fgTarget = null; carry = 0; onFg = fgHit = false; };
     st.reattach = () => {
-      timer = cT(timer); clrRec(); rzT = cT(rzT); rzPend = false; fLost = gLost = false; recN = 0; prev = nowOf(); wSlp = 1; aWk = 0; wanted = false; f1 = true; as.active = false; lx = ly = null; carry = 0;
+      timer = cT(timer); clrRec(); rzT = cT(rzT); rzPend = false; fLost = gLost = false; recN = 0; prev = nowOf(); wSlp = 1; aWk = 0; wanted = false; f1 = true; as.active = false;
+      fgDrag = cRect = null;
       const runRe = () => { if (dead()) return; const pw0 = sw0, ph0 = sh0; layout(); if (cv && (sw0 !== pw0 || sh0 !== ph0 || isC())) updateCalm(); invAll(); wake(true); };
       if (!shrunk && hasDim() && !d.hidden && hasRaf()) { setRid(cAF(rid)); setRid(rAF(() => { setRid(0); runRe(); })); } else runRe();
     };
 
     const invNG = () => { if (mOf(fl) !== 'webgl2' && !isW(fl)) fl?.invalidate?.(); };
+    st.onLeave = () => { st.resetPointer(); if (as.active) { as.active = false; f1 = true; invNG(); wake(); } };
     st.onMove = (ev) => {
       if (!cv || mRed()) return;
       if (!isAB()) wb = false;
@@ -406,7 +422,26 @@
       if (c) { if ((lcma > 0 && nr - lcma < cp[4]) || isIgnC(ev.target, false)) return; lcma = nr; }
       if (!cRect || nr - cRectAt > 1500) { cRect = gbr(cv); cRectAt = nr; }
       const x = ev.clientX - cRect.left, y = ev.clientY - cRect.top;
-      if (x < 0 || y < 0 || x > cRect.width || y > cRect.height) { lx = ly = null; carry = 0; if (as.active) { as.active = false; f1 = true; invNG(); wake(); } return; }
+      if (x < 0 || y < 0 || x > cRect.width || y > cRect.height) return st.onLeave();
+      if (!c) {
+        if (ev.target !== fgTarget || nr - fgAt > 120) {
+          fgTarget = ev.target; fgAt = nr; fgHit = isHomeForeground(fgTarget);
+        }
+        // Keep a native selection drag quiet even after its pointer crosses the card edge.
+        const id = ev.pointerId ?? 0;
+        if (fgDrag === id && !(ev.buttons & 1)) fgDrag = null;
+        onFg = fgHit || fgDrag === id;
+        if (onFg) {
+          lx = ly = null; carry = 0;
+          if (ambScale() > 0.001) {
+            const fresh = !as.active || slp;
+            if (fresh) { aWk = nr; if (slp) prev = nr; }
+            as.x = x; as.y = y; as.active = true;
+            if (fresh || nr - lsa >= 33) { lsa = nr; invNG(); wake(); }
+          } else if (wv.active()) { if (slp) prev = nr; fl.invalidate(); wake(); }
+          return;
+        }
+      }
       const now = nowOf();
       if (lx !== null && ly !== null) {
         const dist = hypot(x - lx, y - ly), spd = dist / max(0.004, (now - lsa) / 1000), ms = cp ? cp[5] : 220, cs = cp ? cp[6] : 42;
@@ -417,11 +452,19 @@
       if (ambScale() > 0.001) { if (!as.active || slp) aWk = now; as.x = x; as.y = y; as.active = true; if (slp) prev = now; invNG(); wake(); }
       else if (wv.active()) { if (slp) prev = now; fl.invalidate(); wake(); }
     };
-    st.onLeave = () => { lx = ly = null; carry = 0; if (as.active) { as.active = false; f1 = true; invNG(); wake(); } };
     st.onPress = (ev) => {
       if (ev.button !== 0 || mRed() || ambScale() <= 0.001 || hP() || isStr()) return;
       const c = isC();
       if (c && isIgnC(ev.target, true)) return;
+      if (!c) {
+        const id = ev.pointerId ?? 0;
+        onFg = isHomeForeground(ev.target);
+        if (onFg) {
+          lx = ly = null; carry = 0; fgDrag = id;
+          return;
+        }
+        if (fgDrag === id) fgDrag = null;
+      }
       if (!cv) { if (!c) onPointerPressMascot?.(ev.clientX); return; }
       const cp = c ? CP[st.convLevel] || CP.medium : null, r = gbr(cv);
       cRect = r; cRectAt = nowOf();

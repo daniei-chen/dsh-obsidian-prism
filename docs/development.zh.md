@@ -1,5 +1,7 @@
 # 插件开发
 
+**v0.0.29 复测。** 启用固定上游夹具后运行 `pnpm test tests/beta10-horizon.client.spec.ts tests/home-ripple-foreground.client.spec.ts tests/upstream-beta10-optics.client.spec.ts tests/ripple-aura.client.spec.ts`。核对 12 个二维参考帧、静止画面的配色更新，以及选区越过输入框边界的行为。用相同归档在隔离配置中串行运行 `tests/native-browser-isolated.mjs --ripple-workers` 和 `tests/native-wallpaper.mjs`。检查首页关闭后的会话、受控的 79% → 80% → 20% 遮挡、同一绘制线程换色、关闭与恢复、宿主保存底部光晕设置。[实测范围](upstream-evidence/native-v0.0.29.json)。
+
 **v0.0.28 复测。** 使用固定的 beta.10 仓库，设置 PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1，运行 `pnpm test tests/appearance-search.client.spec.tsx tests/font-editing.client.spec.tsx tests/native-appearance.client.spec.tsx`。先对照 34 个适用搜索项，再检查输入法合成、写入失败、重试及旧回执。
 
 在隔离配置中安装同一归档，串行运行 tests/native-typography.mjs、tests/native-custom-css.mjs 和 tests/native-wallpaper.mjs。编辑中导入冲突的原生字体，在同一终端核对冲突处理、Ctrl+S 及随后失焦的写入次数。保留 CSS 草稿，搜索原生内容字号再返回，核对编辑器节点和磁盘文件。开关壁纸时检查三条提示与控件的可编辑状态。检查范围为搜索过滤和标签切换，完整退出设置页后的草稿恢复仍需另验。[安装记录](upstream-evidence/native-v0.0.28.json)。

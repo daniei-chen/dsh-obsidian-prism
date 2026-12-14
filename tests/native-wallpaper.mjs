@@ -92,6 +92,55 @@ async function save(action, operate) {
 const card = id => page.locator(`[data-prism-wallpaper-gallery-card="${id}"]`)
 const hud = id => page.getByTestId(`prism-wp-hud-${id}`)
 
+async function checkWallpaperMotionOverrides(dialog) {
+  const homeHint = '壁纸启用时暂停首页涟漪和首页光效。'
+  const messages = {}
+  for (const [key, count, expected] of [
+    ['homeRipple', 2, homeHint],
+    ['homeGlow', 2, homeHint],
+    ['convRipple', 4, '壁纸启用时暂停对话涟漪；底部光晕由壁纸选项单独控制。'],
+  ]) {
+    const hint = dialog.locator(`[data-prism-motion-override="${key}"]`)
+    await hint.waitFor({ state: 'visible' })
+    messages[key] = await hint.innerText()
+    assert.equal(messages[key], expected, `Wallpaper motion hint for ${key}`)
+    const options = dialog.locator(`button[data-prism-setting="${key}"]`).filter({ visible: true })
+    assert.equal(await options.count(), count, `Visible motion options for ${key}`)
+    for (const option of await options.all()) assert.ok(await option.isEnabled(), `Disabled motion option for ${key}`)
+  }
+
+  // All mounts the Beta checkbox alongside the appearance controls. Wait for both
+  // runtime consumers, since the checkbox updates before the Host confirms a save.
+  const aura = dialog.locator('[data-prism-wallpaper-field="bottomAura"]')
+  const initial = (await rpc('get-config')).bottomAura
+  assert.equal(typeof initial, 'boolean')
+  const waitForAura = async enabled => {
+    await page.locator('html[data-ag-prism-wallpaper="on"][data-ag-cs-wallpaper="true"]'
+      + `[data-prism-wallpaper-bottom-aura="${enabled}"][data-ag-wp-bottom-aura="${enabled ? '1' : '0'}"]`).waitFor({ state: 'attached' })
+    assert.equal(await aura.isChecked(), enabled)
+  }
+  const transitions = []
+  const setAura = async enabled => {
+    const saved = await save('set-config', () => aura.setChecked(enabled))
+    assert.equal(saved.enabled, true)
+    assert.equal(saved.bottomAura, enabled)
+    await waitForAura(enabled)
+    transitions.push(saved.bottomAura)
+  }
+  await waitForAura(initial)
+  try {
+    if (!initial) await setAura(true)
+    await setAura(false)
+    await setAura(true)
+  } finally {
+    if (await aura.isChecked() !== initial) await setAura(initial)
+  }
+  const restored = (await rpc('get-config')).bottomAura
+  assert.equal(restored, initial)
+  evidence.wallpaperMotionOverrides = { messages, controlsEnabled: true, bottomAura: { initial, transitions, restored } }
+  checks.push('wallpaper explains home and conversation motion without locking preferences; bottom aura switches off and on at both runtime markers and returns to its saved value')
+}
+
 function depthPng(width, height) {
   const chunk = (type, data) => {
     const payload = Buffer.concat([Buffer.from(type), data])
@@ -512,6 +561,7 @@ try {
       }
       evidence.wallpaperOverrides = { messages, controlsEnabled: true }
       checks.push('active wallpaper shows three Chinese override hints and keeps palette, aura style, aura strength and host theme editable')
+      await checkWallpaperMotionOverrides(dialog)
     }
     evidence.proceduralPerformance = []
     for (const [mode, shaderCap, canvasCap] of [['performance', 1, 1], ['balanced', 1.25, 1.5], ['quality', 1.25, 2]]) {

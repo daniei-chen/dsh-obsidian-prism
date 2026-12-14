@@ -97,6 +97,8 @@ const expectedRuntimeReviews = [
   'dock-mascot-runtime-review',
   'dock-appearance-runtime-review',
   'dock-workspace-runtime-review',
+  'conv-aura-runtime-review',
+  'home-ripple-host-runtime-review',
 ]
 
 describe('exhaustive pinned upstream segment inventory', () => {

@@ -447,7 +447,11 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
         active.deepyMascot.configure({ enabled: true, mascot: values.mascot, habitat: values.mascotHabitat, seasonalTouches: values.seasonalTouches, motionLevel: motion, osReducedMotion: media.matches && !values.ignoreReducedMotion })
         active.seasonalSnow.configure({ enabled: values.seasonalTouches,
           reducedMotion: motion === 'off' || motion === 'subtle' || values.performanceMode === 'performance', dark: colorScheme === 'dark' })
-        active.homeRipple.configure({ enabled: true, homeRipple: values.homeRipple, homeGlow: values.homeGlow, convRipple: values.convRipple, targetFps: values.targetFps, motionLevel: values.motionLevel, osReducedMotion: media.matches && !values.ignoreReducedMotion, colorScheme, palette: values.palette, accentTone: values.accentTone, ambientMul })
+        // Harness keeps its hero mounted when the Prism home layout is Off.
+        // Gate only the home layers: conversation ripples share this controller.
+        const homeActive = values.homeLayout !== 'off'
+        active.homeRipple.configure({ enabled: true, homeRipple: homeActive && values.homeRipple,
+          homeGlow: homeActive && values.homeGlow, convRipple: values.convRipple, targetFps: values.targetFps, motionLevel: values.motionLevel, osReducedMotion: media.matches && !values.ignoreReducedMotion, colorScheme, palette: values.palette, accentTone: values.accentTone, ambientMul })
         active.convAura.configure({ enabled: true, convRipple: values.convRipple, targetFps: values.targetFps, darkAuraStyle: values.darkAuraStyle, darkAura: values.darkAura, motionLevel: values.motionLevel, osReducedMotion: media.matches && !values.ignoreReducedMotion, colorScheme, ambientMul, palette: values.palette, accentTone: values.accentTone })
         active.modelGlyphs.configure({ enabled: true, composerRestyle: values.composerRestyle, accentTone: values.accentTone, reduceMotion: motion === 'off' })
         active.effortSlider.configure({ enabled: true, targetFps: values.targetFps, effortSliderModule: values.effortSliderModule, effortSliderMaterial: values.effortSliderMaterial, effortMemory: values.effortMemory, localeCode: language, isDark: colorScheme === 'dark', accentTone: values.accentTone, palette: values.palette, ambientIntensity: ambientMul, reduceMotion: motion === 'off' })

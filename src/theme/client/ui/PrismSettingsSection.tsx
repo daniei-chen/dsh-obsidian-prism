@@ -25,6 +25,7 @@ import { useCustomFontEditor, type PreviewFont } from './useCustomFontEditor.ts'
 import { FONT_SETTINGS_COPY } from '../../shared/font-settings-copy.ts'
 import { appearanceKeywords, searchableInScheme } from './appearance-search.ts'
 import { FontSaveControl } from './FontSaveControl.tsx'
+import { motionOverrideHints } from './motion-override-hints.ts'
 import { APPEARANCE_WALLPAPER_COPY } from './appearance-wallpaper-copy.ts'
 import { EXTENSION_COPY } from '../../shared/settings-extension-copy.ts'
 import { PRISM_RELEASE } from '../../shared/prism-release.ts'
@@ -414,7 +415,6 @@ export function PrismSettingsSection({
   const settings = useStore(s => s.settings)
   const locale = useStore(s => s.localeCode)
   const extension = EXTENSION_COPY[locale]
-  const glowInactive = settings.motionLevel === 'off' || settings.homeLayout === 'off'
   const colorScheme = useStore(s => s.colorScheme)
   const osReducedMotion = useStore(s => s.osReducedMotion)
   const batterySaving = useStore(s => s.batterySaving)
@@ -594,6 +594,7 @@ export function PrismSettingsSection({
   const [suggesterTtlMinutes, setSuggesterTtlMinutes] = useState(15)
   const [wallpaperEnabled, setWallpaperEnabled] = useState(false)
   const [wallpaperRuntimeActive, setWallpaperRuntimeActive] = useState(false)
+  const motionHints = motionOverrideHints(settings, locale, effectiveMotion, batterySaving, wallpaperRuntimeActive)
   const [wallpaperConfigUnreadable, setWallpaperConfigUnreadable] = useState(false)
   const [wallpaperPath, setWallpaperPath] = useState('')
   const [wallpaperOpacity, setWallpaperOpacity] = useState(0.28)
@@ -2702,6 +2703,7 @@ export function PrismSettingsSection({
             <div className={css.row}>
               <div className={css.rowLabel}>
                 <span className={css.rowTitle}>{t('targetFpsTitle')}</span>
+                {motionHints.fps && <span className={css.rowHint} data-prism-motion-override="targetFps">{motionHints.fps}</span>}
               </div>
               <div className={css.segmented}>
                 {(['60', '120', '180', 'native'] as const).map(val => (
@@ -2817,9 +2819,10 @@ export function PrismSettingsSection({
               </div>
             </div>
 
-            <div className={clsx(css.row, settings.homeLayout === 'off' && css.rowDimmed)} data-ag-cs-dimmed={settings.homeLayout === 'off' ? '1' : undefined}>
+            <div className={css.row}>
               <div className={css.rowLabel}>
                 <span className={css.rowTitle}>{t('homeRippleTitle')}</span>
+                {motionHints.home && <span className={css.rowHint} data-prism-motion-override="homeRipple">{motionHints.home}</span>}
               </div>
               <div className={css.segmented}>
                 {([true, false] as const).map(val => (
@@ -2839,10 +2842,10 @@ export function PrismSettingsSection({
               </div>
             </div>
 
-            <div className={clsx(css.row, glowInactive && css.rowDimmed)} data-ag-cs-dimmed={glowInactive ? '1' : undefined}>
+            <div className={css.row}>
               <div className={css.rowLabel}>
                 <span className={css.rowTitle}>{t('homeGlowTitle')}</span>
-                <span className={css.rowHint}>{extension.glow}</span>
+                {motionHints.home ? <span className={css.rowHint} data-prism-motion-override="homeGlow">{motionHints.home}</span> : <span className={css.rowHint}>{extension.glow}</span>}
               </div>
               <div className={css.segmented}>
                 {([true, false] as const).map(val => (
@@ -2878,6 +2881,7 @@ export function PrismSettingsSection({
             <div className={css.row}>
               <div className={css.rowLabel}>
                 <span className={css.rowTitle}>{t('convRippleTitle')}</span>
+                {motionHints.conversation && <span className={css.rowHint} data-prism-motion-override="convRipple">{motionHints.conversation}</span>}
               </div>
               <div className={css.segmented}>
                 {([

@@ -71,6 +71,8 @@ export const RUNTIME_REVIEW_DOCUMENTS = [
   'dock-mascot-runtime-review',
   'dock-appearance-runtime-review',
   'dock-workspace-runtime-review',
+  'conv-aura-runtime-review',
+  'home-ripple-host-runtime-review',
 ]
 // This is an explicit evidence allowlist, independent of channel/requirement status.
 export const REVIEW_DOCUMENTS = [

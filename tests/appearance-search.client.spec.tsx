@@ -102,6 +102,33 @@ describe('appearance search across native and plugin settings', () => {
     await act(async () => {})
     expect(result('terminalFontCustom')).toBeFalsy()
   })
+  it('explains home-only overrides separately from wallpaper and budget limits without locking or changing preferences', async () => {
+    const { find, mutate, instance } = panel()
+    const sync = (patch: Partial<typeof DEFAULT_PRISM_SETTINGS>) => act(() => instance.actions.syncSettings(
+      { ...DEFAULT_PRISM_SETTINGS, motionLevel: 'standard', homeLayout: 'classic', ambientIntensity: '100',
+        performanceMode: 'performance', targetFps: '120', ...patch }, 'memory', 2))
+    const hint = (key: string) => find('[data-prism-motion-override="' + key + '"]')?.textContent
+    sync({})
+    expect(hint('targetFps')).toMatch(/60 FPS/)
+    expect(hint('homeRipple')).toMatch(/resolution/)
+    await act(async () => { document.documentElement.setAttribute(marker, 'on') })
+    expect(hint('homeGlow')).toMatch(/Wallpaper.*home/)
+    expect(hint('convRipple')).toMatch(/conversation ripples.*bottom aura/)
+    sync({ homeLayout: 'off', targetFps: '60' })
+    expect(hint('homeRipple')).toMatch(/layout is off/)
+    expect(hint('targetFps')).toBeUndefined()
+    expect(hint('convRipple')).toMatch(/bottom aura/)
+    await act(async () => { document.documentElement.removeAttribute(marker) })
+    sync({ homeLayout: 'off', performanceMode: 'balanced' })
+    expect(hint('convRipple')).toBeUndefined()
+    expect(hint('homeGlow')).toMatch(/layout is off/)
+    sync({ motionLevel: 'off', homeLayout: 'off' })
+    expect(hint('homeGlow')).toMatch(/layout is off/)
+    expect(hint('convRipple')).toMatch(/Motion is off/)
+    expect(mutate).not.toHaveBeenCalled()
+    fireEvent.click(find('[data-prism-home-glow-opt="false"]'))
+    expect(mutate).toHaveBeenCalledExactlyOnceWith('homeGlow', false)
+  })
   it('shows three translated hints only while the renderer is active and leaves theme controls usable', async () => {
     const { container, find, mutate, instance } = panel()
     const hints = () => [...container.querySelectorAll('[data-prism-wallpaper-override]')].map(node => node.textContent)

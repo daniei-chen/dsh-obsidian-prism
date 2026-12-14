@@ -44,6 +44,49 @@ function auraFixture() {
 }
 
 describe('upstream beta.10 native optics', () => {
+  it('recolors a settled conversation frame, including single-color and tint-off transitions, without remounting', () => {
+    const { controller, draw, setMotion } = auraFixture()
+    const html = document.documentElement
+    const publish = () => window.dispatchEvent(new Event('ag-prism-wp-vars-updated'))
+    const payload = () => draw.mock.calls.at(-1)?.[3]
+    try {
+      setMotion(false)
+      controller.sync()
+      const first = controller.getInstance()
+      expect(payload()).toMatchObject({ ambientIntensity: 0.7, wpPalette: null, conv: true })
+      html.setAttribute('data-ag-wp-live', 'light')
+      html.style.setProperty('--ag-wp-glow-0', '#12c')
+      html.style.setProperty('--ag-wp-prism-1-rgb', '21,40,80')
+      publish()
+      expect(payload().ambientIntensity).toBeCloseTo(0.7 * 0.85)
+      expect(payload().wpPalette.colors).toEqual(['#12c', '21,40,80'])
+      const before = draw.mock.calls.length
+      publish()
+      expect(draw).toHaveBeenCalledTimes(before)
+      html.style.setProperty('--ag-wp-glow-0', '#dec')
+      publish()
+      expect(draw).toHaveBeenCalledTimes(before + 1)
+      expect(payload().wpPalette.colors[0]).toBe('#dec')
+      html.setAttribute('data-ag-wp-persona', 'achromatic-silver')
+      publish()
+      expect(payload().wpPalette.colors).toHaveLength(2)
+      expect(payload().ambientIntensity).toBeCloseTo(0.7 * 0.72)
+      html.setAttribute('data-ag-wp-persona', 'mono')
+      publish()
+      expect(payload()).toMatchObject({ spectrum: 'mono', wpPalette: { mono: 1 } })
+      html.removeAttribute('data-ag-wp-live')
+      publish()
+      expect(payload()).toMatchObject({ ambientIntensity: 0.7, wpPalette: null })
+      expect(controller.getInstance()).toBe(first)
+    } finally {
+      controller.unmount()
+      html.removeAttribute('data-ag-wp-live')
+      html.removeAttribute('data-ag-wp-persona')
+      html.style.removeProperty('--ag-wp-glow-0')
+      html.style.removeProperty('--ag-wp-prism-1-rgb')
+    }
+  })
+
   it('keeps focused idle light moving at low frequency, continues after blur and sleeps only for occlusion', () => {
     document.documentElement.setAttribute('data-ag-cs-perf-mode', 'balanced')
     const { controller, draw } = auraFixture()

@@ -1,5 +1,9 @@
 # Upstream adaptation and settings status
 
+**v0.0.29.** [Installed results](upstream-evidence/native-v0.0.29.json) · [Reproduction](development.md).
+
+Home effects follow the home layout. Chat glyphs and bottom glow use the native conversation surface even when the transcript includes an aside. Background interactions avoid the editor and foreground controls. The glow follows four wallpaper colors or monochrome, and disabling it frees its canvas and Worker. Motion settings explain overrides while leaving preferences editable. Visible effects continue after pointer exit and blur, pausing at 80% reported coverage. Dark optics, phase timing and Worker handoff still differ from beta.10.
+
 **v0.0.28.** [Installed results](upstream-evidence/native-v0.0.28.json) · [Reproduction](development.md).
 
 - **Search.** The 34 applicable Appearance entries distinguish native content size from Prism panel size. Search can focus the current theme, scene or custom terminal field. Filtering out the CSS editor keeps the same editor and unsaved text. Desktop zoom and separate theme packs have no matching Prism setting.

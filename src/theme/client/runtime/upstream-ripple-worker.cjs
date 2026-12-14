@@ -258,7 +258,7 @@ module.exports = function createRippleWorker(G) {
         const s = ch.state(); if (s.disposed || s.failed || pw <= 0 || ph <= 0) return;
         if (isHostPaused(doc)) { setPaused(true); return; }
         sleeping = Boolean(meta?.still); paused = false;
-        const hu = core.computeHorizonUniforms?.(Boolean(dark), presence, prism, surge, speed, spec, sem) || null;
+        const hu = core.computeHorizonUniforms?.(Boolean(dark), presence, prism, surge, speed, spec, sem, meta?.wpPalette, meta?.conv) || null;
         const m = { type: 'draw', dark: Boolean(dark), intensity, presence, reach, prism, surge, speed, spec, sem, hu, timeSec, still: sleeping, anim: Boolean(!sleeping && o.workerAutoLoop === true), continuous: Boolean(meta?.continuous), maxFps: getPerfProfile(doc).maxFps };
         if (s.ready) ch.post(m); else pD = m;
       },

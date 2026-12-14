@@ -95,6 +95,40 @@ describe('Feature #16: ASCII Matrix Ripple & 32% Conversation Horizon Aura', () 
     }
   })
 
+  it('unmounts the native conversation renderer when wallpaper hides the aura and restores it independently of ripple intensity', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    const root = document.documentElement
+    root.setAttribute('data-ag-cs-style', '1')
+    root.setAttribute('data-ag-cs-motion', 'standard')
+    document.body.innerHTML = '<main><div data-conversation-content data-content-phase="active"></div></main>'
+    const controller = new ConvAuraController(document, undefined, undefined, true)
+    const canvas = () => document.querySelector('.ag-cs-conv-glow')
+    try {
+      controller.attach()
+      const first = canvas()
+      expect(first).not.toBeNull()
+      root.setAttribute('data-ag-cs-wallpaper', 'true')
+      root.setAttribute('data-prism-wallpaper-bottom-aura', 'true')
+      await vi.advanceTimersByTimeAsync(50)
+      expect(canvas()).toBe(first)
+      root.setAttribute('data-prism-wallpaper-bottom-aura', 'false')
+      await vi.advanceTimersByTimeAsync(50)
+      expect(canvas()).toBeNull()
+      expect(controller.isMounted()).toBe(false)
+      root.setAttribute('data-prism-wallpaper-bottom-aura', 'true')
+      await vi.advanceTimersByTimeAsync(50)
+      expect(canvas()).not.toBeNull()
+      expect(canvas()).not.toBe(first)
+      root.setAttribute('data-prism-wallpaper-bottom-aura', 'false')
+      root.removeAttribute('data-ag-cs-wallpaper')
+      await vi.advanceTimersByTimeAsync(50)
+      expect(document.querySelectorAll('.ag-cs-conv-glow')).toHaveLength(1)
+    } finally {
+      controller.destroy()
+      for (const key of ['data-ag-cs-style', 'data-ag-cs-motion', 'data-ag-cs-wallpaper', 'data-prism-wallpaper-bottom-aura']) root.removeAttribute(key)
+    }
+  })
+
   it('exercises ripple-engine wavefield, 3-lobe nebula, 2D glyph matrix, and WebGL2/2D horizon renderers', () => {
     expect(hash2d(3, 7)).toBeGreaterThanOrEqual(0)
     expect(glyphAt(1, 2, 5).length).toBe(1)

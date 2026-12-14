@@ -115,9 +115,21 @@ export class WallpaperSurfaceController {
     if (media) want(media, visual.mediaVars)
     for (const dim of root.querySelectorAll<HTMLElement>('.ag-prism-wallpaper-scrim')) want(dim, visual.dimVars)
     this.reconcile(wanted)
+    const previous = this.current?.event
     this.current = visual
+    // Deliberately publish after all variables have been reconciled. Layout and
+    // video frame updates that retain the palette must not wake a settled glow.
+    if (!previous || previous.spSig !== visual.event.spSig || previous.glowSig !== visual.event.glowSig
+      || previous.persona !== visual.event.persona || previous.tint !== visual.event.tint) {
+      this.publishPalette()
+    }
     this.options.onVisualState?.(visual)
     return visual
+  }
+
+  private publishPalette(): void {
+    const EventCtor = this.doc.defaultView?.Event
+    if (EventCtor) this.win.dispatchEvent(new EventCtor('ag-prism-wp-vars-updated'))
   }
 
   private reconcile(wanted: Map<HTMLElement, Wanted>): void {
@@ -175,7 +187,9 @@ export class WallpaperSurfaceController {
   /** Can be configured again after disable; restore only values still owned. */
   disable(): void {
     this.reconcile(new Map())
+    const changed = this.current !== undefined
     this.current = undefined
+    if (changed) this.publishPalette()
   }
 
   destroy(): void {

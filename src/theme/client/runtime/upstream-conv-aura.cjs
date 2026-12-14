@@ -181,11 +181,14 @@
     return f(idleStr * (1 + (dark ? 0.048 : 0.056) * wave), idleReach + 0.008 * wave, idlePrism, 0, 0.72, 'none', 110);
   }
 
-  function invokeConvGlowDraw(glow, now, dark, still, opt, ambientIntensity = 1, spectrum = undefined) {
+  function invokeConvGlowDraw(glow, now, dark, still, opt, ambientIntensity = 1, spectrum = undefined, wallpaper = null) {
     if (!glow) return;
     try {
       const extra = DRAW_EXTRA_BUF;
       extra.reach = opt.reach; extra.prism = opt.prism; extra.surge = opt.surge; extra.speed = opt.speed;
+      extra.wpPalette = wallpaper?.palette ?? null;
+      extra.wpPaletteKey = wallpaper?.key ?? '';
+      extra.conv = true;
       extra.semantic = opt.semantic || 'none'; extra.ambientIntensity = ambientIntensity;
       extra.still = !!(still); extra.spectrum = spectrum !== undefined && spectrum !== null ? spectrum : undefined;
       if (still && isF(glow.drawStaticSnapshot)) {
@@ -243,6 +246,27 @@
         if (raw !== null && raw !== '') return normAmbientVal(raw);
       } catch {}
       return 1;
+    }
+
+    // beta.10 conv-aura.js:151–176. The surface owner publishes after writing
+    // its four glow stops. Never read computed styles from the animation loop.
+    function readWallpaper() {
+      const html = getHtml(), live = ga('data-ag-wp-live');
+      if (!live || !html) return null;
+      const persona = (ga('data-ag-wp-persona') || '').trim().toLowerCase();
+      const silver = persona === 'achromatic-silver' || ga('data-ag-wp-mono') === '1';
+      const readStops = (style) => {
+        const read = k => (style?.getPropertyValue('--ag-wp-' + k) || style?.getPropertyValue('--ag-wp-' + k + '-rgb') || '').trim();
+        return [0, 1, 2, 3].map(i => read('glow-' + i) || read('prism-' + i)).filter(Boolean);
+      };
+      let colors = [];
+      if (persona !== 'mono' && ga('data-ag-wp-tint') !== '0') {
+        colors = readStops(html.style);
+        if (!colors.length) colors = readStops(html.ownerDocument?.defaultView?.getComputedStyle?.(html));
+      }
+      const mono = persona === 'mono' || (silver && !colors.length);
+      return { palette: mono ? { mono: 1 } : colors.length ? { colors } : null,
+        key: JSON.stringify([live, persona, silver, colors]), scale: silver || mono ? .72 : .85, mono };
     }
 
     function resolveSpectrum() {
@@ -492,6 +516,7 @@
 
       const RESIZE_DEBOUNCE_MS = 120;
       const RESIZE_BURST_WINDOW_MS = 180;
+      let wallpaper = readWallpaper();
       const isResizing = () => getHtml()?.getAttribute?.('data-ag-cs-resizing') === '1';
       const isWorkerGlow = () => state.glow?.mode === 'worker-webgl2';
       const hasCvBuf = () => {
@@ -652,7 +677,7 @@
         else state.heldAt = now;
         if (rippleCore?.mountBrandHorizonGlow && state.glow?.mode === 'none') { enterAuraSleep('settled'); return; }
 
-        const ambient = resolveAmbient();
+        const ambient = resolveAmbient() * (wallpaper?.scale ?? 1);
         if (ambient <= 0) {
           if (hasCvBuf()) { try { state.glow?.clear?.(); } catch {} }
           state.lastOptics = fillOptics(OPTICS_BUF, 0, 0.08, 0, 0, 0, 'none', 0);
@@ -664,7 +689,7 @@
         const lEl = state.liftoffAt > 0 ? now - state.liftoffAt : -1, inLift = flow && lEl >= 0 && lEl < 520;
         if (state.liftoffAt > 0 && !inLift) state.liftoffAt = 0;
         const pBefore = state.phase, phase = advancePhase(now, true), pChg = phase !== pBefore;
-        const dark = isDarkTheme(), spectrum = resolveSpectrum(), da = getHtml()?.getAttribute?.('data-ag-cs-dark-aura') || 'balanced';
+        const dark = isDarkTheme(), spectrum = wallpaper?.mono ? 'mono' : resolveSpectrum(), da = getHtml()?.getAttribute?.('data-ag-cs-dark-aura') || 'balanced';
         let opt = computeConvAuraOptics(phase, state.phaseAt, now, dark, state.wasRunning, OPTICS_BUF, da);
         if (inLift) {
           const p = M.max(0, M.min(1, lEl / 520)), ease = 1 - M.pow(1 - p, 2.25), dt = gDa(dark, da) || (dark ? DA_FD : DA_FL);
@@ -700,7 +725,7 @@
         const paint = (o, st) => {
           if (!hasBuf) return;
           if (st) state.glow?.invalidate?.();
-          invokeConvGlowDraw(state.glow, now, dark, st, o, ambient, spectrum);
+          invokeConvGlowDraw(state.glow, now, dark, st, o, ambient, spectrum, wallpaper);
           if (st || !drawnOnce) onRestingFrame?.(glowCanvas, state.seatParent, state.width, state.height);
           state.drawCount += 1; drawnOnce = true;
         };
@@ -811,8 +836,26 @@
       wRef?.addEventListener?.('blur', onBlur);
       wRef?.addEventListener?.('focus', onFocus);
       let bMo = null, unBus = null;
-      const dBus = wRef && (wRef.__agDomBus || wRef.__agPrismDomBus), aF = [WB, PP_OPEN, PM_A];
-      const onAttr = () => { if (!isAB()) wb = false; onVis(); };
+      const paletteAttrs = ['data-ag-wp-live', 'data-ag-wp-persona', 'data-ag-wp-mono', 'data-ag-wp-tint'];
+      const updatePalette = () => {
+        const next = readWallpaper();
+        if (next?.key === wallpaper?.key || convAura !== state) return;
+        wallpaper = next;
+        state.glow?.invalidate?.();
+        // A held chat reuses the same canvas and phase clock. Repaint its
+        // existing frame once when a different wallpaper is applied.
+        if (state.routeHeld) drawnOnce = false;
+        if (!isP()) wake(true);
+      };
+      wRef?.addEventListener?.('ag-prism-wp-vars-updated', updatePalette);
+      const dBus = wRef && (wRef.__agDomBus || wRef.__agPrismDomBus), aF = [WB, PP_OPEN, PM_A, ...paletteAttrs];
+      const onAttr = (records) => {
+        const changes = Array.isArray(records) ? records : [records];
+        if (changes.some(m => paletteAttrs.includes(m?.attributeName))) updatePalette();
+        if (changes.every(m => paletteAttrs.includes(m?.attributeName))) return;
+        if (!isAB()) wb = false;
+        onVis();
+      };
       if (dBus?.subscribe) {
         try { unBus = dBus.subscribe('conv-aura-root', onAttr, { priority: 'high', attributes: true, attributeFilter: aF, filter: (m) => m?.type === 'attributes' && m.target === getHtml() && aF.includes(m.attributeName), observeOptions: { childList: false, subtree: false, attributes: true, attributeFilter: aF } }); } catch { unBus = null; }
       }
@@ -822,6 +865,7 @@
       state.uW = () => {
         const d = getD();
         if (d) { for (const [e, fn, o] of [['visibilitychange', onVis], ['focusin', onPaneAct, capOpt], ['pointerdown', onPaneAct, capOpt]]) d.removeEventListener(e, fn, o); }
+        wRef?.removeEventListener?.('ag-prism-wp-vars-updated', updatePalette);
         wRef?.removeEventListener?.('blur', onBlur); wRef?.removeEventListener?.('focus', onFocus);
         unBus?.(); bMo?.disconnect();
       };

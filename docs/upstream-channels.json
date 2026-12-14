@@ -20,9 +20,9 @@
   },
   "native": {
     "target": "DeepSeek Harness 0.3.0-rc.1",
-    "publishedBase": "v0.0.27",
-    "publishedCommit": "f76a9dfbd90d472f77bfd3832fad5ba959545536",
-    "observation": "v0.0.28: 3,259 tests in 227 files, 171 installed functional checks and four installation checks. See the per-build receipt for scope and controlled inputs."
+    "publishedBase": "v0.0.28",
+    "publishedCommit": "df11d63d6692483f4b9b77a88add36880c168d7f",
+    "observation": "v0.0.29: 3,277 tests in 229 files, 115 installed functional checks and four installation checks. See the per-build receipt for scope and controlled inputs."
   },
   "scope": {
     "includes": "Exactly static-spec + registry addon channels, declared files, builder-discovered lazy assets and selected backing services. Requirements are bounded behavior judgments, not channel-complete badges.",
@@ -1819,6 +1819,30 @@
       ],
       "scope": "All eight installed UI suites matched 18 archived JavaScript files. 171 functional and four installation/restart checks include independent content and panel sizing, font conflict handling, CSS draft identity, active wallpaper hints, native sidebar, browser, updates, companions, Pulse, effort and local Host services.",
       "limit": "Isolated profiles and local provider fixtures. Controlled window coverage and Inspector markup. Selected search flows ran in Harness; all 34 applicable aliases were compared with the source in focused tests."
+    },
+    "conv-aura-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/conv-aura-runtime-review.json"
+      ],
+      "scope": "813 lines in 12 segments. Wallpaper palette and refresh, paint contract, ownership and conversation phase lifecycle.",
+      "limit": "The native dark optics, lift duration, route hold and Worker upgrade differ. No physical occlusion or high-refresh hardware claim."
+    },
+    "home-ripple-host-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/home-ripple-host-runtime-review.json"
+      ],
+      "scope": "525 lines in 23 segments. Native home foreground avoidance, marked chat surface, pause, park and resume.",
+      "limit": "Foreground hit testing and selection are covered by DOM tests. Host parking, theme and cadence have intentional or unresolved differences."
+    },
+    "native-v0.0.29": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-v0.0.29.json"
+      ],
+      "scope": "All four installed UI suites matched 18 archived scripts. 115 functional and four installation checks cover motion, wallpaper, native sidebar and browser, updates and local Host services.",
+      "limit": "Isolated profiles. Controlled coverage, blur, palette, Worker failure and Inspector markup. Real Chromium mouse exit and Worker renders. The wallpaper suite independently verified both saved bottom-aura transitions."
     }
   },
   "channels": [
@@ -2358,7 +2382,8 @@
             "src/theme/client/runtime/engines.ts",
             "src/client.tsx",
             "src/theme/client/ui/appearance-wallpaper-copy.ts",
-            "src/theme/client/ui/PrismSettingsSection.tsx"
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/upstream-conv-aura.cjs"
           ],
           "evidence": [
             "wallpaper-specs",
@@ -2374,7 +2399,9 @@
             "native-v0015",
             "native-v0016",
             "native-v0020",
-            "native-v0.0.28"
+            "native-v0.0.28",
+            "conv-aura-runtime-review",
+            "native-v0.0.29"
           ],
           "limitation": "Installed acceptance covers procedural and local media, artwork sampling, painted Mica, original WebGL blur, video ambient sampling, home plaque, supported optics and capture pause. The three local depth branches clip to the native plaque, outside the composer. Bundled Daylight Blinds uploads the original AVIF and depth PNG, with a procedural fallback. The still-image comparison curtain has native pixel, keyboard and resize evidence. The beta.10 stage follows pointer motion and releases its transform for preview and reduced motion. The hold-to-peek shortcut yields to the native editor. Gallery hover reveal and focus dimming are inert exports in the pinned living-stage source. The per-artwork preset stores explicit fit and dimming. Fresh artwork uses the upstream exposure and blur defaults. The actual individual and full resets preserve the selected artwork and other presets. Conversation opacity remains global. The pinned client reads the dark slot across both theme polarities. The beta.10 preset schema also stores scale/sat/focalX/focalY, but source review finds no runtime renderer consumer for those active-slot values: live parallax sets stage scale, director mood sets glass saturation, and image DNA/layout sets focal output. They have no separate visible effect in the pinned runtime and are not counted as missing active behavior. Static, ambient and reactive activity use native persistence. The upstream fullscreen completion ripple is disabled in the pinned living stage. The pinned WGC capture, Media Foundation H.264, authenticated loopback and original Worker canvas are validated on an owned synthetic window. The warmed isolated Wallpaper Engine preview also paints real frames via automatic PrintWindow fallback. The optional Windows bridge supplies the authenticated loopback H.264 stream. The installed native gallery starts a real Wallpaper Engine scene, paints the upstream Worker and native composer Mica, responds to reduced-motion changes and releases capture on disable. BottomAura also crosses Ch1. The director resamples dark startup video frames up to three times on the same decoder. Native telemetry reads the current rendered APCA and the active recipe customization flag. The brandResonance setting is independent from adaptiveTint; the native adapter projects all five beta.10 brand tokens reversibly and tests the actual CSS plus separate reset/reload. Fixed-beta.10 mascotResonance has no active render consumer: the source only writes data-ag-prism-wp-rim, with no CSS or runtime read, so the stored default is retained without presenting a nonfunctional visual toggle. Native acceptance now verifies persisted mascotResonance and the upstream rim attribute across reload; fixed beta.10 has no active CSS or renderer consumer, so it is recorded as a dormant setting rather than a visible effect. The installed native selector applies the three exact OPTICAL_PRESETS runtime tuples atomically and retains them across reload. These are distinct from recipe-store PRESET_PROFILES; manual visual edits clear the active selection. Zonal reading-scrim alpha remains solver-derived. The native selector also persists the upstream zonalReadingMask/zonalSidebarTrans preset metadata. Pinned beta.10 has no vars-applier consumer for these values; the reading veil remains solver-derived and no separate visual control is claimed. The built-in atmosphere paints with the retained beta.10 renderer and releases its layer in performance mode and on local media selection. An installed H.264 Worker run recovers from a black first frame and switches the palette on the same canvas with the canonical Workshop recipe key. All 29 declared paths now have retained-asset or source-segment behavior reviews with native owner and difference records. Final v0.0.16 installed checks validate the native renderer, activity, static vibe, grain and teardown paths. Optional capture producers and foreign shell ownership retain explicit boundaries; completeParity remains false."
         },
@@ -2715,7 +2742,8 @@
             "src/theme/client/runtime/appearance-groups.ts",
             "src/theme/client/ui/appearance-search.ts",
             "src/theme/client/ui/appearance-wallpaper-copy.ts",
-            "src/theme/client/ui/FontSaveControl.tsx"
+            "src/theme/client/ui/FontSaveControl.tsx",
+            "src/theme/client/ui/motion-override-hints.ts"
           ],
           "evidence": [
             "settings-specs",
@@ -2729,7 +2757,8 @@
             "dock-workspace-runtime-review",
             "dock-mascot-runtime-review",
             "native-v0.0.27",
-            "native-v0.0.28"
+            "native-v0.0.28",
+            "native-v0.0.29"
           ],
           "limitation": "Native forms/theme setters replace CDP panel injection. Bounded settings behavior is not every Dock submodule."
         },
@@ -4327,12 +4356,16 @@
         "src/theme/client/runtime/upstream-ripple-worker.cjs",
         "src/theme/client/runtime/upstream-home-ripple-host.cjs",
         "src/theme/client/runtime/upstream-conv-aura.cjs",
-        "src/theme/client/runtime/engines.ts"
+        "src/theme/client/runtime/engines.ts",
+        "src/theme/client/runtime/upstream-ripple-core.cjs"
       ],
       "evidence": [
         "base-runtime-specs",
         "native-ripple-workers",
-        "ripple-worker-runtime-review"
+        "ripple-worker-runtime-review",
+        "conv-aura-runtime-review",
+        "home-ripple-host-runtime-review",
+        "native-v0.0.29"
       ],
       "limitation": "Per-instance worker lifetime. Windows native code exercised all three renderers, blocked-worker fallback and disable cleanup. Other consumers and hardware performance remain separate."
     },
@@ -4422,11 +4455,16 @@
         "src/theme/client/runtime/upstream-ripple-core.cjs",
         "src/theme/client/runtime/upstream-home-ripple-host.cjs",
         "src/theme/client/runtime/upstream-conv-aura.cjs",
-        "src/theme/client/runtime/upstream-prism-rim-canvas.cjs"
+        "src/theme/client/runtime/upstream-prism-rim-canvas.cjs",
+        "src/theme/client/runtime/conv-aura-controller.ts",
+        "src/client.tsx"
       ],
       "evidence": [
         "base-visual-specs",
-        "native-ripple-workers"
+        "native-ripple-workers",
+        "conv-aura-runtime-review",
+        "home-ripple-host-runtime-review",
+        "native-v0.0.29"
       ],
       "limitation": "Native tests verify real worker draws, main-thread fallback and target disposal. Host-specific Antigravity pane and Orchestrator geometry stays outside this mapping."
     },

@@ -397,3 +397,9 @@ Exact source ranges, differences and verification scopes are recorded in
 Appearance search aliases, wallpaper notices and font save behavior adapt
 vendor/prism-dock/dock-tab-appearance.js by RMvdesi and contributors,
 Obsidian Prism 1.0.9-beta.10 (GPL-3.0-only).
+
+The beta.10 conversation glow and home interaction changes adapt RMvdesi's
+Obsidian Prism ripple-core.js (horizon shader, color banks, 2D sampling and
+uniforms), conv-aura.js and home-ripple-host.js, GPL-3.0-only, commit
+6a8919dd41ee5db907692d79cbf7094f18787456. Harness uses per-draw palette
+state and retains ownership of composer interactions and session selection.

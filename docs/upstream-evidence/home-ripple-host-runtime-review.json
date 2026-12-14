@@ -1,0 +1,592 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-of-home-ripple-host-runtime",
+  "reviewDate": "2026-12-14",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "author": "RMvdesi",
+    "version": "1.0.9-beta.10",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "identityVerification": "Read the pinned Git blob with git cat-file from the fixed fixture. Verified the 40-character Git blob object ID, exact byte length, raw SHA-256 and 525 LF-delimited source lines. Segment digests are SHA-256 of the selected original UTF-8 lines joined by LF with no added final LF. The fixed Git blob, not a working-tree copy, is the source of every segment hash."
+  },
+  "hashConvention": "Whole-file byte counts and SHA-256 use the original bytes, including any final LF. Split the UTF-8 Git blob on LF and drop only the final empty token. Hash each inclusive, one-based range joined with LF without appending a newline. Host and Controller line references refer to the localSources snapshots.",
+  "reviewCoverage": {
+    "fullSourceRead": true,
+    "readLines": 525,
+    "reviewedLines": 525,
+    "segments": 23,
+    "continuous": true,
+    "disjoint": true,
+    "remainingSourceLines": 0,
+    "claim": "All lines of the pinned upstream host were read and mapped against the local CommonJS host adapter and the TypeScript controller wrapper. Source review and line coverage do not establish complete behavioral parity, a newly installed result or installed acceptance.",
+    "newlyPortedWholeFile": false
+  },
+  "sourceFiles": [
+    {
+      "file": "home-ripple-host.js",
+      "gitBlob": "69d87a722a77b520a76350e2b612f1befa2f95c8",
+      "bytes": 34744,
+      "lines": 525,
+      "sha256": "b897538ff990ea486b97e4b06ce9b0abcd4fa421dc5958d3c9c7d694e79e8277",
+      "segments": [
+        {
+          "id": "wrapper-constants-and-capability-fallbacks",
+          "startLine": 1,
+          "endLine": 24,
+          "sha256": "241fdd1df8a19b98e8a9df9353f17fd9385001bffe4ab3b658eafca1cfc5e23c",
+          "behavior": "The strict wrapper defines three conversation profiles, safe DOM and scheduling helpers, no-op field, glow and wave objects, and an ambient parser.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+            "src/theme/client/runtime/home-ripple-controller.ts"
+          ],
+          "mapping": "Host 1-30 adds an SPDX notice and Harness attribution. It retains the 1600 ms intro, 1200 ms idle window, 120/180 ms resize constants and global parseAmbientScale lookup with a clamped numeric fallback. WB names data-prism-motion-occluded instead of data-ag-cs-win-blur; FG_CARD keeps both upstream classes and adds Harness card, editor and dashboard attributes. FG_SELECTOR also recognizes native controls and interactive roles. The full-width seats are not foreground selectors. Controller 28-32 imports the host and core and defines a separate 1200 ms standalone timer."
+        },
+        {
+          "id": "factory-policy-and-host-flags",
+          "startLine": 25,
+          "endLine": 48,
+          "sha256": "236cb5377b16b6daaa6cf57dd306485d672b3422de89a1907d808e375c51daf8",
+          "behavior": "The factory tracks the active mount, marks the conversation root, normalizes true/on to medium and checks reduced motion, wallpaper and browser holes. Forced checks bypass the 250 ms document hole cache.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+            "src/theme/client/runtime/home-ripple-controller.ts"
+          ],
+          "mapping": "Host 31-50 accepts the Worker owner and selectors from Controller 352-407 instead of looking up __agPrismRippleWorker. It keeps the level and hole checks. Upstream isWpOn returns false for data-ag-prism-wallpaper-hole=\"1\"; otherwise data-ag-prism-wallpaper=\"on\" or data-ag-wp-live=\"1\"/\"dark\" blocks both modes. Locally isCB tests only data-ag-prism-wallpaper=\"on\" for wallpaper. The wrapper separately requires active styling, motion other than off, data-ag-cs-wallpaper other than true and ambient text other than 0 or 0.0."
+        },
+        {
+          "id": "home-and-conversation-target-resolution",
+          "startLine": 49,
+          "endLine": 68,
+          "sha256": "c71eeb07e5b1db7200bd1983d5df4c73c266fdb91d46950034479d0d88c22493",
+          "behavior": "Home takes priority, even when neither home layer is requested. Otherwise the host filters hidden and subagent views, tries four shell ancestors, then a common parent or a parent above a single seat or tiling pane.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+            "src/theme/client/runtime/home-ripple-controller.ts"
+          ],
+          "mapping": "Host 51-78 drops the initial isWpOn check. Controller 401-402 supplies [data-phase=\"hero\"] with a host fallback to .agy-home, and [data-conversation-content][data-content-phase=\"active\"] instead of [data-testid=\"conversation-view\"]. Host 62-69 tries the marked data-prism-conversation-surface before upstream shell candidates. It allows transcript asides while excluding sidebar containers, browser holes, document roots and surfaces missing any eligible view. Controller 173-195 observes body and root changes and skips batches consisting only of transcript churn.",
+          "tests": [
+            "tests/home-ripple-foreground.client.spec.ts"
+          ]
+        },
+        {
+          "id": "theme-token-and-palette-construction",
+          "startLine": 69,
+          "endLine": 100,
+          "sha256": "6aea94e61c41f68288418b98f87872430d6d20e866f237760cdbbc2f80a3354b",
+          "behavior": "sampleTok reads ink, wave and monospace CSS tokens. buildPal combines ambient, pointer fade, level-specific alpha, lifts and aura radius with spectrum and dark intensity.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+            "src/theme/client/runtime/home-ripple-controller.ts",
+            "src/theme/client/runtime/upstream-ripple-core.cjs",
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "Host 80-108 preserves CSS fallbacks, warm selection, the 0.45 mono factor and conversation weights. It drops explicit neon and the dark neon style fallback, and omits daSc (dark subtle 0.72, vivid 1.24, otherwise 1) from prismStrength. Controller 393-400 supplies darkness, intensity and accent. theme-tokens.ts 415-416 writes both dark attributes, but the explicit spectrum supplied here takes precedence over core DOM detection (core 1141-1147, 1482-1495, 2104-2108)."
+        },
+        {
+          "id": "root-event-lifecycle-and-park-entry",
+          "startLine": 101,
+          "endLine": 130,
+          "sha256": "14800e9b1925191b696935f14837d9b3f7a48fda0c96dc17e95572d8810bae88",
+          "behavior": "Passive root listeners follow the mount. Conversation input filtering excludes sidebars, overlays and dialogs, plus interactive controls on press. Parking detaches the host; unmount also removes window subscriptions and disposes renderers.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+            "src/theme/client/runtime/home-ripple-controller.ts",
+            "src/theme/client/runtime/upstream-ripple-worker.cjs"
+          ],
+          "mapping": "Host 109-138 keeps passive root listeners, first-child insertion, observer disconnect and final cleanup. isIgnC also excludes Harness composer and sidebar targets for conversation movement and presses. detR clears the cached target and travel before dropping the root. stopT also cancels the local frame timer. parkRipple still calls reclaim but omits the separate reclaimWorkers call at upstream line 110. Controller 310-315 explicitly delegates public idle entry to park in native mode; destroy at 339-347 instead unmounts. Neither operation describes ordinary frame-loop sleep.",
+          "tests": [
+            "tests/home-ripple-foreground.client.spec.ts"
+          ]
+        },
+        {
+          "id": "sync-and-target-transitions",
+          "startLine": 131,
+          "endLine": 150,
+          "sha256": "c4f569ccc8b7375b2d0806ad537e53bfc034224b9af6a7aa50a93728a52c22e9",
+          "behavior": "syncRipple unmounts when all features are off, parks a live mount with no target and reuses an existing host after root, mode, feature or connection changes. A level-only change invalidates in place.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+            "src/theme/client/runtime/home-ripple-controller.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "Host 139-158 retains the decision order. Controller 223-238, 382-394 supplies distinct field and glow gates and a separate conversation level. Changing a home switch first reaches park via the wrapper cleanup (474-475, 311-314), then sync reconciles the new settings. src/client.tsx gates the two home switches on homeLayout while passing convRipple separately."
+        },
+        {
+          "id": "renderer-state-and-pause-policy",
+          "startLine": 151,
+          "endLine": 178,
+          "sha256": "aceff10aee747087a06ec08f13f1d9c3621c95b7312f8245354620153263739d",
+          "behavior": "A new aria-hidden host stores canvas, renderer, wave and timing state. Helpers distinguish transferred buffer sizes, context loss, panel pause, running conversations, grid dimensions, DPR and frame gaps.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+            "src/theme/client/runtime/home-ripple-controller.ts",
+            "src/theme/client/runtime/upstream-ripple-worker.cjs"
+          ],
+          "mapping": "Host 159-187 keeps the Worker DPR helpers, conversation cap of 1.25 and 0.88 performance gap factor. hP uses document visibility, native occlusion, panel state and conditional conversation blocking; it no longer reads the window blur latch or isWpOn. The home target cache and onFg track foreground motion. fgDrag identifies a primary drag that began on a foreground element. The two pending-swap flags remain absent. Controller 365-377 checks session running state then stop controls; 395-398 returns zero for native FPS or 1000/targetFps.",
+          "tests": [
+            "tests/home-ripple-foreground.client.spec.ts"
+          ]
+        },
+        {
+          "id": "canvas-replacement-and-glow-mount",
+          "startLine": 179,
+          "endLine": 216,
+          "sha256": "9f8b6b0239244b6c534b8c2b93faec4dffbfca4e7915b46581db886db14a7e8e",
+          "behavior": "Canvas replacement preserves layer order, CSS classes and the glow test ID. A lost context hides its layer and coalesces recovery through a 32 ms timer, RAF or immediate fallback. Glow can upgrade from main WebGL2 to a Worker.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+            "src/theme/client/runtime/upstream-ripple-worker.cjs",
+            "src/theme/client/runtime/upstream-ripple-core.cjs"
+          ],
+          "mapping": "Host 188-226 adds a fromWorker filter for both loss callbacks. Worker 181-185 drops the failed channel and invokes fallback before reporting context loss. For a live glow the managed callback (Worker 296-319) reaches onFallbackDone, sets wFail and remounts on a fresh canvas without a Worker. Ignoring the subsequent loss notification avoids hiding that successor or scheduling a second repair. Main-thread WebGL2 remains an option; 2D is policy-dependent."
+        },
+        {
+          "id": "managed-field-and-fallback",
+          "startLine": 217,
+          "endLine": 241,
+          "sha256": "96474345a39b1b88e0e5c4f8f5917dbd8b137ae2d55bd32f5dcedadaa7f75de1",
+          "behavior": "The field sets CSS grid dimensions before managed mounting, avoids writing transferred backing dimensions, and can replace a main WebGL2 field on probe success. Non-managed creation uses createGlyphField.",
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+            "src/theme/client/runtime/upstream-ripple-worker.cjs",
+            "src/theme/client/runtime/upstream-ripple-core.cjs"
+          ],
+          "mapping": "Host 227-252 keeps the positive-grid check and fWFail latch. The callback disposes the old field and returns remountF, which swaps the canvas, resamples tokens, resets geometry, updates calm zones and wakes. Worker 373-387 can return this nested result after a synchronous failure. The host can retry a none renderer on a fresh 2D canvas outside performance/eco; core 1036-1041 selects the renderer."
+        },
+        {
+          "id": "lost-context-recovery",
+          "startLine": 242,
+          "endLine": 252,
+          "sha256": "5adc64eb22b71054229560e3ed14df9dd066c145028d85dd8052eca9cfbed385",
+          "behavior": "recoverLost ignores dead or unaffected mounts, reclaims if hidden, shares the recovery counter between layers and redraws after replacing affected renderers.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+            "src/theme/client/runtime/upstream-ripple-core.cjs"
+          ],
+          "mapping": "Host 253-262 keeps the second-attempt preference for 2D, the field dimension check and home-only glow resize. The scheduler at 200-206 stops queuing repairs after three attempts. In performance/eco a forced 2D recovery hides the affected layer and selects a no-op renderer (211-212, 230-231); this limitation is shared with upstream."
+        },
+        {
+          "id": "mode-switch-resource-ownership",
+          "startLine": 253,
+          "endLine": 262,
+          "sha256": "716663857ca6b2e06af40e9dde69b7e0949fca3972bbe8f34835274a69484605",
+          "behavior": "syncMFn requires a field in conversation mode and allows glow only on home. It removes unneeded canvases, discards retired waves or tide state and inserts a new glow before the field.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+            "src/theme/client/runtime/home-ripple-controller.ts"
+          ],
+          "mapping": "Host 263-272 preserves independent layer ownership, invalidates the stored width for a new field and calls syncMFn on initial creation. It no longer clears fNeedSwap or gNeedSwap because neither flag exists. The native settings callbacks at Controller 382-391 allow a glow-only or field-only home."
+        },
+        {
+          "id": "glow-resize-and-backing-reclamation",
+          "startLine": 263,
+          "endLine": 284,
+          "sha256": "f29a3d00ce2dbbf5a8a92e52a336df33631ebe6ecd804762d054678494d26e13",
+          "behavior": "syncG remounts a missing, swap-pending or lost glow and resizes positive dimensions. reclaim stops resize work, sleeps and releases both backing stores once.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+            "src/theme/client/runtime/upstream-ripple-worker.cjs",
+            "src/theme/client/runtime/upstream-ripple-core.cjs"
+          ],
+          "mapping": "Host 273-290 remounts only for loss in syncG. It zeros non-Worker canvas dimensions directly. Core 1187 and 2148 forward releaseBackingStore; Worker 227-234, 256 and 335-346 post release or queue it until ready. The Worker program at 70-71 pauses and zeros the transferred canvas on release, reserving resource teardown for dispose."
+        },
+        {
+          "id": "calm-zones-and-layout-reconciliation",
+          "startLine": 285,
+          "endLine": 333,
+          "sha256": "95a49095fbe8464586dcf800a63e5b939672940a6caf7cea9695bf8cfb102e70",
+          "behavior": "The home greeting receives 28 px horizontal and 14 px vertical padding. No greeting clears the zone list. Layout reclaims when hidden, restores same-size backing or rebuilds the grid on geometry, DPR, loss or performance changes.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+            "src/theme/client/runtime/home-ripple-controller.ts",
+            "src/theme/client/runtime/upstream-ripple-core.cjs"
+          ],
+          "mapping": "Host 291-330 keeps the greeting-only zone and grid resize logic. For a live resizable field it supplies new waves in place; otherwise loss, prior Worker ownership or dropping 2D can trigger a fresh canvas. It omits the swap flags and the missing-glow reconstruction needed by upstream park disposal. Controller 497-538 computes composer and panel rectangles only for the standalone renderer; those zones never augment this host."
+        },
+        {
+          "id": "sleep-wake-and-streaming",
+          "startLine": 334,
+          "endLine": 354,
+          "sha256": "281618c94f5b57a42a5a9cc48e821e5d6cb3e7f2035d065bac65deea402f58ef",
+          "behavior": "Idle sleep stops host frames, marks data-ripple-sleep and requests glow pause. Wake reclaims hidden backing, parks blocked conversations, restores shrunk buffers and allows a needed initial frame before sleeping when paused or streaming.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+            "src/theme/client/runtime/home-ripple-controller.ts",
+            "src/theme/client/runtime/upstream-ripple-worker.cjs"
+          ],
+          "mapping": "Host 331-352 includes its frame timer in the idle check and cancels it on wake. strChk clears pointer activity while the conversation runs. Ordinary sleep keeps the mount and backing. Controller 247-249 reports this flag in native mode; the standalone rest path at 545-564 instead paints a snapshot and reclaims backing.",
+          "tests": [
+            "tests/home-ripple-foreground.client.spec.ts"
+          ]
+        },
+        {
+          "id": "frame-gap-and-simulation",
+          "startLine": 355,
+          "endLine": 380,
+          "sha256": "f2f897a9ce2ad7a41aeafb3c367414a1464d43b6e348f7db42e4fb71a469a65e",
+          "behavior": "The frame loop rejects stale mounts, selects the higher cadence for active home or full conversation effects, and otherwise applies a 33 ms floor. It caps elapsed time at 16 ms after sleep or 50 ms normally, advances waves and eases the tide over 480 ms.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+            "src/theme/client/runtime/home-ripple-controller.ts"
+          ],
+          "mapping": "Host 353-377 excludes foreground pointer activity from the fast path, without demoting independent waves or the 480 ms tide. In the absence of either effect, a foreground aura uses at least 33 ms between ordinary draws and retries via RAF. Background pointer eligibility ends after 650 ms instead of 1200 ms. Outside the foreground, a remaining gap above max(8, vsDt + 2) can schedule a timeout before wake. The local loop lacks the upstream same-timestamp guard. Controller 395-398 supplies the FPS gap; the standalone clock at 566-602 is separate.",
+          "tests": [
+            "tests/home-ripple-foreground.client.spec.ts"
+          ]
+        },
+        {
+          "id": "aura-fade-and-render-dispatch",
+          "startLine": 381,
+          "endLine": 405,
+          "sha256": "f11c4c401717dfce001bc0b47d3551aacc17dae77c1582139170096409fffc39",
+          "behavior": "Pointer aura ramps over 180 ms, fades from 750 to 1200 ms and requests a final clearing frame. Intro, tide, pointer recency, field demand and zero-ambient glow clearing control draws. Busy effects determine whether scheduling continues.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+            "src/theme/client/runtime/upstream-ripple-core.cjs"
+          ],
+          "mapping": "Host 378-404 retains the fade, 1600 ms intro and demand checks. At 397 it sends tide strength or 1 without the upstream dark multiplier, and never sets prism to 0.28. Upstream 398 uses that override for dark da > 1.05 (vivid), independent of neon selection. Core 1174-1175 and 2098-2108 clamp the incoming values, so parameter differences do not imply proportional pixel changes.",
+          "tests": [
+            "tests/home-ripple-foreground.client.spec.ts"
+          ]
+        },
+        {
+          "id": "worker-disposal-and-reattachment",
+          "startLine": 406,
+          "endLine": 416,
+          "sha256": "0e75feccb9e2bb775208fa57366c825d7469116a1b16ae304ba4bd9b2ae521a6",
+          "behavior": "reclaimWorkers disposes Worker fields and glows, substitutes fresh canvases and resets field width. Level refresh invalidates both layers. Reattachment clears recovery, input and timing state and runs layout immediately or on the next RAF.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+            "src/theme/client/runtime/upstream-ripple-worker.cjs",
+            "src/theme/client/runtime/home-ripple-controller.ts"
+          ],
+          "mapping": "Host 405-414 exposes wake and reclaim but omits upstream reclaimWorkers at 407-410. Detach at Host 112 clears the movement baseline and target reference. Reattachment resets the drag ID, cached bounds, aura activity, frame timer and recovery state, then runs layout, invalidation and wake. Retained Workers can resize after release. Host 120-126 still disposes renderers on unmount, invoked by Controller 339-347 on destroy."
+        },
+        {
+          "id": "pointer-skimmer-and-aura",
+          "startLine": 417,
+          "endLine": 454,
+          "sha256": "703ae19f71de3e42f4743f238a926b15a07274775f33a428f04f5c12fd104b44",
+          "behavior": "Movement uses a 1500 ms geometry cache and a 120 ms target cache. On home foreground cards, movement updates optics at a limited cadence and returns before skimmer generation. Conversation sampling limits skimmer work separately from aura tracking.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+            "src/theme/client/runtime/home-ripple-controller.ts",
+            "src/theme/client/runtime/upstream-ripple-core.cjs"
+          ],
+          "mapping": "Host 415-454 refreshes the home closest() result on target change or after 120 ms. Foreground movement updates aura coordinates but bypasses skimmers. A fresh aura wakes immediately; subsequent foreground invalidations are spaced by at least 33 ms. The same pointer stays quiet while dragging a selection outside the card with the primary button down. Unlike upstream 432, the host clears both travel and the previous position so the first open-space sample cannot bridge the card. Subsequent background movement uses the existing 220 px/s and 42 px thresholds. Conversation filtering still samples whole moves at 32/22/16 ms. Controller 119-139 is the separate standalone path.",
+          "tests": [
+            "tests/home-ripple-foreground.client.spec.ts"
+          ]
+        },
+        {
+          "id": "primary-press-and-mascot-hook",
+          "startLine": 455,
+          "endLine": 467,
+          "sha256": "2b7499bc3cafb39694d969825a48d509f6e08bb36a953e976115545aa05532fd",
+          "behavior": "Only a permitted primary press disturbs the field. Conversation controls are excluded and lower levels scale amplitude, radius, duration and load. Home presses may notify the mascot even without a field.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+            "src/theme/client/runtime/home-ripple-controller.ts"
+          ],
+          "mapping": "Host 455-476 adds a home-only check not present in upstream 455-467. It checks the actual press target before disturbing waves or invoking the mascot, including glow-only mode. A foreground press preserves the gentle cadence and records the pointer ID without canceling the event, taking capture or changing focus. On open space, the host reads fresh canvas bounds and invalidates even when waves were already active. Controller 406 passes a no-op mascot callback. Conversation presses still use isIgnC and level scaling.",
+          "tests": [
+            "tests/home-ripple-foreground.client.spec.ts"
+          ]
+        },
+        {
+          "id": "visibility-wallpaper-and-observation",
+          "startLine": 468,
+          "endLine": 489,
+          "sha256": "7dca28301ba9e47717a3454f9d2c036ef396a25e8210769ca24234e5d3e00ebb",
+          "behavior": "Visibility changes reclaim when hidden, park for wallpaper or blocking policy and resynchronize parked mounts. Window blur sleeps immediately. The DOM bus or root/body MutationObservers watch the policy attributes and are released on unmount.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+            "src/theme/client/runtime/home-ripple-controller.ts",
+            "src/theme/client/runtime/dom-observation.ts",
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "src/theme/client/runtime/window-visibility.ts",
+            "src/theme/shared/window-visibility.ts"
+          ],
+          "mapping": "Host 477-497 calls onVis on blur and focus; blur alone does not pause motion. PrismWindowVisibility publishes data-prism-motion-occluded for an available minimized sample or a finite coveredRatio >= 0.8 (client runtime window-visibility.ts 48-51, shared window-visibility.ts 2-4). This can sleep the same visible mount without parking it. It omits the live and wallpaper-hole filters, and a parked home with conversation off returns instead of calling syncRipple here. Controller 173-195 provides visibility and shared DOM synchronization, including the native wallpaper flag. Its style prerequisite (359) is not itself in the attribute filters.",
+          "tests": [
+            "tests/home-ripple-foreground.client.spec.ts",
+            "tests/window-visibility.client.spec.ts",
+            "tests/ripple-worker-bridge.client.spec.ts"
+          ]
+        },
+        {
+          "id": "resize-coalescing",
+          "startLine": 490,
+          "endLine": 500,
+          "sha256": "81ba958238227a7c546e57c9a3fdd8340001cf94e8436ee8e99cecd1ed217270",
+          "behavior": "ResizeObserver handles hidden documents immediately, coalesces live resize bursts within 180 ms and defers layout in 120 ms increments while resizing. Other work uses RAF when available.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+            "src/theme/client/runtime/home-ripple-controller.ts"
+          ],
+          "mapping": "Host 498-508 retains the live-buffer checks, pending resize flag and immediate wake after a size change or missing draw. The observer follows root attach and disconnect at 113 and 136. Controller 465-471 owns a different observer only for standalone mounts."
+        },
+        {
+          "id": "theme-refresh-and-motion-triggers",
+          "startLine": 501,
+          "endLine": 520,
+          "sha256": "06c77425330ea089827162b0a71c45fe9ff9971e2b72a07091223a3fa203c50c",
+          "behavior": "Initial mount lays out and wakes. Theme refresh resamples tokens. Home liftoff clamps the input center to 0.05-0.95 or uses (0.5, 0.62); return tide starts at reach 0.2 and strength 0.32. Both effects reject wallpaper and parked mounts.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+            "src/theme/client/runtime/home-ripple-controller.ts",
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/client/runtime/motion-choreography.ts",
+            "src/theme/client/runtime/upstream-ripple-core.cjs"
+          ],
+          "mapping": "Host 509-528 preserves geometry and tide values but removes all three wallpaper checks and both parked guards. Controller 231-236 can refresh before sync; 268-276 forwards liftoff directly and syncs before tide. A sync can leave a parked home in place. The calls can then mutate field or tide state before wake rejects the parked mount. Engines 130-133 and motion-choreography.ts 266-267 connect these hooks."
+        },
+        {
+          "id": "module-exports-and-global-publication",
+          "startLine": 521,
+          "endLine": 525,
+          "sha256": "c74f56cdf35b97568d2d1050b5d23be51cea15dc74681006f14a47f259aff218",
+          "behavior": "The wrapper exports createHomeRippleController through CommonJS when available and publishes the same API as __agPrismHomeRippleHost.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+            "src/theme/client/runtime/home-ripple-controller.ts"
+          ],
+          "mapping": "Host 529-532 retains both exports. Controller 28 and 352-354 use the imported factory, not the legacy global; the wrapper returns an empty controller if that factory is unavailable."
+        }
+      ]
+    }
+  ],
+  "localSources": [
+    {
+      "file": "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+      "role": "Harness CommonJS host adapter imported by HomeRippleController",
+      "bytes": 35511,
+      "lines": 532,
+      "sha256": "c84078f004c9fab727c5845804d516b2daaea07267af77464c880f65e3d884c5"
+    },
+    {
+      "file": "src/theme/client/runtime/home-ripple-controller.ts",
+      "role": "TypeScript controller and native integration wrapper",
+      "bytes": 24890,
+      "lines": 666,
+      "sha256": "ab4047e526ab050e379aecbc9ea33728c168e10967a5b0137a602621cf787e04"
+    }
+  ],
+  "activeNativePath": {
+    "entry": "src/theme/client/runtime/engines.ts",
+    "controller": "src/theme/client/runtime/home-ripple-controller.ts",
+    "hostAdapter": "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+    "description": "Engines 127-145 passes nativeHost and a plugin-scoped Worker owner to HomeRippleController. With useNative set, attach, configure and sync delegate to the imported Host. This Host owns the home field and glow and the optional conversation glyph field. ConvAuraController separately owns the conversation horizon glow. The standalone TypeScript renderer does not supply layout, idle snapshots or pointer handling to the delegated path."
+  },
+  "findings": [
+    {
+      "id": "park-retains-worker-channels",
+      "upstreamSegments": [
+        "root-event-lifecycle-and-park-entry",
+        "glow-resize-and-backing-reclamation",
+        "worker-disposal-and-reattachment"
+      ],
+      "nativeFiles": [
+        "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+        "src/theme/client/runtime/upstream-ripple-worker.cjs",
+        "src/theme/client/runtime/home-ripple-controller.ts"
+      ],
+      "behavior": "When features remain enabled but no target qualifies, Host 143 parks the mount. Host 115-119 releases backing but omits upstream 110 and 407-410 Worker disposal and canvas replacement.",
+      "runtimeImpact": "A parked field and glow can each retain a live Worker channel and transferred canvas for reuse. Release reduces the backing to zero; channel retention does not demonstrate ongoing drawing or an unbounded leak. Occlusion alone normally enters sleep, not park.",
+      "remainingWork": "Decide whether park should dispose both channels. Check active channel counts and canvas replacement across park before and after ready, same-size resume, mode change and final unmount. Keep ordinary idle and document hiding as separate cases."
+    },
+    {
+      "id": "parked-motion-signals",
+      "upstreamSegments": [
+        "theme-refresh-and-motion-triggers",
+        "sleep-wake-and-streaming",
+        "worker-disposal-and-reattachment"
+      ],
+      "nativeFiles": [
+        "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+        "src/theme/client/runtime/home-ripple-controller.ts",
+        "src/theme/client/runtime/upstream-ripple-core.cjs"
+      ],
+      "behavior": "Host 515-526 drops the parked checks in both motion entry points. A parked mount can retain its field. Controller 268-276 syncs only before tide, and sync can leave the mount parked.",
+      "runtimeImpact": "A late signal can disturb retained waves, set prismBurst or reset tide timing before wake returns at Host 340. If a same-size reattachment reuses the wave field, old motion may be visible on return. This requires the signal to arrive during the parked interval.",
+      "remainingWork": "Check delayed liftoff and return while the hero is absent. Guard before field and tide mutations and verify that a real home return still triggers exactly once."
+    },
+    {
+      "id": "home-foreground-pointer-handling",
+      "upstreamSegments": [
+        "wrapper-constants-and-capability-fallbacks",
+        "root-event-lifecycle-and-park-entry",
+        "frame-gap-and-simulation",
+        "pointer-skimmer-and-aura",
+        "primary-press-and-mascot-hook"
+      ],
+      "nativeFiles": [
+        "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+        "src/theme/client/runtime/home-ripple-controller.ts",
+        "src/theme/client/runtime/upstream-ripple-core.cjs"
+      ],
+      "behavior": "Upstream 428-441 excludes composer and dashboard movement from skimmers. The previous adapter sent these moves through normal background thresholds. Host 14-17 and 415-475 restore the foreground branch and extend it to Harness controls, primary presses and selection drags. Upstream 455-467 has no equivalent home press veto.",
+      "runtimeImpact": "A foreground interaction can move the aura without injecting a wave. Background presses still disturb the field. The passive handlers leave the current editor focus and selection alone. The drag exemption ends when the same pointer next moves without the primary button or starts a new background press.",
+      "remainingWork": "Check real hit testing, native selection across the card edge and visual cadence on a running Harness client in a separate validation pass. Synthetic tests cannot establish browser editing behavior or rendered output.",
+      "status": "adapted-with-differences",
+      "tests": [
+        "tests/home-ripple-foreground.client.spec.ts"
+      ]
+    },
+    {
+      "id": "dark-intensity-and-neon-selection",
+      "upstreamSegments": [
+        "theme-token-and-palette-construction",
+        "aura-fade-and-render-dispatch"
+      ],
+      "nativeFiles": [
+        "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+        "src/theme/client/runtime/home-ripple-controller.ts",
+        "src/theme/client/runtime/upstream-ripple-core.cjs",
+        "src/theme/client/theme-tokens.ts"
+      ],
+      "behavior": "Host 81-86 and 98-108 omit neon selection and dark intensity scaling. Host 397 also omits the vivid glow prism override. The explicit local spectrum prevents automatic neon detection in the core.",
+      "runtimeImpact": "Dark subtle and vivid settings do not adjust the supplied strength as upstream does. With a following accent and a non-warm palette, the dark neon style can resolve to default here. Other glow owners have separate policies.",
+      "remainingWork": "Check subtle, balanced and vivid independently of prism and neon styles. Compare field and glow arguments with follow, explicit and warm accents, including a theme change while asleep."
+    },
+    {
+      "id": "wallpaper-marker-compatibility",
+      "upstreamSegments": [
+        "factory-policy-and-host-flags",
+        "home-and-conversation-target-resolution",
+        "visibility-wallpaper-and-observation",
+        "theme-refresh-and-motion-triggers"
+      ],
+      "nativeFiles": [
+        "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+        "src/theme/client/runtime/home-ripple-controller.ts",
+        "src/theme/client/runtime/wallpaper-controller.ts",
+        "src/theme/client/runtime/wallpaper-surfaces.ts"
+      ],
+      "behavior": "Upstream hole=\"1\" cancels the wallpaper predicate; it does not activate it. wallpaper-controller.ts 485-486 writes data-ag-cs-wallpaper=\"true\" and data-ag-prism-wallpaper=\"on\" together. Its hole marker is \"true\" (863). wallpaper-surfaces.ts 76-79 and 96 sets live to light, dark or absent.",
+      "runtimeImpact": "The native flag gates all three layer callbacks on sync. Without it, a live-only \"dark\" or \"1\" marker does not block either mode. The legacy \"on\" flag still enters isCB, but does not veto home target selection. The native gate has no upstream hole=\"1\" exception. These combinations do not establish failure of the paired native flags.",
+      "remainingWork": "Specify supported flag combinations. Check activation, removal and delayed triggers for paired flags, isolated live and legacy values, and the two different hole encodings. Preserve the separate browser-hole checks."
+    },
+    {
+      "id": "frame-and-input-cadence",
+      "upstreamSegments": [
+        "frame-gap-and-simulation",
+        "pointer-skimmer-and-aura",
+        "primary-press-and-mascot-hook"
+      ],
+      "nativeFiles": [
+        "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+        "src/theme/client/runtime/home-ripple-controller.ts"
+      ],
+      "behavior": "Host 353-367 keeps the 650 ms fast pointer window off the foreground; aura fade still ends at 1200 ms. Non-foreground retries may wait on a timer before RAF. Conversation sampling filters whole moves, and each accepted field press reads layout and invalidates the field.",
+      "runtimeImpact": "With no waves or tide, the 33 ms minimum gap can apply earlier during pointer fade. Conversation aura tracking can receive fewer positions. Actual cadence and cost depend on the selected FPS, performance mode and event timing.",
+      "remainingWork": "Compare timestamps around 650, 750 and 1200 ms, duplicate RAF timestamps, pending timer cancellation, dense movement at each conversation level and repeated presses during active waves. Determine whether the no-op mascot callback needs a separate Harness mapping."
+    }
+  ],
+  "changedNativeFiles": [
+    "src/theme/client/runtime/upstream-home-ripple-host.cjs"
+  ],
+  "dedicatedTests": [
+    {
+      "file": "tests/home-ripple-foreground.client.spec.ts",
+      "relation": "Six home jsdom cases exercise the CommonJS factory with controlled RAF and renderer doubles. The 60-event, 300 Hz sweep follows the intent of upstream test/home-ripple-165hz-smooth-sleep.test.mjs 249-344. Additional cases cover a stationary press, focus and existing selection during a drag, nested controls and open space, glow-only mascot filtering, and the real visibility owner with simulated 79%, 80% and 20% coverage. A separate conversation case checks marked root selection, ignored presses and browser-hole parking."
+    },
+    {
+      "file": "tests/window-visibility.client.spec.ts",
+      "relation": "Tests the visibility owner, including the inclusive 80% threshold, unavailable samples, resume without focus and repeated equal state."
+    },
+    {
+      "file": "tests/ripple-worker-bridge.client.spec.ts",
+      "relation": "The bridge cases cover synchronous init-post rejection, replacement of a glow canvas on Worker context loss, the performance-mode 2D restriction and blur versus owner-signaled occlusion. They do not establish channel disposal on park."
+    },
+    {
+      "file": "tests/ripple-aura.client.spec.ts",
+      "relation": "Lines 76-96 exercise native home removal and remount on the data-ag-cs-wallpaper flag with getContext mocked to return null. This checks DOM ownership, not rendered pixels. The pointer and idle case starting at line 347 uses the standalone controller."
+    },
+    {
+      "file": "tests/home-backdrop.client.spec.ts",
+      "relation": "The standalone controller cases cover independent home layers, backing release and glyph continuity. They do not exercise the delegated CommonJS host."
+    }
+  ],
+  "validation": {
+    "status": "source-review-and-evidence-identity-verified",
+    "method": "Check the pinned Git blob and both local snapshots. Import the ranges in memory with reviewSources, importReviewSegments and coverLines from scripts/audit-upstream-segments.mjs. Verify referenced paths and finding IDs. Run only the three named client test files; the other listed tests are references.",
+    "upstreamBlobVerified": true,
+    "sourceLinesRead": 525,
+    "segmentsVerified": 23,
+    "localSourcesHashed": 2,
+    "testsRun": true,
+    "nativeRun": false,
+    "installedRerun": false,
+    "buildRun": false,
+    "hostStarted": false,
+    "published": false,
+    "newInstallationResultInferred": false,
+    "command": "node scripts/test.mjs tests/home-ripple-foreground.client.spec.ts tests/ripple-worker-bridge.client.spec.ts tests/window-visibility.client.spec.ts --no-cache",
+    "result": {
+      "filesPassed": 3,
+      "testsPassed": 18,
+      "testsFailed": 0,
+      "foregroundTestsPassed": 6,
+      "conversationSurfaceTestsPassed": 1
+    }
+  },
+  "limits": [
+    "Full line coverage describes the pinned source. It does not establish a whole-file port or complete behavioral parity.",
+    "Host and Controller identify the two localSources snapshots. Worker and core refer to upstream-ripple-worker.cjs and upstream-ripple-core.cjs. Supporting sources and tests are cited for specific call paths only.",
+    "The tests dispatch synthetic events against a representative DOM and check that an existing selection and focus survive. They do not exercise native hit testing, selection creation, GPU output or OS occlusion measurement. Simulated frame times are not performance measurements.",
+    "The validation field records the original source review. The installed validation is scoped separately; coverage and blur inputs were controlled. No physical window overlap measurement or hardware performance claim."
+  ],
+  "reviewedNativeFiles": [
+    "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+    "src/theme/client/runtime/home-ripple-controller.ts"
+  ],
+  "auditIntegration": {
+    "status": "listed-in-runtime-review-documents",
+    "reason": "The segment inventory verifies the pinned blob and each continuous range through scripts/audit-upstream-segments.mjs."
+  },
+  "harnessDomEvidence": {
+    "source": "Bundled TypeScript sources in @deepseek-ai/dsh-client-ui-conversation 0.3.0-rc.1, inspected on disk. The existing .artifacts/audit-v006/dom-native.json snapshot corroborates the card, composer input, placeholder and submit button. No new client session was started.",
+    "observations": [
+      "ConversationMainPanel.tsx 33-48 and ConversationContent.tsx 135-158, 190-228: the hero root uses data-phase=\"hero\". Its data-conversation-content region has data-content-phase=\"hero\". The data-composer-seat wraps more than the actual input, so a seat-wide exclusion would also block open space.",
+      "EmptyHero.tsx 46-60: the workspace chip is a button with aria-haspopup=\"menu\" and nested SVG and text. An ancestor check includes those descendants even outside the composer card.",
+      "InputBar.tsx 336-349, 461-472: Harness owns the card mouse-down selection and focus logic. The data-composer-card region includes the editor and other controls. DraftEditor.tsx 44-63 and ComposerContentEditable.tsx 38-46 identify the data-composer-input textbox; its editable state can change. Matching the stable attributes also covers the inert phase.",
+      "PrismHomeWidget.tsx 70-77 and HomeStudioPanel.tsx 224-229: the data-ag-cs-home-seat contains the data-ag-cs-home-panel section. HomeStudio.module.css 3-32 disables pointer events on the seat and enables them on the panel. The ripple layer is pointer-transparent (prism-core.css 1655-1673)."
+    ]
+  },
+  "installedValidation": {
+    "status": "scoped",
+    "evidence": "docs/upstream-evidence/native-v0.0.29.json",
+    "groups": [
+      "ripple",
+      "wallpaper",
+      "sidebar"
+    ],
+    "scope": "Home layout off, distinct chat glyph and aura renderers with a nested transcript aside, sidebar navigation, native browser and renderer cleanup. Foreground pointer and selection edge cases have DOM tests."
+  }
+}
