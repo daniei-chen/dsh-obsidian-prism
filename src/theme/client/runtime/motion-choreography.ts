@@ -214,7 +214,9 @@ export class MotionChoreographyController {
       this.firstSendPending = this.doc?.querySelector('[data-phase="hero"]') !== null
       this.upstream.triggerHomeLiftoffRippleBurst()
       this.upstream.triggerSendLaunch(this.submitAnchor, this.submitAnchor)
-      if (this.firstSendPending) this.signals?.conversationStart()
+      // Sending in an existing chat releases its navigation hold too. Only
+      // the hero send owns the separate home liftoff / conversation ebb.
+      this.signals?.conversationStart()
       return
     }
     this.sendEffectUntil = Date.now() + 1200

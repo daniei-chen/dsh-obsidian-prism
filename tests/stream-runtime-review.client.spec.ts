@@ -272,6 +272,24 @@ describe('retained choreography on native composer and session nodes', () => {
     expect(signals.conversationEbb).not.toHaveBeenCalled()
     expect(document.querySelector('.ag-cs-liftoff-veil')).toBeNull()
   })
+  it('releases the held chat on an existing composer send without replaying home liftoff', () => {
+    document.body.innerHTML = '<section data-conversation-content data-content-phase="active"><div data-composer-card><button aria-label="Send"></button></div></section>'
+    const signals = { homeBurst: vi.fn(), homeReturn: vi.fn(), conversationEbb: vi.fn(), conversationStart: vi.fn(), notifyMascot: vi.fn() }
+    const controller = new MotionChoreographyController(document, undefined, signals)
+    cleanups.push(() => controller.destroy())
+    controller.configure({ enabled: true, effectiveMotion: 'ultra', composerRestyle: true, performanceMode: 'balanced' })
+    controller.syncPass()
+    expect(signals.conversationStart).not.toHaveBeenCalled()
+    const button = document.querySelector('button')!
+    button.click()
+    button.setAttribute('data-composer-stop', '')
+    button.click()
+    controller.syncPass()
+    expect(signals.conversationStart).toHaveBeenCalledOnce()
+    expect(signals.conversationEbb).not.toHaveBeenCalled()
+    expect(document.querySelector('.ag-cs-liftoff-veil')).toBeNull()
+  })
+
   it('reaches the actual single native composer card after a six-second completion', () => {
     document.body.innerHTML = '<section data-conversation-content data-content-phase="active"><div data-composer-card><textarea>keep draft</textarea><button aria-label="Stop"></button></div></section>'
     const card = document.querySelector('[data-composer-card]')!

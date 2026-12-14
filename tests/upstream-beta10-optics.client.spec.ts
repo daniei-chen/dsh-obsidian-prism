@@ -21,7 +21,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-function auraFixture() {
+function auraFixture(dark = false, spectrum = 'default') {
   const seat = document.createElement('main')
   Object.defineProperties(seat, { clientWidth: { value: 800 }, clientHeight: { value: 900 } })
   seat.innerHTML = '<div data-content-phase="active" data-conversation-session="fixture"></div>'
@@ -32,7 +32,7 @@ function auraFixture() {
     dispose: vi.fn(), invalidate: vi.fn(), setPaused: vi.fn() }
   const controller = auraModule.createConvAuraController({
     isDestroyed: () => false, isHomeRippleEnabled: () => true,
-    isMotionStandardOrUltra: () => motion, isDarkTheme: () => false,
+    isMotionStandardOrUltra: () => motion, isDarkTheme: () => dark, getSpectrumMode: () => spectrum,
     isWindowFocused: () => true, getAmbientIntensity: () => 0.7,
     conversationViewSelector: '[data-content-phase="active"]',
     getActiveSessionId: () => 'fixture', getSeatParent: () => seat,
@@ -44,6 +44,85 @@ function auraFixture() {
 }
 
 describe('upstream beta.10 native optics', () => {
+  it('ignores nested side questions, subagents and browser panels but reads the active conversation', () => {
+    const { controller } = auraFixture()
+    const view = document.querySelector('[data-content-phase="active"]')!
+    try {
+      controller.sync()
+      for (const attrs of ['data-testid="side-question-tab-content"', 'data-testid="side-question-tab-conversation"',
+        'data-testid="subagent-tab-conversation"', 'data-side-panel-body', 'data-sidebar-root']) {
+        view.innerHTML = '<section ' + attrs + '><button data-composer-submit data-composer-stop></button>'
+          + '<div data-testid="side-question-panel"></div><div role="alert" data-error="true"></div></section>'
+        controller.sync()
+        expect(controller.getInstance().phase).toBe('idle')
+      }
+      view.innerHTML = '<div data-testid="side-question-panel"></div>'
+      controller.sync()
+      expect(controller.getInstance().phase).toBe('awaiting-decision')
+      view.innerHTML = '<div role="alert" data-error="true"></div>'
+      controller.sync()
+      expect(controller.getInstance().phase).toBe('error-halted')
+    } finally { controller.unmount() }
+  })
+
+  it.each(['complete', 'decision-clear'])('settles %s immediately at its deadline in performance mode', phase => {
+    document.documentElement.setAttribute('data-ag-cs-perf-mode', 'performance')
+    const { controller, draw } = auraFixture()
+    const view = document.querySelector('[data-content-phase="active"]')!
+    try {
+      vi.advanceTimersByTime(100)
+      controller.sync()
+      view.innerHTML = phase === 'complete' ? '<button data-composer-submit data-composer-stop></button>'
+        : '<div data-testid="interaction-takeover-card"></div>'
+      controller.sync()
+      vi.advanceTimersByTime(100)
+      view.replaceChildren()
+      controller.sync()
+      const seat = controller.getInstance()
+      expect(seat.phase).toBe(phase)
+      vi.advanceTimersByTime(phase === 'complete' ? 1400 : 400)
+      controller.sync()
+      expect(seat.phase).toBe('idle')
+      expect(seat.sleeping).toBe(true)
+      draw.mockClear()
+      vi.advanceTimersByTime(1200)
+      expect(draw).not.toHaveBeenCalled()
+    } finally { controller.unmount() }
+  })
+
+  it('keeps the native dark lift active past 520ms, releases at 720ms and leaves reduced motion still', () => {
+    const html = document.documentElement
+    html.setAttribute('data-ag-cs-dark-aura', 'balanced')
+    html.setAttribute('data-ag-cs-palette', 'warm')
+    const { controller, draw, setMotion } = auraFixture(true)
+    try {
+      vi.advanceTimersByTime(1_000)
+      controller.sync()
+      const seat = controller.getInstance()
+      const start = performance.now()
+      controller.triggerLiftoffEbb(start)
+      expect(draw.mock.calls.at(-1)?.[2]).toBeCloseTo(0.09072, 6)
+      expect(draw.mock.calls.at(-1)?.[3]).toMatchObject({ prism: 0.02, speed: 0.78, still: false })
+      vi.advanceTimersByTime(540)
+      controller.wake(true)
+      expect(seat.liftoffAt).toBe(start)
+      expect(draw.mock.calls.at(-1)?.[3].surge).toBeGreaterThan(0)
+      vi.advanceTimersByTime(180)
+      controller.wake(true)
+      expect(seat.liftoffAt).toBe(0)
+      expect(draw.mock.calls.at(-1)?.[3]).toMatchObject({ prism: 0.86, surge: 0 })
+      setMotion(false)
+      controller.triggerLiftoffEbb(performance.now())
+      expect(seat.liftoffAt).toBe(0)
+      expect(draw.mock.calls.at(-1)?.[3]).toMatchObject({ prism: 0.86, still: true })
+      expect(controller.getInstance()).toBe(seat)
+    } finally {
+      controller.unmount()
+      html.removeAttribute('data-ag-cs-palette')
+      html.removeAttribute('data-ag-cs-dark-aura')
+    }
+  })
+
   it('recolors a settled conversation frame, including single-color and tint-off transitions, without remounting', () => {
     const { controller, draw, setMotion } = auraFixture()
     const html = document.documentElement

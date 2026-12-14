@@ -1,8 +1,12 @@
 # Upstream adaptation and settings status
 
+**v0.0.30.** [Installed results](upstream-evidence/native-v0.0.30.json) · [Reproduction](development.md).
+
+The preview and conversation share the same three dark glow levels. The light and dark transitions each last 720 ms. Warm tones soften the background without changing semantic state colors. The outgoing canvas stays visible until the Worker paints. Switching between existing chats holds the last frame; a subsequent send resumes animation. Activity in side questions, subagents and the sidebar is excluded from the main glow. Native browser surfaces release it.
+
 **v0.0.29.** [Installed results](upstream-evidence/native-v0.0.29.json) · [Reproduction](development.md).
 
-Home effects follow the home layout. Chat glyphs and bottom glow use the native conversation surface even when the transcript includes an aside. Background interactions avoid the editor and foreground controls. The glow follows four wallpaper colors or monochrome, and disabling it frees its canvas and Worker. Motion settings explain overrides while leaving preferences editable. Visible effects continue after pointer exit and blur, pausing at 80% reported coverage. Dark optics, phase timing and Worker handoff still differ from beta.10.
+Home effects follow the home layout. Chat glyphs and bottom glow use the native conversation surface even when the transcript includes an aside. Background interactions avoid the editor and foreground controls. The glow follows four wallpaper colors or monochrome, and disabling it frees its canvas and Worker. Motion settings explain overrides while leaving preferences editable. Visible effects continue after pointer exit and blur, pausing at 80% reported coverage. The remaining dark optics and Worker handoff differences in this version were revisited in v0.0.30.
 
 **v0.0.28.** [Installed results](upstream-evidence/native-v0.0.28.json) · [Reproduction](development.md).
 

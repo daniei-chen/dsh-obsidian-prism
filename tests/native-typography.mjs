@@ -11,6 +11,18 @@ await mkdir(output, { recursive: true })
 const browser = await chromium.launch({ headless: true })
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
 await page.route('**/api/session/prompt', route => route.abort())
+// Observe only the latest idle conversation draw. No scene, phase or theme is injected.
+await page.addInitScript(() => {
+  const post = Worker.prototype.postMessage
+  Worker.prototype.postMessage = function(data, ...args) {
+    const result = post.call(this, data, ...args)
+    if (data?.type === 'draw' && data.hu?.pre1?.[0] === 8 && data.speed === .72) {
+      const { dark, spec, prism, presence, reach } = data
+      window.__prismIdleAura = { dark, spec, prism, presence, reach, color: data.hu.baseA }
+    }
+    return result
+  }
+})
 const dialog = page.getByRole('dialog', { name: '设置', exact: true })
 const checks = [], errors = [], evidence = {}
 let original, initialTheme
@@ -71,7 +83,7 @@ try {
   await page.locator('[data-row-key^="session:"]').filter({ hasText: /RC8/ }).first().click()
   original = await backup()
   await restore({ settings: { chatFont: 'default', codeFont: 'default', language: 'auto',
-    ambientIntensity:'100', darkAuraStyle:'prism', userBubbleStyle:'aura', permissionIconTone:'duotone', customCss:'off' },
+    ambientIntensity:'100', darkAuraStyle:'prism', palette:'host', accentTone:'follow', motionLevel:'standard', performanceMode:'quality', userBubbleStyle:'aura', permissionIconTone:'duotone', customCss:'off' },
     nativeAppearance: { fontFamilies: { text: '', terminal: '' }, fontSizes: { text: 14 } } })
   await close()
   await page.waitForFunction(() => getComputedStyle(document.body).getPropertyValue('--dsh-content-font-size').trim() === '14px'
@@ -86,18 +98,48 @@ try {
   initialTheme = await dialog.locator('[data-prism-host-theme-opt][aria-pressed="true"]').getAttribute('data-prism-host-theme-opt')
   await changeTheme('dark')
   const levels = []
-  for (const tier of ['subtle','balanced','vivid']) {
-    const button = dialog.locator('[data-prism-setting="darkAura"][data-prism-setting-value="' + tier + '"]')
-    if (await button.getAttribute('aria-pressed') !== 'true') await saved(() => button.click(), 'darkAura')
-    await dialog.locator('[data-prism-setting="darkAura"][data-prism-setting-value="' + tier + '"][aria-pressed="true"]').waitFor()
+  const samples = evidence.idleConversation = []
+  const observeIdle = async (tier, prism, strength, reach, spec) => {
+    await page.waitForFunction(({ prism, spec }) => {
+      const f = window.__prismIdleAura
+      return f?.dark && f.prism === prism && f.spec === spec
+    }, { prism, spec }, { timeout: 12000 }).catch(async error => {
+      evidence.unexpectedIdle = await page.evaluate(() => window.__prismIdleAura ?? null)
+      throw error
+    })
+    const frame = await page.evaluate(() => window.__prismIdleAura)
+    const amplitude = frame.presence ** (1 / .78)
+    // The upstream idle wave varies by up to 4.8% and 0.008 of pane height.
+    assert.ok(Math.abs(amplitude - strength) <= strength * .048 + .0001, JSON.stringify(frame))
+    assert.ok(Math.abs(frame.reach * .32 - reach) <= .0081, JSON.stringify(frame))
+    samples.push({ tier, ...frame })
+  }
+  const readAlpha = async () => {
     const shadow = await dialog.locator('[data-prism-live-preview]').evaluate(el => getComputedStyle(el).boxShadow)
     const alpha = Number(shadow.match(/rgba\([^)]*,\s*([0-9.]+)\)/)?.[1] ?? shadow.match(/\/\s*([0-9.]+)\)/)?.[1])
     assert.ok(alpha > 0, shadow)
-    levels.push(alpha)
+    return alpha
   }
-  assert.ok(levels[0] < levels[1] && levels[1] < levels[2], levels.join(', '))
+  for (const [tier, prism, strength, reach] of [['subtle', .76, .34, .195], ['balanced', .86, .52, .23], ['vivid', .92, .70, .265]]) {
+    const button = dialog.locator('[data-prism-setting="darkAura"][data-prism-setting-value="' + tier + '"]')
+    if (await button.getAttribute('aria-pressed') !== 'true') await saved(() => button.click(), 'darkAura')
+    await dialog.locator('[data-prism-setting="darkAura"][data-prism-setting-value="' + tier + '"][aria-pressed="true"]').waitFor()
+    levels.push(await readAlpha())
+    await observeIdle(tier, prism, strength, reach, 0)
+  }
+  assert.deepEqual(levels, [.15, .23, .31])
   evidence.auraAlpha = levels
-  checks.push('Actual dark preview shadow opacity rises for Subtle, Balanced and Vivid with the same ambient intensity.')
+  checks.push('Dark preview shadow opacity and live idle Worker amplitude, prism and reach match all three beta.10 tiers.')
+  const paletteButton = name => dialog.locator('[data-prism-setting="palette"][data-prism-setting-value="' + name + '"]')
+  await saved(() => paletteButton('warm').click(), 'palette')
+  await observeIdle('warm-vivid', .92, .70 * .9, .265 * .93, 1)
+  evidence.warmAlpha = await readAlpha()
+  assert.equal(evidence.warmAlpha, .28)
+  assert.notDeepEqual(samples[3].color, samples[2].color)
+  await saved(() => paletteButton('host').click(), 'palette')
+  await observeIdle('restored-vivid', .92, .70, .265, 0)
+  assert.deepEqual(samples[4].color, samples[2].color)
+  checks.push('Warm palette attenuates idle light and changes Worker color; Host restores the original color on the same conversation.')
   await changeTheme(initialTheme)
   initialTheme = undefined
   const accents = dialog.locator('[data-appearance-target="visualAccents"]')

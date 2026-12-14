@@ -1,0 +1,563 @@
+{
+  "date": "2026-12-14",
+  "version": "0.0.30",
+  "harness": "0.3.0-rc.1",
+  "completeParity": false,
+  "fullCheck": {
+    "files": 231,
+    "tests": 3293,
+    "pinnedFixtureRequired": true,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true
+  },
+  "nativeFunctionalChecks": 78,
+  "nativeGroups": {
+    "ripple": 14,
+    "typography": 15,
+    "sidebar": 18,
+    "update": 5,
+    "enhancerHost": 26
+  },
+  "nativeInstallation": [
+    {
+      "phase": "first",
+      "checks": [
+        "Native Add Plugin installs the complete archive without manual extraction",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    },
+    {
+      "phase": "cold",
+      "checks": [
+        "Cold restart activates the package with no stale path or locale diagnostic",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    }
+  ],
+  "limits": [
+    "Isolated Harness web profiles and headless Chromium. The local model fixture did not receive user prompts. The 26 local Host checks after cold start are counted once in enhancerHost.",
+    "The installed visibility poller consumed controlled coverage values and a desktop marker. Blur was simulated while visible; pointer exit used Chromium mouse input. Draw counts are posts to a real Worker, not GPU frame acknowledgements or physical OS overlap measurements.",
+    "The Worker, WebGL2 draws and restored canvas readback ran in Chromium. Worker readiness and first-frame delivery were gated for observation. Palette inputs and messageerror were controlled. This does not measure physical display cadence.",
+    "Installed dark settings preview and conversation uniforms were sampled on one fixture. The full light/dark and transient-phase comparison uses the pinned source in focused tests.",
+    "An initial catalog run fell back to a fixture during a connection failure. Only the live GitHub rerun is counted: entry and manual reads before publication. Channel race responses and Inspector markup were controlled; no system Inspector was present."
+  ],
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "sourceReview": {
+    "trackedPaths": 750,
+    "bytes": 38928443,
+    "textFiles": 741,
+    "binaryFiles": 9,
+    "textLines": 542477,
+    "reviewedFiles": 118,
+    "partiallyReviewedFiles": 11,
+    "unreviewedFiles": 621,
+    "reviewedSegments": 2835,
+    "reviewedLines": 53187,
+    "unreviewedLines": 489290
+  },
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 52776,
+      "sha256": "d657792815c5a34eadbd7ea0bb0f1c74557e2ca86d4a6dd1bcfae7197a09dae7"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28780,
+      "sha256": "1cdbe094209c34a222d479a986a16117f754c88279d5fc871424f4ad1d176946"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 67160,
+      "sha256": "99e9c45710f33fe7f43cc72bac37a19650b4d721cddbbaf8c0c7d9e7e0c2ee22"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8626,
+      "sha256": "4a739c9c3ba8f4b54ecd92c99243399340c45dc2981c163dc9d8a7d1cd3cf30c"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 278005,
+      "sha256": "6a376650aab91454aa3df9fff155926d47eda64889521ac9a76e75d50cdd0ac5"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 297976,
+      "sha256": "38958f553f08dbd6155703598eedba5d8a18c7682cbda9c25ee4a14b705b2894"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3367947,
+      "sha256": "a6cfeb16c92227f3b0e517525c5975cb7af8b172755d167f400be6d97889102a"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 47823,
+      "sha256": "1032c1f4fba028f6d38b302a9c805f46c77d509f52b0c7b1f11fb3f93a79ea52"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30727,
+      "sha256": "c9957be5292699ed75e9f19f8c09bd10c50bfeac0b96308338b193f1ae3c73b9"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 286723,
+      "sha256": "777b309631c61b3244af5b0af44ad98bec032e0284eca9333548d77a5df66966"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 298927,
+      "sha256": "404ca128f5ce0c54c5ebdddd777e268b9648ce44c4007ef619fe6642a382beb0"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 352613,
+      "sha256": "be2d751ef1851438bb1ec2331d37ac383537f69b04320b7144fc14549c6241f9"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1761964,
+      "sha256": "957d1a772a06daa206df4ce64b6a5620177cf6e0e884976173d682addd675839"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 301275,
+      "sha256": "818a03d5dfda95862b1c738d585e088a08d1ad0d73a25bcfb26c3b9fa61f85aa"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 305466,
+      "sha256": "75105e3d1d070139d5b49cd027028cb4e8bc38f8292f11aa99daf513aa1901eb"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 886949,
+      "sha256": "e09a0f2e1ccb7b1fa2103a124992a42522dad8a7ad0bf00c41934b1979561126"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 612838,
+      "sha256": "ae22ce25eb44d99139979bae4f1a965177ff9baf8760fb856eb7fb0243147512"
+    }
+  ],
+  "groups": {
+    "ripple": [
+      "the real native home renders its light and glyph field in OffscreenCanvas WebGL2 workers",
+      "turning the home layout off removes the home layer and stops its Worker draws",
+      "cold chat keeps its painted WebGL2 canvas through Worker ready, then frees the old program and swaps once on a real first frame with controlled delivery",
+      "native chat navigation renders the installed conversation glow in its own worker",
+      "conversation glyphs and bottom glow remain available while the home layout is off",
+      "visible conversation workers continue drawing after controlled blur and trusted pointer exit below the native 80% coverage threshold",
+      "the installed visibility poller pauses real Worker draw posts at controlled 80% coverage and resumes at 20% without focus or pointer input",
+      "red, blue and mono wallpaper inputs change the real conversation Worker uniforms without replacing its canvas",
+      "disabling bottom glow detaches the canvas, terminates the Worker and revokes its URL; restoring it paints one new canvas",
+      "worker construction rejection keeps the native home rendered on ordinary canvases",
+      "switching seeded chats preserves the same painted Worker canvas and holds the previous frame",
+      "a controlled messageerror on a held real Worker replaces its canvas, paints nontransparent fallback pixels, terminates the failed worker and revokes its URL",
+      "disabling Prism terminates the render workers and revokes every observed worker URL",
+      "disabling Prism removes the controlled-messageerror fallback canvas and leaves its draw counter unchanged"
+    ],
+    "typography": [
+      "Dark preview shadow opacity and live idle Worker amplitude, prism and reach match all three beta.10 tiers.",
+      "Warm palette attenuates idle light and changes Worker color; Host restores the original color on the same conversation.",
+      "The settings preview paints the same Aura gradients again after switching to Classic and restoring the group.",
+      "The visual group changes both actual root attributes in one mutation, reveals a collapsed choice during search and restores Aura with duotone.",
+      "native UI font and content size write real Harness preferences and alter actual rendered typography",
+      "conversation typography overrides UI prose locally while the sidebar retains its independent interface font",
+      "a real native terminal opens with the chosen xterm measurement/row font",
+      "SF Mono, default and custom switch on the same terminal; only a controlled negative-spacing glyph gets the stacking correction",
+      "Custom Fonts & Styles restores Inter and Courier New on the same terminal, preserving the 16px size, Harmony chat font and CSS opt-out. Search focuses the collapsed terminal selector.",
+      "Appearance search focuses the active theme, scene and mounted custom terminal input without writing. An invalid draft survives validation and a Workspace tab remount.",
+      "A competing native import preserves the draft. Enter, Ctrl+S and search blur cannot overwrite it; Use latest accepts the imported family without writing.",
+      "Ctrl+S commits Courier New to the same terminal in one native mutation, with no duplicate write on blur.",
+      "upstream panel size changes the actual Prism controls independently of native content size",
+      "native UI/terminal families and content size survive reload and are present in the sanitized backup",
+      "original upstream font-only configuration imports through the native API and a backup restores exact native appearance"
+    ],
+    "sidebar": [
+      "real native collapse/expand creates exactly one owned Animation per stable chat/composer with measured inverse translation and retained grid easing",
+      "native sidebar shortcut animates both stable columns once per direction with editor focus, selection, scroll, draft and canvas identity intact",
+      "two trusted native shortcuts reverse a moving chat and composer without losing focus, selection, scroll position, draft or canvases",
+      "Shift-click commits the native sidebar state without starting a second animation through layout observation",
+      "trusted rapid reversal replaces the two owned effects and settles without retaining obsolete animations or native node replacements",
+      "native sidebar resize pointer ownership cancels FLIP immediately without intercepting capture or assigning widths",
+      "real native conversation width input changes its saved preference and immediately retires FLIP; restoring the stable width uses the same native handle",
+      "trusted native editing retires FLIP, inserts one character and restores the exact draft using Backspace",
+      "trusted Backspace clears invisible draft residue and native Undo restores the cleanup and original deletion separately",
+      "real prefers-reduced-motion changes cancel active effects and yield subsequent toggles to native layout",
+      "explicit off and disable release effects; re-enable creates exactly two fresh owned animations",
+      "390px native drawer/rail owns its behavior with no sidebar FLIP effects or replaced input/canvases",
+      "white native caption sampler and start page, with the near-white sidebar kept separate",
+      "search focus has no blue outer glow or duplicate rectangular inner outline",
+      "start-page search opens the actual native terminal",
+      "guide URL opens a working native browser with compact controls, rather than an Omni preview",
+      "ordinary transcript links follow both native default destinations without an empty URL pane",
+      "visited websites do not create recent history; native tools fit a 390px guide without horizontal overflow"
+    ],
+    "update": [
+      "rc.1 Inspector launcher markup is hidden with and without unread count; unrelated menu launcher stays visible",
+      "Opened the installed Prism settings card through the native account menu and waited for its entry check",
+      "Trusted manual check issued the scoped rc.1 listBundles read and matched the installed package version",
+      "Manual status and install affordance match the channel catalog without installing or submitting prompts",
+      "An installed channel switch completes while the previous manual check is held. Its late HTTP 503 cannot overwrite the new result; switching back refreshes the original channel without installing."
+    ],
+    "enhancerHost": [
+      "Opening the installed enhancer, loading settings and entering a model send no provider request.",
+      "Manual discovery filters the loopback catalog and preserves typed text. Testing the selected model sends only “Reply with OK.” and does not save the draft.",
+      "The UI saves the fixed profile, independent model and two turns to private Host storage and restores all four controls after reload.",
+      "Disabling the pinned profile blocks all three actions despite an active second account. Undo restores the original binding and controls.",
+      "An earlier preview cannot send a draft after a change to service or context settings.",
+      "Real enhancement sends only the two most recent synthetic exchanges, redacts the draft and context before transmission and redacts the provider reply.",
+      "Cancelling a live request by ID disconnects the held provider response and returns no enhanced text. No session prompt was submitted.",
+      "The clean first window automatically reads the revision saved in the second window and displays its model without a manual reload.",
+      "The first window retains its unsaved model and conflict alert across a peer save. One explicit Save updates the second window and clears the conflict.",
+      "Both windows return to the original enhancer settings without sending a provider request or a session prompt.",
+      "The native off switch disconnects the independent in-flight request and blocks all provider actions even when the payload claims the feature is on.",
+      "Re-enabling keeps the configuration, rejects a pre-disable preview and accepts a fresh diagnostic without restarting the plugin.",
+      "Off-mode diagnostics make no request; the AI diagnostic checks only the selected local catalog and skips machine translation.",
+      "A warm installed translation is reused, explicit refresh obtains a new reply once, and the replacement becomes the next cache hit.",
+      "The installed technical, concise and custom settings produce distinct system instructions at the local provider for identical source text.",
+      "The Thought UI saves only the translation model for the selected profile. Local AI uses translation-only, then fixture-default after clearing. Both endpoint profiles and the independent enhancer configuration stay unchanged.",
+      "Ctrl+S saves only the trimmed custom translation policy and keeps both model drafts unsaved. The loopback AI receives its internal newlines and indentation.",
+      "Reload restores the multiline prompt and discards the unsaved model edits. At 390px the editor and save button fit, and the button restores the previous custom policy without a provider call.",
+      "Four manual AI diagnostics on a 390px installed page distinguish listed, unlisted, empty and HTTP 403 catalogs. Only four local catalog reads occur; no model call or response body is shown.",
+      "Clearing the cache in the native settings refreshes a synthetic translated block on the second installed page exactly once without a settings revision change.",
+      "With a pinned enhancer, disabling its service shows unavailable while translation and suggestions move to the fallback. Undo restores all three service labels and they fit the 390px settings panel.",
+      "At 390px the installed service editor filters a single loopback catalog locally, ignores case and spaces, disables the empty picker and restores its selection without changing or saving the model.",
+      "Save and leave commits the edited primary model before selecting the other service with the acknowledged revision. The target profile remains unchanged.",
+      "Two installed service editors: Ctrl+S in the peer commits first. A stale Save and continue preserves the model draft and original selection. Explicit retry commits the reviewed draft before switching with the new revision.",
+      "A stale suggestion profile and model save both fail without changing the stored revision. Re-enabling the other account preserves all three current bindings and sends no request.",
+      "Losing the last suggestion service leaves a blank selector with model actions disabled. Re-enabling accounts does not resume context, diagnostics or catalog traffic. Explicit selection restores only the selected local catalog."
+    ]
+  },
+  "observations": {
+    "drawPosts": {
+      "belowBefore": 2,
+      "belowAfter": 10,
+      "blurBefore": 10,
+      "blurAfter": 45,
+      "leaveBefore": 46,
+      "leaveAfter": 54,
+      "coveredBefore": 54,
+      "coveredStart": 67,
+      "coveredAfter": 67,
+      "resumed": 68,
+      "resumedAfter": 75
+    },
+    "controlledCoverage": [
+      0.79,
+      0.8,
+      0.2
+    ],
+    "wallpaperPalette": {
+      "red": {
+        "baseA": [
+          0.86,
+          0,
+          0
+        ],
+        "prismB": [
+          1,
+          0,
+          0
+        ],
+        "modes": [
+          1,
+          1,
+          4,
+          0
+        ],
+        "conv": true,
+        "spec": 0
+      },
+      "blue": {
+        "baseA": [
+          0,
+          0,
+          0.86
+        ],
+        "prismB": [
+          0,
+          0,
+          1
+        ],
+        "modes": [
+          1,
+          1,
+          4,
+          0
+        ],
+        "conv": true,
+        "spec": 0
+      },
+      "mono": {
+        "baseA": [
+          0.62,
+          0.659,
+          0.725
+        ],
+        "prismB": [
+          0.847,
+          0.878,
+          0.929
+        ],
+        "modes": [
+          1,
+          1,
+          4,
+          0
+        ],
+        "conv": true,
+        "spec": 5
+      },
+      "restored": {
+        "baseA": [
+          0.86,
+          0,
+          0
+        ],
+        "prismB": [
+          1,
+          0,
+          0
+        ],
+        "modes": [
+          1,
+          1,
+          4,
+          0
+        ],
+        "conv": true,
+        "spec": 0
+      },
+      "retired": {
+        "id": 3,
+        "draws": 82,
+        "sleeps": 1,
+        "clears": 0,
+        "releases": 0,
+        "terminated": true,
+        "hidden": false,
+        "focused": true,
+        "winBlur": null,
+        "occluded": null
+      }
+    },
+    "coldHandoff": {
+      "probes": 1,
+      "draws": 5,
+      "freed": 1,
+      "candidateCount": 1,
+      "before": {
+        "direct": true,
+        "candidate": false,
+        "directConnected": true,
+        "count": 1,
+        "draws": 3,
+        "freed": 0
+      },
+      "ready": {
+        "direct": true,
+        "candidate": false,
+        "directConnected": true,
+        "count": 2,
+        "draws": 5,
+        "freed": 0
+      },
+      "received": {
+        "direct": true,
+        "candidate": false,
+        "directConnected": true,
+        "count": 2,
+        "draws": 5,
+        "freed": 0
+      },
+      "held": {
+        "direct": true,
+        "candidate": false,
+        "directConnected": true,
+        "count": 2,
+        "draws": 5,
+        "freed": 0
+      },
+      "swapped": {
+        "direct": false,
+        "candidate": true,
+        "directConnected": false,
+        "count": 1,
+        "draws": 5,
+        "freed": 1
+      }
+    },
+    "heldRoute": {
+      "beforeRoute": {
+        "id": 4,
+        "draws": 71,
+        "sleeps": 0,
+        "clears": 0,
+        "releases": 0,
+        "terminated": false,
+        "hidden": false,
+        "focused": true,
+        "winBlur": null,
+        "occluded": null
+      },
+      "heldRoute": {
+        "id": 4,
+        "draws": 72,
+        "sleeps": 1,
+        "clears": 0,
+        "releases": 0,
+        "terminated": false,
+        "hidden": false,
+        "focused": true,
+        "winBlur": null,
+        "occluded": null
+      },
+      "heldAfter": {
+        "id": 4,
+        "draws": 72,
+        "sleeps": 1,
+        "clears": 0,
+        "releases": 0,
+        "terminated": false,
+        "hidden": false,
+        "focused": true,
+        "winBlur": null,
+        "occluded": null
+      }
+    },
+    "fallbackPaint": {
+      "id": 8,
+      "className": "ag-cs-conv-glow",
+      "context": "webgl2",
+      "draws": 1,
+      "readbacks": 1,
+      "nonTransparent": true,
+      "readbackError": null,
+      "width": 580,
+      "height": 160,
+      "connected": true
+    },
+    "auraAlpha": [
+      0.15,
+      0.23,
+      0.31
+    ],
+    "warmAlpha": 0.28,
+    "idleConversation": [
+      {
+        "tier": "subtle",
+        "dark": true,
+        "spec": 0,
+        "prism": 0.76,
+        "presence": 0.4288400002611206,
+        "reach": 0.6059,
+        "color": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "tier": "balanced",
+        "dark": true,
+        "spec": 0,
+        "prism": 0.86,
+        "presence": 0.606964726513973,
+        "reach": 0.726,
+        "color": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "tier": "vivid",
+        "dark": true,
+        "spec": 0,
+        "prism": 0.92,
+        "presence": 0.7719314392620256,
+        "reach": 0.8412,
+        "color": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "tier": "warm-vivid",
+        "dark": true,
+        "spec": 1,
+        "prism": 0.92,
+        "presence": 0.7132335197208067,
+        "reach": 0.7843,
+        "color": [
+          0.54,
+          0.27,
+          0.19
+        ]
+      },
+      {
+        "tier": "restored-vivid",
+        "dark": true,
+        "spec": 0,
+        "prism": 0.92,
+        "presence": 0.771169827669255,
+        "reach": 0.8405,
+        "color": [
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "cleaned": true,
+    "settingsRestored": true,
+    "catalogs": [
+      {
+        "phase": "entry",
+        "source": "github",
+        "httpStatus": 200,
+        "sha256": "4ac25696973977a3aa62839536a6047473a02fa4bbcd2450d018bda009fa10fc"
+      },
+      {
+        "phase": "manual",
+        "source": "github",
+        "httpStatus": 200,
+        "sha256": "4ac25696973977a3aa62839536a6047473a02fa4bbcd2450d018bda009fa10fc"
+      }
+    ],
+    "inspector": {
+      "nativePresent": false,
+      "nativeHidden": null,
+      "chinese": true,
+      "english": true,
+      "otherVisible": true
+    },
+    "listBundles": {
+      "args": {
+        "options": {
+          "names": [
+            "dsh-obsidian-prism"
+          ]
+        }
+      },
+      "httpStatus": 200,
+      "name": "dsh-obsidian-prism",
+      "installed": true,
+      "version": "0.0.30"
+    },
+    "blockedPrompts": 0
+  }
+}

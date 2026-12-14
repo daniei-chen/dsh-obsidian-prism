@@ -20,9 +20,9 @@
   },
   "native": {
     "target": "DeepSeek Harness 0.3.0-rc.1",
-    "publishedBase": "v0.0.28",
-    "publishedCommit": "df11d63d6692483f4b9b77a88add36880c168d7f",
-    "observation": "v0.0.29: 3,277 tests in 229 files, 115 installed functional checks and four installation checks. See the per-build receipt for scope and controlled inputs."
+    "publishedBase": "v0.0.29",
+    "publishedCommit": "8e8f2832c7c9c73c7e78e52c4dd271a7d25f8fb0",
+    "observation": "v0.0.30: 3,293 tests in 231 files, 78 installed functional checks and four installation checks. See the release receipt for scope and controlled inputs."
   },
   "scope": {
     "includes": "Exactly static-spec + registry addon channels, declared files, builder-discovered lazy assets and selected backing services. Requirements are bounded behavior judgments, not channel-complete badges.",
@@ -1825,8 +1825,8 @@
       "files": [
         "docs/upstream-evidence/conv-aura-runtime-review.json"
       ],
-      "scope": "813 lines in 12 segments. Wallpaper palette and refresh, paint contract, ownership and conversation phase lifecycle.",
-      "limit": "The native dark optics, lift duration, route hold and Worker upgrade differ. No physical occlusion or high-refresh hardware claim."
+      "scope": "813 lines in 12 segments. Includes palette refresh, 720 ms lift, dark tiers, Worker first-frame handoff and conversation hold.",
+      "limit": "Harness holds an existing conversation frame and permits motion on blur. Physical occlusion and high-refresh display pacing are outside these checks."
     },
     "home-ripple-host-runtime-review": {
       "kind": "source-review",
@@ -1843,6 +1843,14 @@
       ],
       "scope": "All four installed UI suites matched 18 archived scripts. 115 functional and four installation checks cover motion, wallpaper, native sidebar and browser, updates and local Host services.",
       "limit": "Isolated profiles. Controlled coverage, blur, palette, Worker failure and Inspector markup. Real Chromium mouse exit and Worker renders. The wallpaper suite independently verified both saved bottom-aura transitions."
+    },
+    "native-v0.0.30": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-v0.0.30.json"
+      ],
+      "scope": "Four installed UI suites matched the same 18 scripts. 78 functional and four installation checks cover motion, dark preview and Worker colors, native sidebar/browser, updates and local Host services.",
+      "limit": "Worker first-frame timing, messageerror, blur, coverage and some palette inputs were controlled. The two GitHub catalog reads were live in the rerun. No physical overlap or hardware pacing claim."
     }
   },
   "channels": [
@@ -4365,7 +4373,8 @@
         "ripple-worker-runtime-review",
         "conv-aura-runtime-review",
         "home-ripple-host-runtime-review",
-        "native-v0.0.29"
+        "native-v0.0.29",
+        "native-v0.0.30"
       ],
       "limitation": "Per-instance worker lifetime. Windows native code exercised all three renderers, blocked-worker fallback and disable cleanup. Other consumers and hardware performance remain separate."
     },
@@ -4437,9 +4446,10 @@
       "evidence": [
         "base-visual-specs",
         "stream-runtime-review",
-        "native-v0019"
+        "native-v0019",
+        "native-v0.0.30"
       ],
-      "limitation": "Harness owns scroll anchoring and native bottom following. The upstream direct-scroll entry pin uses a different viewport contract."
+      "limitation": "Harness owns scroll anchoring and native bottom following. The upstream direct-scroll entry pin uses a different viewport contract. Installed checks covered route changes; the existing-chat send trigger was exercised by a focused test."
     },
     {
       "id": "home-conversation-and-rim",
@@ -4464,7 +4474,8 @@
         "native-ripple-workers",
         "conv-aura-runtime-review",
         "home-ripple-host-runtime-review",
-        "native-v0.0.29"
+        "native-v0.0.29",
+        "native-v0.0.30"
       ],
       "limitation": "Native tests verify real worker draws, main-thread fallback and target disposal. Host-specific Antigravity pane and Orchestrator geometry stays outside this mapping."
     },

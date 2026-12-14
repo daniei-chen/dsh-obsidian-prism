@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Obsidian Prism — Conversation Horizon Aura Controller (.ag-cs-conv-aura-host)
-// DeepSeek Harness host-selector and lifecycle adaptation, modified 2026-12-03.
+// DeepSeek Harness host, lifecycle and beta.10 phase optics adaptation, modified 2026-12-14.
 (function (root) {
   'use strict';
   const M = Math, G = root || (typeof globalThis !== 'undefined' ? globalThis : window);
@@ -8,7 +8,7 @@
   const getD = () => (typeof document !== 'undefined' ? document : null), isF = (v) => typeof v === 'function';
 
   const CONV_AURA_HEIGHT_RATIO = 0.32, START_MS = 1150, COMP_MS = 1400, IDLE_MS = 1200, DEC_MS = 1600, DEC_CLR_MS = 400;
-  const ERR_MS = 900, LONG_TH_MS = 15000, LONG_C_MS = 1200, FOC_MS = 600;
+  const ERR_MS = 900, LONG_TH_MS = 15000, LONG_C_MS = 1200, FOC_MS = 600, LIFT_MS = 720;
   const scaleConvReach = (r) => M.max(0.08, M.min(0.98, +(r / CONV_AURA_HEIGHT_RATIO).toFixed(4)));
   const clamp01 = (v, fb = 1) => { const n = Number(v); return Number.isFinite(n) ? M.max(0, M.min(1, n)) : fb; };
   const CONV_GLOW_SCALE = 0.5;
@@ -29,7 +29,7 @@
   const RUNNING_SEL =
     '[data-composer-submit][data-composer-stop], [data-testid="input-cancel-button"], [data-testid="stop-button"], [data-testid="cancel-button"], [data-testid="agent-loading"], [data-testid="thinking-collapsible-trigger"][data-op-thought-state="streaming"]';
   const DECISION_SEL = '[data-testid="interaction-takeover-card"], [data-testid="side-question-panel"]';
-  const SUBAGENT_SEL = '[data-testid="subagent-tab-conversation"]';
+  const SUBAGENT_SEL = '[data-testid="subagent-tab-conversation"], [data-testid="side-question-tab-content"], [data-testid="side-question-tab-conversation"], [data-side-panel-body], [data-sidebar-root]';
   const CV_SEL = '[data-testid="conversation-view"]';
   const selectorOf = (selector) => typeof selector === 'string' && selector.trim() ? selector : CV_SEL;
 
@@ -113,7 +113,6 @@
     return hitFresh;
   }
 
-  const OPTICS_BUF = { strength: 0, reach: 0.5, prism: 0, surge: 0, speed: 0, semantic: 'none', frameMs: 110 };
   const DRAW_EXTRA_BUF = { reach: 0.5, prism: 0, surge: 0, speed: 0, semantic: 'none', ambientIntensity: 1, still: false, spectrum: undefined };
 
   function fillOptics(out, strength, reach, prism, surge, speed, semantic, frameMs) {
@@ -122,18 +121,19 @@
     return out;
   }
 
-  const DA_V = [.62, .76, .88, .68, .9, .24, .28], DA_B = [.46, .6, .74, .5, .8, .2, .25], DA_FD = [0, .31, 0, 0, .7, 0, .22], DA_FL = [0, .64, 0, 0, .7, 0, .22];
-  const gDa = (d, a) => (d ? (a === 'vivid' ? DA_V : a === 'balanced' ? DA_B : 0) : 0);
+  // beta.10 conv-aura.js:101-132. Pane-relative reach is scaled once at draw time.
+  const DA_V = [.70, .82, .94, .92, .98, .265, .298];
+  const DA_B = [.52, .63, .76, .86, .93, .230, .260];
+  const DA_S = [.34, .44, .58, .76, .84, .195, .222];
+  const DA_L = [.52, .64, .78, .26, .70, .160, .220];
+  const gDa = (dark, tier) => !dark ? DA_L : tier === 'vivid' ? DA_V : tier === 'balanced' ? DA_B : DA_S;
+  const smoothStep = (a, b, x) => {
+    const t = clamp01((x - a) / (b - a), 0);
+    return t * t * (3 - 2 * t);
+  };
 
   function computeConvAuraOptics(phase, phaseAt, now, dark, wasRunning, out = {}, da = 'subtle') {
-    const dt = gDa(dark, da);
-    const idleStr = dt ? dt[0] : dark ? 0.21 : 0.52;
-    const runBase = dt ? dt[1] : dark ? 0.31 : 0.64;
-    const peakStr = dt ? dt[2] : dark ? 0.46 : 0.78;
-    const idlePrism = dt ? dt[3] : dark ? 0.14 : 0.26;
-    const runPrism = dt ? dt[4] : 0.7;
-    const idleReach = dt ? dt[5] : 0.16;
-    const runReach = dt ? dt[6] : 0.22;
+    const [idleStr, runBase, peakStr, idlePrism, runPrism, idleReach, runReach] = gDa(dark, da);
     const prog = (ms) => { const v = (now - phaseAt) / ms; return v < 0 ? 0 : v > 1 ? 1 : v; };
     const ep = (ms, pw) => 1 - M.pow(1 - prog(ms), pw);
     const fx = (n) => Number(n.toFixed(4));
@@ -179,6 +179,35 @@
     }
     const wave = 0.65 * M.sin(now * 0.00084) + 0.35 * M.sin(now * 0.00051 + 1.3);
     return f(idleStr * (1 + (dark ? 0.048 : 0.056) * wave), idleReach + 0.008 * wave, idlePrism, 0, 0.72, 'none', 110);
+  }
+
+  // beta.10 conv-aura.js:619-635. Keep preview, fallback and native paints on
+  // the same curve. Never dim the decision, error or completion signals.
+  function computeConvAuraFrame(phase, phaseAt, now, dark, wasRunning, tier, warm, liftElapsed = -1, out = {}) {
+    const optics = computeConvAuraOptics(phase, phaseAt, now, dark, wasRunning, out, tier);
+    const strengthScale = dark && warm ? .9 : 1, reachScale = dark && warm ? .93 : 1;
+    if (liftElapsed < 0 || liftElapsed >= LIFT_MS) {
+      if (dark && warm && optics.semantic === 'none') {
+        optics.strength *= strengthScale;
+        optics.reach = M.max(.08, M.min(.98, +(optics.reach * reachScale).toFixed(4)));
+      }
+      return optics;
+    }
+    const p = clamp01(liftElapsed / LIFT_MS, 0);
+    const [, running, , , prism, , reach] = gDa(dark, tier);
+    if (!dark) {
+      const ease = 1 - M.pow(1 - p, 2.25);
+      return fillOptics(out, .78 + (running - .78) * ease, scaleConvReach(.28 + (reach - .28) * ease),
+        .45 + (prism - .45) * ease, .28 * (1 - ease), 1.55 - .1 * ease, 'none', 16);
+    }
+    const curve = p * p * (3 - 2 * p), ease = 1 - M.pow(1 - p, 2.35);
+    const blend = M.pow(smoothStep(.08, .96, p), 1.48);
+    const wave = M.sin(p * M.PI) * (1 - .25 * p) * smoothStep(.02, .28, p);
+    const target = running * strengthScale, from = M.min(.11, target * .16);
+    const targetReach = reach * reachScale, fromReach = .086 * reachScale;
+    return fillOptics(out, from + (target - from) * (.42 * curve + .58 * ease) + .045 * wave,
+      scaleConvReach(fromReach + (targetReach - fromReach) * (.35 * curve + .65 * ease) + .018 * wave),
+      .02 + (prism - .02) * blend, +(.12 * wave).toFixed(4), .78 + .52 * ease, 'none', 16);
   }
 
   function invokeConvGlowDraw(glow, now, dark, still, opt, ambientIntensity = 1, spectrum = undefined, wallpaper = null) {
@@ -369,11 +398,12 @@
       }
 
       if (a.phase === 'start' && now - a.phaseAt >= START_MS) { a.phase = a.wasRunning ? 'running' : 'idle'; a.phaseAt = now; }
-      else if (a.phase === 'complete' && now - a.phaseAt >= COMP_MS) { a.phase = 'idle'; a.phaseAt = now; }
-      else if (a.phase === 'decision-clear' && now - a.phaseAt >= DEC_CLR_MS) { a.phase = 'idle'; a.phaseAt = now; }
+      else if ((a.phase === 'complete' && now - a.phaseAt >= COMP_MS) || (a.phase === 'decision-clear' && now - a.phaseAt >= DEC_CLR_MS)) {
+        a.phase = 'idle'; a.phaseAt = now - IDLE_MS;
+      }
       else if (a.phase === 'error-halted' && now - a.phaseAt >= ERR_MS) { a.pendingErrorClear = true; a.phase = 'idle'; a.phaseAt = now - IDLE_MS; }
       else if (a.phase === 'focus-fade' && now - a.phaseAt >= FOC_MS) { a.phase = 'idle'; a.phaseAt = now - IDLE_MS; }
-      else if (a.phase === 'long-task-complete' && !a.unfocusedHold && now - a.phaseAt >= LONG_C_MS && checkWindowFocused()) { a.phase = 'idle'; a.phaseAt = now - IDLE_MS; }
+      else if (a.phase === 'long-task-complete' && !a.unfocusedHold && now - a.phaseAt >= LONG_C_MS && (checkWindowFocused() || isP())) { a.phase = 'idle'; a.phaseAt = now - IDLE_MS; }
 
       if (a.host.getAttribute('data-aura-phase') !== a.phase) runGuardedMut(() => { a.host.setAttribute('data-aura-phase', a.phase); });
       return a.phase;
@@ -389,6 +419,7 @@
       preferredView = null;
       if (!convAura) return;
       const a = convAura;
+      a.abortStage?.();
       onRestingFrame?.(null, a.seatParent);
       stopTimers(a);
       a.ro?.disconnect();
@@ -402,6 +433,7 @@
       const a = convAura;
       if (!a) return;
       if (getD()?.querySelector('[data-phase="hero"], .agy-home')) { unmount(); return; }
+      a.abortStage?.();
       stopTimers(a);
       try { a.ro?.disconnect(); } catch {}
       // Route gaps retain the painted horizon in the persistent native seat.
@@ -437,6 +469,7 @@
       if (convAura) {
         const a = convAura;
         if (a.seatParent !== seatParent || a.convView !== convView || !a.host.isConnected || !a.canvas.isConnected) {
+          a.abortStage?.();
           const nowRe = readNowMs(), [runRe, phaseRe] = readPhase();
           const [reW, reH] = readSize();
           try { a.ro?.disconnect(); } catch {}
@@ -470,11 +503,14 @@
           if (!a.sleeping || (!isMotionStandardOrUltra() && !a.backingReleased)) a.wake(true);
           return;
         }
-        const shouldResume = isMotionStandardOrUltra() && !isP() && a.sleeping && !a.routeHeld
+        const nowSync = readNowMs();
+        const idleDrop = !a.sleeping && !a.routeHeld && ((isPerf() && nextPhase === 'idle' && nowSync - a.phaseAt >= IDLE_MS)
+          || (nextPhase === 'long-task-complete' && !a.unfocusedHold && nowSync - a.phaseAt >= LONG_C_MS));
+        const shouldResume = a.sleeping && !a.routeHeld
           && a.sleepReason !== 'ambient-zero' && a.sleepReason !== 'error-cleared'
           && (a.sleepReason !== 'settled' || !isPerf() && nextPhase === 'idle');
-        if (nextPhase !== prevPhase || shouldResume || (!isH() && a.backingReleased)) {
-          if (shouldResume && nextPhase === 'idle') a.phaseAt = readNowMs();
+        if (nextPhase !== prevPhase || shouldResume || idleDrop || a.backingReleased) {
+          if (shouldResume && nextPhase === 'idle' && a.sleepReason === 'motion-still') a.phaseAt = nowSync;
           a.sleepReason = ''; a.wake(true);
         }
         return;
@@ -503,7 +539,7 @@
         width: -1, height: -1, dpr: 0, phase: initPhase, phaseAt: initNow,
         runStartedAt: initRunning ? initNow : 0, liftoffAt: 0,
         sleeping: false, sleepReason: '', backingReleased: false,
-        routeHeld: false, heldAt: 0,
+        routeHeld: false, heldAt: null,
         decisionHolding: false, unfocusedHold: false, pendingErrorClear: false,
         onUserReturn: null, drawCount: 0, lastOptics: null, wasRunning: initRunning,
         glow: NOOP_GLOW, timer: 0, resizeTimer: 0, recTimer: 0, rafId: 0,
@@ -516,6 +552,8 @@
 
       const RESIZE_DEBOUNCE_MS = 120;
       const RESIZE_BURST_WINDOW_MS = 180;
+      // Retain the last frame per seat, including while another controller draws.
+      const OPTICS_BUF = { strength: 0, reach: 0.5, prism: 0, surge: 0, speed: 0, semantic: 'none', frameMs: 110 };
       let wallpaper = readWallpaper();
       const isResizing = () => getHtml()?.getAttribute?.('data-ag-cs-resizing') === '1';
       const isWorkerGlow = () => state.glow?.mode === 'worker-webgl2';
@@ -539,6 +577,7 @@
         // The worker fallback owns canvas replacement; do not mark its successor lost.
         if (e?.fromWorker) return;
         if (isDestroyed() || convAura !== state) return;
+        abortStage();
         gLost = true;
         if (glowCanvas?.style) glowCanvas.style.display = 'none';
         if (recTries >= 3 || state.recTimer) return;
@@ -549,8 +588,84 @@
 
       const resyncGlow = () => { if (state.width > 0 && state.height > 0) { resizeGlow(state.width, state.height, state.dpr || CONV_GLOW_SCALE); wake(true); } };
 
+      // beta.10 conv-aura.js:415-484. Keep the painted renderer in charge until
+      // the replacement confirms a real draw. A probe or 'ready' alone is not a frame.
+      let stage = null;
+      function abortStage() {
+        const pending = stage;
+        if (!pending) return;
+        stage = null;
+        clearTimeout(pending.timeout);
+        try { pending.glow?.dispose?.(true); } catch {}
+        pending.canvas.remove();
+      }
+      state.abortStage = abortStage;
+
+      function fallbackToMain() {
+        if (isDestroyed() || convAura !== state) return;
+        workerFailed = true;
+        mountGlow(0, 1);
+        resyncGlow();
+      }
+
+      function opticsKey() {
+        return [isDarkTheme(), ga('data-ag-cs-dark-aura'), ga('data-ag-cs-palette'), resolveSpectrum(), resolveAmbient(), getPerfMode()].join('|');
+      }
+
+      function upgradeToWorker() {
+        const wm = rw();
+        const eligible = () => !isDestroyed() && convAura === state && !workerFailed && !gLost && !bkRel
+          && !state.parked && !state.routeHeld && !isP() && isHomeRippleEnabled() && resolveAmbient() > 0
+          && state.width > 0 && state.height > 0 && state.glow?.mode === 'webgl2';
+        if (stage || !wm?.mountManagedGlow || !eligible()) return;
+        const canvas = docRef.createElement('canvas');
+        canvas.className = 'ag-cs-conv-glow';
+        canvas.style.opacity = '0';
+        host.appendChild(canvas);
+        const pending = stage = { canvas, glow: null, timeout: 0, phase: state.phase, phaseAt: state.phaseAt, opticsKey: opticsKey() };
+        const commit = () => {
+          if (stage !== pending || !pending.glow) return;
+          if (!eligible() || !canvas.isConnected || pending.opticsKey !== opticsKey() || pending.phase !== state.phase || pending.phaseAt !== state.phaseAt) return abortStage();
+          const previous = state.glow, previousCanvas = glowCanvas;
+          stage = null;
+          clearTimeout(pending.timeout);
+          glowCanvas = state.canvas = canvas;
+          state.glow = pending.glow;
+          canvas.style.opacity = '';
+          drawnOnce = true;
+          try { previous.dispose?.(true); } catch {}
+          previousCanvas.remove();
+          if (state.sleeping) state.glow.setPaused?.(true);
+          onRestingFrame?.(canvas, state.seatParent, state.width, state.height);
+        };
+        const failed = () => {
+          if (stage === pending) { workerFailed = true; abortStage(); }
+          else if (pending.glow && state.glow === pending.glow && state.canvas === canvas) fallbackToMain();
+        };
+        try {
+          const glow = wm.mountManagedGlow({
+            getCanvas: () => canvas, swapCanvas: () => canvas, rippleCore, doc: docRef,
+            prefer2D: false, allowWorker: true, initTimeoutMs: 2000, antialias: false,
+            onFallbackDone: failed, onFirstFrame: commit, onContextLost: failed,
+          });
+          // A transfer rejection can call onFallbackDone inside mountManagedGlow.
+          if (stage !== pending) { glow?.dispose?.(true); return; }
+          pending.glow = glow;
+          if (glow?.mode !== 'worker-webgl2') return abortStage();
+          pending.timeout = setTimeout(() => { if (stage === pending) abortStage(); }, 1500);
+          sizeGlow(glow, state.width, state.height, state.dpr || CONV_GLOW_SCALE);
+          if (stage !== pending) return;
+          const now = readNowMs(), dark = isDarkTheme();
+          const frame = state.lastOptics || computeConvAuraOptics(state.phase, state.phaseAt, now, dark,
+            state.wasRunning, {}, ga('data-ag-cs-dark-aura') || 'subtle');
+          invokeConvGlowDraw(glow, now, dark, true, frame, resolveAmbient() * (wallpaper?.scale ?? 1),
+            wallpaper?.mono ? 'mono' : resolveSpectrum(), wallpaper);
+        } catch { if (stage === pending) abortStage(); }
+      }
+
       function mountGlow(p2d, sw) {
-        if (sw) { try { state.glow?.dispose?.(true); } catch {} swapCv(); }
+        abortStage();
+        if (sw) { drawnOnce = false; try { state.glow?.dispose?.(true); } catch {} swapCv(); }
         const wm = rw();
         let g = null;
         if (wm?.mountManagedGlow) {
@@ -558,8 +673,7 @@
             getCanvas: () => glowCanvas, swapCanvas: swapCv, rippleCore, doc: getD() || docRef,
             // Chat navigation can initialize other native renderers in the same turn.
             prefer2D: !!p2d, allowWorker: !workerFailed, initTimeoutMs: 2000, antialias: false, onContextLost: onLost,
-            onFallbackDone: () => { workerFailed = true; if (isDestroyed() || convAura !== state) return; try { state.glow?.dispose?.(); } catch {} mountGlow(0, 1); resyncGlow(); },
-            onUpgradeReady: () => { if (!isDestroyed() && convAura === state && !workerFailed && state.glow?.mode === 'webgl2') { mountGlow(0, 1); resyncGlow(); } },
+            onFallbackDone: fallbackToMain, onUpgradeReady: upgradeToWorker,
           });
         } else {
           const mk = (u) => {
@@ -610,6 +724,7 @@
       }
 
       function releaseBacking(reason = 'hidden') {
+        abortStage();
         clearResizeTimer();
         clrPend();
         enterAuraSleep(reason);
@@ -620,11 +735,15 @@
         drawnOnce = false;
       }
 
+      function sizeGlow(glow, w, h, dpr) {
+        const sc = dpr < 0.5 ? dpr * 2 : 1;
+        glow?.resize?.(sc < 1 ? M.max(1, M.round(w * sc)) : w, sc < 1 ? M.max(1, M.round(h * sc)) : h, dpr < 0.5 ? 0.5 : dpr);
+      }
+
       function resizeGlow(w, h, dpr) {
         if (w <= 0 || h <= 0) return;
         if (gLost || state.glow?.isContextLost?.()) mountGlow(recTries >= 2, 1);
-        const sc = dpr < 0.5 ? dpr * 2 : 1;
-        try { state.glow?.resize?.(sc < 1 ? M.max(1, M.round(w * sc)) : w, sc < 1 ? M.max(1, M.round(h * sc)) : h, dpr < 0.5 ? 0.5 : dpr); } catch {}
+        try { sizeGlow(state.glow, w, h, dpr); } catch {}
         if (!isWorkerGlow() && (!glowCanvas.width || !glowCanvas.height)) {
           glowCanvas.width = M.max(1, M.round(w * dpr));
           glowCanvas.height = M.max(1, M.round(h * dpr));
@@ -639,6 +758,7 @@
         if (pmChg && rippleCore?.mountBrandHorizonGlow && (isPerf(pm) ? state.glow?.mode === '2d' : state.glow?.mode === 'none')) { mountGlow(0, 1); drawnOnce = false; }
         const need = bkRel || (w > 0 && h > 0 && !hasCvBuf());
         if (!need && w === state.width && h === state.height && dpr === state.dpr) return;
+        abortStage();
         state.width = w; state.height = h; state.dpr = dpr;
         bkRel = state.backingReleased = drawnOnce = false;
         resizeGlow(w, h, dpr);
@@ -658,6 +778,7 @@
       }
 
       function enterAuraSleep(reason = 'settled') {
+        if (reason === 'hidden' || reason === 'route-held') abortStage();
         if (state.timer) { clearTimeout(state.timer); state.timer = 0; }
         if (state.rafId && isF(G.cancelAnimationFrame)) { cancelAnimationFrame(state.rafId); state.rafId = 0; }
         frameWanted = false;
@@ -673,8 +794,7 @@
         if (isDestroyed() || convAura !== state) return;
         if (isH()) { releaseBacking(); return; }
         if (state.routeHeld && drawnOnce) return enterAuraSleep('route-held');
-        if (state.routeHeld && state.heldAt) now = state.heldAt;
-        else state.heldAt = now;
+        if (state.routeHeld && state.heldAt !== null) now = state.heldAt;
         if (rippleCore?.mountBrandHorizonGlow && state.glow?.mode === 'none') { enterAuraSleep('settled'); return; }
 
         const ambient = resolveAmbient() * (wallpaper?.scale ?? 1);
@@ -686,15 +806,15 @@
         }
 
         const flow = isMotionStandardOrUltra() && !isP();
-        const lEl = state.liftoffAt > 0 ? now - state.liftoffAt : -1, inLift = flow && lEl >= 0 && lEl < 520;
+        const lEl = state.liftoffAt > 0 ? now - state.liftoffAt : -1, inLift = flow && lEl >= 0 && lEl < LIFT_MS;
         if (state.liftoffAt > 0 && !inLift) state.liftoffAt = 0;
         const pBefore = state.phase, phase = advancePhase(now, true), pChg = phase !== pBefore;
-        const dark = isDarkTheme(), spectrum = wallpaper?.mono ? 'mono' : resolveSpectrum(), da = getHtml()?.getAttribute?.('data-ag-cs-dark-aura') || 'balanced';
-        let opt = computeConvAuraOptics(phase, state.phaseAt, now, dark, state.wasRunning, OPTICS_BUF, da);
-        if (inLift) {
-          const p = M.max(0, M.min(1, lEl / 520)), ease = 1 - M.pow(1 - p, 2.25), dt = gDa(dark, da) || (dark ? DA_FD : DA_FL);
-          opt = fillOptics(OPTICS_BUF, 0.92 + (dt[1] - 0.92) * ease, scaleConvReach(0.31 + (dt[6] - 0.31) * ease), 0.78 + (dt[4] - 0.78) * ease, 0.38 * (1 - ease), 1.65 + (1.45 - 1.65) * ease, 'none', 16);
-        }
+        const dark = isDarkTheme(), spectrum = resolveSpectrum();
+        const da = ga('data-ag-cs-dark-aura') || 'subtle';
+        const follows = !spectrum || spectrum === 'follow' || spectrum === 'default';
+        const tone = follows ? String(ga('data-ag-cs-palette') || '').toLowerCase() : spectrum;
+        const warm = tone === 'warm' || tone === 'claude';
+        const opt = computeConvAuraFrame(phase, state.phaseAt, now, dark, state.wasRunning, da, warm, inLift ? lEl : -1, OPTICS_BUF);
         const perfMode = getPerfMode(), performance = isPerf(perfMode);
         const isGpu = !!(state.glow && (state.glow.mode === 'webgl2' || state.glow.mode === 'worker-webgl2'));
         const sGpu = isGpu && isF(getMinFrameGapMs), rawPG = rw()?.getPerfMinGapMs?.(getD() || docRef) || 0;
@@ -724,12 +844,14 @@
         const hasBuf = state.width > 0 && state.height > 0 && hasCvBuf();
         const paint = (o, st) => {
           if (!hasBuf) return;
+          state.heldAt = now;
           if (st) state.glow?.invalidate?.();
-          invokeConvGlowDraw(state.glow, now, dark, st, o, ambient, spectrum, wallpaper);
+          invokeConvGlowDraw(state.glow, now, dark, st || state.routeHeld, o, ambient, wallpaper?.mono ? 'mono' : spectrum, wallpaper);
           if (st || !drawnOnce) onRestingFrame?.(glowCanvas, state.seatParent, state.width, state.height);
           state.drawCount += 1; drawnOnce = true;
         };
         if (stErr) {
+          abortStage();
           state.pendingErrorClear = false; if (hasCvBuf()) try { state.glow?.clear?.(); } catch {}
           setPh(state, 'idle', now - IDLE_MS);
           opt.strength = opt.surge = opt.speed = 0; state.lastOptics = opt;
@@ -747,7 +869,7 @@
             return enterAuraSleep('settled');
           }
           setPh(state, 'idle', now - IDLE_MS);
-          const iOpt = computeConvAuraOptics('idle', state.phaseAt, now, dark, false, OPTICS_BUF, da);
+          const iOpt = computeConvAuraFrame('idle', state.phaseAt, now, dark, false, da, warm, -1, OPTICS_BUF);
           state.lastOptics = iOpt;
           if (performance || !flow) { paint(iOpt, true); return enterAuraSleep('settled'); }
           paint(iOpt, false);
@@ -756,8 +878,9 @@
           clearTimeout(state.timer); state.timer = setTimeout(() => wake(false), idleGap);
           return;
         }
-        const still = !flow || stIdl;
+        const still = !flow || stIdl || state.routeHeld;
         state.lastOptics = opt; paint(opt, still);
+        if (state.routeHeld) return enterAuraSleep('route-held');
         if (isDestroyed() || !flow || stIdl) {
           const reason = !flow ? (isP() ? 'hidden' : 'motion-still') : 'settled';
           if ((!flow && !isP()) || ambient * (opt?.strength || 0) <= 0) releaseBacking(reason);
@@ -768,7 +891,7 @@
         if (host.hasAttribute('data-aura-sleep')) host.removeAttribute('data-aura-sleep');
         const PD = { start: START_MS, complete: COMP_MS, 'awaiting-decision': DEC_MS, 'error-halted': ERR_MS, 'long-task-complete': LONG_C_MS, idle: IDLE_MS };
         let nextD = burst ? bGap : sMs;
-        if (inLift) nextD = M.min(nextD, M.max(8, 520 - lEl + 4));
+        if (inLift) nextD = M.min(nextD, M.max(8, LIFT_MS - lEl + 4));
         else if (PD[phase] && !idleFlow) nextD = M.min(nextD, M.max(phase === 'idle' ? 20 : 16, PD[phase] - pEl + 4));
         clearTimeout(state.timer);
         if (sAct) { wake(false); return; }
@@ -797,10 +920,20 @@
       }
 
       state.wake = wake;
-      state.holdFrame = () => { stopTimers(state); enterAuraSleep('route-held'); };
+      state.holdFrame = () => {
+        stopTimers(state);
+        // A queued animated draw is discarded on sleep. Keep one still draw
+        // when a session change arrives before the Worker has its first frame.
+        if (drawnOnce && isWorkerGlow() && state.glow.getStats?.()?.firstFrame === false && !isP()) {
+          drawnOnce = false;
+          return drawImm();
+        }
+        enterAuraSleep('route-held');
+      };
       state.releaseBacking = releaseBacking;
       state.relayout = () => { if (!bkRel) state.width = state.height = -1; drawnOnce = false; layout(true); };
       state.refreshTheme = () => {
+        if (stage && stage.opticsKey !== opticsKey()) abortStage();
         state.glow?.invalidate?.();
         if (isH()) return releaseBacking();
         if (bkRel) layout(true);
@@ -840,6 +973,7 @@
       const updatePalette = () => {
         const next = readWallpaper();
         if (next?.key === wallpaper?.key || convAura !== state) return;
+        abortStage();
         wallpaper = next;
         state.glow?.invalidate?.();
         // A held chat reuses the same canvas and phase clock. Repaint its
@@ -978,7 +1112,7 @@
   G.__agPrismConvAura = {
     CONV_AURA_HEIGHT_RATIO, CONV_AURA_IDLE_SLEEP_MS: IDLE_MS, CONV_AURA_DECISION_BREATH_MS: DEC_MS,
     CONV_AURA_ERROR_MS: ERR_MS, CONV_AURA_LONG_TASK_THRESHOLD_MS: LONG_TH_MS, CONV_AURA_LONG_COMPLETE_MS: LONG_C_MS,
-    isConvRunning, isAwaitingDecision, computeConvAuraOptics, createConvAuraController,
+    CONV_AURA_LIFT_MS: LIFT_MS, isConvRunning, isAwaitingDecision, computeConvAuraOptics, computeConvAuraFrame, createConvAuraController,
   };
   if (typeof module === 'object' && module.exports) module.exports = G.__agPrismConvAura;
 })(typeof globalThis !== 'undefined' ? globalThis : window);

@@ -2198,7 +2198,8 @@ export function PrismSettingsSection({
     const radius = settings.cornerStyle === 'sharp' ? 4 : settings.cornerStyle === 'soft' ? 14 : 9
     const ambientMul = Number(settings.ambientIntensity) / 100
     // Reuse the idle horizon amplitude. Light previews ignore both dark-only controls.
-    const idle = computeConvAuraOptics('idle', 0, !isLight, settings.darkAuraStyle, settings.darkAura, 'medium', ambientMul)
+    const idle = computeConvAuraOptics('idle', 0, !isLight, settings.darkAuraStyle, settings.darkAura, 'medium', ambientMul,
+      settings.palette === 'warm' && settings.accentTone === 'follow')
     const glowAlpha = idle.strength * (!isLight && settings.darkAuraStyle === 'neon' ? 0.74 : 0.43)
     return {
       card: {

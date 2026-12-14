@@ -173,6 +173,98 @@ async function importSettings(settings) {
   await page.waitForFunction(() => document.querySelector('[data-prism-config-status]')?.textContent === '配置已安全校验并导入')
   await dialog.getByRole('button', { name: '关闭', exact: true }).first().click()
 }
+// Use a new JS realm so the conversation starts without the home page's cached
+// WebGL probe. Only delivery is gated: neither Worker messages nor draws are faked.
+async function verifyColdUpgrade() {
+  const cold = await context.newPage()
+  cold.on('pageerror', err => errors.push(err.message))
+  try {
+    await cold.addInitScript(() => {
+      const result = window.__coldHandoff = { probes: 0, draws: 0, freed: 0, candidateCount: 0 }
+      let direct, pending, resumeProbe
+      const visible = canvas => canvas?.isConnected && canvas.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+      const snapshot = () => ({ direct: !!visible(direct), candidate: !!visible(pending),
+        directConnected: !!direct?.isConnected, count: document.querySelectorAll('canvas.ag-cs-conv-glow').length,
+        draws: result.draws, freed: result.freed })
+      const release = () => {
+        if (!resumeProbe || !visible(direct) || !result.draws) return
+        const run = resumeProbe
+        resumeProbe = null
+        result.before = snapshot()
+        run()
+      }
+      const proto = WebGL2RenderingContext.prototype
+      const draw = proto.drawArrays, free = proto.deleteProgram
+      proto.drawArrays = function (...args) {
+        const value = draw.apply(this, args)
+        if (this.canvas.matches?.('.ag-cs-conv-glow')) {
+          direct = this.canvas
+          result.draws++
+          if (resumeProbe) queueMicrotask(release)
+        }
+        return value
+      }
+      proto.deleteProgram = function (...args) {
+        if (this.canvas === direct) result.freed++
+        return free.apply(this, args)
+      }
+      const transfer = HTMLCanvasElement.prototype.transferControlToOffscreen
+      const ids = new WeakMap()
+      HTMLCanvasElement.prototype.transferControlToOffscreen = function (...args) {
+        const offscreen = transfer.apply(this, args)
+        if (this.matches('.ag-cs-conv-glow')) ids.set(offscreen, this)
+        return offscreen
+      }
+      window.Worker = class extends window.Worker {
+        constructor(...args) {
+          super(...args)
+          this.addEventListener('message', event => {
+            const data = event.data
+            if (data?.type === 'probe' && data.ok && !result.probes++) {
+              event.stopImmediatePropagation()
+              resumeProbe = () => this.onmessage?.(event)
+              release()
+            } else if (this.candidate && data?.type === 'ready') {
+              result.ready = snapshot()
+            } else if (this.candidate && data?.type === 'first-frame') {
+              event.stopImmediatePropagation()
+              result.received = snapshot()
+              requestAnimationFrame(() => {
+                result.held = snapshot()
+                this.onmessage?.(event)
+                result.swapped = snapshot()
+              })
+            }
+          })
+        }
+        postMessage(data, ...args) {
+          if (data?.type === 'init' && ids.has(data.canvas)) {
+            this.candidate = pending = ids.get(data.canvas)
+            result.candidateCount++
+          }
+          super.postMessage(data, ...args)
+        }
+      }
+    })
+    await cold.goto(url.href, { waitUntil: 'domcontentloaded' })
+    await revealDemonstrationChats(cold)
+    await cold.locator('[data-sidebar-root] [data-row-key^="session:"]').filter({ hasText: /RC8/ }).first().click()
+    await cold.waitForFunction(() => !!window.__coldHandoff.swapped, null, { timeout: 12000 })
+    const handoff = await cold.evaluate(() => window.__coldHandoff)
+    assert.ok(handoff.before.draws > 0 && handoff.before.direct)
+    assert.equal(handoff.candidateCount, 1)
+    for (const state of [handoff.ready, handoff.received, handoff.held]) {
+      assert.equal(state.count, 2)
+      assert.ok(state.direct && !state.candidate && !state.freed)
+    }
+    assert.ok(!handoff.swapped.directConnected && handoff.swapped.candidate && handoff.swapped.freed > 0)
+    assert.equal(handoff.swapped.count, 1)
+    evidence.coldHandoff = handoff
+  } catch (error) {
+    evidence.coldHandoff = await cold.evaluate(() => window.__coldHandoff).catch(() => undefined)
+    throw error
+  } finally { await cold.close(); await page.bringToFront() }
+}
 async function workerObservation(id, durationMs = 0) {
   return page.evaluate(async ({ id, durationMs }) => {
     if (durationMs) await new Promise(resolve => setTimeout(resolve, durationMs))
@@ -216,6 +308,8 @@ try {
   await page.waitForTimeout(300)
   assert.deepEqual(await page.evaluate(() => window.__prismWorkerRecords.filter(w => w.mode && w.firstFrame).map(w => w.draws)), disabledHome)
   checks.push('turning the home layout off removes the home layer and stops its Worker draws')
+  await verifyColdUpgrade()
+  checks.push('cold chat keeps its painted WebGL2 canvas through Worker ready, then frees the old program and swaps once on a real first frame with controlled delivery')
   await revealDemonstrationChats(page)
   await page.locator('[data-sidebar-root] [data-row-key^="session:"]').filter({ hasText: /RC8/ }).first().click()
   await page.locator('.ag-cs-conv-glow').first().waitFor({ state: 'visible' })
@@ -374,6 +468,27 @@ try {
   const foregroundDraws = (await workerObservation(conversationWorkerId)).draws
   await page.waitForFunction(({ id, draws }) => !document.hidden && window.__prismWorkerRecords[id].draws > draws
     && !window.__prismWorkerRecords[id].terminated, { id: conversationWorkerId, draws: foregroundDraws })
+  // Switching between seeded chats must not destroy the existing painted seat.
+  // Fail the Worker while held, so the replacement has to paint without a send.
+  const sessions = page.locator('[data-sidebar-root] [data-row-key^="session:"]').filter({ hasText: /RC8/ })
+  await revealDemonstrationChats(page, 2)
+  const previousView = await page.evaluateHandle(() => document.querySelector('[data-conversation-content][data-content-phase="active"]'))
+  const beforeRoute = await workerObservation(conversationWorkerId)
+  await sessions.nth(1).click()
+  await page.waitForFunction(({ old, id }) => {
+    const view = document.querySelector('[data-conversation-content][data-content-phase="active"]')
+    const record = window.__prismWorkerRecords[id]
+    const canvas = window.__prismWorkerCanvases.get(record.canvasId)
+    return view && view !== old && !record.terminated && canvas?.isConnected
+      && canvas.closest('[data-aura-sleep="1"]') && document.querySelectorAll('.ag-cs-conv-glow').length === 1
+  }, { old: previousView, id: conversationWorkerId })
+  await previousView.dispose()
+  const heldRoute = await workerObservation(conversationWorkerId)
+  const heldAfter = await workerObservation(conversationWorkerId, 300)
+  assert.equal(heldAfter.draws, heldRoute.draws)
+  assert.ok(heldAfter.sleeps > beforeRoute.sleeps)
+  evidence.heldRoute = { beforeRoute, heldRoute, heldAfter }
+  checks.push('switching seeded chats preserves the same painted Worker canvas and holds the previous frame')
   // The browser still owns a healthy real Worker. Inject only its receiver error event.
   const fixture = await page.evaluate(id => {
     const record = window.__prismWorkerRecords[id], worker = window.__prismWorkerInstances.get(id)
@@ -405,7 +520,8 @@ try {
   assert.notEqual(fallbackPaint.id, fixture.oldCanvasId, 'fallback paints a new native canvas')
   evidence.messageerror = { ...fixture, result: 'replacement-painted', fallbackPaint,
     failedWorker: await page.evaluate(id => window.__prismWorkerRecords[id], conversationWorkerId) }
-  checks.push('a controlled messageerror on a real Worker replaces its canvas, paints nontransparent fallback pixels, terminates the failed worker and revokes its URL')
+  assert.equal((await page.evaluate(id => window.__prismCanvasPaintRecords[id].draws, fallbackPaint.id)), 1)
+  checks.push('a controlled messageerror on a held real Worker replaces its canvas, paints nontransparent fallback pixels, terminates the failed worker and revokes its URL')
 
   await importSettings({ ...original, enabled: false })
   await page.waitForFunction(() => window.__prismWorkerRecords.every(w => w.terminated)

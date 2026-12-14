@@ -1,5 +1,7 @@
 # 插件开发
 
+**v0.0.30 复测。** 设置 PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1 后运行 `pnpm test tests/beta10-conversation-optics.spec.ts tests/conv-aura-worker-upgrade.client.spec.ts tests/stream-runtime-review.client.spec.ts`，执行固定上游代码对照 1,416 组光学参数。按下方说明使用隔离配置，依次运行 `node tests/native-browser-isolated.mjs --ripple-workers` 和 `node tests/native-browser-isolated.mjs --typography`，分别使用独立输出目录。观察首帧消息交付前旧画布是否可见、切换聊天后是否停绘、故障后是否只补绘一次，以及三档暗色、暖色和还原后的颜色。[范围及受控输入](upstream-evidence/native-v0.0.30.json)。
+
 **v0.0.29 复测。** 启用固定上游夹具后运行 `pnpm test tests/beta10-horizon.client.spec.ts tests/home-ripple-foreground.client.spec.ts tests/upstream-beta10-optics.client.spec.ts tests/ripple-aura.client.spec.ts`。核对 12 个二维参考帧、静止画面的配色更新，以及选区越过输入框边界的行为。用相同归档在隔离配置中串行运行 `tests/native-browser-isolated.mjs --ripple-workers` 和 `tests/native-wallpaper.mjs`。检查首页关闭后的会话、受控的 79% → 80% → 20% 遮挡、同一绘制线程换色、关闭与恢复、宿主保存底部光晕设置。[实测范围](upstream-evidence/native-v0.0.29.json)。
 
 **v0.0.28 复测。** 使用固定的 beta.10 仓库，设置 PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1，运行 `pnpm test tests/appearance-search.client.spec.tsx tests/font-editing.client.spec.tsx tests/native-appearance.client.spec.tsx`。先对照 34 个适用搜索项，再检查输入法合成、写入失败、重试及旧回执。

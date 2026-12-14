@@ -208,7 +208,7 @@ module.exports = function createRippleWorker(G) {
       } catch (e) { fail('transfer-or-construct-error', e); return false; }
     };
     const dispose = () => { if (disposed) return; disposed = true; ready = false; if (w && !failed) try { w.postMessage({ type: 'dispose' }); } catch {} drop(); };
-    return { start, post, dispose, fail, state: () => ({ ready, failed, disposed, contextLost, postMessageCount }) };
+    return { start, post, dispose, fail, state: () => ({ ready, firstFrame, failed, disposed, contextLost, postMessageCount }) };
   }
 
   function mountGlowWorker(cv, o = {}) {

@@ -105,6 +105,15 @@ describe('Feature #16: ASCII Matrix Ripple & 32% Conversation Horizon Aura', () 
     const canvas = () => document.querySelector('.ag-cs-conv-glow')
     try {
       controller.attach()
+      for (const attr of ['data-has-browser-hole', 'data-has-drawer-browser-hole']) {
+        const region = document.querySelector('main')!
+        region.setAttribute(attr, 'true')
+        await vi.advanceTimersByTimeAsync(50)
+        expect(canvas()).toBeNull()
+        region.removeAttribute(attr)
+        await vi.advanceTimersByTimeAsync(50)
+        expect(canvas()).not.toBeNull()
+      }
       const first = canvas()
       expect(first).not.toBeNull()
       root.setAttribute('data-ag-cs-wallpaper', 'true')

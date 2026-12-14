@@ -89,6 +89,10 @@ interface NativeConvAuraController {
 }
 
 interface NativeConvAuraFactory {
+  computeConvAuraFrame: (phase: ConvAuraPhase, phaseAt: number, now: number, dark: boolean,
+    wasRunning: boolean, tier: PrismDarkAura, warm: boolean) => {
+      strength: number; reach: number; prism: number; surge: number; semantic: string
+    }
   createConvAuraController?: (options: Record<string, unknown>) => NativeConvAuraController
 }
 
@@ -118,6 +122,7 @@ function resolveSpectrum(palette: PrismPalette, accent: PrismAccentTone, dark: b
  * @param auraStrength - Aura intensity tier (`'subtle'`, `'balanced'`, or `'vivid'`).
  * @param convRipple - Conversation ripple intensity setting.
  * @param ambientMul - Normalized ambient multiplier in `[0, 1]`.
+ * @param warm - Apply beta.10 warm-spectrum attenuation in dark mode.
  * @returns Computed shader optics parameters.
  */
 export function computeConvAuraOptics(
@@ -128,59 +133,19 @@ export function computeConvAuraOptics(
   auraStrength: PrismDarkAura,
   convRipple: PrismConvRipple,
   ambientMul: number,
+  warm = false,
 ): ConvAuraOptics {
   const scale = CONV_RIPPLE_MUL[convRipple] * Math.max(0, Math.min(1, ambientMul))
-  const darkTier = dark ? auraStrength : 'subtle'
-  const idleStrength = darkTier === 'vivid' ? 0.62 : darkTier === 'balanced' ? 0.46 : dark ? 0.21 : 0.52
-  const runStrength = darkTier === 'vivid' ? 0.76 : darkTier === 'balanced' ? 0.6 : dark ? 0.31 : 0.64
-  const idlePrism = darkTier === 'vivid' ? 0.68 : darkTier === 'balanced' ? 0.5 : dark ? 0.14 : 0.26
-  const runPrism = darkTier === 'vivid' ? 0.9 : darkTier === 'balanced' ? 0.8 : 0.7
-  // The host occupies 32% of the pane; upstream reach values are pane-relative.
-  const reach = (value: number) => Math.min(0.98, value / CONV_AURA_HEIGHT_RATIO)
-
-  if (phase === 'running') {
-    const pulse = 0.035 * Math.sin(phaseElapsedMs * 0.0022)
-    return {
-      strength: Math.min(0.95, runStrength * scale + pulse),
-      reach: reach(darkTier === 'vivid' ? 0.28 : darkTier === 'balanced' ? 0.25 : 0.22),
-      prism: runPrism,
-      surge: 0.025,
-      semanticCode: 0,
-    }
-  }
-  if (phase === 'awaiting-decision') {
-    return {
-      strength: Math.min(0.92, (dark ? 0.30 : 0.48) * scale),
-      reach: reach(0.18),
-      prism: 0.32,
-      surge: 0,
-      semanticCode: 1,
-    }
-  }
-  if (phase === 'error-halted') {
-    return {
-      strength: Math.min(0.92, (dark ? 0.32 : 0.50) * scale),
-      reach: reach(0.21),
-      prism: 0.38,
-      surge: -0.44,
-      semanticCode: 2,
-    }
-  }
-  if (phase === 'long-task-complete') {
-    return {
-      strength: Math.min(0.95, (dark ? 0.38 : 0.60) * scale),
-      reach: reach(0.24),
-      prism: 0.62,
-      surge: -0.36,
-      semanticCode: 3,
-    }
-  }
+  const frame = (upstreamConvAuraModule as NativeConvAuraFactory).computeConvAuraFrame(
+    phase, 0, phaseElapsedMs, dark, phase === 'running', auraStrength, warm,
+  )
   return {
-    strength: idleStrength * scale,
-    reach: reach(darkTier === 'vivid' ? 0.24 : darkTier === 'balanced' ? 0.2 : 0.16),
-    prism: idlePrism,
-    surge: 0,
-    semanticCode: 0,
+    strength: Math.min(1, frame.strength * scale),
+    reach: frame.reach,
+    prism: frame.prism,
+    surge: frame.surge,
+    semanticCode: frame.semantic === 'awaiting-decision' ? 1 : frame.semantic === 'error-halted' ? 2
+      : frame.semantic === 'long-task-complete' ? 3 : 0,
   }
 }
 
@@ -264,11 +229,11 @@ export class ConvAuraController {
             childList: true,
             subtree: true,
             attributes: true,
-            attributeFilter: ['data-phase', 'data-content-phase', 'data-conversation-session', 'data-conversation-content', 'data-conversation-region', 'data-composer-stop', 'aria-busy', 'aria-hidden', 'hidden', 'data-state', 'data-has-browser-hole'],
+            attributeFilter: ['data-phase', 'data-content-phase', 'data-conversation-session', 'data-conversation-content', 'data-conversation-region', 'data-composer-stop', 'aria-busy', 'aria-hidden', 'hidden', 'data-state', 'data-has-browser-hole', 'data-has-drawer-browser-hole'],
           } },
           { target: this.doc.documentElement, options: {
             attributes: true,
-            attributeFilter: ['data-prism-motion-occluded', 'data-ag-cs-wallpaper', 'data-prism-wallpaper-bottom-aura', 'data-prism-wallpaper-peek', 'data-ag-prism-wp-peek', 'data-ag-wp-admire', 'data-ag-wp-bottom-aura', 'data-has-browser-hole', 'data-ag-cs-motion', 'data-ag-cs-ambient', 'data-ag-cs-perf-mode'],
+            attributeFilter: ['data-prism-motion-occluded', 'data-ag-cs-wallpaper', 'data-prism-wallpaper-bottom-aura', 'data-prism-wallpaper-peek', 'data-ag-prism-wp-peek', 'data-ag-wp-admire', 'data-ag-wp-bottom-aura', 'data-has-browser-hole', 'data-has-drawer-browser-hole', 'data-ag-cs-motion', 'data-ag-cs-ambient', 'data-ag-cs-perf-mode'],
           } },
         ], (records) => {
           /* v8 ignore next -- detached on destroy */
@@ -296,11 +261,11 @@ export class ConvAuraController {
           childList: true,
           subtree: true,
           attributes: true,
-          attributeFilter: ['data-phase', 'data-composer-stop', 'data-state', 'data-has-browser-hole'],
+          attributeFilter: ['data-phase', 'data-composer-stop', 'data-state', 'data-has-browser-hole', 'data-has-drawer-browser-hole'],
         } },
         { target: this.doc.documentElement, options: {
           attributes: true,
-          attributeFilter: ['data-prism-motion-occluded', 'data-ag-cs-wallpaper', 'data-prism-wallpaper-bottom-aura', 'data-prism-wallpaper-peek', 'data-ag-prism-wp-peek', 'data-ag-wp-admire', 'data-ag-wp-bottom-aura', 'data-has-browser-hole'],
+          attributeFilter: ['data-prism-motion-occluded', 'data-ag-cs-wallpaper', 'data-prism-wallpaper-bottom-aura', 'data-prism-wallpaper-peek', 'data-ag-prism-wp-peek', 'data-ag-wp-admire', 'data-ag-wp-bottom-aura', 'data-has-browser-hole', 'data-has-drawer-browser-hole'],
         } },
       ], (records) => {
         /* v8 ignore next -- detached on destroy */
@@ -502,6 +467,7 @@ export class ConvAuraController {
       const ambient = root?.getAttribute('data-ag-cs-ambient')
       return root?.getAttribute('data-ag-cs-style') === '1'
         && this.wallpaperAllowsAura(root)
+        && !this.doc?.querySelector('[data-has-browser-hole="true"], [data-has-drawer-browser-hole="true"]')
         && root.getAttribute('data-ag-cs-motion') !== 'off'
         && ambient !== '0'
         && ambient !== '0.0'
@@ -564,9 +530,7 @@ export class ConvAuraController {
     if (this.config.motionLevel === 'off') return false
     /* v8 ignore next -- SSR document guard */
     if (this.doc === undefined) return false
-    if (this.doc.documentElement.getAttribute('data-has-browser-hole') === 'true') return false
-    if (this.doc.body.getAttribute('data-has-browser-hole') === 'true') return false
-    if (this.doc.querySelector('[data-has-browser-hole="true"]') !== null) return false
+    if (this.doc.querySelector('[data-has-browser-hole="true"], [data-has-drawer-browser-hole="true"]') !== null) return false
     return this.wallpaperAllowsAura(this.doc.documentElement)
   }
 
@@ -747,6 +711,7 @@ export class ConvAuraController {
       // default, so the glow never appeared. Intensity comes from `ambientMul` and `darkAura`.
       'medium',
       this.config.ambientMul,
+      this.config.palette === 'warm' && this.config.accentTone === 'follow',
     )
     const speed = this.phase === 'running' ? 1.45 : 0.72
     if (!still && this.frameAtMs !== null) this.flowSec += Math.max(0, Math.min(0.35, (nowMs - this.frameAtMs) / 1000)) * speed
