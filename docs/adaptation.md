@@ -1,5 +1,7 @@
 # Upstream adaptation and settings status
 
+**Bond Codex.** The workspace shows the highest companion level and discovery count, including pending interactions. Click Bond Codex or press Enter to open it directly. The existing stage entry remains available. Viewing the summary does not load the Codex UI.
+
 **Star Tavern.** Animation continues on pointer exit or blur. At 80% coverage, on minimize or while hidden, the stage pauses and resumes from the same animation time. Reduced motion uses on-demand painting. Roster controls follow the restored selection if a save fails.
 
 **Service bindings.** The profile editor shows the saved translation, suggestion and enhancement accounts separately. Disabling another account leaves the current selection intact. Suggestions pause after losing the last service until the user selects one. A pinned enhancer waits for its own account. Changing a shared default clears overrides that mirrored it, preserving independent choices.

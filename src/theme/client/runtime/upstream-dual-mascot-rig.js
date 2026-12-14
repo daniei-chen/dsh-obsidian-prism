@@ -7600,6 +7600,11 @@ void main() {
       el: view,
       canvas,
       open: openStage,
+      openCodex() {
+        if (disposed || !loadCodex) return;
+        openStage();
+        codexController?.openCodex();
+      },
       close: closeStage,
       dispose: disposeStage,
       sync: syncStageControls,

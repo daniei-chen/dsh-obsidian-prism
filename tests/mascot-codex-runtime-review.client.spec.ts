@@ -8,7 +8,7 @@ import { runInNewContext } from 'node:vm'
 import bond from '../src/theme/client/runtime/upstream-mascot-bond-core.cjs'
 import i18n from '../src/theme/client/runtime/upstream-mascot-bond-i18n.cjs'
 import createUi, { type MascotCodexStageOptions, type MascotCodexUi } from '../src/theme/client/runtime/upstream-mascot-codex-ui.cjs'
-import { attachDeferredMascotCodex } from '../src/theme/client/runtime/mascot-codex.ts'
+import { attachDeferredMascotCodex, watchMascotProgress } from '../src/theme/client/runtime/mascot-codex.ts'
 
 const PIN = '6a8919dd41ee5db907692d79cbf7094f18787456'
 const SOURCE = 'src/runtime/mascot-codex-ui.js'
@@ -230,6 +230,38 @@ describe('Codex stage switching and deferred loading', () => {
     expect(shadow.querySelector(`#${api.STYLE_ID}`)).not.toBeNull()
     controller.dispose(); expect(shadow.querySelector(`#${api.STYLE_ID}`)).toBeNull()
     expect(document.getElementById(api.STYLE_ID)).toBeNull()
+  })
+
+  it('shows the highest level and discovered entries across stores without mounting the Codex or keeping stale listeners', () => {
+    const update = vi.fn()
+    const stop = watchMascotProgress(window, update)
+    try {
+      expect(update).toHaveBeenLastCalledWith('Lv.1 · 0/18')
+      localStorage.setItem(bond.STORAGE_KEY, JSON.stringify({v:1,pets:{cat:{xp:90},whale:{xp:30}},codex:{poke:{n:1,p:['cat']}}}))
+      window.dispatchEvent(new StorageEvent('storage', {key:bond.STORAGE_KEY}))
+      expect(update).toHaveBeenLastCalledWith('Lv.3 · 1/18')
+      const store = bond.createBondStore(window)
+      cleanups.push(() => store.dispose())
+      store.record('feed_donut', 'whale')
+      expect(update).toHaveBeenLastCalledWith('Lv.3 · 2/18')
+      expect(document.querySelector('[data-ag-mascot-codex-view]')).toBeNull()
+    } finally { stop() }
+    update.mockClear()
+    window.dispatchEvent(new Event(bond.EVENT_NAME))
+    window.dispatchEvent(new StorageEvent('storage', {key:bond.STORAGE_KEY}))
+    expect(update).not.toHaveBeenCalled()
+  })
+
+  it('opens the direct settings shortcut once, transferring focus after the lazy mount', async () => {
+    const opts = stageOptions(), api = ui(), loadCodex = vi.fn(async () => api)
+    const deferred = attachDeferredMascotCodex({ ...opts, loadCodex })
+    cleanups.push(() => deferred.dispose())
+    deferred.onOpen()
+    expect(loadCodex).not.toHaveBeenCalled()
+    deferred.openCodex(); deferred.openCodex(); await settle()
+    expect(loadCodex).toHaveBeenCalledOnce()
+    expect(opts.view.getAttribute('data-ag-stage-mode')).toBe('codex')
+    expect(document.activeElement).toBe(opts.hdrRight.querySelector('[data-ag-stage-codex-toggle]'))
   })
 
   it('hands keyboard focus from the deferred launcher to the loaded toggle and never steals moved focus', async () => {

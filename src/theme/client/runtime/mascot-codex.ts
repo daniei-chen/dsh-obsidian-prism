@@ -6,6 +6,31 @@ import type { MascotCodexDependencies, MascotCodexStage, MascotCodexStageOptions
 export type { MascotCodexDependencies, MascotCodexUi } from './upstream-mascot-codex-ui.cjs'
 export type MascotCodexLoader = (dependencies: MascotCodexDependencies) => Promise<MascotCodexUi>
 
+/** beta.10 dock-tab-mascot: include pending XP without loading the Codex UI. */
+export function readMascotProgress(win: Window | null) {
+  const snapshot = bond.readSnapshot(win)
+  const level = Math.max(1, ...bond.PET_SPECIES.map(key => bond.resolveBondLevel(snapshot.pets[key].xp).lv))
+  const discovered = bond.CODEX_CATALOG.filter(entry => {
+    const record = snapshot.codex[entry.id]
+    return record && (record.n > 0 || record.p.length > 0)
+  }).length
+  return `Lv.${level} · ${discovered}/${bond.CODEX_CATALOG.length}`
+}
+
+export function watchMascotProgress(win: Window | null, update: (value: string) => void) {
+  const sync = () => update(readMascotProgress(win))
+  const onStorage = (event: StorageEvent) => { if (!event.key || event.key === bond.STORAGE_KEY) sync() }
+  win?.addEventListener(bond.EVENT_NAME, sync)
+  win?.addEventListener('storage', onStorage)
+  sync()
+  return () => {
+    win?.removeEventListener(bond.EVENT_NAME, sync)
+    win?.removeEventListener('storage', onStorage)
+  }
+}
+
+export const mascotCodexLabel = (locale: string) => i18n.t(locale, 'mascotCodexBtn')
+
 /** Own the pending activation and remove all panel listeners when settings close. */
 export function attachDeferredMascotCodex(options: MascotCodexStageOptions & { loadCodex?: MascotCodexLoader }) {
   const { doc, win, hdrRight, getLang, loadCodex } = options
@@ -85,6 +110,13 @@ export function attachDeferredMascotCodex(options: MascotCodexStageOptions & { l
   sync()
   return {
     sync,
+    openCodex() {
+      if (disposed || !opened || !loadCodex) return
+      if (controller) { controller.showCodex(); return }
+      if (button.disabled) return
+      button.focus({ preventScroll: true })
+      void activate()
+    },
     onOpen() {
       if (disposed || opened) return
       opened = true

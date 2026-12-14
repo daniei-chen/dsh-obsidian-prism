@@ -89,6 +89,7 @@ export interface UpstreamMascotCastingStage {
   el: HTMLDivElement
   canvas: HTMLCanvasElement
   open(): void
+  openCodex(): void
   close(): void
   dispose(): void
   sync(): void

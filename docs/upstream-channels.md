@@ -1,5 +1,7 @@
 # beta.10 上游通道覆盖审计
 
+**v0.0.26。** [伙伴页](upstream-evidence/dock-mascot-runtime-review.json)新增 132 行、55 段。累计完整审查 114 份、部分审查 11 份、625 份待审查，共 2,677 段、51,567 行。[安装验证](upstream-evidence/native-v0.0.26.json)覆盖图鉴直达、酒馆可见时长、服务关联、推理等级、原生更新和侧栏。文件统计包括上游工具和文档，不能按文件比例推算功能完成度。
+
 **星光酒馆。** [舞台](upstream-evidence/tavern-stage-runtime-review.json)新增 385 行、59 段。累计完整审查 113 份、部分审查 11 份、626 份待审查，共 2,622 段、51,435 行。[安装验证](upstream-evidence/native-post-v0025-tavern.json)记录酒馆 WebGL2 实际绘制、窗口遮挡、伙伴跳跃、推理等级配色和侧栏。遮挡使用受控比例。
 
 **服务关联和模型目录。** [服务](upstream-evidence/llm-profiles-service-runtime-review.json)、[操作](upstream-evidence/llm-profiles-ops-runtime-review.json)和[旧版同步](upstream-evidence/llm-legacy-sync-runtime-review.json)新增 214 段、1,979 行。累计完整审查 112 份、部分审查 11 份、627 份尚未审查，共 2,563 段、51,050 行。文件审查数不代表功能完成比例。[隔离安装](upstream-evidence/native-post-v0025-bindings.json)覆盖关联标签、失效暂停、显式恢复、数组目录和侧栏。旧版密钥双向同步、跨进程写入保护仍有差异。

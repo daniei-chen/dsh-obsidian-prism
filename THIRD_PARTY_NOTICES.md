@@ -1,5 +1,10 @@
 # Third-Party Open Source Notices & Upstream Credits
 
+The workspace Bond summary and direct Codex entry adapt `vendor/prism-dock/dock-tab-mascot.js`.
+The Star Tavern panel adapts `vendor/prism-dock/dock-mascot-stage.js` with a native
+visibility clock and roster refresh. RMvdesi and Obsidian Prism contributors,
+GPL-3.0-only, beta.10 commit `6a8919dd41ee5db907692d79cbf7094f18787456`.
+
 Translation presets, manual retranslation, mode-specific diagnostics and enhancer
 invalidation adapt `vendor/thought-translator/translator-service.mjs`,
 `vendor/thought-translator/thought-client.js`, `vendor/prism-dock/dock-tab-ai.js`,

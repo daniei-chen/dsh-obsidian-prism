@@ -438,8 +438,24 @@ try {
 
   await close(); await page.reload({ waitUntil: 'domcontentloaded' })
   await page.locator('[data-mascot-stage] [data-mascot-id="cat"]').waitFor()
-  await openStage(); await dialog.locator('[data-ag-stage-codex-load]').click()
+  const beforeDirect = codexChunkRequests.length
+  await settings('workspace')
+  const directCodex = dialog.locator('[data-prism-mascot-codex-open]')
+  await directCodex.waitFor({state:'visible'})
+  const progress = dialog.locator('[data-prism-mascot-progress]')
+  await page.waitForFunction(() => document.querySelector('[data-prism-mascot-progress]')?.textContent?.includes('/18'))
+  const summary = await progress.innerText()
+  const snapshot = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), bondKey)
+  const level = Math.max(...bondCore.PET_SPECIES.map(key => bondCore.resolveBondLevel(snapshot.pets[key]?.xp ?? 0).lv))
+  const found = bondCore.CODEX_CATALOG.filter(entry => snapshot.codex[entry.id]?.n || snapshot.codex[entry.id]?.p?.length).length
+  assert.equal(summary, `Lv.${level} · ${found}/${bondCore.CODEX_CATALOG.length}`)
+  assert.equal(codexChunkRequests.length, beforeDirect)
+  await directCodex.focus()
+  await page.keyboard.press('Enter')
   await dialog.locator('[data-ag-mascot-codex-view]').waitFor({ state: 'visible' })
+  assert.equal(await dialog.locator('[data-ag-stage-codex-toggle]').evaluate(el => el === el.ownerDocument.activeElement), true)
+  evidence.directCodex = { summary, level, found }
+  checks.push('After reload the workspace shows the highest bond level and discovered entry count without preloading Codex. Enter opens the saved Codex directly and transfers focus to its toggle.')
   const persistedXp = persisted.pets.cat.xp
   assert.ok(persistedXp >= codexXp)
   const reloaded = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), bondKey)

@@ -40,7 +40,7 @@ import {
   type PrismSettings,
 } from '../../shared/schema.ts'
 import { createMascotCastingStage, getMascotStageDependencies, type UpstreamMascotCastingStage } from '../runtime/upstream-dual-mascot-rig.js'
-import type { MascotCodexLoader } from '../runtime/mascot-codex.ts'
+import { mascotCodexLabel, watchMascotProgress, type MascotCodexLoader } from '../runtime/mascot-codex.ts'
 import type { MascotStageModule } from '../deferred/mascot-stage.ts'
 import type { MascotStagePanel } from '../runtime/upstream-mascot-stage-panel.cjs'
 import { normalizeWallpaperOptics, WALLPAPER_OPTICS_DEFAULTS, WALLPAPER_OPTICS_KEYS, type WallpaperOptics } from '../../shared/wallpaper-optics.ts'
@@ -598,6 +598,7 @@ export function PrismSettingsSection({
   const castingStageRef = useRef<UpstreamMascotCastingStage | null>(null)
   const castingSaveVersion = useRef(0)
   const [mascotTheaterOpen, setMascotTheaterOpen] = useState(false)
+  const [mascotProgress, setMascotProgress] = useState('')
   const [mascotTheaterLoadFailed, setMascotTheaterLoadFailed] = useState(false)
   const [mascotTheaterAttempt, setMascotTheaterAttempt] = useState(0)
   const mascotTheaterDialogRef = useRef<HTMLDialogElement | null>(null)
@@ -982,7 +983,9 @@ export function PrismSettingsSection({
       isWinter: () => castingStateRef.current.settings.enabled && castingStateRef.current.settings.seasonalTouches && isOfficialSnowSeason(),
     })
     castingStageRef.current = stage
+    const stopProgress = watchMascotProgress(container.ownerDocument.defaultView, setMascotProgress)
     return () => {
+      stopProgress()
       castingStageRef.current = null
       stage.dispose()
       stage.el.remove()
@@ -3224,6 +3227,13 @@ export function PrismSettingsSection({
                     {t('mascotTavernOpen')}
                   </button>
                 </div>
+                {loadMascotCodex && <div className={css.castingHead}>
+                  <span className={css.rowHint} data-prism-mascot-progress="">{mascotProgress}</span>
+                  <button type="button" className={css.actionBtn} data-prism-mascot-codex-open=""
+                    onClick={() => { castingStageRef.current?.openCodex() }}>
+                    {mascotCodexLabel(locale)}
+                  </button>
+                </div>}
               </div>
               <div
                 ref={castingContainerRef}

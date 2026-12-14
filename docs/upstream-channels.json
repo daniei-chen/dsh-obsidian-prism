@@ -1771,6 +1771,22 @@
       ],
       "scope": "All 385 lines of dock-mascot-stage.js in 59 ranges. The native clock excludes covered and hidden time.",
       "limit": "The stage review excludes the complete renderer, atlas and OS coverage probe."
+    },
+    "native-v0.0.26": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-v0.0.26.json"
+      ],
+      "scope": "95 installed functional checks plus four installation/restart checks. Star Tavern WebGL2 motion, direct Codex access, effort tier colors, guarded profile switching, local model search, terminal and browser behavior.",
+      "limit": "Isolated Harness web profiles with synthetic test data and loopback services. Two settings pages share one context. The clipboard and some client responses were controlled. No model prompt was submitted through Harness. The visibility endpoint supplied 79%, 80% and 20%; the installed WebGL2 and CSS response was measured, not physical OS overlap. Reduced-motion atlas recovery, roster rollback and failed disk writes used controlled tests."
+    },
+    "dock-mascot-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/dock-mascot-runtime-review.json"
+      ],
+      "scope": "All 132 lines of the upstream mascot tab in 55 segments, including the Bond summary and direct entry.",
+      "limit": "Harness uses its existing workspace controls, roster selector and native settings lifecycle."
     }
   },
   "channels": [
@@ -2059,7 +2075,8 @@
             "native-post-v0025-profiles",
             "llm-profiles-service-runtime-review",
             "llm-profiles-ops-runtime-review",
-            "native-post-v0025-bindings"
+            "native-post-v0025-bindings",
+            "native-v0.0.26"
           ],
           "limitation": "Cold reasoning, tool summaries and titles wait for the scoped scrollport and its 800px buffer. Cached content remains immediately available. Installed acceptance uses the native disclosure and browser fixtures cover summary and title deferral. Provider quality has separate verification."
         },
@@ -2680,12 +2697,16 @@
             "src/theme/client/runtime/upstream-dual-mascot-rig.js",
             "src/theme/client/ui/PrismSettingsSection.tsx",
             "tests/tavern-visibility.client.spec.ts",
-            "tests/native-mascot.mjs"
+            "tests/native-mascot.mjs",
+            "src/theme/client/runtime/mascot-codex.ts",
+            "tests/mascot-codex-runtime-review.client.spec.ts"
           ],
           "evidence": [
             "mascot-specs",
             "tavern-stage-runtime-review",
-            "native-post-v0025-tavern"
+            "native-post-v0025-tavern",
+            "dock-mascot-runtime-review",
+            "native-v0.0.26"
           ],
           "limitation": "Native file embeds upstream f471395 art/stage modules. Existing component evidence exercises Canvas2D fallback; beta.10 lazy-stage wrapper/actual WebGL are not accepted by it."
         }
@@ -2755,7 +2776,8 @@
             "native-v0020",
             "mascot-hop-runtime-review",
             "native-v0021",
-            "native-post-v0025-tavern"
+            "native-post-v0025-tavern",
+            "native-v0.0.26"
           ],
           "limitation": "Installed Windows Harness verifies both dive-out and pop-in CSS phases after the real new-session route unmounts the source editor, retaining the same stage, actors and canvases and leaving no temporary overlay. Focused tests cover bounded navigation gaps, expired geometry, resize invalidation, rapid redirection, missing targets, visibility, reduced motion and owner cleanup. Installed queue acceptance covers vertical rise/landing, expansion, collapse, native deletion and reduced motion at 390px; the winter switch removes and restores real painted pixels. The native right-side chat registers subagentchat; upstream excludes subagent composers from stage transfers and the adapter preserves that boundary."
         }
@@ -2793,7 +2815,9 @@
             "src/theme/client/runtime/upstream-mascot-bond-core.cjs",
             "src/theme/client/runtime/upstream-mascot-bond-i18n.cjs",
             "src/theme/client/runtime/upstream-mascot-codex-ui.cjs",
-            "src/theme/client/deferred/mascot-codex.ts"
+            "src/theme/client/deferred/mascot-codex.ts",
+            "tests/mascot-codex-runtime-review.client.spec.ts",
+            "tests/native-mascot.mjs"
           ],
           "evidence": [
             "mascot-work-specs",
@@ -2801,7 +2825,9 @@
             "winter-bond-runtime-review",
             "mascot-codex-runtime-review",
             "mascot-bond-locale-runtime-review",
-            "native-v0021"
+            "native-v0021",
+            "dock-mascot-runtime-review",
+            "native-v0.0.26"
           ],
           "limitation": "Installed native acceptance covers on-demand Codex loading, real trusted interaction and XP/discovery persistence across page reload, 390px filtering, stage canvas release, disable cleanup and Bond retention. Harness owns the page/session lifecycle; the plugin does not replace native sessions or permissions."
         }
@@ -2853,7 +2879,8 @@
             "native-v0.0.25",
             "llm-profiles-service-runtime-review",
             "llm-profiles-ops-runtime-review",
-            "native-post-v0025-bindings"
+            "native-post-v0025-bindings",
+            "native-v0.0.26"
           ],
           "limitation": "The Host follows the saved TTL, uses least-recently-used eviction and partitions results by endpoint, protocol, model, locale and sanitized turns. Clock-controlled tests verify expiry and refetch after an endpoint edit. Actual provider quality lies outside this evidence."
         }
@@ -3078,7 +3105,8 @@
             "native-post-v0022-catalog",
             "native-v0023",
             "native-post-v0023-effort-flight",
-            "native-post-v0025-tavern"
+            "native-post-v0025-tavern",
+            "native-v0.0.26"
           ],
           "limitation": "Native reasoning remains owned by Harness. Retained nine-language settings provide motion/tick hints, selected state and diagnostic copy. Installed keyboard, stationary long press, reset/reload, nested Escape, connected focus and 390px checks passed. This is not the upstream Orchestrator Auto panel."
         },
@@ -3563,7 +3591,8 @@
             "native-boundaries",
             "native-layout-current",
             "dock-about-runtime-review",
-            "native-v0.0.25"
+            "native-v0.0.25",
+            "native-v0.0.26"
           ],
           "limitation": "Native forms/provider UI replaces Dock shell/store/bridge; bounded controls do not establish full six-tab Dock/submodule parity."
         },
@@ -3645,7 +3674,8 @@
             "native-post-v0025-profiles",
             "llm-profiles-service-runtime-review",
             "llm-profiles-ops-runtime-review",
-            "native-post-v0025-bindings"
+            "native-post-v0025-bindings",
+            "native-v0.0.26"
           ],
           "limitation": "Gemini and Anthropic are implemented for optional Prism auxiliary endpoints and keep the shared SSRF/permission policy. Harness remains the owner of main-chat providers, credentials and native Sessions."
         },
@@ -3680,7 +3710,8 @@
             "llm-profiles-service-runtime-review",
             "llm-profiles-ops-runtime-review",
             "llm-legacy-sync-runtime-review",
-            "native-post-v0025-bindings"
+            "native-post-v0025-bindings",
+            "native-v0.0.26"
           ],
           "limitation": "Unavailable fixed enhancement accounts pause. Losing the last suggestion account persists a pause. Undo compares affected selections and effective models while retaining unrelated preferences. Multi-file compensation does not coordinate independent writers."
         },
@@ -3719,13 +3750,17 @@
             "src/theme/client/runtime/upstream-dual-mascot-rig.js",
             "src/theme/client/ui/PrismSettingsSection.tsx",
             "tests/tavern-visibility.client.spec.ts",
-            "tests/native-mascot.mjs"
+            "tests/native-mascot.mjs",
+            "src/theme/client/runtime/mascot-codex.ts",
+            "tests/mascot-codex-runtime-review.client.spec.ts"
           ],
           "evidence": [
             "mascot-specs",
             "native-mascot",
             "tavern-stage-runtime-review",
-            "native-post-v0025-tavern"
+            "native-post-v0025-tavern",
+            "dock-mascot-runtime-review",
+            "native-v0.0.26"
           ],
           "limitation": "Installed native acceptance covers the on-demand stage chunk, real Star Tavern Canvas2D render, slot persistence across the theater and casting panels, 390px geometry and canvas release. The native settings/dialog owner remains Harness-integrated UI."
         },
@@ -3893,7 +3928,8 @@
             "native-v0.0.25",
             "llm-profiles-service-runtime-review",
             "llm-profiles-ops-runtime-review",
-            "native-post-v0025-bindings"
+            "native-post-v0025-bindings",
+            "native-v0.0.26"
           ],
           "limitation": "References/attachments/pending/session changes refuse unsafe replacement; no auto submit. Auxiliary profile gaps under prismDock."
         }

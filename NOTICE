@@ -3,6 +3,11 @@ An independent Obsidian Prism plugin for an existing DeepSeek Harness.
 
 Original theme: Obsidian Prism, Copyright (C) 2026 RMvdesi.
 
+Workspace Bond progress, Codex entry and Star Tavern panel adapted from
+vendor/prism-dock/dock-tab-mascot.js and dock-mascot-stage.js, RMvdesi and
+Obsidian Prism contributors, GPL-3.0-only, beta.10 commit
+6a8919dd41ee5db907692d79cbf7094f18787456. The native panel uses visible time.
+
 Service binding labels, model catalog parsing, fallback selection and scoped undo
 adapt vendor/prism-dock/dock-tab-ai-profiles.js, src/daemon/llm-profiles-ops.mjs
 and src/daemon/llm-profiles-service.mjs, RMvdesi and Obsidian Prism contributors,
