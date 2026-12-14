@@ -1,5 +1,12 @@
 # Third-Party Open Source Notices & Upstream Credits
 
+Roster cards, the reduced Tavern editor, appearance switches and metric selection
+adapt `vendor/prism-dock/dock-tab-mascot.js`, `dock-tab-appearance.js`,
+`dock-tab-workspace.js`, `dock-bridges.js` and `dock-i18n-{,v2-}{cjk,latin}.js`.
+RMvdesi and Obsidian Prism contributors, GPL-3.0-only, beta.10 commit
+`6a8919dd41ee5db907692d79cbf7094f18787456`. The React adapter retains native
+preference ownership and localizes only the controls available to this plugin.
+
 The workspace Bond summary and direct Codex entry adapt `vendor/prism-dock/dock-tab-mascot.js`.
 The Star Tavern panel adapts `vendor/prism-dock/dock-mascot-stage.js` with a native
 visibility clock and roster refresh. RMvdesi and Obsidian Prism contributors,
@@ -276,3 +283,5 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 - The December 12 settings follow-up adapts `src/runtime/settings-ext-beta4.js` and the nine-language text from `src/runtime/i18n-ext-beta4.js` into `useCustomFontEditor.ts`, `PrismSettingsSection.tsx` and `settings-extension-copy.ts`. The native font owner validates family names before preview and persistence. The retained `mascot-hop-transition.js` choreography and companion rig now pause on native coverage signals. Source attribution belongs to RMvdesi and Obsidian Prism contributors at beta.10 commit `6a8919dd41ee5db907692d79cbf7094f18787456` under GPL-3.0-only.
+
+The optional CSS starter in `src/theme/client/ui/custom-css-template.ts` adapts `src/utils/custom-css-io.cjs` and `vendor/prism-dock/dock-tab-appearance.js` from RMvdesi / Obsidian Prism beta.10 (GPL-3.0-only). The native settings editor inserts an inert draft and saves only on request.

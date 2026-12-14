@@ -3,6 +3,12 @@ An independent Obsidian Prism plugin for an existing DeepSeek Harness.
 
 Original theme: Obsidian Prism, Copyright (C) 2026 RMvdesi.
 
+Workspace roster choices, fallback controls, appearance groups and the last
+visible metric guard adapt vendor/prism-dock/dock-tab-{mascot,appearance,workspace}.js
+and the Dock locale packs, RMvdesi and Obsidian Prism contributors, GPL-3.0-only,
+beta.10 commit 6a8919dd41ee5db907692d79cbf7094f18787456. Native setters retain
+ownership of font families. Solo rosters and the default whale remain available.
+
 Workspace Bond progress, Codex entry and Star Tavern panel adapted from
 vendor/prism-dock/dock-tab-mascot.js and dock-mascot-stage.js, RMvdesi and
 Obsidian Prism contributors, GPL-3.0-only, beta.10 commit
@@ -249,6 +255,7 @@ Source pin: 264a4d1fbe5298734c4f0ed73a3944fe7a606d24, RMvdesi/obsidian-prism.
 - Retained prompt-enhancer client/panel/i18n and pure enhancer-helpers prompt/output
   functions. Native draft actions, shared guarded endpoint transport, independent
   persisted model/context configuration and request cancellation replace CDP bindings.
+- Adapted the optional CSS starter from src/utils/custom-css-io.cjs for the embedded editor.
 - Retained custom-css-io lexical sanitizer and bounded safe-file logic; ESM imports,
   local revision hashes and authenticated native editor/polling are adapter additions.
 All retained files preserve GPL-3.0-only attribution; the complete Antigravity runtime,

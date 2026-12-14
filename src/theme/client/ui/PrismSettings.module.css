@@ -30,6 +30,14 @@
   gap: 16px;
 }
 
+.appearanceGroup:not([hidden]) { display: contents; }
+.appearanceGroup[hidden] { display: none !important; }
+.section [data-appearance-target][data-prism-search-focus="1"],
+.mascotControls [data-roster-target][data-prism-search-focus="1"] {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
+}
+
 .mascotCastingHost {
   min-width: 0;
 }

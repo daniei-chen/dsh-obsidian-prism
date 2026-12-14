@@ -1,0 +1,973 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/prism-dock/dock-tab-appearance.js",
+      "bytes": 22492,
+      "lines": 121,
+      "sha256": "4329baca69aa4918aa16ee4588f3bba13852dcb62f33e4e35de039d05a42762c",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 2,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The Dock installs an appearance module in a guarded global closure. Harness registers PrismSettingsSection through the settings.section slot in client.tsx. The React section owns the Appearance and All views.",
+          "sha256": "3ba1dd3304aa3c6e1422a83ba9d23197ef0df327bf283e60c1c0ceb9834c5fee"
+        },
+        {
+          "startLine": 3,
+          "endLine": 3,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/schema.ts",
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "CC lists palette, light preset, dark aura, accent, corners and logo capabilities. Native settings use a fixed schema. schema.ts L749-767 maps legacy claude to warm, auto performance to balanced and eco to performance, as LG does.",
+          "sha256": "df6fc7a04941d88bea916b99e54415b6ebd7af03bd3e4ffb21ce13045dc8d4cf"
+        },
+        {
+          "startLine": 4,
+          "endLine": 5,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/schema.ts",
+            "src/settings.ts",
+            "src/theme/client/store.ts"
+          ],
+          "mapping": "Ultra sets ultra motion, 180 FPS, both home effects, ordinary sidebar density, smooth caret and 100% ambience. Native SCENE_PRESETS.ultra at schema.ts L547-557 also sets the ripple alias and mascot to whale. The Dock leaves the current mascot and conversation ripple untouched.",
+          "sha256": "9e65351e6caa8a53c09d3aa1642faf5a9f6ca2b56b3ec00c50db28bdf1162e75"
+        },
+        {
+          "startLine": 6,
+          "endLine": 6,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/schema.ts",
+            "src/theme/client/theme-tokens.ts",
+            "src/native-layout.css",
+            "src/native-organization.css"
+          ],
+          "mapping": "Focus selects subtle motion, 120 FPS, 35% ambience and smooth caret, disabling both home effects, conversation ripple and mascot. Upstream sets sidebarCompact true. Native Focus sets false at schema.ts L566. theme-tokens.ts L426 publishes the attribute consumed by compact native sidebar rows.",
+          "sha256": "6e9ded0606d0d8a81ecec1d807359be3a9959e6bdd8d47af97f2540c3fba42da"
+        },
+        {
+          "startLine": 7,
+          "endLine": 8,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/shared/schema.ts",
+            "src/settings.ts"
+          ],
+          "mapping": "Eco selects motion off, 60 FPS and 0% ambience. It disables home glow and ripple, conversation ripple, mascot, compact rows and smooth caret. Native schema.ts L570-581 also synchronizes the ripple alias. Neither this patch nor the Dock patch selects a performanceMode.",
+          "sha256": "af900d917f0b38362d4eb12b77f404937413671928a45d5f4a022e9501818756"
+        },
+        {
+          "startLine": 9,
+          "endLine": 11,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/store.ts"
+          ],
+          "mapping": "gR, gK, gB and gS look for context, global or window helpers. gW and dEl resolve the window and document root. Native React uses the injected settings store and Harness services. The plugin lifetime owns document effects and subscriptions.",
+          "sha256": "308c2891a20400d9d0778e919b601e19941bcbb186696d127a15827a1268d376"
+        },
+        {
+          "startLine": 12,
+          "endLine": 13,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/schema.ts",
+            "src/theme/shared/native-appearance.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "DF supplies fallback values, then global and context store defaults can override them. Native DEFAULT_PRISM_SETTINGS starts with host palette and balanced darkAura. The pinned Dock store uses obsidian and subtle. Native appearance import maps auto to system and delegates UI and terminal families to Harness.",
+          "sha256": "d4d56e1d7ac1d6237d32263d8130cac249f654226ea25c6c387fff006a5ee098"
+        },
+        {
+          "startLine": 14,
+          "endLine": 14,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/store.ts",
+            "src/theme/client/runtime/appearance-groups.ts",
+            "src/theme/client/ui/appearance-group-copy.ts",
+            "tests/appearance-groups.spec.ts",
+            "tests/native-typography.mjs"
+          ],
+          "mapping": "The plugin instance remembers enabled visual choices and exact native font family strings in memory. There is no theme pack manifest cache.",
+          "sha256": "1be72a5788192340dbd5e2bffd2d421371edcf67292d3e331b9b472b9977cc7b"
+        },
+        {
+          "startLine": 15,
+          "endLine": 16,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/runtime/appearance-groups.ts",
+            "src/theme/client/ui/appearance-group-copy.ts",
+            "tests/appearance-groups.spec.ts",
+            "tests/native-typography.mjs"
+          ],
+          "mapping": "Group settings are hidden after explicit disable. Expanding and searching reveal them without changing the stored settings. Initially inactive controls remain accessible on first opening.",
+          "sha256": "aef6e8b0a6e2020e22a423b49ffc2db4e8e232a717528784623bb935d0b5a307"
+        },
+        {
+          "startLine": 17,
+          "endLine": 18,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/store.ts"
+          ],
+          "mapping": "tx and gC prefer Dock bridges and fall back to local translation and config state. Native rows use translatePrism, localized component copy and the settings store. A field value comes from the synchronized Harness settings snapshot.",
+          "sha256": "b93f14a7d35677b1657cced101e33dc06498963e9859e4fe6eda762e6c3d4978"
+        },
+        {
+          "startLine": 19,
+          "endLine": 19,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/schema.ts",
+            "src/settings.ts"
+          ],
+          "mapping": "vO substitutes defaults for nullish fields, recognizes boolean strings and applies LG before display. Native coerceBool at schema.ts L671-675 also accepts numeric zero and one. The schema validates each field and can fall back on invalid input instead of stringifying arbitrary values.",
+          "sha256": "8f5d8adac772973a551a5819ebe29bd89865fb7aa4dd3c4ccaa01fd093e95a4e"
+        },
+        {
+          "startLine": 20,
+          "endLine": 20,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/wallpaper-theme-pause.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "isW accepts wallpaper state from context or store and root markers data-ag-prism-wallpaper and data-ag-wp-live. Native wallpaper handling observes the wallpaper marker for theme changes. The appearance rows do not derive an equivalent wallpaper-active override indicator.",
+          "sha256": "b57024fe51562869c0f02e0119e14dca5d270df31d9274fd572f2f6dcb57ef88"
+        },
+        {
+          "startLine": 21,
+          "endLine": 21,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/runtime/wallpaper-theme-pause.ts"
+          ],
+          "mapping": "rTh forces dark for wallpaper, then checks an explicit preference, several resolved theme fields, the root marker and finally dark. Native syncEnvironment sends theme.getTheme().active.colorScheme. WallpaperThemePause.onThemeCommit can pause an enabled wallpaper on explicit light selection when pauseOnLightTheme is set and offers undo.",
+          "sha256": "f0715e2b07810842f25f87698939ea8d083382d6952cf475c790278bd1e0e2a6"
+        },
+        {
+          "startLine": 22,
+          "endLine": 22,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/shared/native-appearance.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "gEN requires getZoomLevel, zoomIn, zoomOut and resetZoom on electronNative. The native settings injection supplies theme preference and font actions. It does not expose this four-method zoom contract.",
+          "sha256": "c32c31e8f97a7ba72ab70a30ef2ac726337c5d54cf6a847b9a7641bb4f4cb4ef"
+        },
+        {
+          "startLine": 23,
+          "endLine": 24,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/schema.ts",
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "gMf resolves Classic Obsidian, a matching context or cached manifest, or permissive defaults. hC hides only explicitly false capabilities outside Classic. Native token selection has no per-theme manifest, so available controls do not follow those flags.",
+          "sha256": "45e8cd7edf490b25fee497b3751a08e1deb297a877db65fc8398b404454aa3aa"
+        },
+        {
+          "startLine": 25,
+          "endLine": 27,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "okT rejects non-theme, uninstalled, unverified, corrupted, sleeping and disabled packs. lTh merges installed and pack lists or uses epoch-matched cache, trims and deduplicates IDs, excludes lithos-demo and prepends Classic. sTh requires another choice. The native palette selector is a fixed color setting, with no installed pack catalog.",
+          "sha256": "ab143e8f07f9958d6cae83177781ee2a2136f2cae42804587d9d056ec2aaa289"
+        },
+        {
+          "startLine": 28,
+          "endLine": 28,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/settings.ts"
+          ],
+          "mapping": "pt awaits patchConfig and routes a rejection to a human error or offline toast. Native persistSetting catches synchronous and asynchronous failures and reports only the latest operation. NativePrismSettings.patch checks readiness and writability before submitting a batch of normalized fields.",
+          "sha256": "d0df11445c8869f45abe42d2a0e9cff1a69c5ac3d76bf8268bd81b4392688b7b"
+        },
+        {
+          "startLine": 29,
+          "endLine": 29,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/native-appearance.ts",
+            "src/theme/client/runtime/native-theme-transition.ts"
+          ],
+          "mapping": "sTM accepts dark, light or auto and tries the context setter, shell toggle with store synchronization, then a config patch. The native setHostTheme binding at client.tsx L604-608 anchors a transition to the focused control and writes the Harness preference. System is the native automatic mode.",
+          "sha256": "b813b386968a4f872c7e6c4d0028bd8222e517da305033b7a13d8c4ec7476e92"
+        },
+        {
+          "startLine": 30,
+          "endLine": 32,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "syA requires callDock. A changed dlcEpoch invalidates the cached pack list and loaded flag. The Harness settings slot takes its theme from a subscription. It has no equivalent DLC revision or catalog invalidation path.",
+          "sha256": "beeb3a990973385cc4c33ba50a9c5b254aa31b83a2082d6a43b69d995fe2ae36"
+        },
+        {
+          "startLine": 33,
+          "endLine": 35,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "The Dock supplies a built-in Classic manifest or reuses a matching state manifest. Otherwise it avoids a duplicate pending ID, requests dlc-theme-manifest and refreshes after success. Native theme changes recompute Prism tokens from settings without requesting a manifest.",
+          "sha256": "a59ca8e32f8f68dca328f53fa80d210b41f9fca88afdf41cb73403f313c88fed"
+        },
+        {
+          "startLine": 36,
+          "endLine": 40,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "The Dock requests dlc-state only without state, loaded or pending data. It caches installed or packs, updates the epoch and refreshes when old or new packs qualify. A rejection clears the pending flag. The native appearance component does not enumerate downloadable themes.",
+          "sha256": "7c102401b2894dbc6d13fce22cbac86c652fb8ac6853f1d803750f5e2585af16"
+        },
+        {
+          "startLine": 41,
+          "endLine": 43,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/useCustomFontEditor.ts",
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/shared/fonts.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "mFnt initializes the current value and an example placeholder, disables autocomplete and spelling and caps input at 160 characters. Chat and code use MAX_CUSTOM_FONT_LENGTH and localized examples. NativeTypographySettings.tsx L38-40 validates the UI and terminal drafts on commit without those input attributes.",
+          "sha256": "27aef3c61d96eb375acd2f2a22af8f866772154b7da160385c1ec676f7322061"
+        },
+        {
+          "startLine": 44,
+          "endLine": 45,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/useCustomFontEditor.ts",
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The Dock couples a hidden unsaved badge with a Save button whose title advertises Ctrl+S. The chat and code rows offer local font discovery and Reset. Native UI and terminal inputs report invalid text. Neither editor displays this explicit save and unsaved pair.",
+          "sha256": "95b5657d803818101915a1eff72f59cf4904b06c73fe19da7d0a3a12a3e1a1a0"
+        },
+        {
+          "startLine": 46,
+          "endLine": 46,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/useCustomFontEditor.ts",
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/shared/fonts.ts"
+          ],
+          "mapping": "The Dock compares the trimmed 160-character draft to the last value, changes button emphasis and updates its baseline before patch completion. useCustomFontEditor.ts L31-56 sanitizes, previews and schedules a 180 ms save. NativeTypographySettings.commit blocks rejected input and submits the normalized family directly.",
+          "sha256": "b233ca65813d775580c3f6aeca3c533aa55fac37b2617e5c8186b7ad7c164a14"
+        },
+        {
+          "startLine": 47,
+          "endLine": 47,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/useCustomFontEditor.ts",
+            "src/theme/client/ui/NativeTypographySettings.tsx"
+          ],
+          "mapping": "The Dock registers the per-input dirty predicate for the appearance tab and releases it on cleanup. The native chat/code hook tracks local edits and owns its timers. There is no comparable appearance-wide leave guard for a dirty font field.",
+          "sha256": "d02b75e006cff68273bda8188bf27851552ae401610e96371c6a01694e2d2251"
+        },
+        {
+          "startLine": 48,
+          "endLine": 48,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/useCustomFontEditor.ts",
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The Dock commits on blur, Save, Enter and Ctrl/Cmd+S, excluding composition and keyCode 229. useCustomFontEditor.ts L68-90 handles composition, blur and Enter. NativeTypographySettings.tsx L39-40 checks isComposing for Enter and saves on blur. Neither has the local Ctrl/Cmd+S branch.",
+          "sha256": "ca683c7d852d2eae2bd7ddb90b7e7eaeabeabdbc67d2120b613cafb8b4de7676"
+        },
+        {
+          "startLine": 49,
+          "endLine": 51,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The Dock places a default reset, label, input, Save and shortcut hint in one stacked row. Native chat and code resets clear the custom field and select default. Text and terminal families can return to default via the preset list. There is no shared shortcut strip.",
+          "sha256": "8969522c7eff1efe29a60241e022997d54d7db6552e1f50babd52dc9b8391d7f"
+        },
+        {
+          "startLine": 52,
+          "endLine": 54,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/store.ts"
+          ],
+          "mapping": "render clears the host container and loads config, theme, wallpaper and pack information, falling back to Classic for a missing selection. Native show(appearance) renders the settings subtree from the store. Its live preview uses the host color scheme and Prism values without pack resolution.",
+          "sha256": "5a3c223d165da966433208fb0245ceb02f2a00224cde221e721772d5668a318a"
+        },
+        {
+          "startLine": 55,
+          "endLine": 55,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "The Dock derives performance, motion-off and home-off flags and a test ID per field. Native glowInactive combines configured motion and layout. resolveEffectiveMotionLevel also includes battery and OS preferences. Most Prism controls expose data-prism-setting and value attributes.",
+          "sha256": "7cf4205e617b49d21f1e93c7e47885d43fa783137982835be407a28dfad82815"
+        },
+        {
+          "startLine": 56,
+          "endLine": 56,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/settings.ts"
+          ],
+          "mapping": "segmentRow maps short option specifications to localized or literal labels and accepts defaults, descriptions and override hints. Native .segmented wraps aria-pressed buttons, with separate labels and setField handlers. Native reset is available for modified indexed fields through search rather than on each segment row.",
+          "sha256": "7f9944a00686fd04869501b21e7e2010aa403b39a52a257ebaa3c1b3770edead"
+        },
+        {
+          "startLine": 57,
+          "endLine": 58,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/settings.ts"
+          ],
+          "mapping": "The Dock builds boolean switches and selects with default values, hints and optional selection callbacks. Native booleans commonly use paired buttons. Font selects either write a Prism field or call native typography actions, depending on the role.",
+          "sha256": "1beee5764492bd2051e6e5be28f94f3dd551c812646e31abe98eb1b2503edfa2"
+        },
+        {
+          "startLine": 59,
+          "endLine": 59,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "grp omits an empty section and gives each retained section an ID and translated title. Native tab bodies conditionally render their own rows and fieldsets. They do not preserve the six Dock section IDs.",
+          "sha256": "71637e87ca2ca68e0008c60e60950d11c1f4cc39b8b1318cf9369c6d6c340bb6"
+        },
+        {
+          "startLine": 60,
+          "endLine": 60,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/theme-tokens.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "mOv prioritizes home layout off for home effects, then motion off, then performance. Native homeRipple dims only for layout off and homeGlow for layout or motion off. The conversation ripple row has no matching override reason. Effective battery and reduced-motion state is available for native hints.",
+          "sha256": "ebf0b082ab08a8bc3c1e9fa43a7e97c1208d4afa75774fe96c2aa39d54910635"
+        },
+        {
+          "startLine": 61,
+          "endLine": 62,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "The Dock starts pack synchronization, writes themeId on selection, then refreshes a Classic or asynchronously fetched manifest. Native setHostTheme and buildPrismTokenOverrides change preference and palette. No themeId switch or post-selection capability reload is exposed.",
+          "sha256": "c94291d490552627f60c0ff48a7808d06ccb4dbce7e4130dc3b6ed120e2d5359"
+        },
+        {
+          "startLine": 63,
+          "endLine": 63,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/CustomCssSettings.tsx",
+            "src/theme/host/custom-css-service.ts"
+          ],
+          "mapping": "runD blocks repeat clicks, handles a missing callDock bridge and restores the button after resolution or rejection. CustomCssSettings uses busy state, cancellable requests and inline status for its own read and save actions. It has no generic Dock command dispatcher.",
+          "sha256": "d41cccf603f08490c3f4c6b4778e57e34c48a00d5ccff56daf6d2a9dfc08ef32"
+        },
+        {
+          "startLine": 64,
+          "endLine": 65,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/native-appearance.ts"
+          ],
+          "mapping": "The Dock creates a zoom row only when the desktop bridge passed gEN. Native Prism has no hostZoom row. Font size controls affect typography and do not scale the entire application.",
+          "sha256": "341c36008ea49601b890121d9e735ba637daff88f3befca060e62ce4d8ca7094"
+        },
+        {
+          "startLine": 66,
+          "endLine": 68,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The Dock rounds 100 times 1.2 raised to the zoom level and initially shows 100% between labeled minus and plus buttons. The percentage is also Reset. The native text size selector and panel size selector use pixels and provide no current zoom readout.",
+          "sha256": "eb2218addd5a2379eb80b07e9fa3e613fff7edb3fc4da6cb31f0856702b6291d"
+        },
+        {
+          "startLine": 69,
+          "endLine": 70,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/NativeTypographySettings.tsx"
+          ],
+          "mapping": "The Dock reads either a synchronous or asynchronous zoom level on mount and after each action, including rejected action promises. Native typography writes theme.setFontSize and observes the theme snapshot. It does not implement zoomIn, zoomOut or resetZoom.",
+          "sha256": "e24908e8bb3c0569a582e903ede67b5f8cbb531868910c3062e5e37ea457e06d"
+        },
+        {
+          "startLine": 71,
+          "endLine": 72,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/NativeTypographySettings.tsx"
+          ],
+          "mapping": "The upstream zoom row has a localized group name and separate action buttons. No such group is mounted by PrismSettingsSection or NativeTypographySettings. This review makes no claim about application shortcuts outside Prism.",
+          "sha256": "a40ee041d16c977a04209808bff66e00319b1aa903ea9d72756aa0b138badede"
+        },
+        {
+          "startLine": 73,
+          "endLine": 73,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/shared/native-appearance.ts"
+          ],
+          "mapping": "The theme group combines Auto, Dark and Light, reset, optional zoom and a conditional pack selector. The native data-prism-host-theme group shows Light, Dark and System when a setter exists. Selecting System follows the host. It lacks a separate reset affordance, zoom bar and pack picker.",
+          "sha256": "b937fd57d25cfa98c29f4a73e787aa691bec6842044ec16995da4fff344777db"
+        },
+        {
+          "startLine": 74,
+          "endLine": 75,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "The Dock builds separate dark and light atmosphere branches, counts unsupported features and prepares a wallpaper override hint. The native previewStyle reads colorScheme. Native settings keep the palette, aura and light controls mounted together.",
+          "sha256": "2857b2927f187c0d6696abdb1ad701e3b04840e8b32d725908b6783ed1336d9a"
+        },
+        {
+          "startLine": 76,
+          "endLine": 76,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "Dark mode offers Host, Obsidian and Warm with a separate notice for a non-host choice. The native palette row shows Obsidian, Warm and Host in either scheme with a static paletteDesc. buildPrismTokenOverrides still uses the palette for light colors, so hiding it in light mode can conceal a setting that affects the page.",
+          "sha256": "07476403afe54636979fc8b73a21e0e0465a6bf38efac05bfd547eae6e8f009c"
+        },
+        {
+          "startLine": 77,
+          "endLine": 77,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/runtime/conv-aura-controller.ts"
+          ],
+          "mapping": "The Dock gates both Prism/Neon style and Subtle/Balanced/Vivid strength on one darkAura capability and passes the wallpaper hint. Native rows remain selectable in light mode. computeConvAuraOptics receives strength and style. The preview uses the conversation idle optical strength with its ambient multiplier, ignoring dark tiers and Neon when the host resolves to light.",
+          "sha256": "a641a827c3caf3d07e872ceb17b537dd0389191ea7e31cae2338a839798fa5c0"
+        },
+        {
+          "startLine": 78,
+          "endLine": 78,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "Upstream shows Crystal or Alabaster only on the light branch. Native lightPresetHintKey dims the still-editable row in dark mode and for Warm or Host. Host inherits surfaces, Warm selects the warm light map, and Obsidian permits either light preset.",
+          "sha256": "312eb51c6abe4b7e180c7d369dcaa7caef618ad041bf06fa4e1a2e381014d3bd"
+        },
+        {
+          "startLine": 79,
+          "endLine": 79,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "The five native accent choices match Follow, Cobalt, Iris, Amber and Mono. Native buttons include color dots. The Host palette can receive accent-only token overrides. No theme pack can hide this row in the native panel.",
+          "sha256": "5d0184772cb58396221bcfaf6b8f4dba8038e32c943c23eea42838903df4d2cc"
+        },
+        {
+          "startLine": 80,
+          "endLine": 80,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/theme-tokens.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "Both expose 0%, 35%, 70% and 100% ambient intensity without a theme capability check. Native previewStyle scales the preview shadow and client.tsx supplies a numeric ambient multiplier to the visual engines.",
+          "sha256": "10fb5596fc365418b02809e6a6dbf2dbc268fa2d7b3e08f986d10031aee6f7c1"
+        },
+        {
+          "startLine": 81,
+          "endLine": 81,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "Sharp, Balanced and Soft are present. The native preview uses radii 4, 9 and 14 px. theme-tokens sets data-ag-cs-corners and prism-core.css L274-294 defines the three radius sets.",
+          "sha256": "c4d0c8457df98940bfb205ea8406891d591ab6edc3fb5429342bc7c4a6cde9a4"
+        },
+        {
+          "startLine": 82,
+          "endLine": 82,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/ui/PrismWhaleEmblem.tsx"
+          ],
+          "mapping": "Accent and Foreground both reach the native logo setting. PrismWhaleEmblem receives logoInk and accentTone in the preview. The foreground option uses currentColor. The control is independent of pack metadata.",
+          "sha256": "7f47b8373786251df7b8e880bd4a186de020a1c381ef2bf86f3f0241e45116d7"
+        },
+        {
+          "startLine": 83,
+          "endLine": 84,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/styles/prism-user-bubbles.css",
+            "src/theme/client/styles/prism-permission-icons.css",
+            "src/theme/client/runtime/appearance-groups.ts",
+            "src/theme/client/ui/appearance-group-copy.ts",
+            "tests/appearance-groups.spec.ts",
+            "tests/native-typography.mjs"
+          ],
+          "mapping": "Nonclassic bubbles or colored permission icons activate Visual Accents. Both child selectors retain native mutation ownership.",
+          "sha256": "ea83329e2a15267d0f2737e04a960c81ac5ef9be834727ea8516c73384827c76"
+        },
+        {
+          "startLine": 85,
+          "endLine": 86,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/settings.ts",
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/runtime/appearance-groups.ts",
+            "src/theme/client/ui/appearance-group-copy.ts",
+            "tests/appearance-groups.spec.ts",
+            "tests/native-typography.mjs"
+          ],
+          "mapping": "Switching off remembers the pair after one accepted classic/off write. The next enable restores that pair or starts with Prism. A refused write cannot replace remembered settings.",
+          "sha256": "486b9b3a468c806fd8cae031503975ae8956336cef08068fae3fd53a0b735121"
+        },
+        {
+          "startLine": 87,
+          "endLine": 87,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "For a nonclassic theme with hidden rows the Dock prepends one capability notice. The native panel has no hidden-capability count or theme manifest. Its light-preset hint describes the current palette rather than omitted features.",
+          "sha256": "7a29e8b63ecb63874e7fc24e7c63c8a869bd8094419cb5acfaf0e5c84d96122a"
+        },
+        {
+          "startLine": 88,
+          "endLine": 88,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/fonts.ts",
+            "src/theme/shared/native-appearance.ts",
+            "src/theme/client/ui/NativeTypographySettings.tsx"
+          ],
+          "mapping": "After Atmosphere the Dock resolves four font roles. UI and chat share Default, System Sans, Noto Sans, Inter, HarmonyOS Sans and Custom. Native CHAT_FONT_PRESETS and NATIVE_UI_FONTS use corresponding IDs. NativeTypographySettings renders nondefault preset IDs directly, including system-sans and noto-sans.",
+          "sha256": "ba6f676e341a8425fec47a2df53c82ec7a4de735c4d12b71c277d04904c09bd4"
+        },
+        {
+          "startLine": 89,
+          "endLine": 89,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/useCustomFontEditor.ts",
+            "src/theme/client/ui/NativeTypographySettings.tsx"
+          ],
+          "mapping": "cF derives a localized custom-field label and passes a role-specific example to mFnt. Chat and code use extension examples. The native text and terminal custom fields have accessible labels but lack equivalent example stacks.",
+          "sha256": "1519d8d6bbb7fc4b26eff191dbf3a8ea019c5e03dc8626cfe8e8a872dee3e7f4"
+        },
+        {
+          "startLine": 90,
+          "endLine": 90,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/shared/fonts.ts",
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "The Dock typography group includes default/12/14/16 px, chat fonts and code choices JetBrains Mono, Cascadia Code and SF Mono. Native uiFontSize changes the Prism panel via PrismSettings.module.css L15-17. Harness text size separately offers 10-22 px. Workspace conditionally mounts chat and code editors and displays nondefault code IDs such as sfmono.",
+          "sha256": "e31a0e196baaa482557685498aab847a3d050714bca60e57f407682f54535a26"
+        },
+        {
+          "startLine": 91,
+          "endLine": 91,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/CustomCssSettings.tsx",
+            "src/theme/host/custom-css-service.ts"
+          ],
+          "mapping": "cAct creates command buttons with success toasts and bridge-failure reporting. CustomCssSettings.tsx L52-79 instead renders save status or an inline alert and shows a count of removed rules after a successful sanitized save.",
+          "sha256": "487265ac7b0a45748aa41f7be186ecfccf59a32e7f25d8156ab083565734a98e"
+        },
+        {
+          "startLine": 92,
+          "endLine": 92,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/CustomCssSettings.tsx",
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/client/runtime/appearance-groups.ts",
+            "src/theme/client/ui/appearance-group-copy.ts",
+            "tests/appearance-groups.spec.ts",
+            "tests/native-typography.mjs"
+          ],
+          "mapping": "Custom Fonts & Styles combines the current CSS preference with the exact native text and terminal family strings. Font size and chat/code font selections are separate.",
+          "sha256": "35aa11a10fba90d6eac56a07bd95e033b23376e5c719cbdbdb5a94ce74f741ad"
+        },
+        {
+          "startLine": 93,
+          "endLine": 93,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/CustomCssSettings.tsx",
+            "src/client.tsx",
+            "src/theme/client/runtime/custom-css.ts",
+            "src/theme/client/runtime/appearance-groups.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/appearance-group-copy.ts",
+            "tests/appearance-groups.spec.ts",
+            "tests/native-typography.mjs"
+          ],
+          "mapping": "A native checkbox and the custom assets group can change customCss. Searching the checkbox also exposes the single-field reset.",
+          "sha256": "e682f77b9bd80069d222b699ea3da8ea7fbdd52ed8b2894cef20f0f17af0ed84"
+        },
+        {
+          "startLine": 94,
+          "endLine": 94,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/CustomCssSettings.tsx",
+            "src/theme/client/runtime/custom-css.ts",
+            "src/theme/host/custom-css-service.ts",
+            "src/theme/client/ui/custom-css-template.ts"
+          ],
+          "mapping": "The Dock offers Open, Create Template and Reload. The native workspace embeds the editor instead of launching an external process. Insert template requires an empty saved stylesheet and empty draft. Reload confirms discarding changes. Only explicit Save writes the revision-checked draft and notifies the controller.",
+          "sha256": "d2475a66cba609175aece63a47fe1bfc3a20e3e420a2ba15da56c25959ca7acd"
+        },
+        {
+          "startLine": 95,
+          "endLine": 95,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/client.tsx",
+            "src/theme/shared/native-appearance.ts",
+            "src/theme/shared/terminal-font.ts",
+            "src/theme/client/ui/CustomCssSettings.tsx",
+            "src/theme/client/runtime/appearance-groups.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/appearance-group-copy.ts",
+            "tests/appearance-groups.spec.ts",
+            "tests/native-typography.mjs"
+          ],
+          "mapping": "The workspace groups the native text and terminal families and the existing CSS editor. A hidden editor stays mounted so its unsaved text survives toggling.",
+          "sha256": "e9c601e6c7093d5f8122dac6ed501d3eb3f4772dd5e8c41e7eb2fa1cc7142571"
+        },
+        {
+          "startLine": 96,
+          "endLine": 97,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/client/ui/CustomCssSettings.tsx",
+            "src/theme/client/runtime/appearance-groups.ts",
+            "src/theme/client/ui/appearance-group-copy.ts",
+            "tests/appearance-groups.spec.ts",
+            "tests/native-typography.mjs"
+          ],
+          "mapping": "An explicit disable records the prior family strings and CSS preference. The native form and theme setters are distinct owners. A concurrent family change prevents the stale write. A rejected setter triggers best-effort compensation; this is not a multi-owner atomic operation.",
+          "sha256": "173c4b9bf15086d3e3b3dd9e8734c6bf46a96cb3620de5412942058643410f33"
+        },
+        {
+          "startLine": 98,
+          "endLine": 99,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/schema.ts",
+            "src/theme/client/store.ts"
+          ],
+          "mapping": "The Dock compares every key in a spec against normalized values and takes the first match or none. store.ts L52-58 compares each native spec against confirmed settings. The extra Ultra mascot constraint and different Focus compact flag can change which preset appears selected.",
+          "sha256": "58abab5b2cc22cce9830fcfc62662ff21d64d189bc4335727b564c09aaa87495"
+        },
+        {
+          "startLine": 100,
+          "endLine": 101,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The Dock gives Scene Preset its own stacked control, field ID and title inside Motion. Native presetRow is in the shared settings header above the tab content. Its label is visible but it is not registered as a searchable setting.",
+          "sha256": "86ee01d8181e345211c4e6e7712804848c56297617aef2a2e53f78ad7c2cc0bd"
+        },
+        {
+          "startLine": 102,
+          "endLine": 103,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/settings.ts",
+            "src/theme/shared/schema.ts",
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/runtime/appearance-groups.ts",
+            "src/theme/client/ui/appearance-group-copy.ts",
+            "tests/appearance-groups.spec.ts",
+            "tests/native-typography.mjs"
+          ],
+          "mapping": "Three native preset buttons form a named group with pressed state. Native preset comparisons retain the existing whale and sidebar defaults.",
+          "sha256": "506e3767ab8d39b6e832a5dd0e853b55e9a28b6c44d6df3f3cd4c11241225325"
+        },
+        {
+          "startLine": 104,
+          "endLine": 104,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/client.tsx",
+            "src/theme/client/runtime/upstream-battery-power.cjs"
+          ],
+          "mapping": "The Dock offers an off-by-default battery switch and reset. Native RuntimeSettings.tsx L131-137 exposes Off and On in Workspace. The opt-in battery guard observes charging when supported. client.tsx temporarily selects motion off and performance mode while saving power without overwriting the preferences.",
+          "sha256": "02eed6253739c035d7eb21dc5c10238ad520f27f8ae7284fae24c9b8b29bbcbd"
+        },
+        {
+          "startLine": 105,
+          "endLine": 105,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/runtime/home-ripple-controller.ts",
+            "src/theme/client/runtime/conv-aura-controller.ts"
+          ],
+          "mapping": "Both offer Studio/Classic/Off, glow and ripple switches, four conversation ripple and motion levels, three performance modes and 60/120/180/native FPS. Dock adds a performance warning for non-60 targets. Native targetFps lacks that hint. client.tsx passes the selected target to both controllers, so the Dock warning alone cannot establish a native 60 FPS cap.",
+          "sha256": "c7102a423adf55dd66b7c772126557378fdf3d6282eb199c98bd54574c780c25"
+        },
+        {
+          "startLine": 106,
+          "endLine": 106,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/runtime/font-customizer.ts"
+          ],
+          "mapping": "The Dock puts code ligatures and Ignore Reduced Motion in a collapsed Advanced details element. Native codeLigatures is in Workspace and ignoreReducedMotion in Appearance. Motion off dims the override and still wins in resolveEffectiveMotionLevel. There is no joint disclosure.",
+          "sha256": "e448e25f36e40d4c76fa573bb582ab983cb230a9d46ba8201ea3fa4e6f8590a9"
+        },
+        {
+          "startLine": 107,
+          "endLine": 108,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/RuntimeSettings.tsx"
+          ],
+          "mapping": "The Dock appends Theme, Atmosphere, Typography, Custom Assets, Motion and Advanced in order. The native Appearance tab begins with a live sample and mixes palette and motion rows. Workspace owns fonts, CSS and battery. All renders both subtrees.",
+          "sha256": "305c46cfffa913468e39b6ad0dbc6a6a65e0cd56217b3d866f6bd1a37622ec21"
+        },
+        {
+          "startLine": 109,
+          "endLine": 109,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "SIDS provides six stable search destinations within Appearance. Native focusSearchedField works with mounted row references under All and can scroll to the first enabled control. It does not require the six upstream anchor IDs.",
+          "sha256": "692eac707f3c1c659004c0fb58a4704b9f0341914465001eceaa1be92d692a63"
+        },
+        {
+          "startLine": 110,
+          "endLine": 110,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/client/ui/CustomCssSettings.tsx",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/theme/client/runtime/appearance-groups.ts",
+            "src/theme/client/ui/appearance-group-copy.ts",
+            "tests/appearance-groups.spec.ts",
+            "tests/native-typography.mjs"
+          ],
+          "mapping": "The index includes both group controls, UI and terminal families, CSS and mounted plugin fields. It does not yet reproduce all 36 upstream descriptors or the complete keyword table.",
+          "sha256": "382b8975d78ed1ddda2119a4d6074277f63ad01de29a66d72f74c7f958ff3c25"
+        },
+        {
+          "startLine": 111,
+          "endLine": 112,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "getSearchItems localizes all six section labels and resolves light mode before indexing. Native searchMatches uses the setting key and text from row titles, hints and legends. It supports multiple terms and a modified-only filter. Entering a query switches to All.",
+          "sha256": "0d93c3f0d2a3ffb4cf729052cd9bfaa3daaa4300cbc4d61d1796a3cb1cd4c6fb"
+        },
+        {
+          "startLine": 113,
+          "endLine": 115,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/client/ui/CustomCssSettings.tsx",
+            "src/theme/client/runtime/appearance-groups.ts",
+            "src/theme/client/ui/appearance-group-copy.ts",
+            "tests/appearance-groups.spec.ts",
+            "tests/native-typography.mjs"
+          ],
+          "mapping": "Searching temporarily reveals collapsed groups. Font and group results focus the native targets. The native picker retains its own conditional custom input state.",
+          "sha256": "d517afb9c129564f228d9a608ed5a6bd9e56b52559d201648e786e32614c6770"
+        },
+        {
+          "startLine": 116,
+          "endLine": 116,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/NativeTypographySettings.tsx"
+          ],
+          "mapping": "The Dock hides unavailable pack and zoom controls, the inactive color branch and custom font inputs for non-custom presets from search. This predicate does not inspect manifest capability flags. Native search follows mounted Prism fields, so both color branches remain searchable while chat and code custom fields depend on selection.",
+          "sha256": "05617266cfdecb7efe7dcd25fb6796f41351db59611de4ac83ee2313228802bb"
+        },
+        {
+          "startLine": 117,
+          "endLine": 118,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Each Dock result supplies a stable appearance ID, field and section metadata, localized title, collapsed state and keywords. Native results offer a row jump, temporary highlight, focus and reset to the default for a modified field. Search filters mounted rows rather than returning a Dock result object.",
+          "sha256": "bbef5b52e74bfa449c210834a8b830e16d1720a2057b20dfbb5f7f9c3d48422f"
+        },
+        {
+          "startLine": 119,
+          "endLine": 121,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/store.ts"
+          ],
+          "mapping": "The module exposes render and getSearchItems through the global Dock registry and optionally CommonJS. Harness uses its registered settings section, React state and store. The plugin does not register a separate global Appearance module.",
+          "sha256": "ccc7f43517e94251d704fd414f69d66816784f60196b28a107e155180661de7a"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/native-appearance.client.spec.tsx",
+    "tests/schema.client.spec.ts",
+    "tests/theme-tokens.client.spec.ts",
+    "tests/visual-accents-runtime.client.spec.tsx",
+    "tests/font-editing.client.spec.tsx",
+    "tests/font-runtime-parity.client.spec.tsx",
+    "tests/settings-accessibility.client.spec.tsx",
+    "tests/settings-scan-lifecycle.client.spec.tsx",
+    "tests/battery-power.client.spec.ts",
+    "tests/custom-css-lifecycle.client.spec.ts",
+    "tests/native-custom-css.mjs"
+  ],
+  "limits": [
+    "Only vendor/prism-dock/dock-tab-appearance.js contributes hashes. The store defaults, UI kit, language tables, theme manifests and render engines are context, not additional reviewed sources. The validation paths identify related checks. No test suite, browser or Host ran for this source review.",
+    "The native settings live across Appearance, Workspace and the common header. The Harness theme service owns theme preference, text and terminal families and text size. Prism owns the panel size, chat and code fonts, appearance fields and CSS opt-in. Reset and grouped changes must respect those separate owners.",
+    "The two group toggles remember selections during the current plugin lifetime. The native fonts and plugin form do not share a transaction. Context-specific hints, font feedback and the complete static search inventory still differ.",
+    "Ultra and Focus diverge from the Dock by design in tests/schema.client.spec.ts L285-287. Changing mascot or compact-row policy would also change the active-preset test. Desktop zoom and theme-pack capabilities require a supported host integration. Their absence here describes the Prism settings surface only."
+  ],
+  "installedValidation": {
+    "status": "scoped",
+    "evidence": "docs/upstream-evidence/native-v0.0.27.json",
+    "scope": "The installed dark preview delivered 0.09, 0.20 and 0.27 alpha. Restoring the visual group restored the Aura gradients. Verified same-terminal font restoration, search into collapsed controls, opt-out, draft retention, template insertion and cancel/confirm reload.",
+    "remaining": [
+      "Check wallpaper and system combinations, localized palette hints, search coverage and long font names across narrow layouts.",
+      "Verify keyboard access, focus after collapsing a group, restoration of prior settings, per-field resets, localized searches and narrow layouts with long font names.",
+      "Compare the three scene patches with nondefault companion and sidebar choices. Measure effective motion with reduced motion, performance mode, battery power and different refresh rates."
+    ]
+  }
+}

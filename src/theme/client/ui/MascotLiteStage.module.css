@@ -1,0 +1,55 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* Slot palette and spacing from RMvdesi/obsidian-prism's dock-tab-mascot.js liteStage. */
+.slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(84px, 100%), 1fr));
+  gap: 6px;
+}
+
+.slot[data-tavern-slot="c"] { --slot-rgb: 249, 115, 22; }
+.slot[data-tavern-slot="k"] { --slot-rgb: 139, 92, 246; }
+.slot[data-tavern-slot="d"] { --slot-rgb: 226, 232, 240; }
+.slot[data-tavern-slot="w"] { --slot-rgb: 59, 130, 246; }
+.slot[data-tavern-slot="m"] { --slot-rgb: 251, 146, 60; }
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 5px;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(148, 163, 184, .26));
+  border-radius: 9px;
+  background: var(--dsw-alias-bg-layer-2, rgba(148, 163, 184, .08));
+  color: var(--dsw-alias-label-primary, inherit);
+  font: inherit;
+  font-size: var(--prism-panel-font-size, 12.5px);
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.slot[aria-pressed="true"] {
+  border-color: rgba(var(--slot-rgb), .72);
+  background: rgba(var(--slot-rgb), .16);
+}
+
+.mark {
+  width: 1.15em;
+  height: 1.15em;
+  line-height: 1.15;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-weight: 700;
+}
+
+.slot[aria-pressed="false"] .mark { opacity: .55; }
+.slot:hover { border-color: currentColor; }
+.slot:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary, currentColor);
+  outline-offset: 2px;
+}

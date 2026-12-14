@@ -1,5 +1,15 @@
 # Upstream adaptation and settings status
 
+**v0.0.27.** [Installed results](upstream-evidence/native-v0.0.27.json) and [reproduction steps](development.md).
+
+- **Companions.** Workspace keeps the solo whale default and the native selector. Lineup badges show the current cast. Use the arrow keys to choose the crab and cat pair, the pair with minis, all four, all four with minis, or Off. Once disabling the roster succeeds, you have eight seconds to undo it. The settings stay available. If Star Tavern fails to load, edit the four species and minis in the lightweight panel. A successful retry opens the full stage with the saved lineup.
+- **Appearance.** Visual Accents pairs the user bubble style with permission icon color. In Workspace, Custom Fonts & Styles controls the interface and terminal font families and the local CSS switch. Turning it off leaves the stylesheet, draft, font sizes and chat/code fonts alone. Both groups remember their previous choices only while the plugin stays loaded.
+- **Preview and drafts.** The preview follows the bubble material and dark aura level. An empty editor with an empty saved sheet can insert a template. Only Save writes a file. Reload asks before discarding edits.
+- **Pulse.** In Modules and the gear menu, clearing the last visible metric shows a warning and keeps the selection. Hidden quota preferences do not count. A quota-only import stays unchanged until you select a metric or reset to automatic.
+- **Settings search.** Results can focus a roster card, Bond Codex, Star Tavern, the available disable action, either appearance group or a native font picker. Search reveals collapsed controls without applying a preset or loading the stage. It indexes mounted settings, so available targets depend on the host and current state.
+
+The beta.10 [Appearance](upstream-evidence/dock-appearance-runtime-review.json), [Workspace](upstream-evidence/dock-workspace-runtime-review.json) and [Mascot](upstream-evidence/dock-mascot-runtime-review.json) source reviews cover those Dock tabs only. They document native differences and do not establish full runtime parity.
+
 **Bond Codex.** The workspace shows the highest companion level and discovery count, including pending interactions. Click Bond Codex or press Enter to open it directly. The existing stage entry remains available. Viewing the summary does not load the Codex UI.
 
 **Star Tavern.** Animation continues on pointer exit or blur. At 80% coverage, on minimize or while hidden, the stage pauses and resumes from the same animation time. Reduced motion uses on-demand painting. Roster controls follow the restored selection if a save fails.

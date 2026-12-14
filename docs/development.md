@@ -1,5 +1,23 @@
 # Plugin development
 
+**v0.0.27 reproduction steps.** With the pinned beta.10 repository at `.artifacts/upstream-prism-audit`, check the [Appearance, Workspace and Mascot reviews](adaptation.md) against the segment inventory and run the focused tests:
+
+```sh
+node scripts/audit-upstream-segments.mjs --check
+pnpm test tests/upstream-segment-audit.spec.ts tests/appearance-groups.spec.ts tests/telemetry-settings.client.spec.tsx
+pnpm test tests/mascot-settings.client.spec.tsx tests/mascot-lite-stage.client.spec.tsx tests/mascot-roster-copy.spec.ts
+```
+
+[Installed results](upstream-evidence/native-v0.0.27.json): dark preview alpha was 9%, 20% and 27%. Compare bubble gradients before and after restoration and verify that template insertion, cancelled reload and confirmed reload leave the CSS file unchanged.
+
+**Installed checks.** Install the matching build in stopped, disposable profiles under `.artifacts/`. Set `PRISM_MASCOT_TEST_HOME` for the mascot runner (5195) and `PRISM_BROWSER_TEST_HOME` for the browser runner (5193). Use the Chinese browser fixture with `ui-sidebar-browser` enabled and only the loopback provider at `127.0.0.1:5192`. Run sequentially, using `PRISM_MASCOT_OUTPUT` and a fresh `PRISM_BROWSER_OUTPUT` per browser run, separate from the profiles.
+
+1. Run `pnpm run test:native:mascot`. Check arrow-key selection, disable and undo, then select the solo whale. Search `bond xp`, `star pixel` and `mascot full`. Each result should move focus without changing the whale. Press Space on the last result. At 390px check the five cards. The runner blocks `client.mascot-stage.js`, turns the dragon off in the lightweight editor and retries. The canvas and lineup should keep the dragon off.
+2. Run `node tests/native-browser-isolated.mjs --typography`, then repeat with `--custom-css`. Verify one settings write for both visual accents, search `userBubbleStyle` and `terminalFont` while their groups are collapsed, and restore the original fonts on the same terminal. Check that toggling the saved stylesheet preserves the unsaved draft. Harness font changes and Prism settings are separate writes. Controlled tests cover failed writes and concurrent edits.
+3. Run `node tests/native-browser-isolated.mjs --telemetry-preferences`. With `five,week,context`, press Space on Context in Modules and again in the Pulse gear menu. Expect a warning, focus and checkmark retained, no metric write, and the same exported value including hidden quota keys.
+
+Keep the new receipts separate. Earlier Codex and CSS results cover their original builds. The tab reviews do not verify the full renderers, every search target or desktop zoom and theme packs.
+
 **Codex acceptance.** In the isolated mascot suite use Space on the stage launcher, reload and compare workspace progress with persisted data. Press Enter on the direct entry and check focus, shared discoveries and narrow layout.
 
 **Tavern verification.** Run `test:native:mascot` on the isolated profile. At controlled coverage of 79%, 80% and 20% the runner counts WebGL2 final passes or 2D paints on the same canvas. `tests/tavern-visibility.client.spec.ts` checks overlapping suspension, roster rollback and reduced-motion atlas repaint.
@@ -538,7 +556,7 @@ loopback test origin, blocks prompts and restores Prism settings. Unit tests cov
 all nine dictionaries; installed acceptance uses the Chinese dictionary.
 
 `pnpm run test:native:mascot` owns **5195** with `PRISM_MASCOT_TEST_HOME` under
-`.artifacts/`. Eight real installed checks cover the same actors/canvases through
+`.artifacts/`. The original eight installed checks cover the same actors/canvases through
 chat navigation, painted winter layers, lazy Star Tavern/Codex chunks, trusted
 keyboard XP, persisted roster/Bond, 390px and disable cleanup. It fixes only the
 browser calendar date, leaves animation and Host clocks real, blocks model prompts

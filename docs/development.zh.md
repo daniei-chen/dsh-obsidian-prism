@@ -1,5 +1,23 @@
 # 插件开发
 
+**v0.0.27 复测步骤。** 将固定的 beta.10 上游仓库放在 `.artifacts/upstream-prism-audit`，核对[外观、工作区和伙伴页的源码审查](adaptation.zh.md)与分段清单，再运行定向测试：
+
+```sh
+node scripts/audit-upstream-segments.mjs --check
+pnpm test tests/upstream-segment-audit.spec.ts tests/appearance-groups.spec.ts tests/telemetry-settings.client.spec.tsx
+pnpm test tests/mascot-settings.client.spec.tsx tests/mascot-lite-stage.client.spec.tsx tests/mascot-roster-copy.spec.ts
+```
+
+[安装结果](upstream-evidence/native-v0.0.27.json)：实测预览三档深色光晕的透明度为 9%、20%、27%。复测时还需比较恢复前后的气泡渐变，检查插入 CSS 模板、取消及确认重载均未写文件。
+
+**安装态复测。** 在 `.artifacts/` 下已停止运行的临时配置中安装同一构建。伙伴套件使用 `PRISM_MASCOT_TEST_HOME`（5195），浏览器套件使用 `PRISM_BROWSER_TEST_HOME`（5193）。中文浏览器测试配置需启用 `ui-sidebar-browser`，服务商仅指向 `127.0.0.1:5192`。依次执行，伙伴结果写入 `PRISM_MASCOT_OUTPUT`，每轮浏览器检查另设 `PRISM_BROWSER_OUTPUT`，输出目录与配置目录分开。
+
+1. 运行 `pnpm run test:native:mascot`。用方向键切换阵容，停用后撤销，再选单只鲸鱼。依次搜索 `bond xp`、`star pixel`、`mascot full`，点击结果应只移动焦点，保留鲸鱼。对最后一项按空格应用预设，在 390px 宽度检查五张卡片。脚本会阻断 `client.mascot-stage.js`，在轻量面板关闭龙后重试。完整画布与阵容标签都应保留这次修改。
+2. 运行 `node tests/native-browser-isolated.mjs --typography`，再换用 `--custom-css`。确认视觉点缀的两项设置一次写入，在对应组合折叠时搜索 `userBubbleStyle` 和 `terminalFont`，检查同一终端恢复原字体。切换已保存样式表的应用状态时，未保存的草稿应保留。Harness 字体与 Prism 设置分别写入，写入失败和并发编辑由受控测试覆盖。
+3. 运行 `node tests/native-browser-isolated.mjs --telemetry-preferences`。以 `five,week,context` 为初值，分别在「模块」和 Pulse 齿轮菜单中对上下文指标按空格。应显示提示，保留焦点与勾选，不发出指标写入请求。导出值应仍包含原来的隐藏配额项。
+
+本次回执单独保存。历史图鉴和 CSS 验收仅对应当时的构建。页签源码审查不覆盖完整渲染器、全部搜索目标、桌面缩放或主题包能力。
+
 **图鉴入口验证。** 在隔离的伙伴套件中，先从舞台用空格打开图鉴，再重载并核对工作区进度。按 Enter 直达图鉴后，检查焦点、新旧入口的同一份存档和窄屏布局。
 
 **酒馆验证。** 在隔离配置运行 `test:native:mascot`。可见性测试使用受控的 79%、80%、20% 遮挡样本，统计同一画布的 WebGL2 最终输出或 2D 绘制。重叠暂停、阵容回退和减弱动画下的图集补画由 `tests/tavern-visibility.client.spec.ts` 检查。
@@ -388,7 +406,7 @@ Escape 返回滑块且保留原生模型菜单、恢复默认后重载和 390px 
 九语言词典均有单测，安装验收使用中文词典。
 
 `pnpm run test:native:mascot` 独占 **5195**，`PRISM_MASCOT_TEST_HOME` 位于
-`.artifacts/`。八项真实安装检查覆盖聊天切换保留同一角色/画布、冬季像素、酒馆/图鉴
+`.artifacts/`。原有八项安装检查覆盖聊天切换保留同一角色/画布、冬季像素、酒馆/图鉴
 按需分块、可信键盘经验、阵容/Bond 保存、390px 和关闭清理。只固定浏览器日历日期，
 动画与 Host 时钟保持真实；阻止模型提交并恢复设置/Bond。`PRISM_MASCOT_OUTPUT`
 指定输出。runner 会等待原生新会话替换旧 composer，再检查真实绘制的两阶段跳跃、

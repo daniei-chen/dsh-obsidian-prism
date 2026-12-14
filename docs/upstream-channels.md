@@ -1,5 +1,7 @@
 # beta.10 上游通道覆盖审计
 
+**v0.0.27。** [外观](upstream-evidence/dock-appearance-runtime-review.json)与[工作区](upstream-evidence/dock-workspace-runtime-review.json)新增 282 行、123 段；[伙伴页](upstream-evidence/dock-mascot-runtime-review.json)补入阵容、撤销和轻量编辑。累计完整审查 116 份、部分审查 11 份、623 份待审查，共 2,800 段、51,849 行。[安装验证](upstream-evidence/native-v0.0.27.json)覆盖组合恢复、光晕强度、草稿保护、伙伴阵容、指标保护和原生功能。文件统计包括工具和文档。
+
 **v0.0.26。** [伙伴页](upstream-evidence/dock-mascot-runtime-review.json)新增 132 行、55 段。累计完整审查 114 份、部分审查 11 份、625 份待审查，共 2,677 段、51,567 行。[安装验证](upstream-evidence/native-v0.0.26.json)覆盖图鉴直达、酒馆可见时长、服务关联、推理等级、原生更新和侧栏。文件统计包括上游工具和文档，不能按文件比例推算功能完成度。
 
 **星光酒馆。** [舞台](upstream-evidence/tavern-stage-runtime-review.json)新增 385 行、59 段。累计完整审查 113 份、部分审查 11 份、626 份待审查，共 2,622 段、51,435 行。[安装验证](upstream-evidence/native-post-v0025-tavern.json)记录酒馆 WebGL2 实际绘制、窗口遮挡、伙伴跳跃、推理等级配色和侧栏。遮挡使用受控比例。

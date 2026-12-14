@@ -20,9 +20,9 @@
   },
   "native": {
     "target": "DeepSeek Harness 0.3.0-rc.1",
-    "publishedBase": "v0.0.23",
-    "publishedCommit": "e18f792a9c4067e92d7bc67d19579fb249d37047",
-    "observation": "v0.0.24: 3,082 tests in 217 files, 71 installed functional checks and four installation checks. See the per-build receipt for scope and controlled inputs."
+    "publishedBase": "v0.0.26",
+    "publishedCommit": "4ecac2a81362647bc342c400e69a0a59b9a270e4",
+    "observation": "v0.0.27: 3,234 tests in 226 files, 114 installed functional checks and four installation checks. See the per-build receipt for scope and controlled inputs."
   },
   "scope": {
     "includes": "Exactly static-spec + registry addon channels, declared files, builder-discovered lazy assets and selected backing services. Requirements are bounded behavior judgments, not channel-complete badges.",
@@ -1785,8 +1785,32 @@
       "files": [
         "docs/upstream-evidence/dock-mascot-runtime-review.json"
       ],
-      "scope": "All 132 lines of the upstream mascot tab in 55 segments, including the Bond summary and direct entry.",
+      "scope": "All 132 lines of the mascot tab in 55 segments, including lineup presets, disable/undo, lightweight fallback and direct Codex access.",
       "limit": "Harness uses its existing workspace controls, roster selector and native settings lifecycle."
+    },
+    "dock-appearance-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/dock-appearance-runtime-review.json"
+      ],
+      "scope": "All 121 lines of the Appearance tab in 74 segments including preview optics, groups and CSS template.",
+      "limit": "Review of the tab only. Group memory is session-local. Font and settings owners remain separate."
+    },
+    "dock-workspace-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/dock-workspace-runtime-review.json"
+      ],
+      "scope": "All 161 lines of the Workspace tab in 49 segments including the last-visible-metric guard.",
+      "limit": "Native settings span Workspace and Modules. Unavailable quota controls stay hidden."
+    },
+    "native-v0.0.27": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-v0.0.27.json"
+      ],
+      "scope": "114 installed functional checks plus four installation/restart checks, including lineup and fallback, appearance groups, CSS drafts, Pulse, effort, sidebar and native updater.",
+      "limit": "Isolated profiles and local fixtures. Controlled coverage and Inspector markup. No physical OS overlap claim or live model prompts."
     }
   },
   "channels": [
@@ -2672,7 +2696,8 @@
             "src/theme/shared/settings-extension-copy.ts",
             "src/theme/shared/font-settings-copy.ts",
             "src/theme/client/ui/useCustomFontEditor.ts",
-            "src/theme/client/runtime/font-customizer.ts"
+            "src/theme/client/runtime/font-customizer.ts",
+            "src/theme/client/runtime/appearance-groups.ts"
           ],
           "evidence": [
             "settings-specs",
@@ -2681,7 +2706,11 @@
             "turkish-locale-runtime-review",
             "native-v0021",
             "native-v0022",
-            "native-v0023"
+            "native-v0023",
+            "dock-appearance-runtime-review",
+            "dock-workspace-runtime-review",
+            "dock-mascot-runtime-review",
+            "native-v0.0.27"
           ],
           "limitation": "Native forms/theme setters replace CDP panel injection. Bounded settings behavior is not every Dock submodule."
         },
@@ -2699,14 +2728,17 @@
             "tests/tavern-visibility.client.spec.ts",
             "tests/native-mascot.mjs",
             "src/theme/client/runtime/mascot-codex.ts",
-            "tests/mascot-codex-runtime-review.client.spec.ts"
+            "tests/mascot-codex-runtime-review.client.spec.ts",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/client/ui/MascotLiteStage.tsx"
           ],
           "evidence": [
             "mascot-specs",
             "tavern-stage-runtime-review",
             "native-post-v0025-tavern",
             "dock-mascot-runtime-review",
-            "native-v0.0.26"
+            "native-v0.0.26",
+            "native-v0.0.27"
           ],
           "limitation": "Native file embeds upstream f471395 art/stage modules. Existing component evidence exercises Canvas2D fallback; beta.10 lazy-stage wrapper/actual WebGL are not accepted by it."
         }
@@ -2827,7 +2859,8 @@
             "mascot-bond-locale-runtime-review",
             "native-v0021",
             "dock-mascot-runtime-review",
-            "native-v0.0.26"
+            "native-v0.0.26",
+            "native-v0.0.27"
           ],
           "limitation": "Installed native acceptance covers on-demand Codex loading, real trusted interaction and XP/discovery persistence across page reload, 390px filtering, stage canvas release, disable cleanup and Bond retention. Harness owns the page/session lifecycle; the plugin does not replace native sessions or permissions."
         }
@@ -3017,7 +3050,9 @@
             "telemetry-popover-runtime-review",
             "native-v0022",
             "pulse-speed-runtime-review",
-            "native-post-v0022-bridge"
+            "native-post-v0022-bridge",
+            "dock-workspace-runtime-review",
+            "native-v0.0.27"
           ],
           "limitation": "Native mapping for the six visual/projection modules plus beta.10 rate-quality behavior. A privacy-bounded adapter derives request timing, tool-only scope, started-retry scope, token consistency and exact model-profile identity from the public event window, including compact-stream timestamps after reload. The upstream five-sample MAD classifier runs only over samples still in that window; duplicate-scope and attempt-specific usage reconciliation remain unavailable. Synthetic fixtures and one isolated localhost-only native queue run verify the mapped branches, not every upstream runtime/storage pathway."
         },
@@ -3462,12 +3497,16 @@
             "src/theme/client/runtime/font-customizer.ts",
             "src/theme/client/ui/CustomCssSettings.tsx",
             "src/theme/client/ui/NativeTypographySettings.tsx",
-            "src/theme/client/styles/prism-core.css"
+            "src/theme/client/styles/prism-core.css",
+            "src/theme/client/runtime/appearance-groups.ts",
+            "src/theme/client/ui/custom-css-template.ts"
           ],
           "evidence": [
             "assets-specs",
             "custom-assets-client-runtime-review",
-            "native-post-v0023-custom-css"
+            "native-post-v0023-custom-css",
+            "dock-appearance-runtime-review",
+            "native-v0.0.27"
           ],
           "limitation": "Native profile paths/authenticated settings replace Antigravity config; no iframe CSS injection or terminal renderer replacement."
         },
@@ -3483,12 +3522,15 @@
             "src/theme/client/ui/NativeTypographySettings.tsx",
             "src/theme/shared/native-appearance.ts",
             "src/theme/shared/terminal-font.ts",
-            "src/theme/client/runtime/terminal-font.ts"
+            "src/theme/client/runtime/terminal-font.ts",
+            "src/theme/client/runtime/appearance-groups.ts"
           ],
           "evidence": [
             "assets-specs",
             "terminal-font-runtime-review",
-            "native-post-v0022-bridge"
+            "native-post-v0022-bridge",
+            "dock-appearance-runtime-review",
+            "native-v0.0.27"
           ],
           "limitation": "Harness owns terminal instances and font preferences. The same installed terminal survived SF Mono, default and custom changes. The negative-spacing span was controlled; actual glyph rasterization and grid fitting remain host-owned."
         }
@@ -3583,7 +3625,8 @@
             "src/theme/client/ui/TelemetrySettings.tsx",
             "src/native-guide.tsx",
             "src/native-release.ts",
-            "src/client.tsx"
+            "src/client.tsx",
+            "src/theme/client/runtime/appearance-groups.ts"
           ],
           "evidence": [
             "settings-specs",
@@ -3592,7 +3635,11 @@
             "native-layout-current",
             "dock-about-runtime-review",
             "native-v0.0.25",
-            "native-v0.0.26"
+            "native-v0.0.26",
+            "dock-appearance-runtime-review",
+            "dock-workspace-runtime-review",
+            "dock-mascot-runtime-review",
+            "native-v0.0.27"
           ],
           "limitation": "Native forms/provider UI replaces Dock shell/store/bridge; bounded controls do not establish full six-tab Dock/submodule parity."
         },
@@ -3607,11 +3654,16 @@
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
             "src/theme/client/ui/PrismSettings.module.css",
-            "src/theme/shared/i18n.ts"
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/runtime/appearance-groups.ts"
           ],
           "evidence": [
             "settings-search-specs",
-            "dock-about-runtime-review"
+            "dock-about-runtime-review",
+            "dock-appearance-runtime-review",
+            "dock-workspace-runtime-review",
+            "dock-mascot-runtime-review",
+            "native-v0.0.27"
           ],
           "limitation": "Indexes native Prism setting rows, including key/title search, modified-only filtering, destination focus/highlight and revision-safe single-field reset. The index does not expose credentials or claim the separate config snapshot-history service."
         },
@@ -3752,7 +3804,9 @@
             "tests/tavern-visibility.client.spec.ts",
             "tests/native-mascot.mjs",
             "src/theme/client/runtime/mascot-codex.ts",
-            "tests/mascot-codex-runtime-review.client.spec.ts"
+            "tests/mascot-codex-runtime-review.client.spec.ts",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/client/ui/MascotLiteStage.tsx"
           ],
           "evidence": [
             "mascot-specs",
@@ -3760,7 +3814,8 @@
             "tavern-stage-runtime-review",
             "native-post-v0025-tavern",
             "dock-mascot-runtime-review",
-            "native-v0.0.26"
+            "native-v0.0.26",
+            "native-v0.0.27"
           ],
           "limitation": "Installed native acceptance covers the on-demand stage chunk, real Star Tavern Canvas2D render, slot persistence across the theater and casting panels, 390px geometry and canvas release. The native settings/dialog owner remains Harness-integrated UI."
         },
@@ -3858,11 +3913,14 @@
             "src/native-layout.ts",
             "src/native-permission-icons.ts",
             "src/theme/client/runtime/upstream-permission-artwork.ts",
-            "src/theme/client/styles/prism-core.css"
+            "src/theme/client/styles/prism-core.css",
+            "src/theme/client/runtime/appearance-groups.ts"
           ],
           "evidence": [
             "visual-specs",
-            "visual-accents-runtime-review"
+            "visual-accents-runtime-review",
+            "dock-appearance-runtime-review",
+            "native-v0.0.27"
           ],
           "limitation": "Native permission meanings remain authoritative. Artwork does not recreate Antigravity request_review/default/auto/turbo execution policy."
         }

@@ -41,6 +41,9 @@ import {
 } from '../../shared/schema.ts'
 import { createMascotCastingStage, getMascotStageDependencies, type UpstreamMascotCastingStage } from '../runtime/upstream-dual-mascot-rig.js'
 import { mascotCodexLabel, watchMascotProgress, type MascotCodexLoader } from '../runtime/mascot-codex.ts'
+import { MascotRoster, rosterSearchItems } from './MascotRoster.tsx'
+import { mascotRosterCopy } from './mascot-roster-copy.ts'
+import { MascotLiteStage } from './MascotLiteStage.tsx'
 import type { MascotStageModule } from '../deferred/mascot-stage.ts'
 import type { MascotStagePanel } from '../runtime/upstream-mascot-stage-panel.cjs'
 import { normalizeWallpaperOptics, WALLPAPER_OPTICS_DEFAULTS, WALLPAPER_OPTICS_KEYS, type WallpaperOptics } from '../../shared/wallpaper-optics.ts'
@@ -61,6 +64,9 @@ import { enhancerCopy } from './enhancer-settings-copy.ts'
 import { RuntimeSettings } from './RuntimeSettings.tsx'
 import { NativeStorageSettings } from './NativeStorageSettings.tsx'
 import { CustomCssSettings } from './CustomCssSettings.tsx'
+import { accentsEnabled, assetsEnabled, readAssets, type ApplyAppearanceGroup, type AppearanceGroup } from '../runtime/appearance-groups.ts'
+import { computeConvAuraOptics } from '../runtime/conv-aura-controller.ts'
+import { appearanceGroups } from './appearance-group-copy.ts'
 import { NativeTypographySettings, type NativeTypographyActions } from './NativeTypographySettings.tsx'
 import type { NativeAppearance } from '../../shared/native-appearance.ts'
 import { PrismReleaseCard, type PrismReleaseActions } from './PrismPluginTab.tsx'
@@ -87,6 +93,7 @@ export interface PrismSettingsInjected extends PrismSettingsRevisionCallbacks {
   setHostTheme?: ((preference: 'light' | 'dark' | 'system') => void | Promise<void>) | undefined
   nativeAppearance?: NativeAppearance | undefined
   nativeTypography?: NativeTypographyActions | undefined
+  applyAppearanceGroup?: ApplyAppearanceGroup
   /** Distribution version supplied by an external plugin package. */
   pluginVersion?: string | undefined
   /** Direct update operations supplied by the owning Harness package manager. */
@@ -143,7 +150,7 @@ const SNAPSHOT_COPY: Record<PrismLocaleCode, readonly string[]> = {
   tr: ['Ayar anlık görüntüleri', 'Anlık görüntü oluştur', 'Anlık görüntü seç', 'Mevcut ayarlarla karşılaştır', 'Önizle', 'Geri yükle', 'Henüz anlık görüntü yok', 'Değişiklik yok', 'Geri yüklensin mi? Önce mevcut ayarlar kaydedilecek.'],
 }
 
-interface SearchableSetting { key: keyof PrismSettings; label: string; modified: boolean }
+interface SearchableSetting { key: keyof PrismSettings; label: string; modified: boolean; target?: string }
 interface SettingsSearchTree {
   fields: Array<Omit<SearchableSetting, 'modified'>>
   rows: Map<HTMLElement, Set<keyof PrismSettings>>
@@ -379,6 +386,7 @@ export function PrismSettingsSection({
   setHostTheme,
   nativeAppearance,
   nativeTypography,
+  applyAppearanceGroup,
   runSettingsOperation,
   captureServiceRevision,
   beginServiceRead,
@@ -413,6 +421,12 @@ export function PrismSettingsSection({
   const [tab, setTab] = useState<TabId>(wallpaperReturn ? 'beta' : 'appearance')
   const [settingsQuery, setSettingsQuery] = useState('')
   const [modifiedOnly, setModifiedOnly] = useState(false)
+  const [groupPending, setGroupPending] = useState<AppearanceGroup>()
+  const [collapsed, setCollapsed] = useState<Partial<Record<AppearanceGroup, boolean>>>({})
+  const [visualTitle, visualDescription, assetsTitle, assetsDescription] = appearanceGroups[locale]
+  const assets = readAssets(settings.customCss, nativeAppearance?.fontFamilies)
+  const visualOn = accentsEnabled(settings)
+  const assetsOn = assetsEnabled(assets)
   const [searchTree, setSearchTree] = useState<SettingsSearchTree | null>(null)
   const sectionRef = useRef<HTMLDivElement | null>(null)
   useLayoutEffect(() => {
@@ -640,16 +654,44 @@ export function PrismSettingsSection({
     return () => window.clearTimeout(timer)
   }, [wallpaperUndo])
   const searchActive = settingsQuery.trim() !== '' || modifiedOnly
-  const searchMatches = useMemo(() => {
+  const searchMatches = useMemo<SearchableSetting[]>(() => {
     const terms = settingsQuery.trim().toLocaleLowerCase().split(/\s+/u).filter(Boolean)
-    return (searchTree?.fields ?? []).map(field => ({
+    const matches: SearchableSetting[] = (searchTree?.fields ?? []).map(field => ({
       ...field, modified: !Object.is(settings[field.key], DEFAULT_PRISM_SETTINGS[field.key]),
     })).filter(field => {
       if (modifiedOnly && !field.modified) return false
       const searchable = (field.key + ' ' + field.label).toLocaleLowerCase()
       return terms.every(term => searchable.includes(term))
     })
-  }, [searchTree, settings, settingsQuery, modifiedOnly])
+    if (terms.length && searchTree && applyAppearanceGroup) {
+      const targets = [
+        ['visualAccents', visualTitle, visualDescription, 'userBubbleStyle', visualOn],
+        ['customAssets', assetsTitle, assetsDescription, 'customCss', assetsOn],
+        ['uiFont', translatePrism(locale,'uiFontTitle'), 'interface text font', 'customCss', !!assets.text],
+        ['terminalFont', translatePrism(locale,'terminalFontTitle'), 'terminal font', 'customCss', !!assets.terminal],
+      ] as const
+      for (const [target, label, hint, key, modified] of targets) {
+        if (modifiedOnly && !modified || (target !== 'visualAccents' && !nativeHost)) continue
+        if ((target === 'uiFont' || target === 'terminalFont') && !nativeTypography) continue
+        const text = `${target} ${label} ${hint}`.toLocaleLowerCase()
+        if (terms.every(term => text.includes(term))) matches.push({key, label, target, modified})
+      }
+    }
+    const changed = settings.mascot !== DEFAULT_PRISM_SETTINGS.mascot
+    if (!terms.length || !searchTree?.fieldRows.has('mascot') || (modifiedOnly && !changed)) return matches
+    const related = [
+      ...rosterSearchItems(locale),
+      ...(loadMascotCodex ? [{ target:'codex', label:mascotCodexLabel(locale), terms:'bond codex level xp' }] : []),
+      { target:'tavern', label:translatePrism(locale, 'mascotTavernOpen'), terms:'tavern stage star pixel' },
+      ...(settings.mascot === 'off' ? [] : [{ target:'disable', label:mascotRosterCopy(locale).disable, terms:'disable hide' }]),
+    ]
+    for (const item of related) {
+      const text = `mascot ${item.target} ${item.label} ${item.terms}`.toLocaleLowerCase()
+      if (terms.every(term => text.includes(term))) matches.push({key:'mascot', label:item.label, target:item.target, modified:changed})
+    }
+    return matches
+  }, [searchTree, settings, settingsQuery, modifiedOnly, locale, loadMascotCodex, applyAppearanceGroup, nativeHost,
+    nativeTypography, visualTitle, visualDescription, assetsTitle, assetsDescription, visualOn, assetsOn, assets.text, assets.terminal])
   const resetSearchedField = <K extends keyof PrismSettings>(key: K): void => setField(key, DEFAULT_PRISM_SETTINGS[key])
   const settingOwner = (node: HTMLElement | null): HTMLElement | null => {
     const root = sectionRef.current
@@ -660,9 +702,11 @@ export function PrismSettingsSection({
     }
     return null
   }
-  const focusSearchedField = (key: keyof PrismSettings): void => {
+  const focusSearchedField = (key: keyof PrismSettings, target?: string): void => {
     const root = sectionRef.current
-    const row = searchTree?.fieldRows.get(key)
+    if (key === 'mascot' || key === 'mascotHabitat') castingStageRef.current?.close()
+    const control = target ? root?.querySelector<HTMLElement>(`[data-roster-target="${target}"],[data-appearance-target="${target}"]`) : null
+    const row = control ?? searchTree?.fieldRows.get(key)
     if (!root || !row || !root.contains(row)) return
     clearTimeout(searchFocusTimer.current)
     searchFocusRow.current?.removeAttribute('data-prism-search-focus')
@@ -671,7 +715,8 @@ export function PrismSettingsSection({
     row.dataset.prismSearchHidden = 'false'
     row.dataset.prismSearchFocus = '1'
     row.scrollIntoView?.({ block: 'center', behavior: effectiveMotion === 'off' ? 'auto' : 'smooth' })
-    row.querySelector<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled)')?.focus({ preventScroll: true })
+    const focusTarget = control ?? row.querySelector<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled)')
+    focusTarget?.focus({ preventScroll: true })
     searchFocusTimer.current = setTimeout(() => {
       row.removeAttribute('data-prism-search-focus')
       searchFocusRow.current = null
@@ -710,7 +755,7 @@ export function PrismSettingsSection({
       for (const row of tree?.rows.keys() ?? []) {
         if (!rows.has(row)) row.removeAttribute('data-prism-search-hidden')
       }
-      if (searchFocusRow.current && !rows.has(searchFocusRow.current)) {
+      if (searchFocusRow.current && !root.contains(searchFocusRow.current)) {
         clearTimeout(searchFocusTimer.current)
         searchFocusTimer.current = undefined
         searchFocusRow.current.removeAttribute('data-prism-search-focus')
@@ -784,6 +829,43 @@ export function PrismSettingsSection({
 
   const setField = <K extends keyof PrismSettings>(key: K, value: PrismSettings[K]): void => {
     persistSetting(() => persistField(key, value))
+  }
+  const groupHidden = (group: AppearanceGroup) => !!collapsed[group] && !searchActive
+    && !(group === 'visualAccents' ? visualOn : assetsOn)
+  const groupHeader = (group: AppearanceGroup) => {
+    if (!applyAppearanceGroup) return null
+    const visual = group === 'visualAccents'
+    const title = visual ? visualTitle : assetsTitle
+    const enabled = visual ? visualOn : assetsOn
+    const id = `${tabGroupId}-${group}`
+    const toggle = () => {
+      if (groupPending) return
+      setGroupPending(group)
+      persistSetting(async () => {
+        try {
+          if (visual) await applyAppearanceGroup({ group: 'visualAccents', before: {
+            userBubbleStyle: settings.userBubbleStyle, permissionIconTone: settings.permissionIconTone,
+          } })
+          else await applyAppearanceGroup({ group: 'customAssets', before: assets })
+          setCollapsed(previous => ({ ...previous, [group]: enabled }))
+        } finally { setGroupPending(undefined) }
+      })
+    }
+    return <div className={css.row} data-prism-appearance-group={group}>
+      <div className={css.rowLabel}>
+        <span className={css.rowTitle}>{title}</span>
+        <span className={css.rowHint}>{visual ? visualDescription : assetsDescription}</span>
+      </div>
+      <div className={css.actionRow}>
+        {groupHidden(group) && <button type="button" className={css.actionBtn} aria-controls={id}
+          data-prism-group-expand={group} onClick={() => setCollapsed(previous => ({...previous, [group]:false}))}>
+          {t('expandCodeBtn')}</button>}
+        <button type="button" role="switch" className={css.seasonalSwitch} data-appearance-target={group}
+          aria-label={title} aria-checked={enabled} aria-controls={id} disabled={!!groupPending} onClick={toggle}>
+          <span aria-hidden="true" />
+        </button>
+      </div>
+    </div>
   }
   const applyPreset = (preset: PrismScenePresetId): void => {
     persistSetting(() => persistPreset(preset))
@@ -2076,13 +2158,15 @@ export function PrismSettingsSection({
             : (isHost ? 'var(--dsw-alias-brand-primary)' : isWarm ? '#D97757' : '#669DF6')
     const radius = settings.cornerStyle === 'sharp' ? 4 : settings.cornerStyle === 'soft' ? 14 : 9
     const ambientMul = Number(settings.ambientIntensity) / 100
-    const glowAlpha = (ambientMul * (settings.darkAuraStyle === 'neon' ? 0.34 : 0.2)).toFixed(2)
+    // Reuse the idle horizon amplitude. Light previews ignore both dark-only controls.
+    const idle = computeConvAuraOptics('idle', 0, !isLight, settings.darkAuraStyle, settings.darkAura, 'medium', ambientMul)
+    const glowAlpha = idle.strength * (!isLight && settings.darkAuraStyle === 'neon' ? 0.74 : 0.43)
     return {
       card: {
         background: bg,
         color: fg,
         borderRadius: `${radius}px`,
-        boxShadow: ambientMul > 0 ? `0 8px 22px -10px color-mix(in srgb, ${accent} ${Math.round(Number(glowAlpha) * 100)}%, transparent)` : 'none',
+        boxShadow: ambientMul > 0 ? `0 8px 22px -10px color-mix(in srgb, ${accent} ${Math.round(glowAlpha * 100)}%, transparent)` : 'none',
         borderColor: accent,
       },
       bubble: {
@@ -2167,18 +2251,19 @@ export function PrismSettingsSection({
         </div>
         {searchActive && <div className={css.searchResults} role="region" aria-label={t('settingsSearchTitle')}>
           {searchMatches.length === 0 ? <p className={css.rowHint} role="status">{t('settingsNoResults')}</p> : <ul>
-            {searchMatches.map(field => <li key={field.key} className={css.searchResultRow}>
-              <button type="button" className={css.searchResultSelect} onClick={() => { setTab('all'); focusSearchedField(field.key) }}>
-                <span>{field.label}</span><code>{field.key}</code>
+            {searchMatches.map(field => <li key={field.target ? `${field.key}:${field.target}` : field.key} className={css.searchResultRow}>
+              <button type="button" className={css.searchResultSelect} data-prism-search-target={field.target}
+                onClick={() => { setTab('all'); focusSearchedField(field.key, field.target) }}>
+                <span>{field.label}</span><code>{field.target ? (field.key === 'mascot' ? `mascot:${field.target}` : field.target) : field.key}</code>
               </button>
-              {field.modified && <button type="button" className={css.actionBtn} data-prism-field-reset={field.key}
+              {field.modified && !field.target && <button type="button" className={css.actionBtn} data-prism-field-reset={field.key}
                 aria-label={t('settingsResetField') + ': ' + field.label} onClick={() => { resetSearchedField(field.key) }}>
                 {t('settingsResetField')}
               </button>}
             </li>)}
           </ul>}
         </div>}
-        <div className={css.presetRow}>
+        <div className={css.presetRow} role="group" aria-label={t('presetGroupTitle')}>
           <span className={css.presetLabel}>{t('presetGroupTitle')}</span>
           {(['ultra', 'focus', 'eco'] as const).map((preset) => {
             const labelKey = preset === 'ultra' ? 'presetUltra' : preset === 'focus' ? 'presetFocus' : 'presetEco'
@@ -2281,7 +2366,7 @@ export function PrismSettingsSection({
                   {`${settings.palette} / ${settings.accentTone}`}
                 </span>
               </div>
-              <div className={css.previewBubble} style={previewStyle.bubble}>
+              <div className={css.previewBubble} style={previewStyle.bubble} data-prism-preview-bubble="">
                 {t('previewSampleUser')}
               </div>
               <div className={css.previewReply} style={previewStyle.reply}>
@@ -2618,6 +2703,8 @@ export function PrismSettingsSection({
               </div>
             </div>
 
+            {groupHeader('visualAccents')}
+            <div id={`${tabGroupId}-visualAccents`} className={css.appearanceGroup} hidden={groupHidden('visualAccents')}>
             <div className={css.row}>
               <div className={css.rowLabel}>
                 <span className={css.rowTitle}>{t('userBubbleStyleTitle')}</span>
@@ -2658,6 +2745,7 @@ export function PrismSettingsSection({
                   </button>
                 ))}
               </div>
+            </div>
             </div>
 
             <div className={css.row}>
@@ -2828,7 +2916,14 @@ export function PrismSettingsSection({
               onSetup={() => {
               setSettingsQuery(''); setModifiedOnly(false); setTab('thought'); tabButtons.current.thought?.focus()
             }} />}
-            {nativeHost && <CustomCssSettings settings={settings} locale={locale} setField={setField} />}
+            {nativeHost && groupHeader('customAssets')}
+            <div id={`${tabGroupId}-customAssets`} className={css.appearanceGroup} hidden={groupHidden('customAssets')}>
+              {nativeHost && <CustomCssSettings settings={settings} locale={locale} setField={setField} />}
+              {nativeAppearance && nativeTypography && <NativeTypographySettings appearance={nativeAppearance} actions={{
+                setFamily: (role, family) => persistSetting(() => nativeTypography.setFamily(role, family)),
+                setSize: (role, size) => persistSetting(() => nativeTypography.setSize(role, size)),
+              }} locale={locale} />}
+            </div>
             {nativeHost && (['projectPartitions', 'sidebarStudio'] as const).map(field => <div className={css.row} key={field}>
               <div className={css.rowLabel}>
                 <span className={css.rowTitle}>{t(field === 'projectPartitions' ? 'partitionsSettingTitle' : 'studioSettingTitle')}</span>
@@ -2841,10 +2936,6 @@ export function PrismSettingsSection({
                   onClick={() => { setField(field, value) }}>{t(value === 'on' ? 'onLabel' : 'offLabel')}</button>)}
               </div>
             </div>)}
-            {nativeAppearance && nativeTypography && <NativeTypographySettings appearance={nativeAppearance} actions={{
-              setFamily: (role, family) => persistSetting(() => nativeTypography.setFamily(role, family)),
-              setSize: (role, size) => persistSetting(() => nativeTypography.setSize(role, size)),
-            }} locale={locale} />}
             <label className={css.row}>
               <span className={css.rowTitle}>{t('prismPanelSizeTitle')}</span>
               <select className={css.select} data-prism-panel-font-size="" data-prism-setting="uiFontSize" data-prism-setting-value={settings.uiFontSize} value={settings.uiFontSize} onChange={event => setField('uiFontSize', event.target.value as PrismSettings['uiFontSize'])}>
@@ -3153,7 +3244,8 @@ export function PrismSettingsSection({
               </div>
             </div>
 
-            <div className={css.mascotSettings} data-prism-mascot-block="">
+            <div className={css.mascotSettings} data-prism-mascot-block=""
+              data-prism-search-hidden={tab === 'all' && searchActive && !searchMatches.some(field => field.key === 'mascot' || field.key === 'mascotHabitat') ? 'true' : undefined}>
               <div ref={castingControlsRef} className={css.mascotControls}>
                 <div className={css.row}>
                   <span className={css.rowTitle}>{t('mascotTitle')}</span>
@@ -3162,7 +3254,7 @@ export function PrismSettingsSection({
                     aria-label={t('mascotTitle')}
                     data-prism-mascot-select=""
                     data-prism-setting="mascot" data-prism-setting-value={settings.mascot}
-                    value={settings.mascot}
+                    value={settings.mascot === 'dual' ? 'crab' : settings.mascot}
                     onChange={(event) => { setField('mascot', event.target.value as PrismSettings['mascot']) }}
                   >
                     {([
@@ -3184,6 +3276,11 @@ export function PrismSettingsSection({
                     )}
                   </select>
                 </div>
+                <MascotRoster value={settings.mascot} locale={locale} onChange={next => {
+                  const write = Promise.resolve().then(() => persistField('mascot', next))
+                  persistSetting(() => write)
+                  return write
+                }} />
                 <div className={css.row}>
                   <span className={css.rowTitle}>{t('habitatTitle')}</span>
                   <select
@@ -3221,7 +3318,7 @@ export function PrismSettingsSection({
                     type="button"
                     className={css.actionBtn}
                     data-prism-mascot-theater-open=""
-                    disabled={loadMascotStage === undefined}
+                    data-roster-target="tavern"
                     onClick={() => { setMascotTheaterLoadFailed(false); setMascotTheaterOpen(true) }}
                   >
                     {t('mascotTavernOpen')}
@@ -3229,7 +3326,7 @@ export function PrismSettingsSection({
                 </div>
                 {loadMascotCodex && <div className={css.castingHead}>
                   <span className={css.rowHint} data-prism-mascot-progress="">{mascotProgress}</span>
-                  <button type="button" className={css.actionBtn} data-prism-mascot-codex-open=""
+                  <button type="button" className={css.actionBtn} data-prism-mascot-codex-open="" data-roster-target="codex"
                     onClick={() => { castingStageRef.current?.openCodex() }}>
                     {mascotCodexLabel(locale)}
                   </button>
@@ -4530,7 +4627,7 @@ export function PrismSettingsSection({
         className={css.mascotTheaterDialog}
         aria-labelledby="prism-mascot-theater-title"
         onCancel={event => { event.preventDefault(); setMascotTheaterOpen(false) }}
-        onClose={() => { setMascotTheaterOpen(false) }}
+        onClose={event => { if (!event.currentTarget.open) setMascotTheaterOpen(false) }}
         onClick={event => { if (event.target === event.currentTarget) setMascotTheaterOpen(false) }}
       >
         <div className={css.mascotTheaterHeader}>
@@ -4548,6 +4645,7 @@ export function PrismSettingsSection({
             }}>{t('mascotTavernOpen')}</button>
           </div>
         )}
+        {mascotTheaterLoadFailed && <MascotLiteStage value={settings.mascot} onChange={next => setField('mascot', next)} locale={locale} />}
         <div ref={mascotTheaterHostRef} className={css.mascotTheaterHost} data-prism-mascot-theater-host="" />
       </dialog>
     </div>

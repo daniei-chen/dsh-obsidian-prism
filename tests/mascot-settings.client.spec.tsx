@@ -89,6 +89,84 @@ afterEach(() => {
 })
 
 describe('upstream mascot settings and native theme integration', () => {
+  it('keeps a custom lineup, switches with arrow keys, and only undoes a confirmed local disable', async () => {
+    const panel = settingsPanel({ mascot: 'r:c1,w1+m' })
+    render(<PrismSettingsSection {...panel.props} />)
+    fireEvent.click(document.querySelector('[data-prism-tab="workspace"]')!)
+    const roles = () => [...document.querySelectorAll<HTMLElement>('[data-prism-roster] [data-mascot-role]')].map(node => node.dataset.mascotRole)
+    const card = (id: string) => document.querySelector<HTMLButtonElement>(`[data-mascot-preset="${id}"]`)!
+    const disable = () => document.querySelector<HTMLButtonElement>('[data-prism-mascot-disable]')!
+    const undo = () => document.querySelector<HTMLButtonElement>('[data-prism-mascot-undo]')
+    expect(roles()).toEqual(['c', 'w', 'm'])
+    expect(document.querySelector('[data-prism-roster-custom]')).not.toBeNull()
+    expect(document.querySelector('[data-mascot-preset][aria-checked="true"]')).toBeNull()
+    await act(async () => { fireEvent.click(disable()) })
+    expect(roles()).toEqual(['off'])
+    await act(async () => { fireEvent.click(undo()!) })
+    expect(panel.controller.getSettings().mascot).toBe('r:c1,w1+m')
+    await act(async () => { fireEvent.keyDown(card('crab'), { key:'ArrowRight' }) })
+    expect(document.activeElement).toBe(card('minis'))
+    expect(card('minis').getAttribute('aria-checked')).toBe('true')
+    expect(roles()).toEqual(['c', 'k', 'm'])
+    expect(document.querySelector<HTMLSelectElement>('[data-prism-mascot-select]')!.value).toBe('minis')
+    await act(async () => { fireEvent.click(disable()) })
+    expect(undo()).not.toBeNull()
+    await act(async () => { await panel.controller.setField('mascot', 'whale') })
+    await act(async () => { await panel.controller.setField('mascot', 'off') })
+    expect(undo()).toBeNull()
+  })
+
+  it('does not arm undo for a rejected disable or retain a local undo beyond the grace period', async () => {
+    const panel = settingsPanel({mascot: 'whale'})
+    panel.props.setField.mockRejectedValueOnce(new Error('write rejected'))
+    render(<PrismSettingsSection {...panel.props} />)
+    fireEvent.click(document.querySelector('[data-prism-tab="workspace"]')!)
+    await act(async () => { fireEvent.click(document.querySelector('[data-prism-mascot-disable]')!) })
+    expect(panel.controller.getSettings().mascot).toBe('whale')
+    await act(async () => { await panel.controller.setField('mascot', 'off') })
+    expect(document.querySelector('[data-prism-mascot-undo]')).toBeNull()
+    await act(async () => { await panel.controller.setField('mascot', 'crew') })
+    await act(async () => { fireEvent.click(document.querySelector('[data-prism-mascot-disable]')!) })
+    expect(document.querySelector('[data-prism-mascot-undo]')).not.toBeNull()
+    act(() => { vi.advanceTimersByTime(8001) })
+    expect(document.querySelector('[data-prism-mascot-undo]')).toBeNull()
+  })
+
+  it('focuses search destinations without selecting a new roster or requesting optional chunks', async () => {
+    const panel = settingsPanel({ mascot: 'whale' })
+    const loadMascotCodex = vi.fn(), loadMascotStage = vi.fn()
+    render(<PrismSettingsSection {...panel.props} loadMascotCodex={loadMascotCodex} loadMascotStage={loadMascotStage} />)
+    const input = screen.getByRole('searchbox', { name: translatePrism('en','settingsSearchTitle') })
+    for (const [term, target] of [['mascot full','quad-minis'], ['bond xp','codex'], ['star pixel','tavern'], ['mascot disable','disable']]) {
+      await act(async () => { fireEvent.change(input, {target:{value:term}}) })
+      fireEvent.click(document.querySelector(`[data-prism-search-target="${target}"]`)!)
+      expect(document.activeElement).toBe(document.querySelector(`[data-roster-target="${target}"]`))
+    }
+    expect(panel.props.setField).not.toHaveBeenCalled()
+    expect(loadMascotCodex).not.toHaveBeenCalled()
+    expect(loadMascotStage).not.toHaveBeenCalled()
+    fireEvent.change(input, {target:{value:'chatFont'}})
+    expect(document.querySelector('[data-prism-mascot-block]')?.getAttribute('data-prism-search-hidden')).toBe('true')
+    fireEvent.click(document.querySelector('[data-prism-tab="workspace"]')!)
+    expect(document.querySelector('[data-prism-mascot-block]')?.hasAttribute('data-prism-search-hidden')).toBe(false)
+  })
+
+  it('keeps roster edits usable when the Tavern chunk fails and retries with the updated roster', async () => {
+    const panel = settingsPanel({ mascot: 'quad-minis' })
+    const openStage = vi.fn(() => ({wrap:document.createElement('div'),dispose:vi.fn()}))
+    const loadMascotStage = vi.fn().mockRejectedValueOnce(new Error('load failed')).mockResolvedValueOnce({ openStage })
+    render(<PrismSettingsSection {...panel.props} loadMascotStage={loadMascotStage} />)
+    fireEvent.click(document.querySelector('[data-prism-tab="workspace"]')!)
+    await act(async () => { fireEvent.click(document.querySelector('[data-prism-mascot-theater-open]')!) })
+    expect(document.querySelectorAll('[data-prism-mascot-lite-stage] button')).toHaveLength(5)
+    await act(async () => { fireEvent.click(document.querySelector('[data-tavern-slot="d"]')!) })
+    expect(panel.controller.getSettings().mascot).toBe('r:c1,k1,w1+m')
+    await act(async () => { fireEvent.click(document.querySelector('[data-prism-mascot-theater-retry]')!) })
+    expect(openStage).toHaveBeenCalledOnce()
+    expect(document.querySelector('[data-prism-mascot-lite-stage]')).toBeNull()
+    expect(document.querySelector('[data-prism-mascot-theater-host]')?.closest('dialog')?.open).toBe(true)
+  })
+
   it('uses the injected Codex chunk from settings and disposes it when the plugin is disabled', async () => {
     const panel = settingsPanel({ mascot: 'quad', motionLevel: 'off' })
     const loadMascotCodex = vi.fn(async dependencies => createCodex(dependencies))
@@ -221,6 +299,30 @@ describe('upstream mascot settings and native theme integration', () => {
     expect(vi.getTimerCount()).toBe(0)
     expect((globalThis as { __agOctopathStageWebGL?: unknown }).__agOctopathStageWebGL).toBeUndefined()
     expect((globalThis as { __agOctopathTavernAtlas?: unknown }).__agOctopathTavernAtlas).toBeUndefined()
+  })
+
+  it('previews the idle aura tiers only on dark surfaces and honors zero ambient light', async () => {
+    const panel = settingsPanel({ ambientIntensity: '100', darkAura: 'subtle' })
+    render(<PrismSettingsSection {...panel.props} />)
+    const shadow = () => document.querySelector<HTMLElement>('[data-prism-live-preview]')!.style.boxShadow
+    const light = shadow()
+    const set = async (key: 'darkAura' | 'darkAuraStyle' | 'ambientIntensity', value: string) => {
+      await act(async () => { fireEvent.click(document.querySelector(`[data-prism-setting="${key}"][data-prism-setting-value="${value}"]`)!) })
+    }
+    await set('darkAuraStyle', 'neon')
+    await set('darkAura', 'vivid')
+    expect(shadow()).toBe(light)
+    act(() => panel.instance.actions.syncEnvironment('en', 'dark'))
+    const samples = []
+    for (const tier of ['subtle', 'balanced', 'vivid']) {
+      await set('darkAura', tier)
+      samples.push(Number(shadow().match(/(\d+)%/)?.[1]))
+    }
+    expect(samples[0]).toBeGreaterThan(0)
+    expect(samples[1]).toBeGreaterThan(samples[0]!)
+    expect(samples[2]).toBeGreaterThan(samples[1]!)
+    await set('ambientIntensity', '0')
+    expect(shadow()).toBe('none')
   })
 
   it('delegates light, dark, and system preferences to the host without writing Prism settings', async () => {

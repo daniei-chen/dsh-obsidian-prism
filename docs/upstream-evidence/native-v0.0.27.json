@@ -1,0 +1,486 @@
+{
+  "date": "2026-12-14",
+  "version": "0.0.27",
+  "harness": "0.3.0-rc.1",
+  "completeParity": false,
+  "fullCheck": {
+    "files": 226,
+    "tests": 3234,
+    "pinnedFixtureRequired": true,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true
+  },
+  "nativeFunctionalChecks": 114,
+  "nativeGroups": {
+    "typography": 11,
+    "update": 5,
+    "pulse": 16,
+    "css": 9,
+    "mascot": 16,
+    "effort": 13,
+    "sidebar": 18,
+    "enhancerHost": 26
+  },
+  "nativeInstallation": [
+    {
+      "phase": "first",
+      "checks": [
+        "Native Add Plugin installs the complete archive without manual extraction",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    },
+    {
+      "phase": "cold",
+      "checks": [
+        "Cold restart activates the package with no stale path or locale diagnostic",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    }
+  ],
+  "limits": [
+    "Isolated web profiles with synthetic data, local test providers and blocked Harness model prompts. Host integration checks use local fixtures. The cold start includes 26 Host checks counted only under enhancerHost.",
+    "The installed updater read the public GitHub catalog before publication; channel race responses and Inspector launcher markup were controlled. No live Inspector extension was present.",
+    "Coverage was supplied through a controlled visibility endpoint, not physical OS window overlap. The real canvas and CSS response were measured. The stage loading failure was induced.",
+    "Grouping is remembered within the plugin lifetime. Native font setters and Prism settings are separate operations. Reentrant edits and write failures were tested in focused tests."
+  ],
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "sourceReview": {
+    "trackedPaths": 750,
+    "bytes": 38928443,
+    "textFiles": 741,
+    "binaryFiles": 9,
+    "textLines": 542477,
+    "reviewedFiles": 116,
+    "partiallyReviewedFiles": 11,
+    "unreviewedFiles": 623,
+    "reviewedSegments": 2800,
+    "reviewedLines": 51849,
+    "unreviewedLines": 490628
+  },
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 52776,
+      "sha256": "d657792815c5a34eadbd7ea0bb0f1c74557e2ca86d4a6dd1bcfae7197a09dae7"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28780,
+      "sha256": "1cdbe094209c34a222d479a986a16117f754c88279d5fc871424f4ad1d176946"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 67160,
+      "sha256": "99e9c45710f33fe7f43cc72bac37a19650b4d721cddbbaf8c0c7d9e7e0c2ee22"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8626,
+      "sha256": "4a739c9c3ba8f4b54ecd92c99243399340c45dc2981c163dc9d8a7d1cd3cf30c"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 278005,
+      "sha256": "6a376650aab91454aa3df9fff155926d47eda64889521ac9a76e75d50cdd0ac5"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 297976,
+      "sha256": "38958f553f08dbd6155703598eedba5d8a18c7682cbda9c25ee4a14b705b2894"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3323423,
+      "sha256": "14e0a92dd81c186f2be6d973435666bddebc1a5ebe269f632cd7184aa22a6b2d"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 47823,
+      "sha256": "1032c1f4fba028f6d38b302a9c805f46c77d509f52b0c7b1f11fb3f93a79ea52"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30727,
+      "sha256": "c9957be5292699ed75e9f19f8c09bd10c50bfeac0b96308338b193f1ae3c73b9"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 286723,
+      "sha256": "777b309631c61b3244af5b0af44ad98bec032e0284eca9333548d77a5df66966"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 298927,
+      "sha256": "404ca128f5ce0c54c5ebdddd777e268b9648ce44c4007ef619fe6642a382beb0"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 352613,
+      "sha256": "be2d751ef1851438bb1ec2331d37ac383537f69b04320b7144fc14549c6241f9"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1761964,
+      "sha256": "957d1a772a06daa206df4ce64b6a5620177cf6e0e884976173d682addd675839"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 301275,
+      "sha256": "818a03d5dfda95862b1c738d585e088a08d1ad0d73a25bcfb26c3b9fa61f85aa"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 305466,
+      "sha256": "75105e3d1d070139d5b49cd027028cb4e8bc38f8292f11aa99daf513aa1901eb"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 886434,
+      "sha256": "aa6ee006e4197da9a1b72900573db40a6df430f702493b11ee699595605b2d20"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 612838,
+      "sha256": "ae22ce25eb44d99139979bae4f1a965177ff9baf8760fb856eb7fb0243147512"
+    }
+  ],
+  "groups": {
+    "typography": [
+      "Actual dark preview shadow opacity rises for Subtle, Balanced and Vivid with the same ambient intensity.",
+      "The settings preview paints the same Aura gradients again after switching to Classic and restoring the group.",
+      "The visual group changes both actual root attributes in one mutation, reveals a collapsed choice during search and restores Aura with duotone.",
+      "native UI font and content size write real Harness preferences and alter actual rendered typography",
+      "conversation typography overrides UI prose locally while the sidebar retains its independent interface font",
+      "a real native terminal opens with the chosen xterm measurement/row font",
+      "SF Mono, default and custom switch on the same terminal; only a controlled negative-spacing glyph gets the stacking correction",
+      "Custom Fonts & Styles restores Inter and Courier New on the same terminal, preserving the 16px size, Harmony chat font and CSS opt-out. Search focuses the collapsed terminal selector.",
+      "upstream panel size changes the actual Prism controls independently of native content size",
+      "native UI/terminal families and content size survive reload and are present in the sanitized backup",
+      "original upstream font-only configuration imports through the native API and a backup restores exact native appearance"
+    ],
+    "update": [
+      "rc.1 Inspector launcher markup is hidden with and without unread count; unrelated menu launcher stays visible",
+      "Opened the installed Prism settings card through the native account menu and waited for its entry check",
+      "Trusted manual check issued the scoped rc.1 listBundles read and matched the installed package version",
+      "Manual status and install affordance match the channel catalog without installing or submitting prompts",
+      "An installed channel switch completes while the previous manual check is held. Its late HTTP 503 cannot overwrite the new result; switching back refreshes the original channel without installing."
+    ],
+    "pulse": [
+      "the actual native chat publishes either settled assistant-node rate samples or the native session-stats aggregate without model submission",
+      "real reduced-motion media changes stop and resume the installed WebGL vial while retaining native occupancy and a healthy context",
+      "actual WebGL context loss paints one 2D fallback canvas; restoration returns the original React canvas with native data intact",
+      "real native contextBreakdown fractions reach WebGL u_ratios and trusted pointer/keyboard selection reaches u_hoverSlice",
+      "Escape during a trusted long-press reorder restores all block positions with the context card still open",
+      "trusted drag commits through native settings, retains the live bottle and survives reload; Escape returns quick settings to the gear",
+      "Shift-click restores the default order and the gear edits native chip preferences immediately",
+      "real Harness contextPressure capacity paints a nonempty ring and whale bottle; modelSelection supplies the recorded model",
+      "metric selection removes the actual speed chip without hiding cache or context; unavailable quota controls stay absent",
+      "TTFT opens the combined context panel, ordered performance before context, and restores the correct opener focus",
+      "all three preferences survive a real native-form save and page reload",
+      "the installed independent speed panel shows six native metric rows including window and session rate",
+      "reset restores upstream default chips and enabling the independent card immediately restores its actual speed panel",
+      "Modules and the telemetry gear reject removing the last visible metric, preserve hidden quota keys and send no settings write",
+      "turning telemetry off removes its native reading and re-enabling reconnects the real chat samples",
+      "the compact bottle and reordered panel remain within the 390px viewport"
+    ],
+    "css": [
+      "Template insertion and cancelled reload preserve the draft without writing CSS. Confirmed reload restores the empty file.",
+      "native custom.css editor saves through the authenticated Host gateway, strips remote imports with the original upstream sanitizer and changes the real composer",
+      "local CSS and opt-in preference both survive reload",
+      "Disabling and restoring Custom Fonts & Styles removes and reapplies the saved 19px composer radius while retaining the unsaved CSS draft without writing it to disk.",
+      "Template variables style native sidebar and composer, plus controlled code, nested diff and icon samples after changing font presets",
+      "A trusted editor save supersedes a held pre-save Host read and the delayed response cannot overwrite the new rules",
+      "A comment-only sheet removes the user overrides and restores the selected chat preset",
+      "a stale editor cannot overwrite a concurrent CSS change and retains its unsaved text for review",
+      "disabling custom styles removes the entire injected stylesheet and restores native theme geometry"
+    ],
+    "mascot": [
+      "actual native chat navigation retains the same companion stage, four actors and their canvases; hop timing remains covered by the focused transition suite",
+      "the installed visibility poller keeps mascot canvases drawing after blur and pointer exit at 79% coverage, and stops drawing at 80%",
+      "a real new-session hop holds its CSS animation and dive timer while 80% covered, then resumes at 20% on the same actors without skipping either phase",
+      "real new-session navigation unmounts the old editor, plays painted dive-out and pop-in on the same stage/actors/canvases, and releases the temporary viewport overlay",
+      "the seasonal switch removes and restores painted upstream winter layers without replacing the actors",
+      "The same Star Tavern canvas draws after pointer exit and blur at 79%, holds at 80%, then resumes at 20% without focus. Coverage uses the controlled visibility endpoint.",
+      "the beta.10 Star Tavern chunk loads on demand, renders the injected upstream cast, persists a slot edit across native surfaces, fits 390px and releases its canvas on close",
+      "trusted press-and-hold, right click and Alt-click discover petting, donut and coffee with matching Codex instructions",
+      "trusted keyboard interaction earns real XP; the original styled Codex chunk loads only on request and releases the hidden stage canvas",
+      "returning from Codex restores the painted stage; native roster edits persist, and stage Escape flushes Bond while keeping settings open",
+      "After reload the workspace shows the highest bond level and discovered entry count without preloading Codex. Enter opens the saved Codex directly and transfers focus to its toggle.",
+      "Bond discoveries and XP survive a native page reload and the real Codex pet filters fit at 390px",
+      "disable removes the live stage, Codex view and owned styles; re-enable keeps the persisted Bond progress",
+      "Keyboard changes the preset and native selection together. Disable and Undo restore the minis, and the original solo whale option keeps its own lineup.",
+      "Native settings search focuses Codex, Tavern and a roster preset without changing the whale. Space applies the focused preset; all five cards fit 390px.",
+      "A blocked Tavern chunk exposes the five live fallback controls. A persisted custom roster survives retry into the real canvas and updates the lineup after close."
+    ],
+    "effort": [
+      "trusted keyboard input opens the localized settings, preserves edited focus, copies actual diagnostics and closes back to the native model slider",
+      "The actual knob follows a fractional drag inside the starting detent without changing the selected effort",
+      "a controlled earlier peer and its stale close leave the real native slider focused; the trusted release targets only the live menu",
+      "trusted dragging previews without selecting, release commits once through the native model owner, and controlled blur cancels the next gesture",
+      "a stationary native pointer press opens settings; reset survives reload and all controls fit the 390px model menu",
+      "The same installed star advances after blur at 79% coverage, freezes at 80% and resumes at 20% without a focus event",
+      "Rendered knob positions, fill opacity, stars and lit ticks agree during travel on both sides of High",
+      "The first High–Max–High flight keeps its CSS animation and phase through speed changes; the 22 peak stars have distinct sweep periods",
+      "The installed effort label starts a real rise on tier change and a brief glow on confirmed maximum",
+      "native effort steps and reversal keep the selected option, composer caption, track and slider ink in sync",
+      "The installed caption observer recognizes seven controlled localized labels without changing a native selection",
+      "the installed dark stylesheet distinguishes six controlled effort labels",
+      "Two native model switches close and reopen the menu; the original model shows Low in its inactive row and restores Low in one native request"
+    ],
+    "sidebar": [
+      "real native collapse/expand creates exactly one owned Animation per stable chat/composer with measured inverse translation and retained grid easing",
+      "native sidebar shortcut animates both stable columns once per direction with editor focus, selection, scroll, draft and canvas identity intact",
+      "two trusted native shortcuts reverse a moving chat and composer without losing focus, selection, scroll position, draft or canvases",
+      "Shift-click commits the native sidebar state without starting a second animation through layout observation",
+      "trusted rapid reversal replaces the two owned effects and settles without retaining obsolete animations or native node replacements",
+      "native sidebar resize pointer ownership cancels FLIP immediately without intercepting capture or assigning widths",
+      "real native conversation width input changes its saved preference and immediately retires FLIP; restoring the stable width uses the same native handle",
+      "trusted native editing retires FLIP, inserts one character and restores the exact draft using Backspace",
+      "trusted Backspace clears invisible draft residue and native Undo restores the cleanup and original deletion separately",
+      "real prefers-reduced-motion changes cancel active effects and yield subsequent toggles to native layout",
+      "explicit off and disable release effects; re-enable creates exactly two fresh owned animations",
+      "390px native drawer/rail owns its behavior with no sidebar FLIP effects or replaced input/canvases",
+      "white native caption sampler and start page, with the near-white sidebar kept separate",
+      "search focus has no blue outer glow or duplicate rectangular inner outline",
+      "start-page search opens the actual native terminal",
+      "guide URL opens a working native browser with compact controls, rather than an Omni preview",
+      "ordinary transcript links follow both native default destinations without an empty URL pane",
+      "visited websites do not create recent history; native tools fit a 390px guide without horizontal overflow"
+    ],
+    "enhancerHost": [
+      "Opening the installed enhancer, loading settings and entering a model send no provider request.",
+      "Manual discovery filters the loopback catalog and preserves typed text. Testing the selected model sends only “Reply with OK.” and does not save the draft.",
+      "The UI saves the fixed profile, independent model and two turns to private Host storage and restores all four controls after reload.",
+      "Disabling the pinned profile blocks all three actions despite an active second account. Undo restores the original binding and controls.",
+      "An earlier preview cannot send a draft after a change to service or context settings.",
+      "Real enhancement sends only the two most recent synthetic exchanges, redacts the draft and context before transmission and redacts the provider reply.",
+      "Cancelling a live request by ID disconnects the held provider response and returns no enhanced text. No session prompt was submitted.",
+      "The clean first window automatically reads the revision saved in the second window and displays its model without a manual reload.",
+      "The first window retains its unsaved model and conflict alert across a peer save. One explicit Save updates the second window and clears the conflict.",
+      "Both windows return to the original enhancer settings without sending a provider request or a session prompt.",
+      "The native off switch disconnects the independent in-flight request and blocks all provider actions even when the payload claims the feature is on.",
+      "Re-enabling keeps the configuration, rejects a pre-disable preview and accepts a fresh diagnostic without restarting the plugin.",
+      "Off-mode diagnostics make no request; the AI diagnostic checks only the selected local catalog and skips machine translation.",
+      "A warm installed translation is reused, explicit refresh obtains a new reply once, and the replacement becomes the next cache hit.",
+      "The installed technical, concise and custom settings produce distinct system instructions at the local provider for identical source text.",
+      "The Thought UI saves only the translation model for the selected profile. Local AI uses translation-only, then fixture-default after clearing. Both endpoint profiles and the independent enhancer configuration stay unchanged.",
+      "Ctrl+S saves only the trimmed custom translation policy and keeps both model drafts unsaved. The loopback AI receives its internal newlines and indentation.",
+      "Reload restores the multiline prompt and discards the unsaved model edits. At 390px the editor and save button fit, and the button restores the previous custom policy without a provider call.",
+      "Four manual AI diagnostics on a 390px installed page distinguish listed, unlisted, empty and HTTP 403 catalogs. Only four local catalog reads occur; no model call or response body is shown.",
+      "Clearing the cache in the native settings refreshes a synthetic translated block on the second installed page exactly once without a settings revision change.",
+      "With a pinned enhancer, disabling its service shows unavailable while translation and suggestions move to the fallback. Undo restores all three service labels and they fit the 390px settings panel.",
+      "At 390px the installed service editor filters a single loopback catalog locally, ignores case and spaces, disables the empty picker and restores its selection without changing or saving the model.",
+      "Save and leave commits the edited primary model before selecting the other service with the acknowledged revision. The target profile remains unchanged.",
+      "Two installed service editors: Ctrl+S in the peer commits first. A stale Save and continue preserves the model draft and original selection. Explicit retry commits the reviewed draft before switching with the new revision.",
+      "A stale suggestion profile and model save both fail without changing the stored revision. Re-enabling the other account preserves all three current bindings and sends no request.",
+      "Losing the last suggestion service leaves a blank selector with model actions disabled. Re-enabling accounts does not resume context, diagnostics or catalog traffic. Explicit selection restores only the selected local catalog."
+    ]
+  },
+  "observations": {
+    "auraAlpha": [
+      0.09,
+      0.2,
+      0.27
+    ],
+    "rosterAt390": [
+      {
+        "left": 16,
+        "right": 191.5,
+        "width": 175.5,
+        "height": 78.0625,
+        "overflow": false
+      },
+      {
+        "left": 198.5,
+        "right": 374,
+        "width": 175.5,
+        "height": 78.0625,
+        "overflow": false
+      },
+      {
+        "left": 16,
+        "right": 191.5,
+        "width": 175.5,
+        "height": 78.0625,
+        "overflow": false
+      },
+      {
+        "left": 198.5,
+        "right": 374,
+        "width": 175.5,
+        "height": 78.0625,
+        "overflow": false
+      },
+      {
+        "left": 16,
+        "right": 374,
+        "width": 358,
+        "height": 44,
+        "overflow": false
+      }
+    ],
+    "tavernMotion": {
+      "renderer": "WebGL2",
+      "before": 4,
+      "at79": 8,
+      "at80": 8,
+      "coveredDraws": 0,
+      "resumed": 11
+    },
+    "effortColors": [
+      {
+        "tier": "off",
+        "label": "Off",
+        "ink": "rgb(88, 102, 124)",
+        "caption": "Off",
+        "captionColor": "rgb(88, 102, 124)",
+        "optionColor": "rgb(88, 102, 124)",
+        "optionLabel": "Off",
+        "fill": "linear-gradient(90deg, color(srgb 0.337255 0.396078 0.480784), rgb(102, 117, 138))",
+        "border": "color(srgb 0.4 0.458824 0.541176 / 0.3)"
+      },
+      {
+        "tier": "low",
+        "label": "Low",
+        "ink": "rgb(8, 117, 99)",
+        "caption": "Low",
+        "captionColor": "rgb(8, 117, 99)",
+        "optionColor": "rgb(8, 117, 99)",
+        "optionLabel": "Low",
+        "fill": "linear-gradient(90deg, color(srgb 0.08 0.524706 0.480784), rgb(20, 158, 138))",
+        "border": "color(srgb 0.0784314 0.619608 0.541176 / 0.3)"
+      },
+      {
+        "tier": "high",
+        "label": "High",
+        "ink": "rgb(80, 67, 198)",
+        "caption": "High",
+        "captionColor": "rgb(80, 67, 198)",
+        "optionColor": "rgb(80, 67, 198)",
+        "optionLabel": "High",
+        "fill": "linear-gradient(90deg, color(srgb 0.318431 0.305098 0.772549), rgb(96, 88, 231))",
+        "border": "color(srgb 0.376471 0.345098 0.905882 / 0.3)"
+      },
+      {
+        "tier": "max",
+        "label": "Max",
+        "ink": "rgb(124, 58, 237)",
+        "caption": "Max",
+        "captionColor": "rgb(124, 58, 237)",
+        "optionColor": "rgb(124, 58, 237)",
+        "optionLabel": "Max",
+        "fill": "linear-gradient(90deg, color(srgb 0.478431 0.236078 0.785098), rgb(147, 66, 235))",
+        "border": "color(srgb 0.576471 0.258824 0.921569 / 0.3)"
+      },
+      {
+        "tier": "high",
+        "label": "High",
+        "ink": "rgb(80, 67, 198)",
+        "caption": "High",
+        "captionColor": "rgb(80, 67, 198)",
+        "optionColor": "rgb(80, 67, 198)",
+        "optionLabel": "High",
+        "fill": "linear-gradient(90deg, color(srgb 0.318431 0.305098 0.772549), rgb(96, 88, 231))",
+        "border": "color(srgb 0.376471 0.345098 0.905882 / 0.3)"
+      },
+      {
+        "tier": "low",
+        "label": "Low",
+        "ink": "rgb(8, 117, 99)",
+        "caption": "Low",
+        "captionColor": "rgb(8, 117, 99)",
+        "optionColor": "rgb(8, 117, 99)",
+        "optionLabel": "Low",
+        "fill": "linear-gradient(90deg, color(srgb 0.08 0.524706 0.480784), rgb(20, 158, 138))",
+        "border": "color(srgb 0.0784314 0.619608 0.541176 / 0.3)"
+      },
+      {
+        "tier": "off",
+        "label": "Off",
+        "ink": "rgb(88, 102, 124)",
+        "caption": "Off",
+        "captionColor": "rgb(88, 102, 124)",
+        "optionColor": "rgb(88, 102, 124)",
+        "optionLabel": "Off",
+        "fill": "linear-gradient(90deg, color(srgb 0.337255 0.396078 0.480784), rgb(102, 117, 138))",
+        "border": "color(srgb 0.4 0.458824 0.541176 / 0.3)"
+      },
+      {
+        "tier": "low",
+        "label": "Low",
+        "ink": "rgb(8, 117, 99)",
+        "caption": "Low",
+        "captionColor": "rgb(8, 117, 99)",
+        "optionColor": "rgb(8, 117, 99)",
+        "optionLabel": "Low",
+        "fill": "linear-gradient(90deg, color(srgb 0.08 0.524706 0.480784), rgb(20, 158, 138))",
+        "border": "color(srgb 0.0784314 0.619608 0.541176 / 0.3)"
+      },
+      {
+        "tier": "high",
+        "label": "High",
+        "ink": "rgb(80, 67, 198)",
+        "caption": "High",
+        "captionColor": "rgb(80, 67, 198)",
+        "optionColor": "rgb(80, 67, 198)",
+        "optionLabel": "High",
+        "fill": "linear-gradient(90deg, color(srgb 0.318431 0.305098 0.772549), rgb(96, 88, 231))",
+        "border": "color(srgb 0.376471 0.345098 0.905882 / 0.3)"
+      },
+      {
+        "tier": "max",
+        "label": "Max",
+        "ink": "rgb(124, 58, 237)",
+        "caption": "Max",
+        "captionColor": "rgb(124, 58, 237)",
+        "optionColor": "rgb(124, 58, 237)",
+        "optionLabel": "Max",
+        "fill": "linear-gradient(90deg, color(srgb 0.478431 0.236078 0.785098), rgb(147, 66, 235))",
+        "border": "color(srgb 0.576471 0.258824 0.921569 / 0.3)"
+      }
+    ],
+    "catalogs": [
+      {
+        "phase": "entry",
+        "source": "github",
+        "httpStatus": 200,
+        "sha256": "d8f75c8d28a156db62db616c810cd8a7a16f44e9e31d76f0125e70b2eb5b81d3"
+      },
+      {
+        "phase": "manual",
+        "source": "github",
+        "httpStatus": 200,
+        "sha256": "d8f75c8d28a156db62db616c810cd8a7a16f44e9e31d76f0125e70b2eb5b81d3"
+      }
+    ],
+    "inspector": {
+      "nativePresent": false,
+      "nativeHidden": null,
+      "chinese": true,
+      "english": true,
+      "otherVisible": true
+    },
+    "listBundles": {
+      "args": {
+        "options": {
+          "names": [
+            "dsh-obsidian-prism"
+          ]
+        }
+      },
+      "httpStatus": 200,
+      "name": "dsh-obsidian-prism",
+      "installed": true,
+      "version": "0.0.27"
+    },
+    "blockedPrompts": 0
+  }
+}

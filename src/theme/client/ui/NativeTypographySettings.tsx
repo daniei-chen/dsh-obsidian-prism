@@ -27,7 +27,7 @@ function FontRow({ role, appearance, actions, locale }: { role: 'text' | 'termin
   return <div className={css.row}>
     <span className={css.rowTitle}>{title}</span>
     <div className={css.actionRow}>
-      <select className={css.select} aria-label={title} data-prism-native-font={role} value={selected} onChange={event => {
+      <select className={css.select} aria-label={title} data-prism-native-font={role} data-appearance-target={role === 'text' ? 'uiFont' : 'terminalFont'} value={selected} onChange={event => {
         const next = event.target.value
         setSelected(next)
         setInvalid(false)

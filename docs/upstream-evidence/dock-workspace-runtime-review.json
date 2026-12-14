@@ -1,0 +1,637 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/prism-dock/dock-tab-workspace.js",
+      "bytes": 25526,
+      "lines": 161,
+      "sha256": "b4a73a962a8ca66a8a61351ea9a378a9775493c54768d23045074e9e945cb19c",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 3,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Prism registers a Harness settings section and mounts PrismSettingsSection. Workspace and Modules are top-level choices alongside All. There is no global workspace Dock module, CommonJS registration or nested telemetry, models and sidebar tab registry.",
+          "sha256": "83d9f5c4a81c4e6d4e5eb762fe12e799f3cbda57d9f4dd6c8b9ba84e78268492"
+        },
+        {
+          "startLine": 4,
+          "endLine": 6,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/shared/telemetry-presentation.ts",
+            "src/theme/shared/schema.ts",
+            "src/theme/client/ui/RuntimeSettings.tsx"
+          ],
+          "mapping": "The shared telemetry helpers preserve all eight metric keys and the ctx, perf, quota block IDs. The schema accepts auto, on and off for module modes and the same four percentages plus off for compactThreshold. RuntimeSettings places off first.",
+          "sha256": "be11b70e84435e77c156d2135d550a8dce1abc49d086dfd24c3799124f46d14c"
+        },
+        {
+          "startLine": 7,
+          "endLine": 8,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/schema.ts",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/theme/client/ui/TelemetrySettings.tsx"
+          ],
+          "mapping": "META indexes 26 settings with keywords, groups and subtab labels. The native All page discovers rendered fields from data-prism-setting. No composerDrafts preference is declared. Some declared settings, including telemetryQuotaMode, have no row in Harness.",
+          "sha256": "44336bc3acb1c94dc53f5f2ad36e08bf5e60eeea775bfcef4189949c3032616b"
+        },
+        {
+          "startLine": 9,
+          "endLine": 13,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "JSX and CSS modules define the rows. The host passes settings and save actions into the component. translatePrism and component copy supply labels. Save feedback lives in React state, without the Dock bridge, UI kit or toast fallback.",
+          "sha256": "6c451ee5e5f4cd5a3eb8f277ccc4887089871dc6d62d40d66bc67879bd434f01"
+        },
+        {
+          "startLine": 14,
+          "endLine": 16,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Dock helpers manage inert, aria-hidden, collapsed and disabled states on nested rows. React conditionally renders the threshold, disables the telemetry fieldset and dims some rows. Compact, fold and placeholder buttons use disabled. Dimming alone only sets opacity.",
+          "sha256": "df58c43cc6aa403ee1d09ea1bcd848a8c21a553b7afd2997d826e36c12a03ebe"
+        },
+        {
+          "startLine": 17,
+          "endLine": 19,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "coerceBool and coerceOnOff support the ordinary boolean and on/off forms plus numeric and string zero and one. coerceAutoMode accepts auto and those same aliases. Upstream rAOO accepts fewer string forms.",
+          "sha256": "20c0003be8eb1d066ee846230bf9b3fa9b294ab1622d8f0177be895650595b34"
+        },
+        {
+          "startLine": 20,
+          "endLine": 20,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/schema.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "nPk maps false and off to off, 3d and keyboard3d to keyboard3d, and otherwise falls back to standard. The native schema defaults to off, accepts true and on for keyboard3d and maps 2d and lowpower to standard. It does not lowercase arbitrary strings here.",
+          "sha256": "094735b01c2f54709eec40b60493d1c1a635e2e6690a18125a0407e0b8149ece"
+        },
+        {
+          "startLine": 21,
+          "endLine": 24,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/telemetry-presentation.ts",
+            "src/theme/client/ui/TelemetrySettings.tsx"
+          ],
+          "mapping": "resolveTelemetryMetrics uses auto, speed, cache and context for compact and five, week, speed, cache and context for both. Parsing accepts trimmed lowercase CSV or arrays and can also read a Set. Storage bounds inputs and canonicalizes known keys in metric order.",
+          "sha256": "a8c329bfe13881f144f4a39bf989dd67076f4573381bd718077a208dc5540108"
+        },
+        {
+          "startLine": 25,
+          "endLine": 25,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/shared/telemetry-presentation.ts"
+          ],
+          "mapping": "resolveTelemetryBlockOrder keeps the first occurrence of each known block and appends omissions in ctx, perf, quota order. sanitizeTelemetryBlockOrder encodes the default sequence as an empty string.",
+          "sha256": "edfceb9ab9274fb799d2d33ca3388606a2fc2e3c556433f9bd0df807191180c6"
+        },
+        {
+          "startLine": 26,
+          "endLine": 27,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "The Dock patches configuration and calls two window sync hooks. PrismSettingsSection delegates writes to setField. persistSetting handles thrown and rejected saves, and only the latest feedback updates the mounted view. PrismTelemetryView reads settings through its store.",
+          "sha256": "a39b0589eb2c630def5702247edc8329888f754a2a744c3b886c3b7c53ee5071"
+        },
+        {
+          "startLine": 28,
+          "endLine": 30,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "Ordinary segment rows become localized React buttons that update their field and derive pressed state from settings. The native component does not invoke the Dock segmentRow factory or its optional post-patch callback.",
+          "sha256": "dac33343a193a8ade3cb24aa58f6a8a90eb06ba78fa05fadeb5d749855672d8b"
+        },
+        {
+          "startLine": 31,
+          "endLine": 35,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The alternate row builds a labelled button group with a lock marker, click interception, active state, inline reset, description and override hint. Native picker buttons use aria-pressed and a load hint. They do not intercept a locked 3D choice or render a Dock reset dot.",
+          "sha256": "e51d4ea4f9408807c395f3eca3c76ecc0b4c5a907c2a5148905ba2ae032dbacb"
+        },
+        {
+          "startLine": 36,
+          "endLine": 38,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/theme/shared/schema.ts",
+            "src/theme/client/ui/TelemetrySettings.tsx"
+          ],
+          "mapping": "Boolean switches and on/off fields use typed buttons or checkboxes. Dependent rows use individual render and disabled conditions. React composition replaces the generic subparameter wrapper and named extension slots.",
+          "sha256": "71374bee72d73d95a71581d680509e77b253239dca21d75480aee6d0de74a06d"
+        },
+        {
+          "startLine": 39,
+          "endLine": 39,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/deferred/periodic.ts",
+            "src/theme/client/deferred/periodic-2d.ts"
+          ],
+          "mapping": "dInf merges installed and pack records under either 3D ID, deriving integrity, usability, enabled, sleeping and size flags. The client loads packaged picker modules. It does not read an installed-pack inventory or verification status.",
+          "sha256": "b27ef653714378c53eb50a465812a9621d996476f3c9f0e70381e9e35c60017e"
+        },
+        {
+          "startLine": 40,
+          "endLine": 42,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The Dock caches pack state and a pending request by epoch and remembers the last subtab. iSub maps composer, highlighted keys and legacy section aliases to nested destinations. Native navigation uses top-level tabs and field search without this resolver.",
+          "sha256": "f3000e429a3cffc33d6ceb27f317fd12cd237f259cfa4a56a21fca04e528c6a5"
+        },
+        {
+          "startLine": 43,
+          "endLine": 48,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "renderWorkspace clears a container, records its generation and selects one of three panels with hidden, aria-hidden and display changes. PrismSettingsSection renders Workspace and Modules by top-level tab selection and shows both in All.",
+          "sha256": "0b8cd4c9ba1491ee9e2371ab7385e389ef809e0b0703bae9ede308e19ccddcc1"
+        },
+        {
+          "startLine": 49,
+          "endLine": 54,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/TelemetrySettings.tsx"
+          ],
+          "mapping": "Dock cards, panels, stacked fields and modified reset dots become component rows. The native search compares values against DEFAULT_PRISM_SETTINGS and can reset a field. Telemetry has a dedicated metrics reset rather than a dot on every modified row.",
+          "sha256": "accf3d7d4e3aa76a659ee04919d75667a12e653db8b595e5c9200105cced9f3a"
+        },
+        {
+          "startLine": 55,
+          "endLine": 59,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/shared/telemetry-presentation.ts",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "Dock derives quota defaults and tracks raw CSV and pressed pills locally. TelemetrySettings resolves metrics from settings and quota mode, with a dedicated Auto button writing an empty string. The telemetry bar uses the same resolver and settings component.",
+          "sha256": "fa9d00b9cdd26a1092261dbdc92da3597b611c4626a76f49334bdf76eee062f0"
+        },
+        {
+          "startLine": 60,
+          "endLine": 62,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/client/ui/telemetry-settings-copy.ts",
+            "src/theme/shared/telemetry-presentation.ts"
+          ],
+          "mapping": "The Dock protects the last of eight metric pills. Modules and the telemetry gear check the proposed selection against the rendered choices before saving. The five native checkboxes exclude hidden auto, five and week keys from the minimum but preserve them on valid edits. Rejection keeps the selection and displays the nine-locale wsTelMetricsMinOne message as an inline alert instead of a toast.",
+          "sha256": "00d42d618a3af359e5a55086f8ad426f2b8cf7f438adafc3ad56ee34575d3353"
+        },
+        {
+          "startLine": 63,
+          "endLine": 67,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/shared/telemetry-presentation.ts",
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "Dock writes the empty sentinel when toggling back to the quota default. The checkbox handler serializes the resulting set. Sanitization reorders keys but preserves an explicit default list. A truly empty CSV resolves back to defaults, while a list containing only hidden quota keys remains explicit.",
+          "sha256": "4540b075ff0d606cfc9c25bd2f837c93332dc87e37e87b32ef439d4c5df7820a"
+        },
+        {
+          "startLine": 68,
+          "endLine": 71,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/shared/telemetry-presentation.ts",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "Both views resolve the persisted block order. React binds the complete sequence to a select and updates the setting through the field callback rather than maintaining a mutable list, redrawing it and calling the two global sync hooks.",
+          "sha256": "9d3a72a374118f2ef55b6ccdf6f803da38c389b4adc16a05fc438b42b137a932"
+        },
+        {
+          "startLine": 72,
+          "endLine": 81,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/runtime/telemetry-card-drag.ts"
+          ],
+          "mapping": "The Dock creates numbered list items with labelled up and down controls, disables boundary moves and swaps neighbors. Native settings offer all six permutations in a select. The telemetry popover also supports reordering by drag. It does not reproduce that numbered button list.",
+          "sha256": "b34df22bc03e9fae64822915dbf8d59211ae53d9af6258c3d62c7f2d0916e3a1"
+        },
+        {
+          "startLine": 82,
+          "endLine": 84,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/shared/telemetry-presentation.ts",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "The default option resolves to ctx,perf,quota and the order sanitizer stores it as an empty string. Shift-click on the telemetry gear also clears the order. There is no modified-only reset dot beside the select.",
+          "sha256": "502115c50b600fbfebe1f1b75966cb916f14841e45fd4373a4d3056b92388d21"
+        },
+        {
+          "startLine": 85,
+          "endLine": 91,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/shared/schema.ts",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "Dock groups quota mode, speed card, metrics, order and telemetry-ext under the module. Harness hides the compact/both selector and retains the setting for quota rendering. Its speed card defaults on rather than off. The fieldset stays visible but disabled when telemetry is off.",
+          "sha256": "aa0088afb03c7447fe86476bbcb96c24e61f77b0e592eb815a5883656485ed9b"
+        },
+        {
+          "startLine": 92,
+          "endLine": 97,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/theme/shared/schema.ts",
+            "src/theme/client/deferred/adaptation-context.ts"
+          ],
+          "mapping": "Context guard defaults off. RuntimeSettings mounts compactThreshold only while enabled with off, 75, 80, 85 and 90, default 80. The schema does not translate boolean false into off for this field. The native row describes safety conditions instead of a separate notice under the select.",
+          "sha256": "14f86614a7b6364988a462041571fb319b4ca419ddc178db784a24bca2b292bd"
+        },
+        {
+          "startLine": 98,
+          "endLine": 102,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/runtime/native-adaptation.ts",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/theme/client/deferred/adaptation-context.ts"
+          ],
+          "mapping": "The Dock places both cards in Telemetry. Native Modules presents telemetry as on/off, treating auto as on. Workspace controls the separate context guard. The deferred adapter checks capacity, command availability, draft state, generation and approvals before staging /compact and rechecks before submission.",
+          "sha256": "1621b0ee0a2bba7e09e0428534773c09e4ff73fac192228b15c2e42905b8959c"
+        },
+        {
+          "startLine": 103,
+          "endLine": 104,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "The upstream picker checks showDownloadableContent and links to ZIP import or a highlighted System module via bridge or shuttle. The native picker row has no download visibility preference, import action or pack manager destination.",
+          "sha256": "2e2b594040b926134e93438082a842066fe29fbd51063cf882a3dc77bdc5637a"
+        },
+        {
+          "startLine": 105,
+          "endLine": 108,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/deferred/periodic.ts",
+            "src/theme/client/deferred/periodic-2d.ts"
+          ],
+          "mapping": "drawPk substitutes standard when a stored 3D choice is unusable and builds a dismissible error card with retry and import actions. Harness opens the selected bundled implementation on demand and reports loading errors without this pack-aware substitution or recovery card.",
+          "sha256": "0d613f1d816407e582b8f916463a716c8965819552c326b785ff392e8aea6908"
+        },
+        {
+          "startLine": 109,
+          "endLine": 109,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "After a pack operation the Dock queries dlc-state, synthesizes installed or removed state on failure, updates the cache and refreshes or redraws the current generation. The plugin has no equivalent post-install state refresh or synthetic pack record.",
+          "sha256": "48786cec24f3cb0ef13b88f209deff3d3f9ee08ccac36b76f84d575cd7b50f75"
+        },
+        {
+          "startLine": 110,
+          "endLine": 114,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "The native row offers off, 2D and 3D and saves the selected mode directly. It has no unavailable-pack lock, corruption toast, scroll and pulse, wake interception or dependent effort-memory collapse. Actual opening depends on an enabled plugin and an eligible native session.",
+          "sha256": "86504ea66bdadcc246023608b0be30cc22dabb2ee0463a6f0a65dfcfd79d32f8"
+        },
+        {
+          "startLine": 115,
+          "endLine": 117,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Dock computes standby and conditionally shows pack status for missing, installed, inactive, sleeping or corrupted 3D content. Harness shows the picker description and load hint with no pack status bar.",
+          "sha256": "9a53b7bd2c9bfe46c9a1d06b85d7d3230e27bc44ba02a6382a37b83a16b559d5"
+        },
+        {
+          "startLine": 118,
+          "endLine": 121,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/deferred/periodic.ts"
+          ],
+          "mapping": "Wake and Switch to 3D call dlc-set-enabled, disable the initiating button during the request and reconcile picker mode on success. The native mode switch needs no wake RPC and has no sleeping-pack retry state.",
+          "sha256": "e10abf4641e2e41986eab0c1d694815e1b5372b18eb0f549a998b0be1402ab80"
+        },
+        {
+          "startLine": 122,
+          "endLine": 123,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The Dock operation wrapper manages progress, failure recovery, success notifications and a switch to standard after removal. Corruption can trigger a forced remote repair. Native module loading does not implement these package operations.",
+          "sha256": "ec558c54c05fd7644634f3ac83fd6d113f4eb9a9150cf9c9cd64a40fb62eefad"
+        },
+        {
+          "startLine": 124,
+          "endLine": 129,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The install and uninstall branch supports forced removal, a size-aware confirmation, ZIP import when downloads are hidden and a manager shortcut. Harness has no separate 3D pack installation or removal controls.",
+          "sha256": "dee4f3cbe0f7778f14f6eab935a3f192e9f04ebc6057974045246fb9975242b5"
+        },
+        {
+          "startLine": 130,
+          "endLine": 136,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The Dock attaches the status and error slots or a reduced missing-pack bar with Manage only. PrismSettingsSection ends the picker row after its three mode buttons.",
+          "sha256": "260fb5905a66e8be9a62be8d86a486437822a234d743a9c19ff5705ab76a21c5"
+        },
+        {
+          "startLine": 137,
+          "endLine": 139,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/deferred/periodic.ts",
+            "src/theme/client/deferred/periodic-2d.ts"
+          ],
+          "mapping": "Upstream caches a shared dlc-state promise by epoch, prefers supplied state and rejects stale draws by container generation. The client guards deferred picker and native directory loading with an in-flight flag, epoch, session and mode checks. These protect picker creation, not pack discovery.",
+          "sha256": "5167829771325aef36d13d215b7b73a9654dca399b03f56dc9f43570e3ff3dad"
+        },
+        {
+          "startLine": 140,
+          "endLine": 141,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/schema.ts",
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "The slider supports auto, on and off. Memory defaults on. The Dock collapses memory only when both slider and picker are off. Modules keeps the row visible independently. In auto mode the native slider checks for an external slider and can yield.",
+          "sha256": "0b3fda966ebd87b6b32ec6e3e7d7f983e537db55a84dbd0378ae957b4f16074b"
+        },
+        {
+          "startLine": 142,
+          "endLine": 142,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/workbench-enhancer.ts",
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "Dock supplies an override hint for motion off or performance and eco modes. Native scroll motion offers smooth and instant without that hint. WorkbenchEnhancer tests effective motion at click time and leaves the native action alone when motion is off.",
+          "sha256": "3b57fb5433b0c1b5b1ad44bf4cefa7eb9a1e28bc2ff2101de37e7c4c6b2ba2ff"
+        },
+        {
+          "startLine": 143,
+          "endLine": 143,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/schema.ts",
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "The composer restyle control defaults on. Both implementations disable the placeholder choice when restyling is off. Prism defaults placeholderStyle to host instead of the Dock fallback studio. The enhanced placeholder requires both restyling and studio mode.",
+          "sha256": "f54b6f9f1a4f7dd8592974eb66c6142456baf36afa0ae5b155b0a34542c1bfe1"
+        },
+        {
+          "startLine": 144,
+          "endLine": 145,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/runtime/composer-drafts.ts",
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/shared/schema.ts",
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "The Dock groups picker, slider, memory, composer, smooth caret and composerDrafts with a models-ext slot. Harness splits these controls between Modules and Workspace. It has no separate unsent-text autosave toggle. ComposerDraftsController finishes deletion of invisible remnants while Harness retains persistence and undo.",
+          "sha256": "39b212f4e5b55ed412424d5db4b43df7952e412d37d9aa892bd0bb8e4512a8d3"
+        },
+        {
+          "startLine": 146,
+          "endLine": 148,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/theme/shared/schema.ts",
+            "src/theme/client/runtime/workbench-enhancer.ts",
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/client/runtime/native-adaptation.ts",
+            "src/theme/client/deferred/adaptation-focus.ts"
+          ],
+          "mapping": "Workspace exposes scrollBottomMotion and contextMenu. RuntimeSettings presents inlineDiff separately from the menu and enables the deferred focus guard through strictInputFocus. The guard defaults off in DSH and on in the Dock. There is no separate Interact card.",
+          "sha256": "47ff17b49fa360b4741d548bcc5f725bb1d039ac658d269b6432ee4278fc275a"
+        },
+        {
+          "startLine": 149,
+          "endLine": 149,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/schema.ts",
+            "src/native-organization.tsx"
+          ],
+          "mapping": "The defaults agree for sidebarRestyle (true), projectPartitions (off), omniModule (on) and sidebarStudio (off). Harness presents the partition and Studio switches on Workspace for the native host, with Omni on Modules.",
+          "sha256": "b3828dee0f9553b6d4160c02fb2c2db7cbe5f8e59967ef9e6b364eb801460539"
+        },
+        {
+          "startLine": 150,
+          "endLine": 150,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/runtime/workbench-enhancer.ts",
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/runtime/omni-client.ts"
+          ],
+          "mapping": "Dock collapses compact under restyling, disables navigation fold and hides linkTarget when Omni is off. Harness leaves compact and fold visible but disabled when restyling is off. The link buttons are only dimmed when Omni is off. The client still stores builtin or external for later use.",
+          "sha256": "790af77e75a783c90723b1b063f3342b02eb6e6da8dd641f60358c34d9be7a0f"
+        },
+        {
+          "startLine": 151,
+          "endLine": 152,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/native-organization.tsx",
+            "src/client.tsx",
+            "src/native-sidebar.tsx",
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/client/runtime/omni-client.ts"
+          ],
+          "mapping": "Sidebar switches control the native organization view, Omni viewer and session-header navigator. Partitions group native projects. Studio also requires Chat mode to show its Chat view. sidePanelVerticalTabs adds a navigator for open resources in the header rather than replacing the original DockKit strip. No sidebar extension slots are mounted.",
+          "sha256": "4a9e8b14c7a42d4ab2b4036b76671fe61027485ca6e1b0a1925c2c4f0f07ef59"
+        },
+        {
+          "startLine": 153,
+          "endLine": 154,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The Dock applies the current panel, renders workspace extension slots and appends the root. Harness owns the settings slot. React renders the selected top-level sections directly, without a renderSlots callback.",
+          "sha256": "fac316022cb374016b09be6461ad4f9b29cc6547e053f4dcaf209ef10948d28a"
+        },
+        {
+          "startLine": 155,
+          "endLine": 156,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "XKW adds localized picker variants and module descriptions to the workspace search metadata. All builds its search index from mounted setting controls, keys and row labels. The native implementation has no equivalent curated keyword dictionary for these fields.",
+          "sha256": "beb97e5498c5072e07a2c037991c3d8520418b682638482d41ee4b08c90a0be5"
+        },
+        {
+          "startLine": 157,
+          "endLine": 157,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/theme/client/ui/TelemetrySettings.tsx"
+          ],
+          "mapping": "Upstream derives disabled search entries from telemetry, guard, picker, slider, restyle and Omni dependencies. Native search indexes rendered rows rather than a dependency table. A hidden threshold has no rendered control. A disabled field may still have a search result.",
+          "sha256": "39e04594c95aadca2010f68e5d55ae3b67dd4e67d84997d08074d597e43648d9"
+        },
+        {
+          "startLine": 158,
+          "endLine": 159,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Dock returns workspace IDs, alternate subtab keys, groups, localized descriptions, selectors and keywords. Native search matches terms against keys and labels, supports modified-only results and per-field reset, scrolls to the row and tries to focus an enabled control. A MutationObserver updates the index on row changes.",
+          "sha256": "fe8f05463dc6fc6ee1692abc333cf18f8e7a704d896897bafe08f6ce2288010c"
+        },
+        {
+          "startLine": 160,
+          "endLine": 161,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The factory exports render and getSearchItems. The plugin supplies a React component to the Harness settings registration and keeps search state and cleanup within that component.",
+          "sha256": "a67a10bb34b0a2673571dfafed725e323b81cf54a2a62bcb1803f97e5dea6bff"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/telemetry-settings.client.spec.tsx",
+    "tests/telemetry-presentation.client.spec.ts",
+    "tests/telemetry-cards.client.spec.tsx",
+    "tests/native-telemetry-preferences.mjs",
+    "tests/native-settings-search.mjs",
+    "tests/context-guard-runtime-review.client.spec.ts",
+    "tests/native-periodic.client.spec.ts",
+    "tests/effort-runtime-review.client.spec.ts",
+    "tests/composer-drafts.client.spec.ts",
+    "tests/strict-input-focus.client.spec.ts",
+    "tests/workbench-enhancer.client.spec.ts",
+    "tests/native-partitions.mjs",
+    "tests/native-sidebar.preferences.spec.tsx",
+    "tests/omni-viewer.client.spec.tsx"
+  ],
+  "limits": [
+    "These hashes cover only vendor/prism-dock/dock-tab-workspace.js. References to picker, telemetry, guard, sidebar and composer runtimes describe integration points. This review does not establish full coverage of their implementations.",
+    "Harness splits the Dock controls across Workspace and Modules. All indexes mounted controls. It has no nested workspace subtab routing, reserved Dock slots or complete static keyword and dependency index.",
+    "Native settings show five metric choices, omit quota mode and use two buttons for the module. Stored auto still reads as enabled. The guard applies to checkbox edits. An imported quota-only selection is not rewritten on load. Users can select a visible metric or reset to defaults.",
+    "Harness owns model selection and draft persistence. The existing optional 2D and 3D entry points load bundled modules. They do not manage downloadable packs. The composer deletion helper is independent of the upstream autosave switch.",
+    "Native defaults differ for the picker, placeholder, speed card and strict input focus. Effort memory stays visible when both controls are off. The link target remains editable while Omni is off, even though the viewer is inactive."
+  ],
+  "installedValidation": {
+    "status": "scoped",
+    "evidence": "docs/upstream-evidence/native-v0.0.27.json",
+    "scope": "Modules and the quick editor both rejected the last visible metric change without a write, preserving hidden quota keys. Installed checks also cover reordering, effort memory, sidebar toggles and native browser routes.",
+    "remaining": [
+      "Repeat reset and reordering with live quota availability transitions.",
+      "Check keyboard focus and search results after changing parent switches, including the conditional compact threshold and disabled sidebar rows.",
+      "Verify native session changes during deferred picker loading and the interaction of the effort memory, composer and sidebar controls in an installed build."
+    ]
+  }
+}

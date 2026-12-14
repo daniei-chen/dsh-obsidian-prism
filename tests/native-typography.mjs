@@ -13,7 +13,7 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
 await page.route('**/api/session/prompt', route => route.abort())
 const dialog = page.getByRole('dialog', { name: '设置', exact: true })
 const checks = [], errors = [], evidence = {}
-let original
+let original, initialTheme
 page.on('pageerror', error => errors.push(error.message))
 async function settings(tab = 'workspace') {
   if (!await dialog.isVisible()) {
@@ -39,8 +39,19 @@ async function backup() {
 async function restore(payload) {
   await settings('config')
   await dialog.locator('textarea').fill(JSON.stringify(payload))
-  await dialog.locator('[data-prism-import]').click()
-  await page.waitForFunction(() => document.querySelector('[data-prism-config-status]')?.textContent === '配置已安全校验并导入')
+  const writes = []
+  const sent = response => {
+    if (new URL(response.url()).pathname === '/api/settings/mutate') writes.push(response.status())
+  }
+  page.on('response', sent)
+  try {
+    await dialog.locator('[data-prism-import]').click()
+    const status = dialog.locator('[data-prism-config-status]')
+    await status.waitFor({ state:'visible' })
+    const message = await status.innerText()
+    assert.match(message, /配置已安全校验并导入|safely validated and imported/i, `Import returned ${message} (mutations: ${writes.join(', ')})`)
+    assert.ok(writes.every(code => code === 200))
+  } finally { page.off('response', sent) }
 }
 try {
   await page.goto(url, { waitUntil: 'domcontentloaded' })
@@ -48,11 +59,64 @@ try {
   await revealDemonstrationChats(page)
   await page.locator('[data-row-key^="session:"]').filter({ hasText: /RC8/ }).first().click()
   original = await backup()
-  await restore({ settings: { ...original.settings, chatFont: 'default', codeFont: 'default', language: 'auto' },
-    nativeAppearance: { ...original.nativeAppearance, fontFamilies: { text: '', terminal: '' }, fontSizes: { text: 14 } } })
+  await restore({ settings: { chatFont: 'default', codeFont: 'default', language: 'auto',
+    ambientIntensity:'100', darkAuraStyle:'prism', userBubbleStyle:'aura', permissionIconTone:'duotone', customCss:'off' },
+    nativeAppearance: { fontFamilies: { text: '', terminal: '' }, fontSizes: { text: 14 } } })
   await close()
   await page.waitForFunction(() => getComputedStyle(document.body).getPropertyValue('--dsh-content-font-size').trim() === '14px'
     && getComputedStyle(document.body).getPropertyValue('--dsh-font-family-text').trim() === '')
+  await settings('appearance')
+  const changeTheme = async preference => {
+    const button = dialog.locator('[data-prism-host-theme-opt="' + preference + '"]')
+    if (await button.getAttribute('aria-pressed') !== 'true') await saved(() => button.click(), 'preference')
+    await dialog.locator('[data-prism-host-theme-opt="' + preference + '"][aria-pressed="true"]').waitFor()
+    if (preference !== 'system') await page.waitForFunction(expected => document.documentElement.getAttribute('data-ag-cs-theme') === expected, preference)
+  }
+  initialTheme = await dialog.locator('[data-prism-host-theme-opt][aria-pressed="true"]').getAttribute('data-prism-host-theme-opt')
+  await changeTheme('dark')
+  const levels = []
+  for (const tier of ['subtle','balanced','vivid']) {
+    const button = dialog.locator('[data-prism-setting="darkAura"][data-prism-setting-value="' + tier + '"]')
+    if (await button.getAttribute('aria-pressed') !== 'true') await saved(() => button.click(), 'darkAura')
+    await dialog.locator('[data-prism-setting="darkAura"][data-prism-setting-value="' + tier + '"][aria-pressed="true"]').waitFor()
+    const shadow = await dialog.locator('[data-prism-live-preview]').evaluate(el => getComputedStyle(el).boxShadow)
+    const alpha = Number(shadow.match(/rgba\([^)]*,\s*([0-9.]+)\)/)?.[1] ?? shadow.match(/\/\s*([0-9.]+)\)/)?.[1])
+    assert.ok(alpha > 0, shadow)
+    levels.push(alpha)
+  }
+  assert.ok(levels[0] < levels[1] && levels[1] < levels[2], levels.join(', '))
+  evidence.auraAlpha = levels
+  checks.push('Actual dark preview shadow opacity rises for Subtle, Balanced and Vivid with the same ambient intensity.')
+  await changeTheme(initialTheme)
+  initialTheme = undefined
+  const accents = dialog.locator('[data-appearance-target="visualAccents"]')
+  const visual = async (enabled, bubble, tone) => {
+    assert.equal(await accents.getAttribute('aria-checked'), String(!enabled))
+    const [receipt] = await Promise.all([
+      page.waitForResponse(r => r.url().endsWith('/api/settings/mutate') && r.request().postData()?.includes('userBubbleStyle')),
+      accents.click(),
+    ])
+    assert.equal(receipt.status(),200)
+    assert.ok(receipt.request().postData().includes('permissionIconTone'))
+    await page.waitForFunction(([bubble, tone]) => document.documentElement.getAttribute('data-ag-prism-bubble-style') === bubble
+      && document.documentElement.getAttribute('data-ag-prism-perm-tone') === tone, [bubble,tone])
+    await dialog.locator(`[data-appearance-target="visualAccents"][aria-checked="${enabled}"]:enabled`).waitFor()
+  }
+  const bubbleFill = () => dialog.locator('[data-prism-preview-bubble]').evaluate(el => getComputedStyle(el).backgroundImage)
+  const auraFill = await bubbleFill()
+  assert.match(auraFill, /radial-gradient/)
+  await visual(false,'classic','off')
+  assert.equal(await bubbleFill(), 'none')
+  assert.equal(await dialog.locator('[data-prism-setting="userBubbleStyle"]').first().isVisible(),false)
+  const search = dialog.locator('input[id$="-settings-search"]')
+  await search.fill('userBubbleStyle')
+  await dialog.locator('[data-prism-setting="userBubbleStyle"]').first().waitFor()
+  await search.fill('')
+  await dialog.locator('[data-prism-tab="appearance"]').click()
+  await visual(true,'aura','duotone')
+  assert.equal(await bubbleFill(), auraFill)
+  checks.push('The settings preview paints the same Aura gradients again after switching to Classic and restoring the group.')
+  checks.push('The visual group changes both actual root attributes in one mutation, reveals a collapsed choice during search and restores Aura with duotone.')
   await settings()
   const ui = dialog.locator('[data-prism-native-font="text"]')
   await saved(() => ui.selectOption('inter'), 'textFontFamily')
@@ -124,6 +188,35 @@ try {
   await page.waitForFunction(() => [...document.querySelectorAll('.xterm-rows')].some(node => getComputedStyle(node).fontFamily.includes('Courier New')))
   assert.ok(await liveTerminal.evaluate(node => node.isConnected))
   checks.push('SF Mono, default and custom switch on the same terminal; only a controlled negative-spacing glyph gets the stacking correction')
+  await settings()
+  const assets = dialog.locator('[data-appearance-target="customAssets"]')
+  const cssInput = dialog.locator('[data-prism-custom-css-enabled]')
+  assert.equal(await cssInput.isChecked(),false)
+  const familyToggle = async on => {
+    const receipts = ['textFontFamily','terminalFontFamily'].map(key => page.waitForResponse(response =>
+      response.url().endsWith('/api/settings/mutate') && response.request().postData()?.includes(`"${key}"`)))
+    await assets.click()
+    for (const response of await Promise.all(receipts)) assert.equal(response.status(),200)
+    await dialog.locator(`[data-appearance-target="customAssets"][aria-checked="${on}"]:enabled`).waitFor()
+    await page.waitForFunction(enabled => {
+      const styles=getComputedStyle(document.body)
+      const text=styles.getPropertyValue('--dsh-font-family-text').trim()
+      const terminal=styles.getPropertyValue('--dsh-font-family-terminal').trim()
+      return enabled ? text.includes('Inter') && terminal.includes('Courier New') : !text && !terminal.includes('Courier New')
+    }, on)
+    assert.equal(await cssInput.isChecked(),false)
+    assert.equal(await dialog.locator('[data-prism-native-font-size="text"]').inputValue(),'16')
+    assert.ok(await liveTerminal.evaluate(node => node.isConnected))
+  }
+  await familyToggle(false)
+  await search.fill('terminalFont')
+  await dialog.locator('[data-prism-search-target="terminalFont"]').click()
+  assert.equal(await preset.evaluate(node => node === node.ownerDocument.activeElement),true)
+  await search.fill('')
+  await dialog.locator('[data-prism-tab="workspace"]').click()
+  await familyToggle(true)
+  assert.equal(await chat.inputValue(), 'harmony')
+  checks.push('Custom Fonts & Styles restores Inter and Courier New on the same terminal, preserving the 16px size, Harmony chat font and CSS opt-out. Search focuses the collapsed terminal selector.')
   const exported = await backup()
   assert.ok(exported.nativeAppearance.fontFamilies.text.includes('Inter'))
   assert.equal(exported.nativeAppearance.fontFamilies.terminal, 'Courier New')
@@ -136,6 +229,7 @@ try {
   assert.equal((await dialog.locator('[data-prism-native-font-custom="terminal"]').inputValue()).replaceAll('"', ''), 'Courier New')
   assert.equal(await dialog.locator('[data-prism-native-font-size="text"]').inputValue(), '16')
   await saved(() => dialog.locator('[data-prism-panel-font-size]').selectOption('16px'), 'uiFontSize')
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-ag-cs-ui-font-size') === '16px')
   const enlarged = await dialog.getByText('Prism 面板字号', { exact: true }).evaluate(element => getComputedStyle(element).fontSize)
   await saved(() => dialog.locator('[data-prism-panel-font-size]').selectOption('12px'), 'uiFontSize')
   await page.waitForFunction(() => document.documentElement.getAttribute('data-ag-cs-ui-font-size') === '12px')
@@ -161,6 +255,10 @@ try {
   console.error(JSON.stringify({ checks, evidence, errors, message: error.message }, null, 2))
   throw error
 } finally {
+  if (initialTheme && !page.isClosed()) {
+    await settings('appearance').catch(() => {})
+    await dialog.locator('[data-prism-host-theme-opt="' + initialTheme + '"]').click({timeout:3000}).catch(() => {})
+  }
   if (original && !page.isClosed()) await restore(original).catch(() => {})
   await browser.close()
 }

@@ -34,6 +34,7 @@ import { NativeHomeUsageCache } from './theme/client/runtime/native-home-cache.t
 import { PrismWindowVisibility } from './theme/client/runtime/window-visibility.ts'
 import { createNativeRateSource } from './theme/client/runtime/native-rate-source.ts'
 import { NativePrismSettings } from './settings.ts'
+import { createAppearanceGroups } from './theme/client/runtime/appearance-groups.ts'
 import { loadDeferredFactory } from './deferred.ts'
 import { normalizeWallpaperOptics } from './theme/shared/wallpaper-optics.ts'
 import { readWallpaperLiveScene, wallpaperRuntimeVersion } from './theme/shared/wallpaper-live-scene.ts'
@@ -159,6 +160,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
   const { slots, theme, locale } = ctx
   const form = ctx.configForms.get('ui-prism')
   const settings = new NativePrismSettings(form)
+  const applyAppearanceGroup = createAppearanceGroups(settings, theme)
   const customCss = startup.own(new CustomCssController(document))
   const layout = new NativePrismLayout(document, () => {
     ctx.get('pluginNavigation')?.openBundle('@deepseek-ai/dsh-experimental-auto-review')
@@ -571,6 +573,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
       syncActions(actions)
       return {
         runSettingsOperation: mutations.run, ...mutations.revisions,
+        applyAppearanceGroup,
         setField: (key, value) => settings.setField(key, value), applyPreset: preset => settings.applyPreset(preset),
         exportConfig: thought => JSON.stringify({ ...JSON.parse(settings.exportConfig(thought)), nativeAppearance: sanitizeNativeAppearance(theme.getTheme()) }, null, 2),
         importConfig: async text => {

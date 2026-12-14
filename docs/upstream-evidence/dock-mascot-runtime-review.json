@@ -39,9 +39,14 @@
           "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
-            "src/theme/client/ui/PrismSettingsSection.tsx"
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/client/ui/MascotRoster.module.css",
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "tests/mascot-settings.client.spec.tsx",
+            "tests/native-mascot.mjs"
           ],
-          "mapping": "The Tavern panel SLOTS table retains the five slot keys, label keys, swatches and spotlight colors. The workspace card summarizes the lineup with a main count and a minis state. It does not reproduce the five colored roster chips.",
+          "mapping": "The workspace and Tavern use the four upstream main species and the minis role. The roster chips use the slot palette with localized native species names.",
           "sha256": "6bb5a377c5b2cb654b47ee1c9adc6f5a0bdc2edd01e470b6ab9090a811e52441"
         },
         {
@@ -228,46 +233,63 @@
         {
           "startLine": 45,
           "endLine": 49,
-          "status": "no-active-consumer",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
-            "src/theme/client/ui/PrismSettings.module.css"
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/client/ui/MascotRoster.module.css",
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "tests/mascot-settings.client.spec.tsx",
+            "tests/native-mascot.mjs"
           ],
-          "mapping": "The workspace uses a select and text summary. The upstream preset badges with colored square pips, three miniature dots and the off bar have no matching preset-card renderer.",
+          "mapping": "Five radio buttons reproduce the four square species swatches, the three round mini marks and the off bar. The grid responds to its own inline size.",
           "sha256": "2bc9e46de68d17d7069488360aca5bc5ab354fc42bbea92c7c484f5bb63270d5"
         },
         {
           "startLine": 50,
           "endLine": 52,
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
             "src/theme/client/runtime/upstream-dual-mascot-rig.js",
-            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/ui/MascotLiteStage.tsx",
+            "src/theme/client/ui/MascotLiteStage.module.css",
+            "tests/mascot-lite-stage.client.spec.tsx",
+            "tests/native-mascot.mjs"
           ],
-          "mapping": "Both the casting stage and the loaded Tavern offer five individual toggles. The upstream liteStage can build a button-only panel when the Tavern module is absent. Native settings instead disable a missing loader or offer retry after a failed load.",
+          "mapping": "A controlled five-button fallback edits the same saved roster through native settings when the optional module cannot load.",
           "sha256": "db240f972823dc0fad5ab31a0b840167f0c7f65bdf811d77ded9a9080111fe6d"
         },
         {
           "startLine": 53,
           "endLine": 55,
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
-            "src/theme/client/ui/PrismSettings.module.css"
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/MascotLiteStage.tsx",
+            "src/theme/client/ui/MascotLiteStage.module.css",
+            "tests/mascot-lite-stage.client.spec.tsx",
+            "tests/native-mascot.mjs"
           ],
-          "mapping": "The loaded Tavern syncButtons updates aria-pressed, data-active and colors. Its own fallback draws a 2D canvas. The separate auto-fit liteStage grid and its unconditional 2D note are absent when the chunk cannot load.",
+          "mapping": "The auto-fit fallback uses localized role labels, colored buttons, aria-pressed state and a check mark. Each edit preserves the other selected roles.",
           "sha256": "396ea16c826e9d76406bcacf3b21b326c1205209a2db13729b39b6c14fec6d50"
         },
         {
           "startLine": 56,
           "endLine": 61,
-          "status": "native-owned",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
-            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/ui/MascotLiteStage.tsx",
+            "src/theme/client/ui/MascotLiteStage.module.css",
+            "tests/mascot-lite-stage.client.spec.tsx",
+            "tests/native-mascot.mjs"
           ],
-          "mapping": "PrismSettingsSection owns the dialog close, cancel and backdrop actions. The loaded stage mounts under inlineFallbackHost and is disposed on effect cleanup. There is no additional liteStage modal handle or inline replacement owner.",
+          "mapping": "The existing native dialog hosts full and lightweight modes. React removes the fallback and its handlers during retry or teardown.",
           "sha256": "04b2b0ce85e15871fd3956de3081afbd152da5870e7a963934b1bdb1526d5a39"
         },
         {
@@ -285,12 +307,17 @@
         {
           "startLine": 65,
           "endLine": 66,
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
-            "src/theme/shared/schema.ts"
+            "src/theme/shared/schema.ts",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/client/ui/MascotRoster.module.css",
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "tests/mascot-settings.client.spec.tsx",
+            "tests/native-mascot.mjs"
           ],
-          "mapping": "The companion card derives mascotRoster from the settings value and displays the number of active main species plus the minis switch. It lacks the upstream lineup badge and separate custom-roster hint.",
+          "mapping": "The native lineup is an aria-live summary with the localized role labels and a separate custom roster hint. The original numeric summary remains available.",
           "sha256": "6257506f263073b4273563c6daac8a1b33d0ab5bd4f84cb1d02368f56e69705f"
         },
         {
@@ -299,20 +326,30 @@
           "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
-            "src/theme/shared/schema.ts"
+            "src/theme/shared/schema.ts",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/client/ui/MascotRoster.module.css",
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "tests/mascot-settings.client.spec.tsx",
+            "tests/native-mascot.mjs"
           ],
-          "mapping": "The selector offers the five upstream choices including off, plus individual pets and crew. A custom r: selection gets a dedicated option. The options have labels without the separate subtitle on each Dock card.",
+          "mapping": "The five upstream presets supplement the native single species and crew selector. All controls read the same saved selection.",
           "sha256": "83ea76005ef7d028a4196701dc5f52a298f9d48731f0c63b66492652079a4819"
         },
         {
           "startLine": 68,
           "endLine": 69,
-          "status": "no-active-consumer",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
-            "src/theme/shared/schema.ts"
+            "src/theme/shared/schema.ts",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/client/ui/MascotRoster.module.css",
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "tests/mascot-settings.client.spec.tsx",
+            "tests/native-mascot.mjs"
           ],
-          "mapping": "The Dock reset control targets off. DEFAULT_PRISM_SETTINGS.mascot is whale and the workspace selector offers off explicitly. There is no equivalent modified-state reset dot beside the group heading.",
+          "mapping": "The disable action writes off without changing the Harness default. Search reset continues to restore the native default whale.",
           "sha256": "2b9191a20f9023e22df20f8d58307a75d00ffe97674b4952f35c31875ccbce77"
         },
         {
@@ -321,29 +358,44 @@
           "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
-            "src/theme/shared/schema.ts"
+            "src/theme/shared/schema.ts",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/client/ui/MascotRoster.module.css",
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "tests/mascot-settings.client.spec.tsx",
+            "tests/native-mascot.mjs"
           ],
-          "mapping": "The controlled select reflects settings.mascot and a custom option when applicable. Native select semantics replace the per-card aria-checked and data-active updates.",
+          "mapping": "A normalized roster selects the matching radio choice. Solo and custom lineups retain their own selector state without highlighting an unrelated card.",
           "sha256": "47f3ef32e3ca2e63224f344b4ff8d845a355e07495e5b5fab9a1f9bbc8a44df1"
         },
         {
           "startLine": 73,
           "endLine": 75,
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
-            "src/theme/client/ui/PrismSettingsSection.tsx"
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/client/ui/MascotRoster.module.css",
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "tests/mascot-settings.client.spec.tsx",
+            "tests/native-mascot.mjs"
           ],
-          "mapping": "The main count sums c, k, d and w, with minis reported separately. A zero count does not produce the upstream off chip. No per-species chip list is rebuilt.",
+          "mapping": "Role chips show each active main species plus miniature crabs. The empty roster displays a single off chip.",
           "sha256": "b1d50c3621ba71f70435dbb9c5806441169ce83adbc5f9bade3c30dd5bb4befe"
         },
         {
           "startLine": 76,
           "endLine": 77,
-          "status": "no-active-consumer",
+          "status": "adapted-with-differences",
           "nativeFiles": [
-            "src/theme/client/ui/PrismSettingsSection.tsx"
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/client/ui/MascotRoster.module.css",
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "tests/mascot-settings.client.spec.tsx",
+            "tests/native-mascot.mjs"
           ],
-          "mapping": "The custom option identifies a non-preset selection. The workspace has no masRosterHint visibility switch or reset indicator keyed to whether the value differs from off.",
+          "mapping": "Custom r: selections show a hint. The local disable button is replaced by a temporary undo after a confirmed write. The native off option remains available.",
           "sha256": "518936e57517894ab11b13a959177b28067752cdc7f4f36ce99432eaecccfa29"
         },
         {
@@ -352,9 +404,14 @@
           "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
-            "src/theme/shared/schema.ts"
+            "src/theme/shared/schema.ts",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/client/ui/MascotRoster.module.css",
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "tests/mascot-settings.client.spec.tsx",
+            "tests/native-mascot.mjs"
           ],
-          "mapping": "The native select changes the mascot field through setField. It replaces the five radio buttons, radio group and click-time syR update. The casting interface still permits individual changes.",
+          "mapping": "The named radio group supports click, Space, arrow keys, Home and End. One native mutation updates the preset, selector and lineup together.",
           "sha256": "498269ed2c9679d42f3f81e82da854cd7a8924d09291c59459a80970e4e89c56"
         },
         {
@@ -452,13 +509,17 @@
         {
           "startLine": 98,
           "endLine": 100,
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
             "src/theme/client/deferred/mascot-stage.ts",
-            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/ui/MascotLiteStage.tsx",
+            "src/theme/client/ui/MascotLiteStage.module.css",
+            "tests/mascot-lite-stage.client.spec.tsx",
+            "tests/native-mascot.mjs"
           ],
-          "mapping": "When the panel module fails to load, native settings show an error with an explicit retry. The loaded renderer can fall back to canvas 2D. That path requires the panel module and cannot replace the upstream liteStage on a missing chunk.",
+          "mapping": "When the module fails, the dialog offers five live roster switches and an explicit retry. The reloaded panel reads the updated native selection. This path is independent of the renderer’s Canvas fallback.",
           "sha256": "8687cfa45922d346ef0bbf8ce15277d4b4513368fbeca130861317f89ae79342"
         },
         {
@@ -536,23 +597,33 @@
         {
           "startLine": 118,
           "endLine": 118,
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
-            "src/theme/shared/schema.ts"
+            "src/theme/shared/schema.ts",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/client/ui/MascotRoster.module.css",
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "tests/mascot-settings.client.spec.tsx",
+            "tests/native-mascot.mjs"
           ],
-          "mapping": "Choosing off changes the companion roster. There is no disableModuleWithUndo action for an optional Dock tab, forced return to the last core tab or paired stage-close callback on the workspace card.",
+          "mapping": "The workspace disable action and off choice hide companions, leaving an eight-second opportunity to restore the prior lineup. The native workspace has no separate optional Dock tab to remove or redirect.",
           "sha256": "2cea3868474bccfd0ffc7034e5185ddda14d865c86b62d3cb623c8ddd9bd3406"
         },
         {
           "startLine": 119,
           "endLine": 119,
-          "status": "no-active-consumer",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
-            "src/theme/client/ui/PrismSettings.module.css"
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/client/ui/MascotRoster.module.css",
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "tests/mascot-settings.client.spec.tsx",
+            "tests/native-mascot.mjs"
           ],
-          "mapping": "The workspace layout has no separate danger footer, quiet note or disable-mascot control. The off option remains in the roster selector.",
+          "mapping": "The disable action lives next to the current lineup. It preserves the workspace tab and other settings. A separate danger footer is not mounted.",
           "sha256": "57e2a9a2182304054206c4465a3dad9f508437ba73deb6bdefd3c7a8a126b453"
         },
         {
@@ -569,43 +640,63 @@
         {
           "startLine": 123,
           "endLine": 125,
-          "status": "no-active-consumer",
+          "status": "adapted-with-differences",
           "nativeFiles": [
-            "src/theme/client/ui/PrismSettingsSection.tsx"
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/client/ui/MascotRoster.module.css",
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "tests/mascot-settings.client.spec.tsx",
+            "tests/native-mascot.mjs"
           ],
-          "mapping": "The native select exposes one mascot setting with individual options. The Dock search descriptors for five preset IDs, per-option selectors, group labels and keyword aliases have no corresponding provider here.",
+          "mapping": "The five preset IDs, localized titles, descriptions and keywords are indexed independently. Search targets focus the corresponding button without selecting it.",
           "sha256": "5927bdfc8abc9c87f67dd99a21edd5a1300a3e90c0fd62ebcb8b1fe92acca3b6"
         },
         {
           "startLine": 126,
           "endLine": 126,
-          "status": "no-active-consumer",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
-            "src/theme/client/runtime/mascot-codex.ts"
+            "src/theme/client/runtime/mascot-codex.ts",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/client/ui/MascotRoster.module.css",
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "tests/mascot-settings.client.spec.tsx",
+            "tests/native-mascot.mjs"
           ],
-          "mapping": "The direct data-prism-mascot-codex-open button is available in the workspace. No mascot:codex search record maps the bond, level or XP keywords to that control.",
+          "mapping": "Bond, codex, level and XP terms or the localized button title focus the existing deferred Codex launcher. Search does not fetch the module.",
           "sha256": "47e8c5b1dca49ff7ff0273c4560005b0f36ef62093aa09b3e7af04e15d682a10"
         },
         {
           "startLine": 127,
           "endLine": 127,
-          "status": "no-active-consumer",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
-            "src/theme/client/deferred/mascot-stage.ts"
+            "src/theme/client/deferred/mascot-stage.ts",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/client/ui/MascotRoster.module.css",
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "tests/mascot-settings.client.spec.tsx",
+            "tests/native-mascot.mjs"
           ],
-          "mapping": "The separate theater launcher loads the stage on demand. There is no mascot:star-tavern Dock search record or section jump for its keywords.",
+          "mapping": "Tavern, stage, star and pixel terms reach the Star Tavern button. Activating the button starts the deferred request.",
           "sha256": "98de110ca0d79d990561f45eb4643fb2a8ab6e2fca8b8b7077b8a54eb550db36"
         },
         {
           "startLine": 128,
           "endLine": 130,
-          "status": "no-active-consumer",
+          "status": "adapted-with-differences",
           "nativeFiles": [
-            "src/theme/client/ui/PrismSettingsSection.tsx"
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/client/ui/MascotRoster.module.css",
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "tests/mascot-settings.client.spec.tsx",
+            "tests/native-mascot.mjs"
           ],
-          "mapping": "The upstream disable-tab search item targets the optional module footer. Native settings have neither that footer nor a dedicated disable search target.",
+          "mapping": "Disable and hide search terms focus the active roster disable control. No separate tab cache action is exposed.",
           "sha256": "5bf46d4bfd9f1ecb71587d94f0e9c3583864433f27882126c543159e37d6c9ed"
         },
         {
@@ -634,12 +725,12 @@
     "These hashes cover only vendor/prism-dock/dock-tab-mascot.js. The Bond core, casting rig, Codex panel and Star Tavern renderer are referenced at their integration points. Their own source coverage is separate.",
     "The workspace progress row requires a Codex loader. Its label uses the Bond dictionary and its numeric summary uses a fixed Lv. format. It counts known discoveries across all four species, including pending store deltas.",
     "The shortcut opens the existing casting stage. The Codex UI and Star Tavern use separate deferred modules. Bond state and translation helpers are available before either UI loads.",
-    "The native roster selector differs from the Dock radio cards, colored lineup chips and reset-to-off control. The native default is whale. The optional tab disable and undo flow, Dock search items and button-only fallback on module failure remain outside this adaptation."
+    "The native selector and default whale remain alongside five radio presets. Disabling affects the roster rather than removing a separate Dock tab. Search uses mounted native controls and a local undo is available only after a confirmed disable."
   ],
   "installedValidation": {
     "status": "scoped",
-    "evidence": "docs/upstream-evidence/native-v0.0.26.json",
-    "scope": "The installed workspace after reload matched the saved highest level and discovered entries, without preloading the Codex UI. Enter opened it and moved focus to the toggle. The older casting-stage launcher also loaded the same UI by keyboard.",
+    "evidence": "docs/upstream-evidence/native-v0.0.27.json",
+    "scope": "Verified keyboard lineup selection, undo and solo whale, focus-only search, five cards at 390px, editing the fallback roster and retrying Star Tavern. Reload, direct Codex access and canvas continuity passed with controlled occlusion.",
     "remaining": [
       "Physical OS occlusion and interprocess storage updates were not measured. Timing, pending XP, retries, and disposal were covered by controlled tests."
     ]

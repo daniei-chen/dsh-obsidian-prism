@@ -134,6 +134,18 @@ async function saved(action, key) {
   await action()
   assert.equal((await receipt).status(), 200)
 }
+async function checkLastVisibleMetric(root) {
+  const last = root.locator('[data-prism-metric-choice="context"]')
+  const warning = root.locator('[data-prism-metric-warning]')
+  assert.equal(await root.locator('[data-prism-metric-choice]:checked').count(), 1)
+  assert.ok(await last.isChecked())
+  assert.equal(await warning.count(), 0)
+  await last.press('Space')
+  await warning.waitFor()
+  assert.equal(await warning.textContent(), '至少保留 1 项显示指标')
+  assert.ok(await last.isChecked())
+  assert.ok(await last.evaluate(el => document.activeElement === el))
+}
 async function restore(payload) {
   await settings('config')
   await dialog.locator('textarea').fill(JSON.stringify(payload))
@@ -358,6 +370,30 @@ try {
   assert.equal(await page.locator('#context-card').count(), 0)
   await page.locator('#speed-card').getByRole('button', { name: '关闭数据面板', exact: true }).click()
   checks.push('reset restores upstream default chips and enabling the independent card immediately restores its actual speed panel')
+  await restore({ settings: { ...original.settings, enabled: true, telemetryModule: 'on', telemetryMetrics: 'five,week,context' } })
+  await dialog.locator('[data-prism-tab="modules"]').click()
+  let blockedWrites = 0
+  const countMetricWrites = request => {
+    if (request.url().endsWith('/api/settings/mutate') && request.postData()?.includes('"telemetryMetrics"')) blockedWrites++
+  }
+  page.on('request', countMetricWrites)
+  try {
+    await checkLastVisibleMetric(dialog)
+    await close()
+    await contextTrigger.click()
+    await gear.click()
+    await checkLastVisibleMetric(quick)
+    await gear.click()
+    await initialContext.getByRole('button', { name: '关闭数据面板', exact: true }).click()
+    await settings('config')
+    await dialog.locator('[data-prism-export]').click()
+    const exported = JSON.parse(await dialog.locator('textarea').inputValue())
+    assert.equal(exported.settings.telemetryMetrics, 'five,week,context')
+    assert.equal(blockedWrites, 0)
+  } finally {
+    page.off('request', countMetricWrites)
+  }
+  checks.push('Modules and the telemetry gear reject removing the last visible metric, preserve hidden quota keys and send no settings write')
   await restore({ settings: { ...original.settings, enabled: true, telemetryModule: 'off' } })
   await close()
   assert.equal(await page.locator('#ag-prism-pulse-bar').count(), 0)

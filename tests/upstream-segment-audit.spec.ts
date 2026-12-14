@@ -95,6 +95,8 @@ const expectedRuntimeReviews = [
   'llm-legacy-sync-runtime-review',
   'tavern-stage-runtime-review',
   'dock-mascot-runtime-review',
+  'dock-appearance-runtime-review',
+  'dock-workspace-runtime-review',
 ]
 
 describe('exhaustive pinned upstream segment inventory', () => {
