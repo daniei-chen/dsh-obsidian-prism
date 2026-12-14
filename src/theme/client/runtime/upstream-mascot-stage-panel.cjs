@@ -118,7 +118,12 @@ module.exports = (() => {
     const onDisposeNotify = opts.onDispose;
 
     const doc = getDoc(ctx), win = getWin(ctx);
-    const nowMs = () => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now());
+    // Native Star Tavern: keep animating across pointer leave and window blur.
+    // Hold the same clock for roster effects and frames while actually covered.
+    const wallMs = () => win?.performance?.now?.() ?? Date.now();
+    const suspended = () => Boolean(doc?.hidden || doc?.documentElement?.getAttribute('data-prism-motion-occluded') === '1');
+    let pausedAt = suspended() ? wallMs() : null, pausedDuration = 0;
+    const nowMs = () => (pausedAt ?? wallMs()) - pausedDuration;
     const reqAF = (fn) => (win?.requestAnimationFrame ? win.requestAnimationFrame(fn) : typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fn) : setTimeout(() => fn(nowMs()), 33));
     const canAF = (id) => { if (!id) return; if (win?.cancelAnimationFrame) win.cancelAnimationFrame(id); else if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(id); else clearTimeout(id); };
     const isLight = () => (ctx?.state?.theme === 'light' || doc?.documentElement?.getAttribute?.('data-ag-cs-theme') === 'light');
@@ -141,10 +146,8 @@ module.exports = (() => {
 
     let disposed = false, rafId = 0, wakeRafId = 0, lastDrawAt = 0, lastStepAt = 0, hoveredSlot = -1;
     let ptrNormX = 0, ptrNormY = 0, ptrInside = false, webglStage = null, webglBlocked = false;
-    let cRect = null, cRectAt = 0, detachObs = null, blurObs = null, modalHandle = null, pendingWakeDraw = false;
-    const isBlurAttr = () => doc?.documentElement?.getAttribute?.('data-ag-cs-win-blur') === '1';
-    let winBlurred = false;
-    const isDormant = () => Boolean(disposed || winBlurred || doc?.hidden || isBlurAttr());
+    let cRect = null, cRectAt = 0, detachObs = null, modalHandle = null, pendingWakeDraw = false;
+    const isDormant = () => disposed || suspended();
     const cancelWakeDraw = () => { if (wakeRafId) { canAF(wakeRafId); wakeRafId = 0; } };
     const countOf = (r, key) => (key === 'm' ? (r.minis ? 1 : 0) : (r[key] > 0 ? 1 : 0));
     const readCur = () => parseRosterSpec(getCfg(ctx).mascot);
@@ -309,27 +312,32 @@ module.exports = (() => {
       draw2dFallback(canvas, win, tickIdx, light, reduced, ptrInside, ptrNormX, art, slotInfos);
     };
 
-    const stepLoop = (ts) => {
+    const stepLoop = () => {
       rafId = 0;
       if (disposed || wrap.isConnected === false) { dispose(false); return; }
       if (isDormant()) { pendingWakeDraw = true; return; }
-      drawFrame(ts || nowMs(), false);
+      drawFrame(nowMs(), false);
       if (!isDormant() && !isReduced()) rafId = reqAF(stepLoop);
     };
-    const syncWakeState = (nextBlurred) => {
+    const syncWakeState = () => {
       if (disposed) return;
-      if (typeof nextBlurred === 'boolean') winBlurred = nextBlurred;
       if (isDormant()) {
+        if (pausedAt === null) pausedAt = wallMs();
+        if (wakeRafId) pendingWakeDraw = true;
         cancelWakeDraw();
         if (rafId) { canAF(rafId); rafId = 0; }
         return;
       }
+      if (pausedAt !== null) {
+        pausedDuration += Math.max(0, wallMs() - pausedAt);
+        pausedAt = null;
+        clrRect();
+      }
       if (pendingWakeDraw || webglStage?.getStats?.()?.needsWakeRender) scheduleWakeDraw();
       if (!rafId && !isReduced()) rafId = reqAF(stepLoop);
     };
-    const onWinBlur = () => syncWakeState(true);
-    const onWinFocus = () => syncWakeState(false);
-    const onVisChange = () => syncWakeState(Boolean(doc?.hidden));
+    const motionQuery = win?.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const onMotionChange = () => { pendingWakeDraw = true; syncWakeState(); };
 
     const dispose = (closeModalToo = false) => {
       if (disposed) return;
@@ -337,11 +345,10 @@ module.exports = (() => {
       cancelWakeDraw();
       if (rafId) { canAF(rafId); rafId = 0; }
       win?.removeEventListener?.('resize', clrRect);
-      win?.removeEventListener?.('blur', onWinBlur);
-      win?.removeEventListener?.('focus', onWinFocus);
-      doc?.removeEventListener?.('visibilitychange', onVisChange);
+      win?.removeEventListener?.('dsh:prism:motion-visibility', syncWakeState);
+      doc?.removeEventListener?.('visibilitychange', syncWakeState);
+      motionQuery?.removeEventListener?.('change', onMotionChange);
       if (detachObs) { try { detachObs.disconnect(); } catch {} detachObs = null; }
-      if (blurObs) { try { blurObs.disconnect(); } catch {} blurObs = null; }
       unbindCv(canvas);
       if (webglStage) { try { webglStage.dispose(); } catch {} webglStage = null; }
       canvas.width = 0; canvas.height = 0;
@@ -364,15 +371,20 @@ module.exports = (() => {
     }
 
     win?.addEventListener?.('resize', clrRect, { passive: true });
-    win?.addEventListener?.('blur', onWinBlur, { passive: true });
-    win?.addEventListener?.('focus', onWinFocus, { passive: true });
-    doc?.addEventListener?.('visibilitychange', onVisChange);
+    win?.addEventListener?.('dsh:prism:motion-visibility', syncWakeState);
+    doc?.addEventListener?.('visibilitychange', syncWakeState);
+    motionQuery?.addEventListener?.('change', onMotionChange);
     const MO = win?.MutationObserver || (typeof MutationObserver === 'function' ? MutationObserver : null);
     if (MO && wrap.parentNode) { try { detachObs = new MO(() => { if (!disposed && wrap.isConnected === false) dispose(false); }); detachObs.observe(wrap.parentNode, { childList: true }); } catch {} }
-    if (MO && doc?.documentElement) { try { blurObs = new MO(() => syncWakeState()); blurObs.observe(doc.documentElement, { attributes: true, attributeFilter: ['data-ag-cs-win-blur'] }); } catch {} }
     if (!isDormant()) { drawFrame(nowMs(), true); if (!isReduced()) rafId = reqAF(stepLoop); }
     else pendingWakeDraw = true;
-    return { wrap, dispose };
+    const refresh = () => {
+      if (disposed) return;
+      syncButtons();
+      pendingWakeDraw = true;
+      syncWakeState();
+    };
+    return { wrap, dispose, refresh };
   }
 
   return { openStage };

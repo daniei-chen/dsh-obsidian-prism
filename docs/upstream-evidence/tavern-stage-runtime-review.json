@@ -1,0 +1,685 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/prism-dock/dock-mascot-stage.js",
+      "bytes": 24500,
+      "lines": 385,
+      "sha256": "1676385c3c6493d3d19c72878c55caed1a1698692c95247445461540e1b3af94",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 10,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/deferred/mascot-stage.ts",
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Panel L1-6 exports a private CommonJS factory result. The settings dialog requests the mascot-stage module through loadMascotStage on open. The deferred create function exposes openStage without publishing __agStarTavernPanel on either global object.",
+          "sha256": "6c016e9874f2ac46d929898f7bc01e832be03cb47e3d3ec0bddd6450a536f7ee"
+        },
+        {
+          "startLine": 11,
+          "endLine": 20,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "Panel L7-16 preserves the 640 by 360 stage, 33 ms frame gap, border token and five slot descriptors. The crab, cat, dragon, whale and minis keep their centers, role keys, light colors, poses and symbols.",
+          "sha256": "d1befb7afcd2079d0cc39103430122f8dcf4efcde68ebd4ceffa34b9edc9d067"
+        },
+        {
+          "startLine": 21,
+          "endLine": 25,
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Panel L17-21 retains getWin, getDoc, getCfg and inline style assignment. PrismSettingsSection supplies the theater host document and window. Its configuration proxy reads the current roster and settings from castingStateRef.",
+          "sha256": "de75434c1e605024c3763327876ffb3576737cd6b2cb734a494a7b5b6580a062"
+        },
+        {
+          "startLine": 26,
+          "endLine": 34,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "Panel L22-30 builds nodes through ctx.el or document.createElement and assigns textContent and individual attributes. The native settings caller uses the document branch.",
+          "sha256": "d0356824037112c6449e1d62286a47fe8b109fee3cdc7551c675fac4ab5eee07"
+        },
+        {
+          "startLine": 35,
+          "endLine": 40,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Panel L31-36 retains clearNode with replaceChildren and a child-removal fallback. The native caller passes a dedicated theater host for this operation.",
+          "sha256": "9ff33aa7e30fead6649b761eb04d7ddf47e66f15065442fd172fac01d59be3db"
+        },
+        {
+          "startLine": 41,
+          "endLine": 48,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "Panel L37-44 retains the dock-lite main actor palettes, sleep offset and alternating happy, flame and spout bob. The lightweight painter exits when no drawing context is available.",
+          "sha256": "bb982c0f2fdb86febc0e4fa9f5ee63024f1f82d8140ed4d117acee8f81a1ed96"
+        },
+        {
+          "startLine": 49,
+          "endLine": 56,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "Panel L45-52 keeps the block geometry for the body, raised ears or claws, highlight and eyes. Sleeping shortens both the body and the eyes.",
+          "sha256": "427f7e8b5da5a16da57eaba3e0ebec4d6895d852638fb4052df85561644f331d"
+        },
+        {
+          "startLine": 57,
+          "endLine": 65,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "Panel L53-61 keeps drawMiniCrab with the wizard color and two square eyes. The lightweight fallback ignores the animation argument and draws a single miniature shape.",
+          "sha256": "9d23f4cf245b6288c39c2de77fa3fa3cb83094d66fc12d44e4fc77084ae72a53"
+        },
+        {
+          "startLine": 66,
+          "endLine": 70,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Panel L62-65 chooses ctx.art or LITE_ART. The settings adapter passes getMascotStageDependencies().art from the bundled rig. It does not read the upstream window or global mascot registries.",
+          "sha256": "c67bda84c67882077d6713ebf230fa54411ed2eaaa47371d908b975dc1b9d6d5"
+        },
+        {
+          "startLine": 71,
+          "endLine": 76,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Panel L66-70 accepts ctx.engine only when it exposes createStage. The rig supplies getCastingWebGL() through getMascotStageDependencies. The upstream __agStarTavernStage lookup is absent.",
+          "sha256": "e735e7df124dbf8274f6202ac596bb99bb96a9ae0950ee3dc904948b1250f685"
+        },
+        {
+          "startLine": 77,
+          "endLine": 86,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "Panel L71-80 sizes the 2D backing store at a device pixel ratio capped at 1.5, resets the transform, disables smoothing and clears the frame. Reduced motion or pointer exit removes horizontal parallax.",
+          "sha256": "2dff4f760b4174bf66375c09a73546cb9d93cdb1f3c439dd3016ca81065d6fd8"
+        },
+        {
+          "startLine": 87,
+          "endLine": 93,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "Panel L81-87 paints the light or dark rear wall and two windows. Both window centers shift by 35 percent of the horizontal parallax offset.",
+          "sha256": "769a770ec746971254137b729fbcf74df656e1fe99cdb87d1ea1592c5bfa8f6e"
+        },
+        {
+          "startLine": 94,
+          "endLine": 102,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "Panel L88-96 draws the hearth at half the parallax offset, alternates the flame height by tick parity and paints the floor, front edge and miniature platform.",
+          "sha256": "7cd0c2a1c25de6ebc7e8089bcb9b35af092ff49a0428ee22e9955f183bd96b5d"
+        },
+        {
+          "startLine": 103,
+          "endLine": 110,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "Panel L97-104 retains the different platform heights, light threshold of 0.03 and per-slot spotlight alpha. An inactive actor dims only when neither hovered nor waving goodbye.",
+          "sha256": "313fd1ebc9243648c6c732ea5c5b5140c4b6c55b441459f9d380512eb96cd3f5"
+        },
+        {
+          "startLine": 111,
+          "endLine": 116,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "Panel L105-110 passes pose, clip tick, symbol, breath and blink to the main painter at four-pixel scale. Cowboy, shades and wizard use the two-pixel mini painter. The 2D branch has its own placement and does not draw the WebGL ripple effect.",
+          "sha256": "9f3216db363cce0ce03ee08a806e6d3f371055668e1028ae705543bf0d5aa13f"
+        },
+        {
+          "startLine": 117,
+          "endLine": 125,
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.d.cts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "Panel L111-119 reads translation, roster conversion, apply, update, host and disposal options. The settings adapter supplies parsePrismMascotRoster, encodePrismMascotRoster, applyMascotConfig, tr and inlineFallbackHost. It owns disposal through the returned handle and leaves the optional notifications unset.",
+          "sha256": "9199ca2aee18be0596fcf4241c5f15a0a703e29de72f3a77a184d9755b9bf472"
+        },
+        {
+          "startLine": 126,
+          "endLine": 127,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/shared/window-visibility.ts",
+            "src/theme/client/runtime/window-visibility.ts"
+          ],
+          "mapping": "Panel L120-126 reads the owning window performance clock with Date.now as a fallback. If the document starts hidden or the motion occlusion attribute is set, pausedAt is initialized immediately. nowMs uses that frozen sample while paused and subtracts accumulated pausedDuration.",
+          "sha256": "fbf0779735213e65ca331b8537f3549304a8c218b80682c49b4174433a7fced8"
+        },
+        {
+          "startLine": 128,
+          "endLine": 129,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "Panel L127-128 retains the window and global animation frame fallbacks, the 33 ms timeout fallback and matching cancellation. The native stepLoop samples the adjusted clock even when a frame callback supplies a timestamp.",
+          "sha256": "a50502a1af0ed0bd513a5a17174ea8482a11a2bfcfbe833cdc6070d8e83c8a29"
+        },
+        {
+          "startLine": 130,
+          "endLine": 132,
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Panel L129-131 reads the injected theme or root theme attribute. Motion off wins first, then ignoreReducedMotion, then the window media query. The settings adapter reads current values through getters without rebuilding the scene on each draw.",
+          "sha256": "5ded39b60d4c30d52e591181312197d7bf73185fb88ad621907a7314593444eb"
+        },
+        {
+          "startLine": 133,
+          "endLine": 141,
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Panel L132-140 creates the localized hint, 16 to 9 frame and pixelated, labeled canvas. PrismSettingsSection provides the theater container inside its dialog and maps the title and hint through translatePrism.",
+          "sha256": "d6b2aa52d1bbe4aed32065ed16c23d2d424055d3da5a94d0de6bd8d7e0c3e71b"
+        },
+        {
+          "startLine": 142,
+          "endLine": 147,
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Panel L141-146 starts with a hidden fallback note and appends the canvas frame, note, five-column slot grid and preset bar in order. PrismSettings.module.css scopes button styling and preset wrapping to the theater host.",
+          "sha256": "4f394f1b6863a94656d94b627110c05ae1e1d7ea467d12c2759849bb25193d5f"
+        },
+        {
+          "startLine": 148,
+          "endLine": 150,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "Panel L147-149 keeps separate loop and wake frame IDs, draw and step times, pointer state, renderer, cached geometry and pending wake flag. Only the detach observer remains in the local state.",
+          "sha256": "446b4f92541659f4c7857f1f5da76b274776874f2a22b03d6cf565febd238dc3"
+        },
+        {
+          "startLine": 151,
+          "endLine": 154,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/client.tsx",
+            "src/theme/client/runtime/window-visibility.ts",
+            "src/theme/shared/window-visibility.ts",
+            "src/theme/host/window-visibility.ts"
+          ],
+          "mapping": "Panel L124 and L150-151 gate drawing on disposal, document.hidden or data-prism-motion-occluded. The enabled desktop client samples window visibility. PrismWindowVisibility publishes occlusion for an available minimized window or finite coveredRatio >= 0.8. Blur and focus request a sample. Neither event alone suspends the panel.",
+          "sha256": "7ee4954fbd0bc0ecf778dc0a90dc1a14cc030a39149d71a289b355d6d225f145"
+        },
+        {
+          "startLine": 155,
+          "endLine": 160,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "Panel L152-157 converts each positive main actor count to one active slot and the minis switch to a fifth slot. The initial roster seeds each light. Cheer, farewell and ripple times begin at zero.",
+          "sha256": "a6ac33d0bd027b81a6428a66b0b2071eff90fe5152122f884fa2c14001f75e3a"
+        },
+        {
+          "startLine": 161,
+          "endLine": 170,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Panel L158-167 reads the roster and sets aria-pressed, data-active, localized On or Off text, border and background on each slot button. syncButtons runs on opening and local commits.",
+          "sha256": "9acea92984e2f248da8aedb3f8152397afc91175235a10e9cf45944f42dc0b57"
+        },
+        {
+          "startLine": 171,
+          "endLine": 177,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "Panel L168-174 compares the canonical encoded roster with each preset ID. The exact match receives aria-pressed and is-primary. Custom combinations can leave all four preset buttons unselected.",
+          "sha256": "d82e2f0eb4af05f170d4b63934964ef051d2c3604f148ff3d264a1a1b421af9e"
+        },
+        {
+          "startLine": 178,
+          "endLine": 184,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "Panel L175-181 round-trips the next roster before comparing slot occupancy. The adjusted nowMs starts a 1150 ms cheer and ripple on entry or a 520 ms farewell on removal. Paused intervals do not consume those deadlines.",
+          "sha256": "360b6bf81429363369b1f14e3ec05905678f642ac48b54d160b6de3db4ee25e8"
+        },
+        {
+          "startLine": 185,
+          "endLine": 190,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/tavern-visibility.client.spec.ts"
+          ],
+          "mapping": "The panel applies the encoded roster optimistically. The native adapter refreshes the same panel on a matching save failure or peer state update. Its refresh method resynchronizes the buttons and requests a repaint without saving a second time.",
+          "sha256": "81062746eb4508eb36b9c06f9b3bdd30a9dd8807920fa8edb27791d3d0cea1dc"
+        },
+        {
+          "startLine": 191,
+          "endLine": 198,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "Panel L188-195 ignores absent slots and disposed instances, copies the current roster and toggles minis independently of the four main species. Both canvas and slot button clicks enter this commit path.",
+          "sha256": "4cd26a45338cfe0a479c4f8152aa96b759fd28aeb0fea96ed114911ab83d1852"
+        },
+        {
+          "startLine": 199,
+          "endLine": 205,
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Panel L196-202 creates one ordinary button per slot with a decorative color swatch, localized role label and status text. The theater stylesheet supplies button layout and focus styling.",
+          "sha256": "e65909f262a31c7b9d18d269ba7260fdd14114527d5cb4f1d9a48a2ba5285b4d"
+        },
+        {
+          "startLine": 206,
+          "endLine": 212,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "Panel L203-209 tracks slot hover, forces redraw on hover changes under reduced motion and stops click propagation before toggling. The button references remain local to the panel.",
+          "sha256": "598f4fec4d213394a2aa38aa3918693b2acb84ad2c48183e19736f9bfc7ab446"
+        },
+        {
+          "startLine": 213,
+          "endLine": 219,
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "Panel L210-216 retains crab, quad, quad-minis and off. The native schema maps crab to the crab and cat pair. The adapter labels this preset with mascotDual and sends all presets through the same roster commit path.",
+          "sha256": "49f96f14c013a8b4b9cca7dc389a0fcf2bafd5e546362ea7f2c0338ad5bf01a8"
+        },
+        {
+          "startLine": 220,
+          "endLine": 228,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "Panel L217-225 caches positive canvas bounds for 250 ms of adjusted time. A resize, click or canvas change invalidates the cache. syncWakeState also clears it on resume so paused time cannot preserve stale hit geometry.",
+          "sha256": "8d10ad147a713a4d937e46e5eea67ed9f8e2a387155c4cbf47034b38b9cbc7a3"
+        },
+        {
+          "startLine": 229,
+          "endLine": 233,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "Panel L226-230 converts client coordinates to unit coordinates and normalized device coordinates with inverted Y. Missing bounds and points outside the canvas return null.",
+          "sha256": "52354f40e154e06b56698b141523c74193beec5f96e3714e9324d1ee4c421c1f"
+        },
+        {
+          "startLine": 234,
+          "endLine": 238,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "Panel L231-235 accepts a nonnegative engine pick first. Otherwise it excludes the top eight percent and divides the width into five clamped columns. This fallback also handles a miss from the WebGL picker.",
+          "sha256": "a843ced1cb17940af808d0fe0c6652359e3c3c5976c6cd64b9e54b536eb76c9a"
+        },
+        {
+          "startLine": 239,
+          "endLine": 246,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "Panel L236-243 forwards valid pointer coordinates and tracks the hovered slot. Pointer leave resets the hover, coordinates and renderer pointer. It can force a reduced-motion frame and leaves the animation loop running when visible.",
+          "sha256": "86093f264e2b47f3c4c03735770f7bab1de88e4b5efffcb7ee2a0e00b8fc0dbd"
+        },
+        {
+          "startLine": 247,
+          "endLine": 251,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "Panel L244-248 clears the cached rectangle before click picking, toggles a valid hit and binds passive pointer listeners plus the click handler. unbindCv removes the same callbacks before replacement or disposal.",
+          "sha256": "af19bea3ef26aef276f49d22329e0f17338a49fbb5aa5c61900c2a67181e7700"
+        },
+        {
+          "startLine": 252,
+          "endLine": 263,
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Panel L249-260 permanently blocks further WebGL attempts for this instance on fallback. It disposes the renderer, unbinds the old canvas, installs a fresh canvas and shows masTavern2dNote. The forced 2D redraw still passes through the visibility guard.",
+          "sha256": "2b057a292887f6bb7042b7542c09132b4d496399dce99f57d7137d37636d1d9a"
+        },
+        {
+          "startLine": 264,
+          "endLine": 274,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "Panel L261-271 coalesces wake requests into one frame. A dormant request or callback marks pendingWakeDraw. A visible callback clears that flag and redraws with the adjusted clock. A cancelled wake does not execute its callback.",
+          "sha256": "5e98da9276403a299d4a03d96f057d3d8fb630e11d8ae5f9dea628bc59fa7b36"
+        },
+        {
+          "startLine": 275,
+          "endLine": 284,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "Panel L272-281 lazily creates the injected stage and forwards the current pointer. The rig calls onAtlasReady and onContextLost. The panel also passes onWake, but the current bundled createStage implementation has no matching callback invocation.",
+          "sha256": "af13f7bb3a0607802e0655d389f8c7d54e96f853d09c334a8c89e8ded9740303"
+        },
+        {
+          "startLine": 285,
+          "endLine": 289,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "Panel L282-286 marks a failed or throwing createStage as blocked and exposes the 2D note. A missing engine returns earlier without the note. This branch reuses the original canvas, so 2D output still depends on getContext returning a usable context.",
+          "sha256": "5106f68c828e11f694cf2cf3510ab32b35431bf00e492783a2d5883d65c605c0"
+        },
+        {
+          "startLine": 290,
+          "endLine": 296,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "Panel L287-293 disposes detached content, defers dormant draws and applies a 33 ms minimum gap to regular frames. It clamps step time to 8-80 ms after an initial 33 ms step. The 150 ms animation tick now follows the adjusted stage clock.",
+          "sha256": "952e1a6a84ab5bbcbd8dd3c80cd6b33cc1f29c8670701aa0f26c9edcf1a1bd43"
+        },
+        {
+          "startLine": 297,
+          "endLine": 302,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "Panel L294-299 interpolates lights toward 1 for active slots, 0.45 for inactive hovered slots and 0 otherwise. Reduced motion snaps immediately. Normal updates use dt divided by 110 and settle within 0.01 of the target.",
+          "sha256": "569ae54bcdfe22ac23357acf857f3e9907a5f4f4d0d435308dcc8cd6b68454d1"
+        },
+        {
+          "startLine": 303,
+          "endLine": 305,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "Panel L300-302 compares cheer and farewell deadlines against the same adjusted time as commitRoster. Cheer progress spans 1150 ms and ripple progress spans 780 ms. The previous raw frame timestamp could advance these effects during a hidden interval.",
+          "sha256": "9709f552d724f7947de36d37fea7a54d6129a5067403b287c87ba97e89a7664f"
+        },
+        {
+          "startLine": 306,
+          "endLine": 310,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "Panel L303-307 retains cheer, farewell, sleep, tilt and idle precedence. The absolute sine jump peaks at 16 pixels or 0.36 world units. Inactive sleeping actors alternate z1 and z2.",
+          "sha256": "e3e0c26cccde13d4b7ccc3fb864789d13b14ed69baffbd9f7d701f891efe28ec"
+        },
+        {
+          "startLine": 311,
+          "endLine": 312,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "Panel L308-309 packages the per-slot pose, light, offsets and progress. Idle breath and blink follow staggered 14- and 22-tick cycles. Cheer clips advance in 120 ms steps.",
+          "sha256": "505cdeb74610d090497b0cd71a90367f4df5568378a1f0b99b72181c9509004e"
+        },
+        {
+          "startLine": 313,
+          "endLine": 317,
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "Panel L310-314 passes the adjusted time, bounded dt, theme, motion preference, artwork and slot data to render. The rig derives timeSec from that value. A false render result triggers canvas replacement. The direct 2D path draws from the same tick and slot data.",
+          "sha256": "3f999d239e706c7316a4770d20713e27cc7379abf44753f54e2802268c3322ea"
+        },
+        {
+          "startLine": 318,
+          "endLine": 324,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "Panel L315-321 drops the raw requestAnimationFrame timestamp. stepLoop clears its ticket, handles detachment or suspension, draws from nowMs and schedules another frame only while active and motion is enabled.",
+          "sha256": "9ac65cc9736fb04eed7e725456b9e40796ef8803a6c7de43884c3e0912e3d923"
+        },
+        {
+          "startLine": 325,
+          "endLine": 332,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/runtime/window-visibility.ts",
+            "src/theme/shared/window-visibility.ts"
+          ],
+          "mapping": "Panel L322-334 samples pausedAt only on the first suspension and cancels both wake and loop frames. While either hidden or occluded remains true, repeated notifications preserve that timestamp. Once both clear it adds the nonnegative elapsed interval to pausedDuration exactly once and invalidates the canvas bounds.",
+          "sha256": "2b7b9a1370a227bbd2e7a5a40609e3d56f3bb9b1a7ea31a3691c3670925a1cf2"
+        },
+        {
+          "startLine": 333,
+          "endLine": 335,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js",
+            "tests/tavern-visibility.client.spec.ts"
+          ],
+          "mapping": "A cancelled atlas frame remains pending over occlusion. The panel coalesces wake requests, repaints once in reduced motion, and restarts the recurring frame only when motion is allowed.",
+          "sha256": "2a42fc573be9f64be191250a717d7a28acf9d38fd8686c9efd2e419b0498efbb"
+        },
+        {
+          "startLine": 336,
+          "endLine": 339,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/runtime/window-visibility.ts",
+            "src/theme/shared/window-visibility.ts"
+          ],
+          "mapping": "Panel L338-340 replaces the three upstream blur, focus and visibility wrappers with a reduced-motion query and change handler. A media change marks a redraw pending and re-evaluates visibility. Document and desktop events call syncWakeState directly.",
+          "sha256": "485163173133bfa47dc269e9026caea20532f67c97d9d2a89b63a1daed2ab252"
+        },
+        {
+          "startLine": 340,
+          "endLine": 350,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/shared/window-visibility.ts"
+          ],
+          "mapping": "Panel L341-350 makes disposal idempotent, cancels both frame tickets, removes resize, motion-visibility, document visibility and media-query listeners, then disconnects the detach observer. It owns no blur observer or focus listeners.",
+          "sha256": "81a3a21a923fb6158d31564e6eae3cc6faff41167bfd93d673e1841d158e2e23"
+        },
+        {
+          "startLine": 351,
+          "endLine": 358,
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Panel L351-358 unbinds canvas input, disposes WebGL, zeros the backing store and removes the inline wrapper. The settings effect calls dispose(false), clears its host and closes the dialog on cleanup. The caller handles disposal even if module loading finishes late.",
+          "sha256": "7b0b3baa0c972c094881f2fc7572c4ae760235f4aa2e133dbdea253883130a1c"
+        },
+        {
+          "startLine": 359,
+          "endLine": 368,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Panel L359-368 retains the optional ctx.openModal branch. The native caller supplies an inline host inside a React-owned dialog with cancel, backdrop, close and retry actions. Its width is capped at 760px with a 24px viewport margin. The upstream 700px modal rule is inactive.",
+          "sha256": "62398075c88e184dfed53489802b69fcd3991e711afcdbf2f149ae8715f03622"
+        },
+        {
+          "startLine": 369,
+          "endLine": 371,
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Panel L369-371 clears the supplied inlineFallbackHost, appends the stage and reveals the host. PrismSettingsSection checks cancellation and host connectivity after loading the deferred module and before calling openStage.",
+          "sha256": "b899e9996385bbdc63adf809df1c7ce61984d958109f8f9bc1c82c911cfd7498"
+        },
+        {
+          "startLine": 372,
+          "endLine": 375,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/runtime/window-visibility.ts",
+            "src/theme/shared/window-visibility.ts"
+          ],
+          "mapping": "Panel L372-375 listens for resize, dsh:prism:motion-visibility, visibilitychange and media-query changes. The desktop service updates the root attribute before dispatching the motion event. The panel can resume without focus or pointer activity.",
+          "sha256": "296fa81dba9a2849a60f5be8ad0f19660fe7d14648fad761ab7f72af79dfcdab"
+        },
+        {
+          "startLine": 376,
+          "endLine": 378,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Panel L376-377 observes direct child removal from the wrapper parent when MutationObserver is available. The settings effect also disposes on teardown. The upstream document-root observer for data-ag-cs-win-blur has been removed.",
+          "sha256": "9e5c1e09b0948b631f384da5e8148555ca769a615be8f42e1447c356239f18e0"
+        },
+        {
+          "startLine": 379,
+          "endLine": 382,
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.d.cts"
+          ],
+          "mapping": "Panel L378-382 forces the initial visible frame and schedules the regular loop unless motion is reduced. A dormant open sets pendingWakeDraw for later delivery. The typed panel handle exposes wrap and dispose.",
+          "sha256": "6266520dd1063bf48251dc1458a1655a947b88f39923c76abac5b5bcab06f3f3"
+        },
+        {
+          "startLine": 383,
+          "endLine": 385,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/deferred/mascot-stage.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.d.cts"
+          ],
+          "mapping": "Panel L383-384 returns openStage from the CommonJS closure. The deferred TypeScript module returns that entry point to the settings loader and re-exports the panel types.",
+          "sha256": "810e91259e1ad581e4ebef1e4b27fd9618b371561707c4f2193fd9a51a898a37"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/tavern-visibility.client.spec.ts",
+    "tests/window-visibility.client.spec.ts",
+    "tests/window-visibility-host.spec.ts",
+    "tests/native-mascot.mjs"
+  ],
+  "limits": [
+    "The hashed ranges cover only vendor/prism-dock/dock-mascot-stage.js. The injected rig, atlas, separate casting stage, desktop visibility probe and settings dialog are integration references. Their full implementations are outside this review.",
+    "The desktop service samples window coverage. The panel consumes the resulting attribute and event. A minimized window or an available sample at or above 80 percent sets occlusion. Unavailable readings clear it. Ordinary browser use still observes document.hidden. The clock pauses when suspension is observed, so sampling latency can affect the boundary.",
+    "The paused clock governs stage time, roster effects and frame ticks. Reduced motion suppresses the continuous loop and still allows forced frames. It does not itself freeze the clock.",
+    "The engine supplies atlas and context-loss callbacks. Its optional onWake and needsWakeRender signals are not required for the pending redraw. The reduced-motion replay and button rollback are covered by controlled tests."
+  ],
+  "installedValidation": {
+    "status": "scoped",
+    "evidence": "docs/upstream-evidence/native-post-v0025-tavern.json",
+    "scope": "The installed canvas continues rendering at 79% through blur and pointer exit, holds at 80% and resumes at 20%. The installed roster persists, resizes at 390px and releases on close.",
+    "remaining": [
+      "Coverage was supplied at the visibility RPC and blur via DOM events. This verifies actual installed WebGL2 drawing and CSS timing at controlled ratios, not physical window stacking.",
+      "Roster rollback, overlapping pauses, animation time and reduced-motion atlas replay are controlled component tests. The installed rendering path used WebGL2.",
+      "Only isolated test profiles and synthetic local providers were used."
+    ]
+  }
+}

@@ -603,6 +603,7 @@ export function PrismSettingsSection({
   const mascotTheaterDialogRef = useRef<HTMLDialogElement | null>(null)
   const mascotTheaterHostRef = useRef<HTMLDivElement | null>(null)
   const mascotTheaterDisposeRef = useRef<(() => void) | null>(null)
+  const mascotTheaterRef = useRef<MascotStagePanel | null>(null)
   const castingStateRef = useRef({ settings, mascot: settings.mascot, locale, colorScheme, castingPaused, persistField })
   castingStateRef.current = { settings, mascot: settings.mascot, locale, colorScheme, castingPaused, persistField }
   const operations = useRef<SettingsOperationOwner>({
@@ -1038,6 +1039,7 @@ export function PrismSettingsSection({
                 if (version === castingSaveVersion.current && castingStateRef.current.mascot === mascot) {
                   castingStateRef.current.mascot = castingStateRef.current.settings.mascot
                   castingStageRef.current?.refresh()
+                  mascotTheaterRef.current?.refresh?.()
                 }
                 throw error
               }
@@ -1056,7 +1058,9 @@ export function PrismSettingsSection({
             return translatePrism(castingStateRef.current.locale, keys[key] ?? 'castingStageHint')
           },
         })
+        if (!cancelled) mascotTheaterRef.current = panel
         if (!cancelled) mascotTheaterDisposeRef.current = () => {
+          mascotTheaterRef.current = null
           panel?.dispose(false)
           panel = null
           host.replaceChildren()
@@ -1083,6 +1087,7 @@ export function PrismSettingsSection({
   useEffect(() => {
     if (!settings.enabled) castingStageRef.current?.close()
     else castingStageRef.current?.refresh()
+    mascotTheaterRef.current?.refresh?.()
   }, [settings.enabled, settings.mascot, settings.seasonalTouches, locale, colorScheme, castingPaused])
 
   const applyThoughtRpcState = (res: ThoughtRpcState, updateDraft = true): void => {

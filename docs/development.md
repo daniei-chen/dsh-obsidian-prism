@@ -1,5 +1,7 @@
 # Plugin development
 
+**Tavern verification.** Run `test:native:mascot` on the isolated profile. At controlled coverage of 79%, 80% and 20% the runner counts WebGL2 final passes or 2D paints on the same canvas. `tests/tavern-visibility.client.spec.ts` checks overlapping suspension, roster rollback and reduced-motion atlas repaint.
+
 **Binding acceptance.** Use an isolated Host with two distinct loopback paths. At 390px inspect all three service labels. Disable the last service and enable a different one. Check the blank suggestion selector and zero catalog, generation or diagnostic requests before explicit selection. Only the selected catalog should receive a request afterwards. Controlled tests cover model reconciliation, write compensation, stale replies and undo conflicts.
 
 **Profile acceptance.** The isolated enhancer Host probe verifies local filtering and two editors using one service. Observe the rejected revision before explicitly retrying a switch. The separate suggestion settings runner uses a synthetic profile and a page-local clipboard stub to exercise the draft-key controls.

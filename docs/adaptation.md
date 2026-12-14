@@ -1,5 +1,7 @@
 # Upstream adaptation and settings status
 
+**Star Tavern.** Animation continues on pointer exit or blur. At 80% coverage, on minimize or while hidden, the stage pauses and resumes from the same animation time. Reduced motion uses on-demand painting. Roster controls follow the restored selection if a save fails.
+
 **Service bindings.** The profile editor shows the saved translation, suggestion and enhancement accounts separately. Disabling another account leaves the current selection intact. Suggestions pause after losing the last service until the user selects one. A pinned enhancer waits for its own account. Changing a shared default clears overrides that mirrored it, preserving independent choices.
 
 **Service drafts.** When switching or copying a service with unsaved edits, stay, discard, or save before continuing. Copy keeps the draft address, model and protocol without a key. Ctrl/Cmd+S saves the service when a profile field has focus. Model search filters the fetched catalog locally. [Installed checks](upstream-evidence/native-post-v0025-profiles.json).

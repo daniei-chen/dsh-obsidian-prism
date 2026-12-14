@@ -26,6 +26,7 @@ export interface MascotStageOptions {
 
 export interface MascotStagePanel {
   wrap: HTMLElement
+  refresh?(): void
   dispose(closeModalToo?: boolean): void
 }
 

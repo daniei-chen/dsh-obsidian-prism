@@ -1755,6 +1755,22 @@
       ],
       "scope": "64 installed functional checks and four installation/restart checks. Blank suggestion binding after enabling another service, scoped labels, explicit resume and flat model catalog filtering at 390px.",
       "limit": "Synthetic accounts and local fixtures. Model cleanup, key filtering, compensation and undo conflicts also have separate controlled tests."
+    },
+    "native-post-v0025-tavern": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-post-v0025-tavern.json"
+      ],
+      "scope": "69 installed functional checks and four installation checks, including WebGL2 Star Tavern, mascot hops, effort tier colors and sidebar.",
+      "limit": "Coverage was supplied at the visibility RPC and blur via DOM events. This verifies actual installed WebGL2 drawing and CSS timing at controlled ratios, not physical window stacking."
+    },
+    "tavern-stage-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/tavern-stage-runtime-review.json"
+      ],
+      "scope": "All 385 lines of dock-mascot-stage.js in 59 ranges. The native clock excludes covered and hidden time.",
+      "limit": "The stage review excludes the complete renderer, atlas and OS coverage probe."
     }
   },
   "channels": [
@@ -2662,10 +2678,14 @@
           ],
           "nativeFiles": [
             "src/theme/client/runtime/upstream-dual-mascot-rig.js",
-            "src/theme/client/ui/PrismSettingsSection.tsx"
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/tavern-visibility.client.spec.ts",
+            "tests/native-mascot.mjs"
           ],
           "evidence": [
-            "mascot-specs"
+            "mascot-specs",
+            "tavern-stage-runtime-review",
+            "native-post-v0025-tavern"
           ],
           "limitation": "Native file embeds upstream f471395 art/stage modules. Existing component evidence exercises Canvas2D fallback; beta.10 lazy-stage wrapper/actual WebGL are not accepted by it."
         }
@@ -2734,7 +2754,8 @@
             "winter-bond-runtime-review",
             "native-v0020",
             "mascot-hop-runtime-review",
-            "native-v0021"
+            "native-v0021",
+            "native-post-v0025-tavern"
           ],
           "limitation": "Installed Windows Harness verifies both dive-out and pop-in CSS phases after the real new-session route unmounts the source editor, retaining the same stage, actors and canvases and leaving no temporary overlay. Focused tests cover bounded navigation gaps, expired geometry, resize invalidation, rapid redirection, missing targets, visibility, reduced motion and owner cleanup. Installed queue acceptance covers vertical rise/landing, expansion, collapse, native deletion and reduced motion at 390px; the winter switch removes and restores real painted pixels. The native right-side chat registers subagentchat; upstream excludes subagent composers from stage transfers and the adapter preserves that boundary."
         }
@@ -3056,7 +3077,8 @@
             "effort-client-runtime-review",
             "native-post-v0022-catalog",
             "native-v0023",
-            "native-post-v0023-effort-flight"
+            "native-post-v0023-effort-flight",
+            "native-post-v0025-tavern"
           ],
           "limitation": "Native reasoning remains owned by Harness. Retained nine-language settings provide motion/tick hints, selected state and diagnostic copy. Installed keyboard, stationary long press, reset/reload, nested Escape, connected focus and 390px checks passed. This is not the upstream Orchestrator Auto panel."
         },
@@ -3695,11 +3717,15 @@
           ],
           "nativeFiles": [
             "src/theme/client/runtime/upstream-dual-mascot-rig.js",
-            "src/theme/client/ui/PrismSettingsSection.tsx"
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/tavern-visibility.client.spec.ts",
+            "tests/native-mascot.mjs"
           ],
           "evidence": [
             "mascot-specs",
-            "native-mascot"
+            "native-mascot",
+            "tavern-stage-runtime-review",
+            "native-post-v0025-tavern"
           ],
           "limitation": "Installed native acceptance covers the on-demand stage chunk, real Star Tavern Canvas2D render, slot persistence across the theater and casting panels, 390px geometry and canvas release. The native settings/dialog owner remains Harness-integrated UI."
         },

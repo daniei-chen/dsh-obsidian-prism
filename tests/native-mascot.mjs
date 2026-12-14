@@ -110,10 +110,23 @@ try {
     // a controlled endpoint fixture, not a physical OS overlap measurement.
     window.dshDesktop = { protocolVersion: 1 }
     window.__prismMascotDraws = new WeakMap()
+    window.__prismTavernRenderer = new WeakMap()
+    const gl = window.WebGL2RenderingContext?.prototype
+    if (gl) {
+      const draw = gl.drawArrays
+      gl.drawArrays = function (...args) {
+        const result = draw.apply(this, args)
+        if (this.canvas.matches?.('[data-testid="prism-star-tavern-canvas"]') && args[2] === 3 && this.getParameter(this.DRAW_FRAMEBUFFER_BINDING) === null) {
+          window.__prismTavernRenderer.set(this.canvas, 'WebGL2')
+          window.__prismMascotDraws.set(this.canvas, (window.__prismMascotDraws.get(this.canvas) ?? 0) + 1)
+        }
+        return result
+      }
+    }
     const clear = CanvasRenderingContext2D.prototype.clearRect
     CanvasRenderingContext2D.prototype.clearRect = function (...args) {
       const canvas = this.canvas
-      if (canvas.closest?.('[data-mascot-stage]')) {
+      if (canvas.closest?.('[data-mascot-stage], [data-testid="prism-star-tavern-stage"]')) {
         window.__prismMascotDraws.set(canvas, (window.__prismMascotDraws.get(canvas) ?? 0) + 1)
       }
       return clear.apply(this, args)
@@ -316,6 +329,28 @@ try {
   assert.ok(stageChunkRequests[0].endsWith('/client.mascot-stage.js'))
   assert.equal(await dialog.locator('[data-testid="prism-star-tavern-canvas"]').evaluate(canvas => [canvas.width, canvas.height]).then(value => value[0] > 0 && value[1] > 0), true)
   const theaterSlot = dialog.locator('[data-testid="prism-tavern-slot-d"]')
+  const tavern = await dialog.locator('[data-testid="prism-star-tavern-canvas"]').elementHandle()
+  const tavernDraws = () => tavern.evaluate(canvas => window.__prismMascotDraws.get(canvas) ?? 0)
+  const beforeTavern = await tavernDraws()
+  const tavernSample = coverageSamples.length
+  coveredRatio = 0.79
+  await page.mouse.move(-10, -10)
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+  await page.waitForFunction(([canvas, n]) => canvas.isConnected && window.__prismMascotDraws.get(canvas) > n + 3, [tavern, beforeTavern])
+  const at79Tavern = await tavernDraws()
+  assert.ok(coverageSamples.slice(tavernSample).some(sample => sample.coveredRatio === 0.79))
+  coveredRatio = 0.8
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-prism-motion-occluded') === '1')
+  const at80Tavern = await tavernDraws()
+  await page.waitForTimeout(450)
+  assert.equal(await tavernDraws(), at80Tavern)
+  coveredRatio = 0.2
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+  await page.waitForFunction(([canvas, n]) => canvas.isConnected && window.__prismMascotDraws.get(canvas) > n + 2, [tavern, at80Tavern])
+  evidence.tavernMotion = { renderer: await tavern.evaluate(canvas => window.__prismTavernRenderer.get(canvas) ?? '2D'), before:beforeTavern, at79:at79Tavern, at80:at80Tavern, coveredDraws:0, resumed:await tavernDraws() }
+  await tavern.dispose()
+  checks.push('The same Star Tavern canvas draws after pointer exit and blur at 79%, holds at 80%, then resumes at 20% without focus. Coverage uses the controlled visibility endpoint.')
   assert.equal(await theaterSlot.getAttribute('aria-pressed'), 'true')
   await theaterSlot.click({ noWaitAfter: true })
   const profilePatch = join(home, 'profiles/web/cordis.patch.yml')

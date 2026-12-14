@@ -67,6 +67,7 @@ export const RUNTIME_REVIEW_DOCUMENTS = [
   'llm-profiles-service-runtime-review',
   'llm-profiles-ops-runtime-review',
   'llm-legacy-sync-runtime-review',
+  'tavern-stage-runtime-review',
 ]
 // This is an explicit evidence allowlist, independent of channel/requirement status.
 export const REVIEW_DOCUMENTS = [
