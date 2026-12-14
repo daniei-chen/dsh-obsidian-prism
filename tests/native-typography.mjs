@@ -29,6 +29,17 @@ async function saved(action, key) {
   await action()
   assert.equal((await receipt).status(), 200)
 }
+async function expectMutationCount(expected, action) {
+  let count = 0
+  const sent = request => {
+    if (new URL(request.url()).pathname === '/api/settings/mutate') count++
+  }
+  page.on('request', sent)
+  try {
+    await action()
+    assert.equal(count, expected, 'unexpected number of Harness settings mutations')
+  } finally { page.off('request', sent) }
+}
 async function backup() {
   await settings('config')
   await dialog.locator('[data-prism-export]').click()
@@ -208,15 +219,92 @@ try {
     assert.equal(await dialog.locator('[data-prism-native-font-size="text"]').inputValue(),'16')
     assert.ok(await liveTerminal.evaluate(node => node.isConnected))
   }
+  const workspace = dialog.locator('[data-prism-tab="workspace"]')
+  const focusResult = async (target, control) => {
+    await search.fill(target)
+    await dialog.locator(`[data-prism-search-target="${target}"]`).click()
+    assert.equal(await control.evaluate(node => node === node.ownerDocument.activeElement), true, `${target} must focus its control`)
+  }
   await familyToggle(false)
-  await search.fill('terminalFont')
-  await dialog.locator('[data-prism-search-target="terminalFont"]').click()
-  assert.equal(await preset.evaluate(node => node === node.ownerDocument.activeElement),true)
-  await search.fill('')
-  await dialog.locator('[data-prism-tab="workspace"]').click()
+  await expectMutationCount(0, async () => {
+    await focusResult('terminalFont', preset)
+    assert.equal(await preset.inputValue(), 'default')
+    assert.equal(await custom.count(), 0)
+    assert.equal(await dialog.locator('[data-prism-search-target="terminalFontCustom"]').count(), 0)
+    await search.fill('')
+    await workspace.click()
+  })
   await familyToggle(true)
   assert.equal(await chat.inputValue(), 'harmony')
   checks.push('Custom Fonts & Styles restores Inter and Courier New on the same terminal, preserving the 16px size, Harmony chat font and CSS opt-out. Search focuses the collapsed terminal selector.')
+  const fontState = dialog.locator('[data-prism-native-font-custom="terminal"] ~ [data-prism-font-save]')
+  const invalid = '  Consolas, Invalid;  '
+  await expectMutationCount(0, async () => {
+    const content = dialog.locator('[data-prism-native-font-size="text"]')
+    const panel = dialog.locator('[data-prism-panel-font-size]')
+    await focusResult('nativeContentSize', content)
+    assert.equal(await content.inputValue(), '16')
+    assert.equal(await panel.isVisible(), false)
+    await search.fill('uiFontSize')
+    await dialog.locator('button code').filter({ hasText: /^uiFontSize$/ }).click()
+    assert.equal(await panel.evaluate(node => node === document.activeElement), true)
+    assert.equal(await content.isVisible(), false)
+    await focusResult('themeOverride', dialog.locator('[data-prism-host-theme-opt][aria-pressed="true"]'))
+    const activeScene = dialog.locator('[data-prism-scene-preset][aria-pressed="true"]')
+    await focusResult('scenePreset', await activeScene.count() ? activeScene : dialog.locator('[data-prism-scene-preset="ultra"]'))
+    await focusResult('terminalFontCustom', custom)
+    assert.equal((await custom.inputValue()).replaceAll('"', ''), 'Courier New')
+    await search.fill('')
+    await workspace.click()
+    await custom.fill(invalid)
+    await custom.press('Enter')
+    await fontState.getByRole('alert').waitFor()
+    assert.equal(await fontState.getAttribute('data-prism-font-save'), 'invalid')
+    assert.equal(await custom.getAttribute('aria-invalid'), 'true')
+    assert.equal(await custom.inputValue(), invalid)
+    await dialog.locator('[data-prism-tab="appearance"]').click()
+    await custom.waitFor({ state: 'detached' })
+    await workspace.click()
+    assert.equal(await custom.inputValue(), invalid)
+    assert.equal(await custom.getAttribute('aria-invalid'), 'true')
+  })
+  checks.push('Appearance search focuses the active theme, scene and mounted custom terminal input without writing. An invalid draft survives validation and a Workspace tab remount.')
+
+  // Change the live family through Config while the draft's editor is unmounted.
+  const waitForTerminalFont = family => page.waitForFunction(({ node, family }) => {
+    const rows = node.querySelector('.xterm-rows')
+    return node.isConnected && rows && getComputedStyle(rows).fontFamily.includes(family)
+      && getComputedStyle(document.body).getPropertyValue('--dsh-font-family-terminal').includes(family)
+  }, { node: liveTerminal, family })
+  await saved(() => restore({ nativeAppearance: { fontFamilies: { terminal: 'Lucida Console' } } }), 'terminalFontFamily')
+  await waitForTerminalFont('Lucida Console')
+  await expectMutationCount(0, async () => {
+    await workspace.click()
+    await fontState.getByRole('alert').waitFor()
+    assert.equal(await fontState.getAttribute('data-prism-font-save'), 'conflict')
+    assert.equal(await custom.inputValue(), invalid)
+    await custom.fill('Consolas')
+    await custom.press('Enter')
+    await custom.press('Control+s')
+    await focusResult('terminalFontCustom', custom)
+    assert.equal(await custom.inputValue(), 'Consolas')
+    assert.equal(await fontState.getAttribute('data-prism-font-save'), 'conflict')
+    await fontState.getByRole('button', { name: /使用最新值|Use latest/ }).click()
+    await fontState.waitFor({ state: 'detached' })
+    assert.equal((await custom.inputValue()).replaceAll('"', ''), 'Lucida Console')
+    await search.fill('')
+    await workspace.click()
+    await custom.fill('Courier New')
+    assert.equal(await fontState.getAttribute('data-prism-font-save'), 'dirty')
+  })
+  checks.push('A competing native import preserves the draft. Enter, Ctrl+S and search blur cannot overwrite it; Use latest accepts the imported family without writing.')
+  await expectMutationCount(1, async () => {
+    await saved(() => custom.press('Control+s'), 'terminalFontFamily')
+    await fontState.waitFor({ state: 'detached' })
+    await search.focus()
+    await waitForTerminalFont('Courier New')
+  })
+  checks.push('Ctrl+S commits Courier New to the same terminal in one native mutation, with no duplicate write on blur.')
   const exported = await backup()
   assert.ok(exported.nativeAppearance.fontFamilies.text.includes('Inter'))
   assert.equal(exported.nativeAppearance.fontFamilies.terminal, 'Courier New')

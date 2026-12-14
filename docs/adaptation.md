@@ -1,5 +1,11 @@
 # Upstream adaptation and settings status
 
+**v0.0.28.** [Installed results](upstream-evidence/native-v0.0.28.json) · [Reproduction](development.md).
+
+- **Search.** The 34 applicable Appearance entries distinguish native content size from Prism panel size. Search can focus the current theme, scene or custom terminal field. Filtering out the CSS editor keeps the same editor and unsaved text. Desktop zoom and separate theme packs have no matching Prism setting.
+- **Font editing.** Chat and code fonts preview edits and wait 180 ms before saving. All four editors support Ctrl/Cmd+S and retry. A competing native interface or terminal change lets you choose between the draft and latest saved value. An unresolved conflict blocks automatic writes.
+- **Wallpaper.** When the wallpaper is active, hints explain how it affects the palette, bottom glow style and intensity. The settings remain editable. The hints disappear when wallpaper turns off.
+
 **v0.0.27.** [Installed results](upstream-evidence/native-v0.0.27.json) and [reproduction steps](development.md).
 
 - **Companions.** Workspace keeps the solo whale default and the native selector. Lineup badges show the current cast. Use the arrow keys to choose the crab and cat pair, the pair with minis, all four, all four with minis, or Off. Once disabling the roster succeeds, you have eight seconds to undo it. The settings stay available. If Star Tavern fails to load, edit the four species and minis in the lightweight panel. A successful retry opens the full stage with the saved lineup.

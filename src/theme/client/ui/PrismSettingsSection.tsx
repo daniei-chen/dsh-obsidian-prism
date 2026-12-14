@@ -23,6 +23,9 @@ import {
 import { translatePrism, type PrismI18nKey, type PrismLocaleCode } from '../../shared/i18n.ts'
 import { useCustomFontEditor, type PreviewFont } from './useCustomFontEditor.ts'
 import { FONT_SETTINGS_COPY } from '../../shared/font-settings-copy.ts'
+import { appearanceKeywords, searchableInScheme } from './appearance-search.ts'
+import { FontSaveControl } from './FontSaveControl.tsx'
+import { APPEARANCE_WALLPAPER_COPY } from './appearance-wallpaper-copy.ts'
 import { EXTENSION_COPY } from '../../shared/settings-extension-copy.ts'
 import { PRISM_RELEASE } from '../../shared/prism-release.ts'
 import {
@@ -67,7 +70,7 @@ import { CustomCssSettings } from './CustomCssSettings.tsx'
 import { accentsEnabled, assetsEnabled, readAssets, type ApplyAppearanceGroup, type AppearanceGroup } from '../runtime/appearance-groups.ts'
 import { computeConvAuraOptics } from '../runtime/conv-aura-controller.ts'
 import { appearanceGroups } from './appearance-group-copy.ts'
-import { NativeTypographySettings, type NativeTypographyActions } from './NativeTypographySettings.tsx'
+import { NativeTypographySettings, type NativeTypographyActions, type NativeTypographyDrafts } from './NativeTypographySettings.tsx'
 import type { NativeAppearance } from '../../shared/native-appearance.ts'
 import { PrismReleaseCard, type PrismReleaseActions } from './PrismPluginTab.tsx'
 import { callPrismApi } from '../runtime/prism-api.ts'
@@ -153,8 +156,9 @@ const SNAPSHOT_COPY: Record<PrismLocaleCode, readonly string[]> = {
 interface SearchableSetting { key: keyof PrismSettings; label: string; modified: boolean; target?: string }
 interface SettingsSearchTree {
   fields: Array<Omit<SearchableSetting, 'modified'>>
-  rows: Map<HTMLElement, Set<keyof PrismSettings>>
+  rows: Map<HTMLElement, Set<string>>
   fieldRows: Map<keyof PrismSettings, HTMLElement>
+  destinations: Set<string>
 }
 const SETTING_SELECTOR = '[data-prism-setting]'
 const SETTING_LABEL_SELECTOR = `.${css.rowTitle},.${css.rowHint},legend`
@@ -459,6 +463,7 @@ export function PrismSettingsSection({
   const [localFonts, setLocalFonts] = useState<string[]>([])
   const [fontQueryFeedback, setFontQueryFeedback] = useState<Record<FontRole, FontQueryFeedback | null>>({ chat: null, code: null })
   const [fontQueryPending, setFontQueryPending] = useState<FontRole | null>(null)
+  const nativeFontDrafts = useRef<NativeTypographyDrafts>({})
   const fontQueryRequest = useRef<symbol | null>(null)
   const fontResetPending = useRef<Record<FontRole, symbol | null>>({ chat: null, code: null })
   const [thoughtProfiles, setThoughtProfiles] = useState<ThoughtProfileSummary[]>([])
@@ -588,6 +593,7 @@ export function PrismSettingsSection({
   }, [suggesterOwner, tab, serviceRevision])
   const [suggesterTtlMinutes, setSuggesterTtlMinutes] = useState(15)
   const [wallpaperEnabled, setWallpaperEnabled] = useState(false)
+  const [wallpaperRuntimeActive, setWallpaperRuntimeActive] = useState(false)
   const [wallpaperConfigUnreadable, setWallpaperConfigUnreadable] = useState(false)
   const [wallpaperPath, setWallpaperPath] = useState('')
   const [wallpaperOpacity, setWallpaperOpacity] = useState(0.28)
@@ -660,20 +666,26 @@ export function PrismSettingsSection({
       ...field, modified: !Object.is(settings[field.key], DEFAULT_PRISM_SETTINGS[field.key]),
     })).filter(field => {
       if (modifiedOnly && !field.modified) return false
-      const searchable = (field.key + ' ' + field.label).toLocaleLowerCase()
+      if (terms.length && !searchableInScheme(field.key, colorScheme === 'light')) return false
+      const searchable = [field.key, field.label, appearanceKeywords(field.key)].join(' ').toLocaleLowerCase()
       return terms.every(term => searchable.includes(term))
     })
-    if (terms.length && searchTree && applyAppearanceGroup) {
+    if (searchActive && searchTree) {
       const targets = [
+        ['themeOverride', t('themeTitle'), `${t('themeDark')} ${t('themeLight')} ${t('themeSystem')}`, 'palette', nativeThemePreference !== 'system'],
+        ['scenePreset', t('presetGroupTitle'), `${t('presetUltra')} ${t('presetFocus')} ${t('presetEco')}`, 'motionLevel',
+          (['ultra', 'focus', 'eco'] as const).some(id => isScenePresetActive(settings, id) && !isScenePresetActive(DEFAULT_PRISM_SETTINGS, id))],
         ['visualAccents', visualTitle, visualDescription, 'userBubbleStyle', visualOn],
         ['customAssets', assetsTitle, assetsDescription, 'customCss', assetsOn],
         ['uiFont', translatePrism(locale,'uiFontTitle'), 'interface text font', 'customCss', !!assets.text],
         ['terminalFont', translatePrism(locale,'terminalFontTitle'), 'terminal font', 'customCss', !!assets.terminal],
+        ['nativeContentSize', t('uiFontSizeTitle'), 'native content font size', 'uiFontSize', (nativeAppearance?.fontSizes?.text ?? 14) !== 14],
+        ['uiFontCustom', `${t('uiFontTitle')} ${t('chatFontCustom')}`, '', 'customCss', !!assets.text],
+        ['terminalFontCustom', `${t('terminalFontTitle')} ${t('chatFontCustom')}`, '', 'customCss', !!assets.terminal],
       ] as const
       for (const [target, label, hint, key, modified] of targets) {
-        if (modifiedOnly && !modified || (target !== 'visualAccents' && !nativeHost)) continue
-        if ((target === 'uiFont' || target === 'terminalFont') && !nativeTypography) continue
-        const text = `${target} ${label} ${hint}`.toLocaleLowerCase()
+        if (modifiedOnly && !modified || !searchTree.destinations.has(target)) continue
+        const text = `${target} ${label} ${hint} ${appearanceKeywords(target)}`.toLocaleLowerCase()
         if (terms.every(term => text.includes(term))) matches.push({key, label, target, modified})
       }
     }
@@ -690,8 +702,17 @@ export function PrismSettingsSection({
       if (terms.every(term => text.includes(term))) matches.push({key:'mascot', label:item.label, target:item.target, modified:changed})
     }
     return matches
-  }, [searchTree, settings, settingsQuery, modifiedOnly, locale, loadMascotCodex, applyAppearanceGroup, nativeHost,
-    nativeTypography, visualTitle, visualDescription, assetsTitle, assetsDescription, visualOn, assetsOn, assets.text, assets.terminal])
+  }, [searchTree, settings, settingsQuery, searchActive, modifiedOnly, locale, loadMascotCodex, nativeThemePreference, colorScheme,
+    visualTitle, visualDescription, assetsTitle, assetsDescription, visualOn, assetsOn, assets.text, assets.terminal, nativeAppearance?.fontSizes?.text])
+  useEffect(() => {
+    // Read the renderer's live marker, never the Beta form's optimistic toggle.
+    const root = document.documentElement
+    const sync = (): void => setWallpaperRuntimeActive(root.getAttribute('data-ag-prism-wallpaper') === 'on')
+    sync()
+    const observer = new MutationObserver(sync)
+    observer.observe(root, { attributes: true, attributeFilter: ['data-ag-prism-wallpaper'] })
+    return () => observer.disconnect()
+  }, [])
   const resetSearchedField = <K extends keyof PrismSettings>(key: K): void => setField(key, DEFAULT_PRISM_SETTINGS[key])
   const settingOwner = (node: HTMLElement | null): HTMLElement | null => {
     const root = sectionRef.current
@@ -706,8 +727,8 @@ export function PrismSettingsSection({
     const root = sectionRef.current
     if (key === 'mascot' || key === 'mascotHabitat') castingStageRef.current?.close()
     const control = target ? root?.querySelector<HTMLElement>(`[data-roster-target="${target}"],[data-appearance-target="${target}"]`) : null
-    const row = control ?? searchTree?.fieldRows.get(key)
-    if (!root || !row || !root.contains(row)) return
+    const row = target ? control : searchTree?.fieldRows.get(key)
+    if (!root || !row || !root.contains(row) || control?.matches(':disabled')) return
     clearTimeout(searchFocusTimer.current)
     searchFocusRow.current?.removeAttribute('data-prism-search-focus')
     searchFocusRow.current = row
@@ -715,7 +736,8 @@ export function PrismSettingsSection({
     row.dataset.prismSearchHidden = 'false'
     row.dataset.prismSearchFocus = '1'
     row.scrollIntoView?.({ block: 'center', behavior: effectiveMotion === 'off' ? 'auto' : 'smooth' })
-    const focusTarget = control ?? row.querySelector<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled)')
+    const exact = row.querySelector<HTMLElement>(`[data-prism-setting="${key}"][aria-pressed="true"]:not(:disabled),input[data-prism-setting="${key}"]:not(:disabled),select[data-prism-setting="${key}"]:not(:disabled)`)
+    const focusTarget = control ?? exact ?? row.querySelector<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled)')
     focusTarget?.focus({ preventScroll: true })
     searchFocusTimer.current = setTimeout(() => {
       row.removeAttribute('data-prism-search-focus')
@@ -738,6 +760,17 @@ export function PrismSettingsSection({
         const row = settingOwner(control)
         if (row && row !== root) rows.set(row, new Set())
       }
+      const destinations = new Set<string>()
+      for (const node of root.querySelectorAll<HTMLElement>('[data-appearance-target]')) {
+        const target = node.dataset.appearanceTarget!
+        const owner = node.closest<HTMLElement>('.' + css.presetRow) ?? settingOwner(node)
+        if (!owner) continue
+        if (!rows.has(owner)) rows.set(owner, new Set())
+        rows.get(owner)!.add(target)
+        if (!node.matches(':disabled')) destinations.add(target)
+      }
+      const cssEditor = root.querySelector<HTMLElement>('[data-prism-custom-css-editor]')
+      if (cssEditor) rows.set(cssEditor, new Set(['customCss']))
       for (const control of controls) {
         const rawKey = control.dataset.prismSetting
         if (!rawKey || !Object.hasOwn(DEFAULT_PRISM_SETTINGS, rawKey)) continue
@@ -749,7 +782,8 @@ export function PrismSettingsSection({
         if (fields.has(key)) continue
         const labels = [...row.querySelectorAll<HTMLElement>(SETTING_LABEL_SELECTOR)]
           .map(node => node.textContent?.trim() ?? '').filter(Boolean)
-        fields.set(key, labels.join(' ') || String(key))
+        const title = key === 'chatFontCustom' || key === 'codeFontCustom' ? control.getAttribute('aria-label') : null
+        fields.set(key, title || labels.join(' ') || String(key))
         fieldRows.set(key, row)
       }
       for (const row of tree?.rows.keys() ?? []) {
@@ -761,7 +795,7 @@ export function PrismSettingsSection({
         searchFocusRow.current.removeAttribute('data-prism-search-focus')
         searchFocusRow.current = null
       }
-      tree = { fields: [...fields].map(([key, label]) => ({ key, label })), rows, fieldRows }
+      tree = { fields: [...fields].map(([key, label]) => ({ key, label })), rows, fieldRows, destinations }
       setSearchTree(tree)
     }
     scan()
@@ -769,17 +803,18 @@ export function PrismSettingsSection({
       && ((node as Element).matches(selector) || (node as Element).querySelector(selector) !== null)
     const observer = new MutationObserver(records => {
       const relevant = records.some(record => {
-        if (record.type === 'attributes') return true
+        if (record.type === 'attributes') return record.attributeName !== 'disabled'
+          || (record.target as Element).hasAttribute('data-appearance-target')
         const target = record.target.nodeType === 1 ? record.target as HTMLElement : record.target.parentElement
         const owner = settingOwner(target)
         const indexedRow = owner !== null && tree?.rows.has(owner)
         if (indexedRow && target?.closest(SETTING_LABEL_SELECTOR)) return true
-        return [...record.addedNodes, ...record.removedNodes].some(node => contains(node, SETTING_SELECTOR)
+        return [...record.addedNodes, ...record.removedNodes].some(node => contains(node, SETTING_SELECTOR + ',[data-appearance-target]')
           || (indexedRow && contains(node, SETTING_LABEL_SELECTOR)))
       })
       if (relevant) scan()
     })
-    observer.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-prism-setting'] })
+    observer.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-prism-setting','data-appearance-target','disabled'] })
     return () => {
       observer.disconnect()
       for (const row of tree?.rows.keys() ?? []) row.removeAttribute('data-prism-search-hidden')
@@ -787,7 +822,10 @@ export function PrismSettingsSection({
   }, [tab, locale])
   useLayoutEffect(() => {
     if (!searchTree || tab !== 'all') return
-    const matches = new Set(searchMatches.map(field => field.key))
+    const matches = new Set(searchMatches.map(field => field.key === 'mascot' ? field.key : field.target ?? field.key))
+    // Keep group switches visible when a search reveals a child in a disabled group.
+    if (matches.has('userBubbleStyle') || matches.has('permissionIconTone')) matches.add('visualAccents')
+    if (['uiFont', 'uiFontCustom', 'terminalFont', 'terminalFontCustom', 'customCss', 'nativeContentSize'].some(key => matches.has(key))) matches.add('customAssets')
     for (const [row, keys] of searchTree.rows) {
       const hidden = searchActive && ![...keys].some(key => matches.has(key)) ? 'true' : 'false'
       if (row.dataset.prismSearchHidden !== hidden) row.dataset.prismSearchHidden = hidden
@@ -2276,6 +2314,7 @@ export function PrismSettingsSection({
                 aria-pressed={active}
                 data-active={active ? '1' : undefined}
                 data-prism-scene-preset={preset}
+                data-appearance-target={active || (preset === 'ultra' && !isScenePresetActive(settings, 'focus') && !isScenePresetActive(settings, 'eco')) ? 'scenePreset' : undefined}
                 onClick={() => { applyPreset(preset) }}
               >
                 {t(labelKey)}
@@ -2390,6 +2429,7 @@ export function PrismSettingsSection({
                       className={clsx(css.segBtn, nativeThemePreference === preference && css.segBtnActive)}
                       aria-pressed={nativeThemePreference === preference}
                       data-prism-host-theme-opt={preference}
+                      data-appearance-target={nativeThemePreference === preference ? 'themeOverride' : undefined}
                       onClick={() => { persistSetting(() => setHostTheme(preference)) }}
                     >
                       {t(key)}
@@ -2403,6 +2443,7 @@ export function PrismSettingsSection({
               <div className={css.rowLabel}>
                 <span className={css.rowTitle}>{t('paletteTitle')} · 3</span>
                 <span className={css.rowHint}>{t('paletteDesc')}</span>
+                {wallpaperRuntimeActive && <span className={css.rowHint} data-prism-wallpaper-override="surfaces">{APPEARANCE_WALLPAPER_COPY[locale].surfaces}</span>}
               </div>
               <div className={css.segmented}>
                 {([
@@ -2535,6 +2576,7 @@ export function PrismSettingsSection({
             <div className={css.row}>
               <div className={css.rowLabel}>
                 <span className={css.rowTitle}>{t('auraStyleTitle')}</span>
+                {wallpaperRuntimeActive && <span className={css.rowHint} data-prism-wallpaper-override="aura-style">{APPEARANCE_WALLPAPER_COPY[locale].auraStyle}</span>}
               </div>
               <div className={css.segmented}>
                 {([
@@ -2559,6 +2601,7 @@ export function PrismSettingsSection({
             <div className={css.row}>
               <div className={css.rowLabel}>
                 <span className={css.rowTitle}>{t('auraStrengthTitle')}</span>
+                {wallpaperRuntimeActive && <span className={css.rowHint} data-prism-wallpaper-override="aura-strength">{APPEARANCE_WALLPAPER_COPY[locale].auraStrength}</span>}
               </div>
               <div className={css.segmented}>
                 {([
@@ -2919,8 +2962,8 @@ export function PrismSettingsSection({
             {nativeHost && groupHeader('customAssets')}
             <div id={`${tabGroupId}-customAssets`} className={css.appearanceGroup} hidden={groupHidden('customAssets')}>
               {nativeHost && <CustomCssSettings settings={settings} locale={locale} setField={setField} />}
-              {nativeAppearance && nativeTypography && <NativeTypographySettings appearance={nativeAppearance} actions={{
-                setFamily: (role, family) => persistSetting(() => nativeTypography.setFamily(role, family)),
+              {nativeAppearance && nativeTypography && <NativeTypographySettings appearance={nativeAppearance} drafts={nativeFontDrafts.current} actions={{
+                setFamily: (role, family) => nativeTypography.setFamily(role, family),
                 setSize: (role, size) => persistSetting(() => nativeTypography.setSize(role, size)),
               }} locale={locale} />}
             </div>
@@ -2975,6 +3018,7 @@ export function PrismSettingsSection({
                       placeholder={extension.chatExample}
                       aria-label={`${t('chatFontTitle')} ${t('chatFontCustom')}`}
                     />
+                    <FontSaveControl locale={locale} status={chatEditor.status} commit={chatEditor.commit} />
                     <button type="button" className={css.actionBtn} data-prism-chat-load-fonts=""
                       disabled={fontQueryPending !== null} onClick={() => { onLoadLocalFonts('chat') }}>
                       {t('fontLoadLocal')}
@@ -3045,6 +3089,7 @@ export function PrismSettingsSection({
                       placeholder={extension.codeExample}
                       aria-label={`${t('codeFontTitle')} ${t('codeFontCustom')}`}
                     />
+                    <FontSaveControl locale={locale} status={codeEditor.status} commit={codeEditor.commit} />
                     <button type="button" className={css.actionBtn} data-prism-code-load-fonts=""
                       disabled={fontQueryPending !== null} onClick={() => { onLoadLocalFonts('code') }}>
                       {`${t('fontLoadLocal')} (${t('codeFontTitle')})`}

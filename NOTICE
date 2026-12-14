@@ -393,3 +393,7 @@ Source pin: 6a8919dd41ee5db907692d79cbf7094f18787456.
   remain Harness-owned. Preserve the original Deepy artwork and prior MIT/GPL notices.
 Exact source ranges, differences and verification scopes are recorded in
   docs/upstream-evidence/*-runtime-review.json and sidebar-flip-followup.json.
+
+Appearance search aliases, wallpaper notices and font save behavior adapt
+vendor/prism-dock/dock-tab-appearance.js by RMvdesi and contributors,
+Obsidian Prism 1.0.9-beta.10 (GPL-3.0-only).

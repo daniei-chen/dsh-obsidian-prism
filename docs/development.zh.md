@@ -1,5 +1,9 @@
 # 插件开发
 
+**v0.0.28 复测。** 使用固定的 beta.10 仓库，设置 PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1，运行 `pnpm test tests/appearance-search.client.spec.tsx tests/font-editing.client.spec.tsx tests/native-appearance.client.spec.tsx`。先对照 34 个适用搜索项，再检查输入法合成、写入失败、重试及旧回执。
+
+在隔离配置中安装同一归档，串行运行 tests/native-typography.mjs、tests/native-custom-css.mjs 和 tests/native-wallpaper.mjs。编辑中导入冲突的原生字体，在同一终端核对冲突处理、Ctrl+S 及随后失焦的写入次数。保留 CSS 草稿，搜索原生内容字号再返回，核对编辑器节点和磁盘文件。开关壁纸时检查三条提示与控件的可编辑状态。检查范围为搜索过滤和标签切换，完整退出设置页后的草稿恢复仍需另验。[安装记录](upstream-evidence/native-v0.0.28.json)。
+
 **v0.0.27 复测步骤。** 将固定的 beta.10 上游仓库放在 `.artifacts/upstream-prism-audit`，核对[外观、工作区和伙伴页的源码审查](adaptation.zh.md)与分段清单，再运行定向测试：
 
 ```sh

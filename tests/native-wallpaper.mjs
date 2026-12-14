@@ -491,6 +491,28 @@ try {
     await page.waitForFunction(value => document.documentElement.getAttribute('data-ag-cs-perf-mode') === value, mode)
   }
   try {
+    if (checkSharedSize) {
+      await page.locator('#ag-prism-wallpaper-root [data-prism-wallpaper-builtin]').waitFor()
+      const hints = dialog.locator('[data-prism-wallpaper-override]')
+      await hints.nth(2).waitFor()
+      assert.equal(await hints.count(), 3)
+      const messages = await hints.filter({ visible: true }).allInnerTexts()
+      assert.equal(messages.length, 3)
+      for (const message of messages) assert.match(message, /壁纸/)
+
+      for (const [selector, count] of [
+        ['button[data-prism-setting="palette"]', 3],
+        ['button[data-prism-setting="darkAuraStyle"]', 2],
+        ['button[data-prism-setting="darkAura"]', 3],
+        ['button[data-prism-host-theme-opt]', 3],
+      ]) {
+        const options = dialog.locator(selector).filter({ visible: true })
+        assert.equal(await options.count(), count, `Expected ${count} visible options for ${selector}`)
+        for (const option of await options.all()) assert.ok(await option.isEnabled(), `Disabled option for ${selector}`)
+      }
+      evidence.wallpaperOverrides = { messages, controlsEnabled: true }
+      checks.push('active wallpaper shows three Chinese override hints and keeps palette, aura style, aura strength and host theme editable')
+    }
     evidence.proceduralPerformance = []
     for (const [mode, shaderCap, canvasCap] of [['performance', 1, 1], ['balanced', 1.25, 1.5], ['quality', 1.25, 2]]) {
       await selectPerformance(mode)
@@ -1418,6 +1440,11 @@ try {
       await page.locator('[data-sidebar-root]').waitFor()
     }
     const resumeSettings = await settings()
+    await resumeSettings.locator('[data-prism-tab="all"]').click()
+    await resumeSettings.locator('[data-prism-setting="palette"]').first().waitFor()
+    assert.equal(await resumeSettings.locator('[data-prism-wallpaper-override]').count(), 0, 'Wallpaper override hints remain while off')
+    await resumeSettings.locator('[data-prism-tab="beta"]').click()
+    checks.push('wallpaper override hints are absent from All while wallpaper is off')
     const resumed = await save('set-config', () => resumeSettings.locator('[data-prism-wallpaper-opt="true"]').click())
     assert.equal(resumed.ok, true)
     await page.keyboard.press('Escape')

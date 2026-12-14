@@ -1,5 +1,9 @@
 # Plugin development
 
+**v0.0.28 reproduction.** Set PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1 and run `pnpm test tests/appearance-search.client.spec.tsx tests/font-editing.client.spec.tsx tests/native-appearance.client.spec.tsx` with beta.10 checked out at `.artifacts/upstream-prism-audit`. Compare the 34 matching aliases, then exercise IME input, failed writes, retries and stale acknowledgements.
+
+In separate, serialized isolated runs, use tests/native-typography.mjs, tests/native-custom-css.mjs and tests/native-wallpaper.mjs with the same archive. Import a competing native font while editing; check conflict resolution, Ctrl+S and subsequent blur on the same terminal. Filter a CSS draft by native content size and back; verify DOM identity and file contents. Toggle wallpaper and check all three hints without disabling controls. These checks cover filtering and tab changes, not recovery after closing the entire settings view. [Installed observations](upstream-evidence/native-v0.0.28.json).
+
 **v0.0.27 reproduction steps.** With the pinned beta.10 repository at `.artifacts/upstream-prism-audit`, check the [Appearance, Workspace and Mascot reviews](adaptation.md) against the segment inventory and run the focused tests:
 
 ```sh

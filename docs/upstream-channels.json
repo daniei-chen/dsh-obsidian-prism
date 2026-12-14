@@ -20,9 +20,9 @@
   },
   "native": {
     "target": "DeepSeek Harness 0.3.0-rc.1",
-    "publishedBase": "v0.0.26",
-    "publishedCommit": "4ecac2a81362647bc342c400e69a0a59b9a270e4",
-    "observation": "v0.0.27: 3,234 tests in 226 files, 114 installed functional checks and four installation checks. See the per-build receipt for scope and controlled inputs."
+    "publishedBase": "v0.0.27",
+    "publishedCommit": "f76a9dfbd90d472f77bfd3832fad5ba959545536",
+    "observation": "v0.0.28: 3,259 tests in 227 files, 171 installed functional checks and four installation checks. See the per-build receipt for scope and controlled inputs."
   },
   "scope": {
     "includes": "Exactly static-spec + registry addon channels, declared files, builder-discovered lazy assets and selected backing services. Requirements are bounded behavior judgments, not channel-complete badges.",
@@ -1793,8 +1793,8 @@
       "files": [
         "docs/upstream-evidence/dock-appearance-runtime-review.json"
       ],
-      "scope": "All 121 lines of the Appearance tab in 74 segments including preview optics, groups and CSS template.",
-      "limit": "Review of the tab only. Group memory is session-local. Font and settings owners remain separate."
+      "scope": "All 121 lines of the Appearance tab in 74 segments. Includes optics preview, groups, CSS template, wallpaper hints, font editing and 34 applicable entries from the 36-entry search index.",
+      "limit": "Desktop-wide zoom and independently installed theme packs lack corresponding Prism controls. Group memory is session-local. Harness and Prism settings have distinct owners."
     },
     "dock-workspace-runtime-review": {
       "kind": "source-review",
@@ -1811,6 +1811,14 @@
       ],
       "scope": "114 installed functional checks plus four installation/restart checks, including lineup and fallback, appearance groups, CSS drafts, Pulse, effort, sidebar and native updater.",
       "limit": "Isolated profiles and local fixtures. Controlled coverage and Inspector markup. No physical OS overlap claim or live model prompts."
+    },
+    "native-v0.0.28": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-v0.0.28.json"
+      ],
+      "scope": "All eight installed UI suites matched 18 archived JavaScript files. 171 functional and four installation/restart checks include independent content and panel sizing, font conflict handling, CSS draft identity, active wallpaper hints, native sidebar, browser, updates, companions, Pulse, effort and local Host services.",
+      "limit": "Isolated profiles and local provider fixtures. Controlled window coverage and Inspector markup. Selected search flows ran in Harness; all 34 applicable aliases were compared with the source in focused tests."
     }
   },
   "channels": [
@@ -1867,7 +1875,8 @@
           "evidence": [
             "omni-specs",
             "host-boundary-review",
-            "native-layout-current"
+            "native-layout-current",
+            "native-v0.0.28"
           ],
           "limitation": "Native provider availability determines actions; no private iframe/React-fiber handoff port."
         }
@@ -2240,7 +2249,8 @@
             "native-wallpaper",
             "native-v0020",
             "wallpaper-gallery-runtime-review",
-            "native-v0022"
+            "native-v0022",
+            "native-v0.0.28"
           ],
           "limitation": "Installed tests verify exact PNG Blob bytes, metadata-only HEAD, automatic image recovery, video playback after a transient response and a bounded video failure fallback. The saved artwork remains selected. The separate live scene transport requires its own source."
         },
@@ -2267,7 +2277,8 @@
           "evidence": [
             "wallpaper-gallery-hud-specs",
             "native-wallpaper",
-            "wallpaper-gallery-runtime-review"
+            "wallpaper-gallery-runtime-review",
+            "native-v0.0.28"
           ],
           "limitation": "The installed synthetic catalog verifies local video playback and static scene covers, guarded thumbnail ranges, search, favorites and disconnect. Selected artwork remains in local recents. Windows detection uses Steam metadata. Live Wallpaper Engine scenes depend on the separate capture boundary."
         },
@@ -2345,7 +2356,9 @@
             "src/theme/host/wallpaper-live-scene.ts",
             "src/theme/shared/wallpaper-live-scene.ts",
             "src/theme/client/runtime/engines.ts",
-            "src/client.tsx"
+            "src/client.tsx",
+            "src/theme/client/ui/appearance-wallpaper-copy.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
           ],
           "evidence": [
             "wallpaper-specs",
@@ -2360,7 +2373,8 @@
             "wallpaper-optics-director-review",
             "native-v0015",
             "native-v0016",
-            "native-v0020"
+            "native-v0020",
+            "native-v0.0.28"
           ],
           "limitation": "Installed acceptance covers procedural and local media, artwork sampling, painted Mica, original WebGL blur, video ambient sampling, home plaque, supported optics and capture pause. The three local depth branches clip to the native plaque, outside the composer. Bundled Daylight Blinds uploads the original AVIF and depth PNG, with a procedural fallback. The still-image comparison curtain has native pixel, keyboard and resize evidence. The beta.10 stage follows pointer motion and releases its transform for preview and reduced motion. The hold-to-peek shortcut yields to the native editor. Gallery hover reveal and focus dimming are inert exports in the pinned living-stage source. The per-artwork preset stores explicit fit and dimming. Fresh artwork uses the upstream exposure and blur defaults. The actual individual and full resets preserve the selected artwork and other presets. Conversation opacity remains global. The pinned client reads the dark slot across both theme polarities. The beta.10 preset schema also stores scale/sat/focalX/focalY, but source review finds no runtime renderer consumer for those active-slot values: live parallax sets stage scale, director mood sets glass saturation, and image DNA/layout sets focal output. They have no separate visible effect in the pinned runtime and are not counted as missing active behavior. Static, ambient and reactive activity use native persistence. The upstream fullscreen completion ripple is disabled in the pinned living stage. The pinned WGC capture, Media Foundation H.264, authenticated loopback and original Worker canvas are validated on an owned synthetic window. The warmed isolated Wallpaper Engine preview also paints real frames via automatic PrintWindow fallback. The optional Windows bridge supplies the authenticated loopback H.264 stream. The installed native gallery starts a real Wallpaper Engine scene, paints the upstream Worker and native composer Mica, responds to reduced-motion changes and releases capture on disable. BottomAura also crosses Ch1. The director resamples dark startup video frames up to three times on the same decoder. Native telemetry reads the current rendered APCA and the active recipe customization flag. The brandResonance setting is independent from adaptiveTint; the native adapter projects all five beta.10 brand tokens reversibly and tests the actual CSS plus separate reset/reload. Fixed-beta.10 mascotResonance has no active render consumer: the source only writes data-ag-prism-wp-rim, with no CSS or runtime read, so the stored default is retained without presenting a nonfunctional visual toggle. Native acceptance now verifies persisted mascotResonance and the upstream rim attribute across reload; fixed beta.10 has no active CSS or renderer consumer, so it is recorded as a dormant setting rather than a visible effect. The installed native selector applies the three exact OPTICAL_PRESETS runtime tuples atomically and retains them across reload. These are distinct from recipe-store PRESET_PROFILES; manual visual edits clear the active selection. Zonal reading-scrim alpha remains solver-derived. The native selector also persists the upstream zonalReadingMask/zonalSidebarTrans preset metadata. Pinned beta.10 has no vars-applier consumer for these values; the reading veil remains solver-derived and no separate visual control is claimed. The built-in atmosphere paints with the retained beta.10 renderer and releases its layer in performance mode and on local media selection. An installed H.264 Worker run recovers from a black first frame and switches the palette on the same canvas with the canonical Workshop recipe key. All 29 declared paths now have retained-asset or source-segment behavior reviews with native owner and difference records. Final v0.0.16 installed checks validate the native renderer, activity, static vibe, grain and teardown paths. Optional capture producers and foreign shell ownership retain explicit boundaries; completeParity remains false."
         },
@@ -2491,7 +2505,8 @@
             "native-workshop-recording-selection",
             "wallpaper-legacy-config-review",
             "native-v0015",
-            "native-v0016"
+            "native-v0016",
+            "native-v0.0.28"
           ],
           "limitation": "Native startup imports active V1/V2 settings and the one-time light-to-dark migration. Validated gallery and path selection restore inactive local aliases and preserve reset. The original dark artwork stays selected while a distinct light-slot artwork imports its optics and framing. Favorites recover the historical local identity even without a stored recent entry. The authenticated native setter applies beta.10 dark PRESET_PROFILES and merges revisioned artwork map patches before source restoration. Partial recipe and framing values retain their existing fields. Null deletes a saved entry through canonical builtin and known local aliases. Explicit edits win after restoration. Explicit V2 Workshop scene aliases and verified cover and recording paths resolve to one native artwork. When a cached recording has old cover entries, startup verifies the Workshop cover and restores its framing before playback. Reset removes the shared artwork entries. Imported presets apply exposure, blur, stage and director mood in the upstream order. Explicit native changes persist over this tuning. Scale, saturation and focal coordinates round-trip as data. Legacy slotKey, mood and path edits use the native validated setter. The native Host persists the inactive Light slot with its own presets and advanced values. Nested edits keep the active artwork selected. Synchronized reset matches the patched identity and preserves explicit fields. On a light source switch, the destination recipe and stored preset restore before explicit values. Fresh sources use the upstream light defaults. Selecting a different artwork refreshes its saved preset and leaves recipe timestamps intact. The 64-entry eviction order matches the pinned lifecycle for both slots. Inactive Workshop scene IDs resolve to one stable item for write, gallery selection and reset. Active framing and advanced compatibility fields survive sparse edits and reload. Workshop videos and cover-only items restore settings by their Steam ID under the authorized directory. Recent selection keeps that identity. The native gallery persists the All, Video or Scene filter. Imported presets retain separate opacity and exposure plus conversation-opacity metadata. The live conversation surface follows the global viewing preference. Scene selection reuses the matching recording when capture is unavailable, fails to start, or the request prefers recording. A preferred recording without a match retains the cover after restart. All 11 declared legacy/recipe paths now have source-segment behavior reviews and explicit native owner differences. Final v0.0.16 installed checks validate import, nested slot writes, builtin/local aliases, exposure precedence, source restoration and reset. Unknown hashed aliases are preserved until validated media selection; Harness owns the Dock shell and view preference. This closes the supported contract scope, not every external environment."
         }
@@ -2697,7 +2712,10 @@
             "src/theme/shared/font-settings-copy.ts",
             "src/theme/client/ui/useCustomFontEditor.ts",
             "src/theme/client/runtime/font-customizer.ts",
-            "src/theme/client/runtime/appearance-groups.ts"
+            "src/theme/client/runtime/appearance-groups.ts",
+            "src/theme/client/ui/appearance-search.ts",
+            "src/theme/client/ui/appearance-wallpaper-copy.ts",
+            "src/theme/client/ui/FontSaveControl.tsx"
           ],
           "evidence": [
             "settings-specs",
@@ -2710,7 +2728,8 @@
             "dock-appearance-runtime-review",
             "dock-workspace-runtime-review",
             "dock-mascot-runtime-review",
-            "native-v0.0.27"
+            "native-v0.0.27",
+            "native-v0.0.28"
           ],
           "limitation": "Native forms/theme setters replace CDP panel injection. Bounded settings behavior is not every Dock submodule."
         },
@@ -2738,7 +2757,8 @@
             "native-post-v0025-tavern",
             "dock-mascot-runtime-review",
             "native-v0.0.26",
-            "native-v0.0.27"
+            "native-v0.0.27",
+            "native-v0.0.28"
           ],
           "limitation": "Native file embeds upstream f471395 art/stage modules. Existing component evidence exercises Canvas2D fallback; beta.10 lazy-stage wrapper/actual WebGL are not accepted by it."
         }
@@ -2860,7 +2880,8 @@
             "native-v0021",
             "dock-mascot-runtime-review",
             "native-v0.0.26",
-            "native-v0.0.27"
+            "native-v0.0.27",
+            "native-v0.0.28"
           ],
           "limitation": "Installed native acceptance covers on-demand Codex loading, real trusted interaction and XP/discovery persistence across page reload, 390px filtering, stage canvas release, disable cleanup and Bond retention. Harness owns the page/session lifecycle; the plugin does not replace native sessions or permissions."
         }
@@ -3052,7 +3073,8 @@
             "pulse-speed-runtime-review",
             "native-post-v0022-bridge",
             "dock-workspace-runtime-review",
-            "native-v0.0.27"
+            "native-v0.0.27",
+            "native-v0.0.28"
           ],
           "limitation": "Native mapping for the six visual/projection modules plus beta.10 rate-quality behavior. A privacy-bounded adapter derives request timing, tool-only scope, started-retry scope, token consistency and exact model-profile identity from the public event window, including compact-stream timestamps after reload. The upstream five-sample MAD classifier runs only over samples still in that window; duplicate-scope and attempt-specific usage reconciliation remain unavailable. Synthetic fixtures and one isolated localhost-only native queue run verify the mapped branches, not every upstream runtime/storage pathway."
         },
@@ -3141,7 +3163,8 @@
             "native-v0023",
             "native-post-v0023-effort-flight",
             "native-post-v0025-tavern",
-            "native-v0.0.26"
+            "native-v0.0.26",
+            "native-v0.0.28"
           ],
           "limitation": "Native reasoning remains owned by Harness. Retained nine-language settings provide motion/tick hints, selected state and diagnostic copy. Installed keyboard, stationary long press, reset/reload, nested Escape, connected focus and 390px checks passed. This is not the upstream Orchestrator Auto panel."
         },
@@ -3484,7 +3507,7 @@
         {
           "id": "custom-css-and-body-fonts",
           "status": "portable-implemented",
-          "behavior": "Custom CSS editor/hot reload with upstream sanitizer; native UI/chat/code typography and safe custom font stacks.",
+          "behavior": "Custom CSS editor/hot reload with upstream sanitizer; native UI/chat/code typography and safe custom font stacks. Support IME-safe font editing, explicit saves and retry without dropping a failed draft.",
           "upstreamFiles": [
             "vendor/custom-assets/custom-assets-i18n.js",
             "vendor/custom-assets/terminal-font-sync.js",
@@ -3499,21 +3522,25 @@
             "src/theme/client/ui/NativeTypographySettings.tsx",
             "src/theme/client/styles/prism-core.css",
             "src/theme/client/runtime/appearance-groups.ts",
-            "src/theme/client/ui/custom-css-template.ts"
+            "src/theme/client/ui/custom-css-template.ts",
+            "src/theme/client/ui/FontSaveControl.tsx",
+            "src/theme/client/ui/useCustomFontEditor.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
           ],
           "evidence": [
             "assets-specs",
             "custom-assets-client-runtime-review",
             "native-post-v0023-custom-css",
             "dock-appearance-runtime-review",
-            "native-v0.0.27"
+            "native-v0.0.27",
+            "native-v0.0.28"
           ],
           "limitation": "Native profile paths/authenticated settings replace Antigravity config; no iframe CSS injection or terminal renderer replacement."
         },
         {
           "id": "terminal-font-owner",
           "status": "native-owned",
-          "behavior": "Native theme typography preference owns terminal font application.",
+          "behavior": "Native theme typography preference owns terminal font application. Preserve a conflicting interface or terminal family draft until the user chooses which value to keep.",
           "upstreamFiles": [
             "vendor/custom-assets/terminal-font-sync.js"
           ],
@@ -3523,14 +3550,16 @@
             "src/theme/shared/native-appearance.ts",
             "src/theme/shared/terminal-font.ts",
             "src/theme/client/runtime/terminal-font.ts",
-            "src/theme/client/runtime/appearance-groups.ts"
+            "src/theme/client/runtime/appearance-groups.ts",
+            "src/theme/client/ui/FontSaveControl.tsx"
           ],
           "evidence": [
             "assets-specs",
             "terminal-font-runtime-review",
             "native-post-v0022-bridge",
             "dock-appearance-runtime-review",
-            "native-v0.0.27"
+            "native-v0.0.27",
+            "native-v0.0.28"
           ],
           "limitation": "Harness owns terminal instances and font preferences. The same installed terminal survived SF Mono, default and custom changes. The negative-spacing span was controlled; actual glyph rasterization and grid fitting remain host-owned."
         }
@@ -3639,14 +3668,15 @@
             "dock-appearance-runtime-review",
             "dock-workspace-runtime-review",
             "dock-mascot-runtime-review",
-            "native-v0.0.27"
+            "native-v0.0.27",
+            "native-v0.0.28"
           ],
           "limitation": "Native forms/provider UI replaces Dock shell/store/bridge; bounded controls do not establish full six-tab Dock/submodule parity."
         },
         {
           "id": "field-search-and-modified-view",
           "status": "portable-implemented",
-          "behavior": "Cross-tab field index, keyboard search cards, destination focus/highlight and modified-only/per-field reset view.",
+          "behavior": "Cross-tab field index, keyboard search cards, destination focus/highlight and modified-only/per-field reset view. Index 34 applicable beta.10 Appearance aliases, distinguish native text size from Prism panel size and retain the mounted CSS editor through filtering.",
           "upstreamFiles": [
             "vendor/prism-dock/dock-shell.js",
             "vendor/prism-dock/dock-ui-kit.js"
@@ -3655,7 +3685,10 @@
             "src/theme/client/ui/PrismSettingsSection.tsx",
             "src/theme/client/ui/PrismSettings.module.css",
             "src/theme/shared/i18n.ts",
-            "src/theme/client/runtime/appearance-groups.ts"
+            "src/theme/client/runtime/appearance-groups.ts",
+            "src/theme/client/ui/appearance-search.ts",
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/client/ui/CustomCssSettings.tsx"
           ],
           "evidence": [
             "settings-search-specs",
@@ -3663,7 +3696,8 @@
             "dock-appearance-runtime-review",
             "dock-workspace-runtime-review",
             "dock-mascot-runtime-review",
-            "native-v0.0.27"
+            "native-v0.0.27",
+            "native-v0.0.28"
           ],
           "limitation": "Indexes native Prism setting rows, including key/title search, modified-only filtering, destination focus/highlight and revision-safe single-field reset. The index does not expose credentials or claim the separate config snapshot-history service."
         },
@@ -3763,7 +3797,8 @@
             "llm-profiles-ops-runtime-review",
             "llm-legacy-sync-runtime-review",
             "native-post-v0025-bindings",
-            "native-v0.0.26"
+            "native-v0.0.26",
+            "native-v0.0.28"
           ],
           "limitation": "Unavailable fixed enhancement accounts pause. Losing the last suggestion account persists a pause. Undo compares affected selections and effective models while retaining unrelated preferences. Multi-file compensation does not coordinate independent writers."
         },
@@ -3815,7 +3850,8 @@
             "native-post-v0025-tavern",
             "dock-mascot-runtime-review",
             "native-v0.0.26",
-            "native-v0.0.27"
+            "native-v0.0.27",
+            "native-v0.0.28"
           ],
           "limitation": "Installed native acceptance covers the on-demand stage chunk, real Star Tavern Canvas2D render, slot persistence across the theater and casting panels, 390px geometry and canvas release. The native settings/dialog owner remains Harness-integrated UI."
         },
@@ -3920,7 +3956,8 @@
             "visual-specs",
             "visual-accents-runtime-review",
             "dock-appearance-runtime-review",
-            "native-v0.0.27"
+            "native-v0.0.27",
+            "native-v0.0.28"
           ],
           "limitation": "Native permission meanings remain authoritative. Artwork does not recreate Antigravity request_review/default/auto/turbo execution policy."
         }

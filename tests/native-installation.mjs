@@ -41,10 +41,14 @@ const welcome = page.getByText('开始使用', { exact: true })
 await page.addLocatorHandler(welcome, async () => {
   await page.getByRole('presentation').filter({ has: welcome }).getByRole('button', { name: '关闭', exact: true }).click()
 }, { times: 1 })
-const errors = [], checks = []
+const errors = [], checks = [], navigation = []
+const redact = value => String(value).replace(/([?&]token=)[^&\s"'<>\x1b]+/g, '$1[redacted]')
+page.on('response', response => {
+  if (response.request().isNavigationRequest()) navigation.push(response.status())
+})
 page.on('pageerror', error => errors.push(error.message))
 try {
-  await page.goto(url.href, { waitUntil: 'domcontentloaded' })
+  await page.goto(url.href, { waitUntil: 'domcontentloaded', timeout: 60000 })
   await page.getByRole('button', { name: '插件', exact: true }).first().click()
   if (!verifyOnly) {
     await page.getByRole('button', { name: '添加插件', exact: true }).first().click()
@@ -88,6 +92,6 @@ try {
   console.log(JSON.stringify(result, null, 2))
 } catch (error) {
   await page.screenshot({ path: join(output, 'failure.png') }).catch(() => {})
-  await writeFile(join(output, 'failure.json'), JSON.stringify({ message: error.message, errors }, null, 2))
-  throw error
+  await writeFile(join(output, 'failure.json'), JSON.stringify({ message: redact(error.message), errors: errors.map(redact), navigation }, null, 2))
+  throw new Error(redact(error.message))
 } finally { await browser.close() }

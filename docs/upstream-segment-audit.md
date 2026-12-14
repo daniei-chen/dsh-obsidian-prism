@@ -108,7 +108,7 @@ Only the 73 documents below may supply segments. Before import, every candidate'
 | [llm-legacy-sync-runtime-review](upstream-evidence/llm-legacy-sync-runtime-review.json) | 1 | `768025585d9aeb05b89b632eb0da90ed496c861e34db7fb5fa23ccbe0e496a01` |
 | [tavern-stage-runtime-review](upstream-evidence/tavern-stage-runtime-review.json) | 1 | `f3bd76e226d7f3e548613a53fdc65dd60b0a8faca7a9e477d671e2de095885fe` |
 | [dock-mascot-runtime-review](upstream-evidence/dock-mascot-runtime-review.json) | 1 | `1d81d98c00ef1f136fe06e0d90aa387c359dc0644a878c715876165771bb0ddb` |
-| [dock-appearance-runtime-review](upstream-evidence/dock-appearance-runtime-review.json) | 1 | `7754df93137dbe48b56fe08ad2f0299dd8c4aa19c29393511c247d8e286daa48` |
+| [dock-appearance-runtime-review](upstream-evidence/dock-appearance-runtime-review.json) | 1 | `a4cdeacef41b4fe35a8ec42c15aa57caa3e664eab6883ca9e253f94c4e1157cb` |
 | [dock-workspace-runtime-review](upstream-evidence/dock-workspace-runtime-review.json) | 1 | `f73f2beecfed45ed2e9b2a449cd8b8100c89414eacfb9817fec421ea1668bb47` |
 | [workbench-code-runtime-review](upstream-evidence/workbench-code-runtime-review.json) | 1 | `8e947129bda9c70ef6ef16fb7aa9250f89f0cadbc8f54dce416c00aeb132a69d` |
 | [effort-runtime-review](upstream-evidence/effort-runtime-review.json) | 4 | `97ea07e90b08a66f46f784dcef25901a268bc4c0ef5be2224bce2732eb589620` |

@@ -2,33 +2,38 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createFontPreview, CUSTOM_FONTS_STYLE_ID, queryLocalFontFamilies } from '../src/theme/client/runtime/font-customizer.ts'
-import { useCustomFontEditor } from '../src/theme/client/ui/useCustomFontEditor.ts'
+import { useCustomFontEditor, type CustomFontSaveStatus } from '../src/theme/client/ui/useCustomFontEditor.ts'
 import { DEFAULT_PRISM_SETTINGS } from '../src/theme/shared/schema.ts'
 import { FONT_SETTINGS_COPY } from '../src/theme/shared/font-settings-copy.ts'
 
 const initial = { ...DEFAULT_PRISM_SETTINGS, enabled: true, chatFont: 'custom' as const, chatFontCustom: 'Arial',
   codeFont: 'custom' as const, codeFontCustom: 'Mono' }
 const style = () => document.getElementById(CUSTOM_FONTS_STYLE_ID)?.textContent
-function mount(save = vi.fn(async (_value: string) => {})) {
+function mount(save = vi.fn(async (_value: string) => {}), field: 'chatFontCustom' | 'codeFontCustom' = 'chatFontCustom') {
   const preview = createFontPreview(document, () => initial)
   preview.sync()
-  function Editor({ saved = initial.chatFontCustom, active = true }) {
-    const editor = useCustomFontEditor('chatFontCustom', saved, active, save, preview.preview)
-    return <><input {...editor.input} /><button data-prism-clear-chat-font="" onClick={editor.reset}>Reset</button>
+  function Editor({ saved = initial[field], active = true }: { saved?: string; active?: boolean }) {
+    const editor = useCustomFontEditor(field, saved, active, save, preview.preview)
+    const reset = field === 'chatFontCustom' ? { 'data-prism-clear-chat-font': '' } : { 'data-prism-clear-code-font': '' }
+    return <><input {...editor.input} /><button {...reset} onClick={editor.reset}>Reset</button>
+      <button onClick={editor.commit}>Save</button>
+      <output aria-label="Save status">{editor.status}</output>
       {editor.warning && <span role="alert">Filtered</span>}</>
   }
   const view = render(<Editor />)
   const input = view.getByRole('textbox') as HTMLInputElement
   fireEvent.focus(input)
-  return { ...view, save, input, preview, Editor }
+  const status = () => view.getByLabelText('Save status').textContent as CustomFontSaveStatus
+  return { ...view, save, input, preview, Editor, status }
 }
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => { cleanup(); document.getElementById(CUSTOM_FONTS_STYLE_ID)?.remove(); vi.useRealTimers() })
 
 describe('custom font edit lifetime', () => {
   it('previews only accepted names, preserves the focused draft, and commits after 180ms of quiet', async () => {
-    const { save, input, rerender, Editor, getByRole } = mount()
+    const { save, input, rerender, Editor, getByRole, status } = mount()
     fireEvent.change(input, { target: { value: 'Maple' } })
+    expect(status()).toBe('dirty')
     expect(style()).toContain('Maple')
     await act(() => vi.advanceTimersByTimeAsync(150))
     fireEvent.change(input, { target: { value: 'Maple Mono, bad; color:red,' } })
@@ -39,8 +44,10 @@ describe('custom font edit lifetime', () => {
     expect(input.value).toBe('Maple Mono, bad; color:red,')
     await act(() => vi.advanceTimersByTimeAsync(179))
     expect(save).not.toHaveBeenCalled()
+    expect(status()).toBe('dirty')
     await act(() => vi.advanceTimersByTimeAsync(1))
     expect(save).toHaveBeenCalledWith('Maple Mono')
+    expect(status()).toBe('clean')
     fireEvent.keyDown(input, { key: 'Enter' }); fireEvent.blur(input)
     expect(save).toHaveBeenCalledOnce()
     expect(input.value).toBe('Maple Mono')
@@ -63,7 +70,7 @@ describe('custom font edit lifetime', () => {
   it('cancels pending writes on reset or external preset change', async () => {
     const { input, save, getByRole, rerender, Editor } = mount()
     fireEvent.change(input, { target: { value: 'Preview' } })
-    const button = getByRole('button')
+    const button = getByRole('button', { name: 'Reset' })
     fireEvent.blur(input, { relatedTarget: button }); fireEvent.click(button)
     expect(style()).not.toContain('Preview')
     fireEvent.change(input, { target: { value: 'Second' } })
@@ -71,6 +78,124 @@ describe('custom font edit lifetime', () => {
     await act(() => vi.advanceTimersByTimeAsync(500))
     expect(save).not.toHaveBeenCalled()
     expect(style()).not.toContain('Second')
+  })
+  it.each(['chatFontCustom', 'codeFontCustom'] as const)(
+    'keeps a failed %s draft and retries it on the next focus or blur', async field => {
+      const save = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(undefined)
+      const { input, status } = mount(save, field)
+      fireEvent.change(input, { target: { value: 'Retry Font' } })
+      if (field === 'chatFontCustom') await act(() => vi.advanceTimersByTimeAsync(180))
+      else fireEvent.blur(input)
+      await act(async () => { await Promise.resolve(); await Promise.resolve() })
+      expect(save).toHaveBeenCalledExactlyOnceWith('Retry Font')
+      expect(status()).toBe('failed')
+      expect(input.value).toBe('Retry Font')
+      expect(style()).toContain('Retry Font')
+
+      if (field === 'chatFontCustom') fireEvent.blur(input)
+      else fireEvent.focus(input)
+      expect(status()).toBe('saving')
+      await act(async () => { await Promise.resolve(); await Promise.resolve() })
+      expect(save).toHaveBeenCalledTimes(2)
+      expect(status()).toBe('clean')
+      expect(input.value).toBe('Retry Font')
+    },
+  )
+  it('does not duplicate an identical pending save and supports explicit and Ctrl/Cmd+S commits', async () => {
+    const pending = Promise.withResolvers<void>()
+    const save = vi.fn().mockImplementationOnce(() => pending.promise).mockResolvedValue(undefined)
+    const { input, getByRole, status } = mount(save)
+    fireEvent.change(input, { target: { value: 'Manual' } })
+    const shortcut = new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true })
+    expect(input.dispatchEvent(shortcut)).toBe(false)
+    expect(shortcut.defaultPrevented).toBe(true)
+    await act(async () => { await Promise.resolve(); await Promise.resolve() })
+    expect(save).toHaveBeenCalledExactlyOnceWith('Manual')
+    expect(status()).toBe('saving')
+    fireEvent.change(input, { target: { value: 'Manual, ' } })
+    fireEvent.change(input, { target: { value: 'Manual' } })
+    expect(status()).toBe('saving')
+    fireEvent.keyDown(input, { key: 'Enter' })
+    fireEvent.blur(input)
+    fireEvent.click(getByRole('button', { name: 'Save' }))
+    expect(save).toHaveBeenCalledOnce()
+    expect(status()).toBe('saving')
+    await act(async () => { pending.resolve(); await pending.promise })
+    expect(status()).toBe('clean')
+
+    fireEvent.change(input, { target: { value: 'Button Save' } })
+    fireEvent.click(getByRole('button', { name: 'Save' }))
+    await act(async () => { await Promise.resolve(); await Promise.resolve() })
+    expect(save).toHaveBeenLastCalledWith('Button Save')
+    expect(save).toHaveBeenCalledTimes(2)
+
+    fireEvent.change(input, { target: { value: 'Command Save' } })
+    const commandShortcut = new KeyboardEvent('keydown', { key: 'S', metaKey: true, bubbles: true, cancelable: true })
+    expect(input.dispatchEvent(commandShortcut)).toBe(false)
+    await act(async () => { await Promise.resolve(); await Promise.resolve() })
+    expect(save).toHaveBeenLastCalledWith('Command Save')
+    expect(save).toHaveBeenCalledTimes(3)
+  })
+  it('finishes a newer pending value in order when the editor unmounts', async () => {
+    const first = Promise.withResolvers<void>()
+    const second = Promise.withResolvers<void>()
+    const save = vi.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+    const { input, save: saveMock, unmount } = mount(save)
+    fireEvent.change(input, { target: { value: 'First' } })
+    await act(() => vi.advanceTimersByTimeAsync(180))
+    fireEvent.change(input, { target: { value: 'Second' } })
+    await act(() => vi.advanceTimersByTimeAsync(180))
+    expect(saveMock).toHaveBeenCalledExactlyOnceWith('First')
+
+    unmount()
+    await act(async () => { first.resolve(); await first.promise })
+    expect(saveMock).toHaveBeenLastCalledWith('Second')
+    expect(saveMock).toHaveBeenCalledTimes(2)
+    await act(async () => { second.resolve(); await second.promise })
+  })
+  it('keeps a reset draft clear when a save already in flight acknowledges late', async () => {
+    const pending = Promise.withResolvers<void>()
+    const save = vi.fn(() => pending.promise)
+    const { input, save: saveMock, getByRole, rerender, Editor, status } = mount(save)
+    fireEvent.change(input, { target: { value: 'Late Save' } })
+    await act(() => vi.advanceTimersByTimeAsync(180))
+    expect(saveMock).toHaveBeenCalledExactlyOnceWith('Late Save')
+
+    fireEvent.click(getByRole('button', { name: 'Reset' }))
+    expect(status()).toBe('clean')
+    expect(input.value).toBe('')
+    expect(style()).not.toContain('Late Save')
+    await act(async () => { pending.resolve(); await pending.promise })
+    rerender(<Editor saved="Late Save" />)
+    expect(input.value).toBe('')
+    rerender(<Editor saved="" />)
+    expect(input.value).toBe('')
+  })
+  it('ignores IME key code 229 and keeps a newer edit dirty across a stale save acknowledgement', async () => {
+    const first = Promise.withResolvers<void>()
+    const second = Promise.withResolvers<void>()
+    const save = vi.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+    const { input, save: saveMock, rerender, Editor, status } = mount(save)
+    fireEvent.change(input, { target: { value: 'First' } })
+    const imeSave = new KeyboardEvent('keydown', { key: 's', ctrlKey: true, keyCode: 229, bubbles: true, cancelable: true })
+    expect(input.dispatchEvent(imeSave)).toBe(true)
+    expect(imeSave.defaultPrevented).toBe(false)
+    expect(saveMock).not.toHaveBeenCalled()
+    await act(() => vi.advanceTimersByTimeAsync(180))
+    expect(saveMock).toHaveBeenCalledExactlyOnceWith('First')
+
+    fireEvent.change(input, { target: { value: 'Second' } })
+    await act(() => vi.advanceTimersByTimeAsync(180))
+    expect(status()).toBe('dirty')
+    rerender(<Editor saved="First" />)
+    expect(input.value).toBe('Second')
+    await act(async () => { first.resolve(); await first.promise })
+    expect(saveMock).toHaveBeenLastCalledWith('Second')
+    expect(status()).toBe('saving')
+    expect(input.value).toBe('Second')
+    await act(async () => { second.resolve(); await second.promise })
+    expect(status()).toBe('clean')
+    expect(input.value).toBe('Second')
   })
   it('releases only the corresponding preview when a slow acknowledgement arrives', () => {
     const preview = createFontPreview(document, () => initial)

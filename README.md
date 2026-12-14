@@ -15,7 +15,7 @@ An optical theme for **DeepSeek Harness**: a continuous horizon, a small compani
 [English](README.md) · [简体中文](README.zh.md)
 
 <p>
-  <a href="https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.27"><img src="https://img.shields.io/badge/release-v0.0.27-526EF0?style=flat-square" alt="Release v0.0.27"></a>
+  <a href="https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.28"><img src="https://img.shields.io/badge/release-v0.0.28-526EF0?style=flat-square" alt="Release v0.0.28"></a>
   <a href="docs/installation.md"><img src="https://img.shields.io/badge/Harness-0.3.0--rc.1-1688BC?style=flat-square" alt="Harness 0.3.0-rc.1 integration target"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-667085?style=flat-square" alt="GPL-3.0-only"></a>
   <a href="https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/plugin.yml"><img src="https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/plugin.yml/badge.svg" alt="Plugin checks"></a>
@@ -62,6 +62,16 @@ Static appearance preview from the published v0.0.17 assets.
 ![Native browser start page](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.17/docs/images/prism-browser.jpg)
 
 </details>
+
+<a id="v0028"></a>
+
+## What's new in v0.0.28
+
+- Search for the active theme, scene and custom fonts. The native content size and Prism panel size have separate results.
+- Save chat, code, interface and terminal fonts with Ctrl/Cmd+S and retry failed saves. Resolve competing interface or terminal edits by keeping your draft or accepting the latest value.
+- Palette and bottom glow controls explain the effect of an active wallpaper and stay editable.
+
+[Release notes and integration scope](docs/releases/v0.0.28.md#integration-status)
 
 <a id="v0027"></a>
 
@@ -242,7 +252,7 @@ these differences are documented rather than exposed as working settings.
 
 ## Install and keep up to date
 
-1. Download [dsh-obsidian-prism-0.0.27.tgz](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.27/dsh-obsidian-prism-0.0.27.tgz).
+1. Download [dsh-obsidian-prism-0.0.28.tgz](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.28/dsh-obsidian-prism-0.0.28.tgz).
 2. In **Harness → Plugins → Add Plugin**, choose the file or paste its download URL, then enable **Prism Theme**.
 3. Open **Settings → Prism Theme** for appearance and companions. Update cards at the top of plugin details and theme settings check GitHub automatically; select **Install update** to upgrade in place.
 
@@ -254,7 +264,7 @@ Harness reports whether the installed update needs a refresh or restart.
 
 **Coming from v0.0.1 or v0.0.2?** If the old update button fails, paste the download URL of a published archive into **Add Plugin**. Keep the existing installation and profile settings. Since v0.0.4 the plugin explicitly declares the Remote service needed by its update card; published older clients cannot acquire that declaration retroactively.
 
-Integration target: **Harness 0.3.0-rc.1**. Declared compatibility: `>=0.2.2-rc.5 <0.3.0 || 0.3.0-rc.1`. Harness owns profile settings and reports whether a refresh or restart is required. [Installation details](docs/installation.md) · [SHA-256 checksums](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.27/SHA256SUMS.txt)
+Integration target: **Harness 0.3.0-rc.1**. Declared compatibility: `>=0.2.2-rc.5 <0.3.0 || 0.3.0-rc.1`. Harness owns profile settings and reports whether a refresh or restart is required. [Installation details](docs/installation.md) · [SHA-256 checksums](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.28/SHA256SUMS.txt)
 
 ## Develop the plugin
 
