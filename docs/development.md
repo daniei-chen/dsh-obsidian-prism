@@ -1,5 +1,52 @@
 # Plugin development
 
+## Retest v0.0.31 on Harness 0.3.0-rc.2
+
+Use the executable and ASAR CLI from the same installed rc.2 build. In PowerShell, adjust the installation directory and the prepared test home below. Point `PRISM_DESKTOP_CLI` inside `resources/app.asar` explicitly. Leave the installed CLI intact.
+
+```powershell
+$prismInstall = 'C:/Program Files/DeepSeek Harness'
+$env:PRISM_DESKTOP_EXECUTABLE = "$prismInstall/DeepSeek Harness.exe"
+$env:PRISM_DESKTOP_CLI = "$prismInstall/resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js"
+$env:PRISM_BROWSER_TEST_HOME = '.artifacts/v31-synthetic'
+$env:PRISM_MASCOT_TEST_HOME = $env:PRISM_BROWSER_TEST_HOME
+$prismRun = ".artifacts/v31-rc2-$(Get-Date -Format yyyyMMdd-HHmmss)"
+```
+
+- Use only a stopped, disposable synthetic home under `.artifacts/` containing `profiles/web`. Never use the daily profile, real credentials or private chats. Install the complete v0.0.31 package through the native manager. The installed `lib/*.js` files must match the current build byte for byte.
+- Use the Chinese UI, enable `ui-sidebar-browser`, turn automatic updates off and allow only the model provider at `http://127.0.0.1:5192`. Seed at least two chats whose titles start with `RC8 原生会话验收`. For the long reply, you can reuse the `Prism local content acceptance.` chat. Do not submit prompts.
+- Run one command at a time from the repository root. The browser runner starts and stops its own Host on **5193**, mascot on **5195**. Wait for each to exit. Use a fresh output directory per run under `.artifacts/`, separate from the profile. Keep profiles, logs, authenticated URLs and screenshots out of Git.
+
+### Conversation horizon: six installed checks passed
+
+[Recorded results](upstream-evidence/native-v0.0.31.json) compare visible and temporarily hidden glow beside the composer and along the bottom edge at 2048×1114, 1680×970 and 2560×1392. Long-content height and coverage were controlled.
+
+```powershell
+$env:PRISM_BROWSER_OUTPUT = "$prismRun/horizon"
+node tests/native-browser-isolated.mjs --horizon
+```
+
+1. In a light conversation, inspect both sides of the composer and the last row of pixels at the bottom of the screen. The glow should reach the edge without a pale gray or white strip. Repeat after resizing and switching existing chats.
+2. Scroll a long reply down to the end and back up. Only text passing behind the composer should fade. The last line should be fully readable at the end.
+3. Focus the composer, grow a draft to several lines, then clear it. The fade should follow the input height. Check that the caret, controls and companions stay visible and the input remains editable.
+
+### Worker, update and mascot checks
+
+```powershell
+$env:PRISM_BROWSER_OUTPUT = "$prismRun/ripple-workers"
+node tests/native-browser-isolated.mjs --ripple-workers
+$env:PRISM_BROWSER_OUTPUT = "$prismRun/update-check"
+node tests/native-browser-isolated.mjs --update-check
+$env:PRISM_MASCOT_OUTPUT = "$prismRun/mascot"
+pnpm run test:native:mascot
+```
+
+- **`--ripple-workers`** Check that the old canvas stays visible until the first Worker frame and switching existing chats reuses the painted canvas. Under controlled coverage of 79% → 80% → 20%, drawing should continue, pause and resume. Check fallback after a Worker error and cleanup on disable.
+- **`--update-check`** In `update-check.json`, confirm `hostVersion` is `0.3.0-rc.2`, the manual `listBundles` read finds `0.0.31` and package `writes` stays empty. Check that a delayed HTTP 503 cannot overwrite the new channel result and the original channel is restored. Record `controlled-empty-catalog` separately from a live `github` read.
+- **Mascot** In the mascot `result.json`, check that switching existing chats keeps the same stage, actors and canvases. Opening a new chat should play `dive-out` then `pop-in` and release the temporary overlay.
+
+## Earlier retest notes
+
 **v0.0.30 reproduction.** Set PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1 and run `pnpm test tests/beta10-conversation-optics.spec.ts tests/conv-aura-worker-upgrade.client.spec.ts tests/stream-runtime-review.client.spec.ts`. The optics fixture executes the pinned source for 1,416 inputs. On the isolated profile described below, run `node tests/native-browser-isolated.mjs --ripple-workers` then `node tests/native-browser-isolated.mjs --typography` with different output directories. Verify that the original canvas remains visible until first-frame delivery, the held route sleeps, the fallback paints once, and all three dark levels plus warm and restored color are sampled. [Scope and controlled inputs](upstream-evidence/native-v0.0.30.json).
 
 **v0.0.29 reproduction.** With the pinned fixture required, run `pnpm test tests/beta10-horizon.client.spec.ts tests/home-ripple-foreground.client.spec.ts tests/upstream-beta10-optics.client.spec.ts tests/ripple-aura.client.spec.ts`. Check the twelve 2D reference frames, still-frame palette changes, and selection across the input boundary. On the same isolated archive, run `tests/native-browser-isolated.mjs --ripple-workers` and `tests/native-wallpaper.mjs` serially. Check the marked conversation with home disabled, the controlled 79% → 80% → 20% sequence, palette changes on one Worker, shutdown and recovery, and Host bottom-aura persistence. [Observation limits](upstream-evidence/native-v0.0.29.json).
@@ -163,12 +210,12 @@ sidebar chat/composer FLIP remains `partial` under native layout ownership.
 
 ## Requirements
 
-Use Node.js 24+ and pnpm 11.7.0. An existing Harness `0.2.2-rc.5` installation is the verified integration target. No Harness source checkout or replacement CLI is required.
+Use Node.js 24+ and pnpm 11.7.0. The v0.0.31 retest targets an installed Harness `0.3.0-rc.2`. Earlier integration checks used `0.2.2-rc.5`. There is no need to clone Harness or replace its CLI.
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm run check
-pnpm pack
+pnpm run pack:plugin
 ```
 
 `check` validates the core settings, schema, release, layout and Chat policy types, runs the plugin tests, builds both entries and sixteen deferred chunks, and checks package registrations and documentation links. Browser adapters are compiled by esbuild and verified with the installed-host acceptance below. The generated `lib/` and `.tgz` files remain ignored by Git.
@@ -593,9 +640,9 @@ miniature companions at 100/125/150/200% device scale and desktop/390px widths,
 including resting poses, original stacking, toss and landing. Screenshots and
 coordinate evidence stay in `.artifacts/companion-baseline`.
 
-Keep `package.json`, `src/theme/shared/prism-release.ts` and the locale descriptions aligned. Build and validate before running `pnpm pack`. The package's `manifest.name` is `dsh-obsidian-prism`, so the default packed filename is `dsh-obsidian-prism-<version>.tgz`.
+Align the version in `package.json`, `src/theme/shared/prism-release.ts` and locale descriptions. Run `pnpm run pack:plugin` and verify the archive manifest, version and Harness engine range.
 
-For v0.0.18, the public release asset must be **`dsh-obsidian-prism-0.0.18.tgz`**. Rename the default pack output to that exact filename before uploading it to GitHub Release with its SHA-256 checksum file. The archive's internal manifest name remains `dsh-obsidian-prism`. The updater strictly matches the public asset name and release download URL, so this normalization is required. A published release and its tag are immutable; later source maintenance stays on `main` until the next version.
+Publish `dsh-obsidian-prism-0.0.31.tgz` with `SHA256SUMS.txt`. Verify the exact public download URL and preserve existing release tags and assets.
 
 Additional acceptance: `test:native:runtime` exercises original enhancement/restore/conflict, focus, context safeguards and editable clean-restart briefs without model requests; `test:native:power` uses deterministic battery signals; `test:native:custom-css` checks actual styling, hot reload and conflicts. `test:native:desktop-attachments` enables strict input focus and performs eight real Explorer OLE drops plus route/restart reference-draft recovery in an isolated Windows desktop profile. Never share its profile with the daily application.
 

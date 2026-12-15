@@ -1,0 +1,1330 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-native-home-studio-panel-runtime",
+  "reviewDate": "2026-12-15",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "author": "RMvdesi",
+    "version": "1.0.9-beta.10",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "identityVerification": "Resolved home-studio-panel.js with git ls-tree at the pinned commit. Compared git cat-file blob output by path and object ID, reconstructed the Git blob ID and checked raw byte count and SHA-256. No upstream module was executed."
+  },
+  "hashConvention": "The file digest includes the terminal LF of the exact Git blob. Split UTF-8 text on LF, preserve CR and omit only the final empty token. Each segment covers one-based inclusive lines joined by LF without an appended LF. The 55 ordered disjoint ranges cover lines 1 through 734 exactly once.",
+  "reviewCoverage": {
+    "fullSourceRead": true,
+    "readLines": 734,
+    "reviewedLines": 734,
+    "segments": 55,
+    "continuous": true,
+    "disjoint": true,
+    "remainingSourceLines": 0,
+    "claim": "The complete pinned panel source was read against the native dock, React panel, usage and storage implementations and related test source. Coverage establishes source review only."
+  },
+  "sourceFiles": [
+    {
+      "file": "home-studio-panel.js",
+      "gitBlob": "169833252677ed061513ea8f8ac8b100b50660bf",
+      "bytes": 62899,
+      "lines": 734,
+      "sha256": "cdb640ff53b06c0b9d2ce3e76024eb04e426a24719ec2304280bfc9d74846965",
+      "segments": [
+        {
+          "id": "wrapper-and-value-guards",
+          "startLine": 1,
+          "endLine": 10,
+          "sha256": "fbefc5952db1a10282bf97e3d192db4688781d569fcb9d43b692fc041b9baabc",
+          "behavior": "The global wrapper exits without a host, reserves a stylesheet ID, coerces finite numeric values and marks owned elements with six translation exclusions.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/ui/PrismHomeWidget.tsx"
+          ],
+          "mapping": "HomeStudioPanel uses typed props and explicit locale keys. usage-core normalizes numeric inputs and PrismHomeWidget owns the seat. The seat carries a Harness marker without the six translation flags.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/home-widget.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "panel-style-contract",
+          "startLine": 11,
+          "endLine": 12,
+          "sha256": "a789faaf3645805738853a7dc1cb8bcb18134aa1bbaa0e68bef3de854308f1ba",
+          "behavior": "The embedded stylesheet provides a scrolling body, wrapping header, focus outlines, pressed scope control, theme swatches, a three-to-two-column stat grid, growing bars, axes and model rows.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudio.module.css",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "HomeStudio.module.css defines a four-column KPI grid with two-column variants, responsive expansion, heat and SVG chart surfaces. The 390px assertions in native-home-studio-followup.mjs concern layout and overflow only.",
+          "tests": [
+            "tests/native-home-studio-followup.mjs",
+            "tests/home-expansion.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "model-family-palettes-and-overflow",
+          "startLine": 13,
+          "endLine": 41,
+          "sha256": "87d00033921fefaea3a04a7c0e7f9525256754920baa2d11ea103ca3e22a3c61",
+          "behavior": "Sorted distinct IDs try Gemini, Claude, GPT or DeepSeek pairs, then a shared pool. Separate dark and light sets prevent repeats. Overflow probes hues from an FNV hash in 137.508 degree steps. Optional indices override the cycling default.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "usage-core.ts 936-965 hashes IDs into ten slots and probes unused indices until full. HomeStudioPanel memoizes assignments across filters. Family palettes and new overflow hues are absent. The literal-key test at usage-runtime-review.client.spec.ts 82-96 checks key preservation only.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "theme-aware-swatch-application",
+          "startLine": 42,
+          "endLine": 51,
+          "sha256": "737584004c727fadd994c09d3056ca963a1e83d1e16785dbf74dd002a61f8110",
+          "behavior": "Root and body light markers select a pair member. Swatches expose a numeric index, current color and both CSS properties, with a direct background fallback.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/ui/HomeStudio.module.css"
+          ],
+          "mapping": "HomeStudioPanel.tsx 55-71, 207-213 and 555-562 share seriesColorAt between SVG and table. HomeStudio.module.css 17-26 resolves ten chart variables. There is no per-ID dark/light attribute pair or verified theme-switch comparison.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "remote-scope-parsing-and-badge",
+          "startLine": 52,
+          "endLine": 68,
+          "sha256": "6972c0ef2a813e6b60263ff6e0e06887b77d325cc7945a5f4834bbb6453c8d80",
+          "behavior": "Decode remoteAuthority, remote URIs, recognized bare authorities, title annotations and explicit keys. Bound sanitized identifiers to 64 characters, reject reserved names and format SSH or Remote badges.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/runtime/native-home-cache.ts"
+          ],
+          "mapping": "client.tsx 201 reads the current Session cwd. aggregateUsageRollup normalizes working directories for filtering. No remote authority parser or SSH badge is attached to the native panel. The inherited-cwd test covers paths only.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "lineage-self-reference-repair",
+          "startLine": 69,
+          "endLine": 80,
+          "sha256": "c87ac4bce833d01d01f17d047214a3344cae7fca04b1bca058b84e79fd421544",
+          "behavior": "Case-insensitive self matches clear parentId, rootId or rootConversationId on a copy. A parentless repaired record loses its subagent flag.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-task-usage.ts",
+            "src/theme/client/runtime/usage-core.ts"
+          ],
+          "mapping": "buildNativeUsageRecords trusts the native origin and parentId, rejects catalog self-links and preserves case-sensitive IDs. usage-core.ts 690-702 bounds inherited cwd lookup to four hops. Native parent-linked forks need no root-field rewrite.",
+          "tests": [
+            "tests/native-task-usage.client.spec.ts",
+            "tests/usage-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "studio-fallback-dictionaries",
+          "startLine": 81,
+          "endLine": 91,
+          "sha256": "099044688c78e3d4125c7b79dc669b3378f8057a0ae208a65ba68ac5250a8cf3",
+          "behavior": "Nine fallback rows supply subagent and token units, quota states, greeting punctuation, current/history labels and local-only explanations. Missing swarm and punctuation fields get defaults.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/native-home.tsx",
+            "src/theme/client/runtime/upstream-home-expand.cjs"
+          ],
+          "mapping": "translatePrism resolves dashboard keys from PRISM_LOCALES. NativeHomeFrame supplies separate greeting copy and homeExpand supplies Inspect and pool counts. The nine-locale assertions at home-studio-runtime-review.client.spec.tsx 106-112 cover expansion strings, leaving archive copy outside their scope.",
+          "tests": [
+            "tests/home-studio-runtime-review.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "usage-presence-and-runtime-resolution",
+          "startLine": 92,
+          "endLine": 99,
+          "sha256": "5e5eff762deb0a444fb59523e9be6e735c83ec31b1881803567a1f3969613d7c",
+          "behavior": "Both presence checks require days and accept positive record calls or positive daily tokens. Only hasRealUsage also accepts daily calls alone. Timers and document/window helpers support global or require-based storage and expansion lookup.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-task-usage.ts",
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/runtime/home-studio-storage.ts",
+            "src/theme/client/runtime/upstream-home-expand.cjs",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "Native imports bind HomeStudioStorage and upstream-home-expand directly. buildNativeUsageRecords keeps unknown and zero observations distinct. normalizeNativeHomeCache requires a corroborated projection during loading. There is no call-based archival predicate.",
+          "tests": [
+            "tests/native-task-usage.client.spec.ts",
+            "tests/native-home-cache.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "controller-state-and-dependencies",
+          "startLine": 100,
+          "endLine": 112,
+          "sha256": "fc657b5c453a096871eebc342e48a0a8185f07ea8e792237615f68962414d26a",
+          "behavior": "The controller captures hooks, layout, language and host lifetime. It owns record and greeting maps, quota counters, deferred work, render caches and view choices, initially local, Overview, all ranges and workspaces, with history included.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismHomeWidget.tsx",
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "client.tsx 339-341 owns the usage observable beyond a panel mount. PrismHomeWidget passes snapshots and motion settings. HomeStudioPanel.tsx 93-161 keeps UI state per mount with separate Overview and Models ranges and no archive preference.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/home-expansion.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "element-factories-and-events",
+          "startLine": 113,
+          "endLine": 125,
+          "sha256": "fd9902c1580847190add99128709d498f8435411994a9ef66c23c8eb516f0b86",
+          "behavior": "Helpers create HTML and namespaced SVG nodes, set text and attributes, append present children and wire click handlers on type=button controls.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "React JSX supplies escaped text, keyed children, SVG elements and event handlers. The tablist and Inspect tests exercise rendered controls independently of upstream node factories.",
+          "tests": [
+            "tests/home-studio-runtime-review.client.spec.tsx",
+            "tests/home-expansion.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "scope-selection-and-root-marker",
+          "startLine": 126,
+          "endLine": 153,
+          "sha256": "cf096666d42e9480aeb3f66e1a0950ea44ddfd9b30bc80c6987108d64c0b5045",
+          "behavior": "Clone archive flags, suffix nonlocal cache keys and collect up to four workspace URIs. Prefer explicit remote context, then bridge-local, then the first remote when remote counts tie or exceed local. Initialize from store hooks and synchronize the root scope attribute.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/runtime/native-task-usage.ts"
+          ],
+          "mapping": "NativeHomeUsageCache uses dsh:prism:usageRollup:v1 and publishes activeCwd from the current list. Browser rows require matching native identity and cwd. There is no title vote, per-authority suffix or data-ag-prism-scope update.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/usage-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "startup-preferences-and-hydration",
+          "startLine": 154,
+          "endLine": 167,
+          "sha256": "feee03670192165d821e9bc4187f1ef2d417c9243e0436ceade81cb371dfc125",
+          "behavior": "Read active-only history and expansion preferences, derive which views need quotas and hydrate the scope store. A later store callback invalidates the aggregate and rerenders a connected panel.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/runtime/home-studio-storage.ts",
+            "src/theme/client/runtime/upstream-home-expand.cjs"
+          ],
+          "mapping": "HomeStudioPanel restores expansion and listens for storage events. The list cache validates local and full-tier rows against current native projections while loading. The all/current cwd selection starts at all on each mount.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/home-expansion.client.spec.tsx",
+            "tests/home-studio-storage.client.spec.ts"
+          ]
+        },
+        {
+          "id": "scope-and-quota-invalidation",
+          "startLine": 168,
+          "endLine": 181,
+          "sha256": "aebe6cabe0f0574cc953a425edf2325ff66cbacbf4c72493f802595226d85fe1",
+          "behavior": "A degraded connection or stale flag marks the quota snapshot. Clearing it increments a generation, discards pending work and resets clocks. Scope changes retire the old store, clear workspace and aggregate state and load the new scope.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/runtime/usage-collector.ts"
+          ],
+          "mapping": "Current Session changes resync the list and activeCwd. Connection reset calls usage.reset to fence late reads. HomeStudioQuotas retires old request feedback on callback changes. UsageCollector has separate provider cancellation logic and does not feed the dock.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/home-studio-runtime-review.client.spec.tsx",
+            "tests/usage-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "dirty-records-and-cache-writes",
+          "startLine": 182,
+          "endLine": 187,
+          "sha256": "1f1c160a61b83d4a04206b0ac3b54fe8f709937b1a7a063a1d251d9c842c30f7",
+          "behavior": "Record insertion marks the store dirty. Flush supplies scope, local-save blocking and last fetch time immediately. Scheduled writes read them lazily and include initial dirty state.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/runtime/home-studio-storage.ts"
+          ],
+          "mapping": "NativeHomeUsageCache.sync saves changed ready snapshots. HomeStudioStorage bounds full records to 600 and the local payload to 72000 characters, serializes IndexedDB writes and lets captured writes finish on close.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/home-studio-storage.client.spec.ts"
+          ]
+        },
+        {
+          "id": "summary-metadata-and-deferred-cursors",
+          "startLine": 188,
+          "endLine": 203,
+          "sha256": "18f7877e0b1903221898852820711dec311fd29583bc0ba1a8492229a0f1b053",
+          "behavior": "Normalize seconds and ISO timestamps, parent/root precedence, workspace URIs, step counts and subagent hints. Deferred cursors keep existing days or seed a zero-token day and hour when a timestamp is known.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-task-usage.ts",
+            "src/theme/client/runtime/usage-core.ts"
+          ],
+          "mapping": "native-task-usage.ts 42-81 maps native projection fields and catalog children once. buildSummaryFallbackRollup places positive totals and turns on the updatedAt day under unknown. Unavailable or zero totals retain identity with empty days.",
+          "tests": [
+            "tests/native-task-usage.client.spec.ts",
+            "tests/usage-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "current-workspace-detection",
+          "startLine": 204,
+          "endLine": 212,
+          "sha256": "472d282d46113701dd5fe16fd64ba43e3fda59ae050f0dd9e36592413d86e7a7",
+          "behavior": "Choose a short safe title fragment after stripping remote markers, falling back to the most recently modified main workspace.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/runtime/usage-core.ts"
+          ],
+          "mapping": "The current Session supplies cwd through client.tsx 201 and native-home-cache.ts 93-96. The Current button is disabled for an empty cwd. There is no title heuristic or automatic latest-workspace fallback.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "metrics-binding-and-timeouts",
+          "startLine": 213,
+          "endLine": 228,
+          "sha256": "28df810d3aca1c314210ca8f6020683c57112113d628654169bbfc68072f3c9a",
+          "behavior": "Check cooldowns and usable windows, resolve failed or timed-out calls to null and route requests through a temporary metrics callback. Forward unrelated replies and restore the previous handler after completion or 10500 ms.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/runtime/usage-collector.ts"
+          ],
+          "mapping": "The dock has no global metrics binding. HomeStudioQuotas accepts an optional refresh callback. A separate UsageCollector accepts an abortable provider. Component tests supply callbacks directly and do not exercise the foreign binding.",
+          "tests": [
+            "tests/home-studio-runtime-review.client.spec.tsx",
+            "tests/home-quota-capability.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "quota-refresh-routing",
+          "startLine": 229,
+          "endLine": 251,
+          "sha256": "21c465d27dbec8b9e872a0903a957ee53af83d165e95941e9d00858c6303735c",
+          "behavior": "Check quota context before sharing a pending request. Apply 45 s success and 15 s failure cooldowns unless bypassed. Scope, telemetry setting and fallback status select Pulse host, metrics bridge, binding or telemetry snapshot routes with different timeouts.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/ui/PrismHomeWidget.tsx",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "client.tsx 888-890 injects usage and closeDashboard. NativeHomeUsageCache initializes quotaSnapshot to null and quotaLoading to false. The widget forwards an optional callback but the dock supplies none. No background quota route or cooldown runs here.",
+          "tests": [
+            "tests/home-quota-capability.client.spec.tsx",
+            "tests/home-studio-runtime-review.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "quota-results-and-generation-checks",
+          "startLine": 252,
+          "endLine": 267,
+          "sha256": "429f604ee6ee7c7c7d4efaca493470de6079cbcbd520dfcd5338cf07fe406bde",
+          "behavior": "Discard stale generations and destroyed-host results. Accept usable snapshots, clear clocks on degraded data, record failures and repaint only when a quota view needs it.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/runtime/usage-collector.ts",
+            "src/theme/client/runtime/native-home-cache.ts"
+          ],
+          "mapping": "HomeStudioQuotas 604-622 uses a request counter, a busy ref and an alert for failures. UsageCollector 223-260 aborts replaced providers separately. The native list cache never fills quota data and the panel has no degraded-snapshot clock.",
+          "tests": [
+            "tests/home-studio-runtime-review.client.spec.tsx",
+            "tests/usage-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "deferred-home-refresh",
+          "startLine": 268,
+          "endLine": 281,
+          "sha256": "23cef35c02017ef2781553221f47c408018b70b30ec88e2571122e75d4a41c16",
+          "behavior": "Only schedule while Studio is active and idle. Refresh immediately without real canvas on cold start, otherwise wait 80 ms cold or at least 400 ms warm. Recheck home visibility and optionally request idle time with a 2200 ms timeout.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/ui/PrismHomeWidget.tsx"
+          ],
+          "mapping": "Client settings, current Session and list subscriptions call usage.sync. Cache IO requires ready settings, enabled Prism and Studio. Reading native projections continues when caching is off. No canvas prerequisite or idle timer controls publication.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "rollup-entry-and-offline-wait",
+          "startLine": 282,
+          "endLine": 301,
+          "sha256": "6eb09a4bb442c3277b980d906c4efd42f36a5e5154cd1458ddb0cafa88331c9e",
+          "behavior": "Read Redux summaries, switch scope and start quota refresh before the 60 s usage check. Missing hooks permit an empty first render. Cold offline bridges can wait ten ticks with a 15 s retry guard and request fresh quota on reconnect.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/native-home-cache.ts"
+          ],
+          "mapping": "NativeHomeUsageCache.sync branches on loading, ready and other list phases. Connection reset fences prior reads. No Redux hooks, bridge polling or forced telemetry refresh run in that path.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "bridge-summary-merge",
+          "startLine": 302,
+          "endLine": 330,
+          "sha256": "58f98f2f722f45580a487f9bdc828ea7f43276dce89c92d4b375fe9f66dc194c",
+          "behavior": "Merge Redux summaries with array or object bridge summaries from an 8 s list call. Fill missing workspace, lineage, database, step and disk metadata. Without an online list route, await pending telemetry if needed.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-task-usage.ts",
+            "src/theme/client/runtime/native-home-cache.ts"
+          ],
+          "mapping": "buildNativeUsageRecords reads the Session list, prefers live tokenUsage, sessionStats and subagentCatalog projections, and falls back to row projections per field. No database metadata or telemetry conversations enter this merge.",
+          "tests": [
+            "tests/native-task-usage.client.spec.ts",
+            "tests/native-home-cache.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "scope-resolution-and-cache-seeding",
+          "startLine": 331,
+          "endLine": 340,
+          "sha256": "4798b085534041e03b1102916e9f3fc002eed4e269a17e148a77d8b72282af17",
+          "behavior": "Reevaluate scope after merging summaries and refresh quota on change. Seed bridge records with repaired lineage and archive flags when missing, inconsistent or more complete than deferred data.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/runtime/home-studio-storage.ts"
+          ],
+          "mapping": "normalizeNativeHomeCache 44-59 only accepts rows equal to the current normalized projection while loading. Full-tier reads recheck both local storage and current list. No independent cached record can authorize an extra Session.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/home-studio-storage.client.spec.ts"
+          ]
+        },
+        {
+          "id": "offline-write-guard-and-empty-input",
+          "startLine": 341,
+          "endLine": 347,
+          "sha256": "64e87cb424100e4216a8d659c1ba281d3081080de25e384e498d4f6cf8548912",
+          "behavior": "Add missing local telemetry conversations, derive pruning authority from bridge availability and block ambiguous offline local writes. Recompute the current workspace and handle empty input before the prune loop.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/runtime/native-task-usage.ts"
+          ],
+          "mapping": "A loading list can only restore matching rows. A ready empty list replaces previous usage and can save an empty cache. The list phase and opt-in setting decide persistence without a title or local URI check.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "stale-scan-and-priority",
+          "startLine": 348,
+          "endLine": 363,
+          "sha256": "07b7f056e57e9053a880415348a378a63710098aa3a06eb5650c00e4c6c565eb",
+          "behavior": "Track present IDs, skip dormant ones, compare database time and size, RPC cursors and deferred flags, repair matching metadata and sort stale work newest first.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/runtime/native-task-usage.ts",
+            "src/theme/client/runtime/usage-collector.ts"
+          ],
+          "mapping": "The active ready path rebuilds records from the list and skips identical serialized saves. The separate history collector prioritizes unverified work by attempts and recency. Its pagination tests do not establish dock backfill.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/usage-history.client.spec.ts"
+          ]
+        },
+        {
+          "id": "prune-or-archive-missing-sessions",
+          "startLine": 364,
+          "endLine": 376,
+          "sha256": "8e8be4ff7ddd843007683efaf1cdb1e6edc2c61c14db607364ce4f383947cb71",
+          "behavior": "Online pruning protects cold records and children of present parents. Missing records with persisted usage become archived. Others are removed. Metadata changes advance the epoch and the no-stale path saves and renders.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/runtime/native-task-usage.ts"
+          ],
+          "mapping": "native-home-cache.ts 117-132 replaces all ready records. Removed quantities disappear even if previously cached. Catalog-only children keep identity without borrowed usage. native-home-cache.client.spec.tsx 157-187 and 267-280 check replacement and the resulting empty view.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/native-task-usage.client.spec.ts"
+          ]
+        },
+        {
+          "id": "record-application-and-regression-guard",
+          "startLine": 377,
+          "endLine": 386,
+          "sha256": "f1c4fa11d5f0cba98c8d64938fe934799b725123e951a50e68fa067efd0a42ee",
+          "behavior": "Publish seeded data during loading, preserve database metadata and defer empty replacements for previously useful records. Accepted full records drop deferred and archive flags.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/runtime/native-task-usage.ts"
+          ],
+          "mapping": "The ready projection can replace positive quantities with zero or unknown. buildNativeUsageRecords distinguishes them through usageObservation. Retaining old totals would contradict the ready replacement tests.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "six-record-batches-and-deltas",
+          "startLine": 387,
+          "endLine": 407,
+          "sha256": "9cd8ea34659b61d8dbd249c9b1f36f795db09d253e1f59fcc3f3f41655759b57",
+          "behavior": "Send groups of six with optional workspace URIs and positive nondeferred gmOffset, using an 18 s timeout and 40 ms between batches. Apply full or merged delta responses by ID and defer misses.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-task-usage.ts",
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/runtime/usage-collector.ts"
+          ],
+          "mapping": "usage-core exports mergeUsageRecordDelta and tests exercise numeric merges. The dock uses one projection per native Session through NativeHomeUsageCache. Neither gmOffset nor foreign batch replies participate in that path.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/native-task-usage.client.spec.ts"
+          ]
+        },
+        {
+          "id": "trajectory-fallback-and-completion",
+          "startLine": 408,
+          "endLine": 426,
+          "sha256": "651f648277052339cc287cfdc52fe6e882cc2aabba73fab1d920b5ed151bcb08",
+          "behavior": "Without batch support, fetch trajectories two at a time cold or singly warm. Defer missing methods, more than 240 steps, timeouts at 2800 ms or errors. Pace requests, save on success and clear loading in finally.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-collector.ts",
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/runtime/native-task-usage.ts",
+            "src/theme/client/runtime/usage-core.ts"
+          ],
+          "mapping": "UsageCollector has its own complete-page history reader and failure handling. The native dock uses list summaries only. usage-history.client.spec.ts exercises the separate reader. Daily model attribution in the dock remains limited to summary data.",
+          "tests": [
+            "tests/usage-history.client.spec.ts",
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/usage-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "hero-entry-and-greeting-restoration",
+          "startLine": 427,
+          "endLine": 447,
+          "sha256": "2f904f8d46beadc70f8c1ec57425c6ff668f20518c3e517528998bf9ac08bcd1",
+          "behavior": "On hero entry choose a random book seed if data is missing and schedule Studio refresh. Cancel on exit. Write a localized greeting with the display name, saving the previous host text. Disposal restores connected headings still showing the last write.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/native-home.tsx",
+            "src/native-layout.css",
+            "src/theme/client/ui/PrismHomeWidget.tsx",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "NativeHome checks blank and promptAttempted. NativeHomeFrame renders its own localized title. native-layout.css 23-25 hides that title while the Studio seat exists. The card has a separate heading. Closing returns to classic and can refocus the composer without rewriting host text.",
+          "tests": [
+            "tests/native-studio.mjs",
+            "tests/home-widget.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "heat-tooltip-placement-and-lifetime",
+          "startLine": 448,
+          "endLine": 484,
+          "sha256": "7a0c6bcf220b38ff8b3445b966bd197ae78f31154321ce37031c026c477bc611",
+          "behavior": "Coalesce hover changes in a frame, ignore disconnected cells, set a CSS anchor and manual popover when supported, or estimate a bounded grid position above or below the cell. Hide removes the anchor and cancels pending work.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/ui/HomeStudio.module.css"
+          ],
+          "mapping": "HomeStudioPanel.tsx 437-462 and 481-489 store a cell and viewport coordinates on hover or focus. Blur, mouse leave and Escape dismiss it. HomeStudio.module.css 369-383 fixes the tooltip above that point without edge clamping or scroll repositioning. The cited tests cover grid data and presence only.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/usage-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "panel-seat-mount-park-and-unmount",
+          "startLine": 485,
+          "endLine": 501,
+          "sha256": "e761d5accb59ea0167b0f734a6fd733d034ed3ae2a3c3508cb39a397c079d17c",
+          "behavior": "Parking hides the tip, cancels animation and detaches the reusable seat. Unmount also cancels deferred work and clears references. Studio ensures the combined stylesheet and an owned section immediately after the greeting, syncing expanded attributes on reattachment.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismHomeWidget.tsx",
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/runtime/upstream-home-expand.cjs",
+            "src/theme/client/ui/HomeStudio.module.css"
+          ],
+          "mapping": "client.tsx 888-890 registers prism-home at conversation.input.dock. PrismHomeWidget gates the React tree by enabled and studio settings. Component cleanup cancels animation and storage listeners. Remount restores expansion from storage without parking DOM nodes or installing a style tag.",
+          "tests": [
+            "tests/home-widget.client.spec.tsx",
+            "tests/home-expansion.client.spec.tsx",
+            "tests/native-home-studio-followup.mjs"
+          ]
+        },
+        {
+          "id": "manual-refresh-and-quota-warming",
+          "startLine": 502,
+          "endLine": 511,
+          "sha256": "338d261ab785240bd2561314ab22e57acafc8d1db700e627ae95f91316557864",
+          "behavior": "Mark active controls and suppress manual refresh while pending or within five seconds. Warm missing or degraded snapshots on entry at most once per twenty seconds unless forced. Warming bypasses the failure cooldown.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/ui/PrismHomeWidget.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "The shared quota component blocks concurrent manual requests by ref and loading state. Opening Quotas or expanding Overview changes React state without warming. The optional adapter has no five-second retry delay.",
+          "tests": [
+            "tests/home-studio-runtime-review.client.spec.tsx",
+            "tests/home-quota-capability.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "quota-toolbar-and-empty-state",
+          "startLine": 512,
+          "endLine": 519,
+          "sha256": "e41cd52403639acf6ed496c5e85b6c292e44e92c811eb145ec990ac2f788cfd6",
+          "behavior": "Mark stale snapshots, disable the pending refresh action, filter pools by available windows and show loading or waiting copy if none remain.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "HomeStudioQuotas 623-638 distinguishes a pending snapshot, a connected empty provider and absent capability. Only an injected callback exposes Refresh. The dock supplies no such callback and the local view lacks a stale marker.",
+          "tests": [
+            "tests/home-studio-runtime-review.client.spec.tsx",
+            "tests/home-quota-capability.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "quota-card-group-status",
+          "startLine": 520,
+          "endLine": 531,
+          "sha256": "3aaaccacbbf2c074b7dec1e4c3ebdc46bc027b13cf471c86f241e9d67db7271e",
+          "behavior": "For each pool forecast usable windows and clamp remaining fractions. The lowest fraction determines idle, low at 15 percent or below, tight through 35 percent, or healthy. Resolve a localized group label and kind.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "HomeStudioQuotas uses group.name and the raw groupQuotaPace status. usage-core.ts 1097-1120 ranks exhaust, tight, ok and idle by forecast severity. The component tests check window warnings separately from the group badge.",
+          "tests": [
+            "tests/home-studio-runtime-review.client.spec.tsx",
+            "tests/usage-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "quota-window-bars-and-reset-times",
+          "startLine": 532,
+          "endLine": 543,
+          "sha256": "4400c6157865f466ebeb9146d54f53b2de7b389cf5795906270abb63a8f14eb0",
+          "behavior": "Render weekly or five-hour labels, rounded percentages, positive reset ETAs, one-decimal widths and warning levels. Append a compact token footer for a group with positive quota-window usage.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "HomeStudioPanel.tsx 647-672 adds accessible meters, Intl relative times and a pool count. It retains 15 and 35 percent warning boundaries. quotaRemaining requires provider values even after reset. The per-pool token footer is absent.",
+          "tests": [
+            "tests/home-studio-runtime-review.client.spec.tsx",
+            "tests/usage-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "render-guards-and-language-overrides",
+          "startLine": 544,
+          "endLine": 552,
+          "sha256": "45c9422b6c8af853f6c80987d0258eec680c63cc6b7151e85ac475b0bdca5876",
+          "behavior": "Require a live controller, usage core and mounted seat. Normalize the language, combine home dictionaries with nonempty UI overrides and choose skeleton state from usage readiness.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismHomeWidget.tsx",
+            "src/theme/client/runtime/upstream-home-expand.cjs"
+          ],
+          "mapping": "PrismHomeWidget passes the store locale. translatePrism uses typed keys and homeExpand.getExpandStrings supplies expansion labels. Loading shows a skeleton only when records are empty. A corroborated loading snapshot can display the heatmap.",
+          "tests": [
+            "tests/home-studio-runtime-review.client.spec.tsx",
+            "tests/native-home-cache.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "aggregate-cache-and-render-key",
+          "startLine": 553,
+          "endLine": 564,
+          "sha256": "48e03186e1725b1b191147fb553ac1bd28af3fb8c289a4b272347d580c95a531",
+          "behavior": "Cache rollups by epoch, size, range, workspace, archived inclusion, language and book seed. Reset a missing workspace selection against a nonempty list. Skip unchanged populated renders by a key including visible quota state and summary values.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/runtime/native-home-cache.ts"
+          ],
+          "mapping": "HomeStudioPanel.tsx 153-181 memoizes aggregateUsageRollup on records, activeCwd, scope and selected range. React updates quota props and overview content separately. A missing cwd disables Current without resetting a previously selected current scope.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/native-home-cache.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "focus-capture-and-guarded-rebuild",
+          "startLine": 565,
+          "endLine": 571,
+          "sha256": "c3e3bde751ee11f5ebdb146c04e2c3c767376123ae85ac123840b29525d198c0",
+          "behavior": "Record a selector for a focused expansion, history, tab, range or workspace control. Inside the mutation guard clear prior panel children through the SVG helper or DOM fallbacks.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/ui/PrismHomeWidget.tsx"
+          ],
+          "mapping": "React reconciles keyed tabs and panels. tabRefs handles keyboard and Inspect focus. PrismHomeWidget restores composer focus after a confirmed close if focus has not moved elsewhere. These tests do not cover every upstream selector.",
+          "tests": [
+            "tests/home-studio-runtime-review.client.spec.tsx",
+            "tests/home-widget.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "tabs-and-remote-badge",
+          "startLine": 572,
+          "endLine": 583,
+          "sha256": "877fc0008f7427e89b6d6a62b7b34c79c5b8efbfdfb0dcd175a826ba56191436",
+          "behavior": "Build Overview, Models and Quotas buttons, mark the active tab, warm on Quotas and append a translation-excluded SSH or remote badge for a nonlocal scope.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "HomeStudioPanel.tsx 249-280 and 346-358 links a tablist to hidden tabpanels with roving focus and Arrow, Home and End keys. The native tab header has no remote badge or side effect that reads quotas.",
+          "tests": [
+            "tests/home-studio-runtime-review.client.spec.tsx",
+            "tests/home-expansion.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "workspace-menu",
+          "startLine": 584,
+          "endLine": 595,
+          "sha256": "df7eb452a2d62d515ea4484605b4cd66ff06b0214ec93c8b312163f9332eb625",
+          "behavior": "Outside Quotas, offer All Projects and each workspace with compact usage and a marker on the detected current project. Changing the select triggers a fresh rollup.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/client.tsx",
+            "src/theme/client/runtime/usage-core.ts"
+          ],
+          "mapping": "The All and Current buttons filter by normalized Session cwd and inherited parent cwd. They remain visible on Quotas, whose pools come from a separate snapshot. There is no arbitrary workspace selection or per-option token display.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "history-scope-toggle",
+          "startLine": 596,
+          "endLine": 601,
+          "sha256": "b1514fea7abfdedf8eef3efd366e4eba460edc1f74ff85cb5a9756ac0e7cf1a2",
+          "behavior": "Show the history switch after loading when archives exist or active-only is selected. Persist all or active under the session-scope key, update pressed state and tooltip, invalidate the aggregate and force repaint.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "HomeStudioPanel.tsx 290-310 uses All and Current for workspace filtering. Ready list replacement removes deleted usage. The native controls have no consumer for the upstream archived-history preference.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/usage-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "time-range-controls",
+          "startLine": 602,
+          "endLine": 605,
+          "sha256": "990755c4a69efc7e8f19272d8dc4096f9a91cefb71062a60f87f85131cbf21a1",
+          "behavior": "One shared activeRange follows the usage core range list. Localized buttons rebuild the current non-quota tab on selection.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/runtime/usage-core.ts"
+          ],
+          "mapping": "Overview defaults to all with 7d, 30d and 90d alternatives. Models defaults to 30d and offers 14d, 60d and 90d alternatives. Each keeps its own state. Tests cover date boundaries and tab changes separately.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/home-expansion.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "expand-toggle-and-tab-dispatch",
+          "startLine": 606,
+          "endLine": 616,
+          "sha256": "1da0c1f8650ec8f84ecec1d0ba83862cb6b6ea2671d93456b8247fa9cce89073",
+          "behavior": "Toggle expansion, persist the choice, warm quota on expansion and use the expansion API to animate attribute changes and force render. The Quotas tab returns immediately after its dedicated view.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/runtime/upstream-home-expand.cjs",
+            "src/theme/client/ui/HomeStudio.module.css"
+          ],
+          "mapping": "HomeStudioPanel.tsx 96-140 tracks the latest target and commits with flushSync or immediately when motion is off. Storage events and unmount cancel obsolete animations. Only expanded Overview shows a side column. The dedicated Quotas tab reuses HomeStudioQuotas.",
+          "tests": [
+            "tests/home-studio-runtime-review.client.spec.tsx",
+            "tests/home-expansion.client.spec.tsx",
+            "tests/native-home-studio-followup.mjs"
+          ]
+        },
+        {
+          "id": "overview-statistics-and-skeletons",
+          "startLine": 617,
+          "endLine": 639,
+          "sha256": "a8bd6816d6b7f3e2ee16060627fdb250f2d9c1dcd8309b1cc5fe6c9e0a5c869d",
+          "behavior": "Compute local and historical counts, cache details, peak hour and main versus swarm share. Render six labeled values for sessions, messages, tokens, days, hit rate and favorite model with skeletons, titles and subtitles.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/runtime/native-task-usage.ts"
+          ],
+          "mapping": "HomeStudioPanel.tsx 360-400 uses one skeleton or an empty view, then four cards. Active days, peak hour and top model appear as secondary values. The aggregate has separate subagent totals, but the card omits the swarm and archive splits and local-only note.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/usage-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "heat-cells-and-interaction",
+          "startLine": 640,
+          "endLine": 648,
+          "sha256": "02bbbc8e5e1d1a5583c8df0bbcf5e276940ca29ab440059007bb7b6e46bf7ddd",
+          "behavior": "Append heat cells through a fragment when available. Each loaded cell exposes a localized short date and token tip. A shared hidden hint responds to delegated mouseover and mouseleave.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/ui/HomeStudio.module.css"
+          ],
+          "mapping": "homeHeatGrid uses a Sunday-aligned start, a 26-week baseline and five positive levels. HomeStudioPanel.tsx 402-490 adds a legend and date-keyed buttons with one tab stop, arrows, Home and End. Raw date keys appear in labels. Grid data and removal have assertions, keyboard navigation remains unverified here.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/usage-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "expanded-overview-and-inspect",
+          "startLine": 649,
+          "endLine": 658,
+          "sha256": "5d9123c261ba25eca5b498608aeb2a8b2b492d3a05fa43d76b03eebf1a65765c",
+          "behavior": "Append optional book copy and the local scope note. When expanded, pass the main nodes, quota data, sync and Inspect callbacks to renderExpandedOverview. Inspect opens Quotas and warms its data.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/runtime/upstream-home-expand.cjs",
+            "src/theme/client/ui/HomeStudio.module.css"
+          ],
+          "mapping": "HomeStudioPanel.tsx 582-589 renders a quota region and an Inspect button even without a provider. Inspect selects and focuses Quotas. The native view omits the book comparison and scope note. The zero-button assertion in native-studio.mjs 142 conflicts with the Inspect action in native-home-studio-followup.mjs 516.",
+          "tests": [
+            "tests/home-studio-runtime-review.client.spec.tsx",
+            "tests/home-expansion.client.spec.tsx",
+            "tests/native-home-studio-followup.mjs",
+            "tests/native-studio.mjs"
+          ]
+        },
+        {
+          "id": "model-empty-state-and-palette-inputs",
+          "startLine": 659,
+          "endLine": 665,
+          "sha256": "8799fcb525b94ce7011bac7f493003d6b746d9b9ff88838b3d3d79aeebf38b6b",
+          "behavior": "A model-less view shows the empty message, optionally a hidden-history count, and local note. Otherwise collect model IDs from both the summary and plotted days before resolving theme colors.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/runtime/usage-core.ts"
+          ],
+          "mapping": "The Models view uses a generic empty state. Palette assignment uses aggregated.models, with slot zero for unmatched chart IDs. usage-core preserves unassigned summary tokens under unknown. There is no excluded-history indicator.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/home-expansion.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "daily-stacks-and-value-ticks",
+          "startLine": 666,
+          "endLine": 678,
+          "sha256": "e68c99669c0d9329e3ac38d44d671665aca539ee27243dca4806d6bcb07edad6",
+          "behavior": "Find the first peak day, scale by axisMax and create five y ticks. Label each day with its date and total. Stack model segments in descending token order, breaking ties by ID.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/ui/HomeStudio.module.css"
+          ],
+          "mapping": "HomeStudioPanel.tsx 183-217 and 506-531 scales positive SVG rectangles in a 460 by 104 viewBox. Day entries follow object iteration order. No visible y ticks or per-day title appear. usage-runtime-review.client.spec.ts 404-428 compares data and scaling helpers.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "trend-area-and-peak",
+          "startLine": 679,
+          "endLine": 693,
+          "sha256": "fe0c280e8f96385ea717d2304113c43b478c76287f794498ae6e169bf303f7ba",
+          "behavior": "Overlay four grid lines, a gradient area and a cubic curve with locally clamped control heights. A single day becomes a horizontal line. Place a peak dot below the top edge.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/ui/HomeStudio.module.css"
+          ],
+          "mapping": "HomeStudioPanel.tsx 219-221 and 532-540 connects two or more day centers with a straight polyline. A single day has bars only. The filled area, curve, peak marker and grid overlay are absent. Aggregate tests do not compare these SVG elements.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "deferred-date-axis",
+          "startLine": 694,
+          "endLine": 702,
+          "sha256": "6f46a14ed52767260e2d2fe02c4f01591ca4fddc9c962c9fcbbb6069b8f6de6e",
+          "behavior": "After layout, skip destroyed or disconnected axes. Estimate widths from localized date labels and ask homeChartTicks to choose positions within the measured plot or a 420 px fallback.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "usage-core.ts 890 exports homeChartTicks and usage-runtime-review.client.spec.ts 428 compares it with the upstream helper. HomeStudioPanel never invokes it. Its SVG has no date axis.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "model-rows-and-disclosure",
+          "startLine": 703,
+          "endLine": 712,
+          "sha256": "7a5a1700b4e0a54d4d5ec87a325721b17e9b1cfba7eaffe65610f3d7124b50f1",
+          "behavior": "Compute shares over every model. Rows include cache-inclusive input, output, optional hit rate, share, sessions and swarm detail. A localized more or less action toggles rows beyond the cap and a local note follows.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/runtime/usage-core.ts"
+          ],
+          "mapping": "HomeStudioPanel.tsx 545-572 slices the sorted list to HOME_MODEL_ROWS, currently six. It separates input, cache reads, output and total. Cache writes contribute to total. Additional rows, percentages, hover details and disclosure controls are absent. Core sorting assertions cannot establish access to row seven.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "focus-after-render",
+          "startLine": 713,
+          "endLine": 715,
+          "sha256": "c97e82982a71b630fac6cf90c0c91b2f532101425c56d478e56d0dd47a3f4e2e",
+          "behavior": "After the guarded render, try to refocus the element matching the captured control selector.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/ui/PrismHomeWidget.tsx"
+          ],
+          "mapping": "React preserves stable keyed controls. Explicit ref focusing handles tab keys and Inspect, with a separate composer handoff on close. Tests target those two handoffs and leave range and workspace rerenders unverified.",
+          "tests": [
+            "tests/home-studio-runtime-review.client.spec.tsx",
+            "tests/home-widget.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "controller-disposal",
+          "startLine": 716,
+          "endLine": 722,
+          "sha256": "e5c7f2ba390d70e30df650ddbc618d2d9967b6631ec4de873344f4afe3a6d759",
+          "behavior": "Idempotent disposal flushes the cache, marks the controller disposed, unmounts the seat, restores greetings, clears records and aggregate data and invalidates quotas.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/runtime/home-studio-storage.ts",
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/runtime/upstream-home-expand.cjs"
+          ],
+          "mapping": "Panel cleanup retires requests, storage listeners and animation. Plugin disposal stops cache publication, clears listeners and closes storage after queued writes. Component unmount alone does not retire the shared native list cache.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/home-studio-runtime-review.client.spec.tsx",
+            "tests/home-studio-storage.client.spec.ts"
+          ]
+        },
+        {
+          "id": "public-api-and-module-registration",
+          "startLine": 723,
+          "endLine": 734,
+          "sha256": "f7f9735dbd9bc224764cab721b856b924162a95af7c5ed7b85a0722b6cf18e59",
+          "behavior": "Return scheduling, refresh, greeting, mount, rendering, flush, invalidation, disposal and inspection methods. Export the factory, token predicate and color resolver through CommonJS and two global names.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismHomeWidget.tsx",
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/runtime/upstream-home-expand.cjs"
+          ],
+          "mapping": "The dock uses named modules, a React widget and getSnapshot/subscribe on NativeHomeUsageCache. The expansion helper has its own CommonJS export. No panel global, public parked-seat probe or controller factory is required by the native integration.",
+          "tests": [
+            "tests/home-widget.client.spec.tsx",
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/usage-runtime-review.client.spec.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "localSources": [
+    {
+      "file": "src/client.tsx",
+      "role": "Native dock registration, Session list subscriptions and cache lifetime",
+      "bytes": 56629,
+      "lines": 906,
+      "sha256": "298b947b70d99ea5e47f73bedc7c9227ef6db4db3f516676b24081b282dbaee9"
+    },
+    {
+      "file": "src/theme/client/ui/PrismHomeWidget.tsx",
+      "role": "Settings gate, observable subscription and close focus",
+      "bytes": 3568,
+      "lines": 81,
+      "sha256": "2e8954c6802fcaffadfcc5d1a3ac1a0a9e8fd0ea06f8903ae04ed70b8b360f70"
+    },
+    {
+      "file": "src/theme/client/ui/HomeStudioPanel.tsx",
+      "role": "React controls, expansion, usage views and optional quota surface",
+      "bytes": 32474,
+      "lines": 674,
+      "sha256": "0602b4c05258ec9d8c4b0f3209b58111eb19ddbb78f4d4f8ced1e1d73f070216"
+    },
+    {
+      "file": "src/native-home.tsx",
+      "role": "Localized native greeting and frame",
+      "bytes": 1497,
+      "lines": 24,
+      "sha256": "e1e1d430d4f4273a00ecb354ebb406d79261c041953ab161d2b919ad7c554777"
+    },
+    {
+      "file": "src/native-layout.css",
+      "role": "Native greeting visibility while the Studio seat is mounted",
+      "bytes": 30470,
+      "lines": 240,
+      "sha256": "9ff0b4f931519ad28a212a02169a92ce5975cea7ace95bf363f1b77f4a4e0f4c"
+    },
+    {
+      "file": "src/theme/client/ui/HomeStudio.module.css",
+      "role": "Panel layout, responsive grids, tooltip and chart variables",
+      "bytes": 17468,
+      "lines": 653,
+      "sha256": "d30995b2ac1d08f7460ec13739393e5599e9df128a04654f0496c7da6b3e55fb"
+    },
+    {
+      "file": "src/theme/client/runtime/native-home-cache.ts",
+      "role": "Authoritative ready replacement and validated loading hydration",
+      "bytes": 7787,
+      "lines": 181,
+      "sha256": "0a98846a28528b68f3b6f82fe28fa3de68b8d3a47a008db2b6716a226230e458"
+    },
+    {
+      "file": "src/theme/client/runtime/native-task-usage.ts",
+      "role": "Native Session projection, origin and child catalog mapping",
+      "bytes": 6821,
+      "lines": 124,
+      "sha256": "08b55aeb0a2e0cd1d48ca41a438ab2a0b065c37f356ed384a52177c9593397c3"
+    },
+    {
+      "file": "src/theme/client/runtime/usage-core.ts",
+      "role": "Summary buckets, filters, rollups, heat, colors and quota helpers",
+      "bytes": 39732,
+      "lines": 1120,
+      "sha256": "8b0d7cf8225ec3f67900640b6971041de59a536cd920546e28c22987d7308ea8"
+    },
+    {
+      "file": "src/theme/client/runtime/home-studio-storage.ts",
+      "role": "Bounded local snapshots, serialized IndexedDB writes and closure",
+      "bytes": 5910,
+      "lines": 137,
+      "sha256": "bb8e9a0859fab21e0de937031906bda95b4f9a1cc8720326fcb2599d4567fe74"
+    },
+    {
+      "file": "src/theme/client/runtime/upstream-home-expand.cjs",
+      "role": "Expansion preferences, localization and animation helpers",
+      "bytes": 32269,
+      "lines": 527,
+      "sha256": "912eed12d8f6b5e5e3428877324b12c48c05e5040bd2786107da12964a7d6acb"
+    },
+    {
+      "file": "src/theme/shared/i18n.ts",
+      "role": "Typed panel translations",
+      "bytes": 257649,
+      "lines": 5404,
+      "sha256": "7e7d5550c4bbfd63e68da20adfd8e427042750216f09fac33ebe388cd63db85a"
+    },
+    {
+      "file": "src/theme/client/runtime/usage-collector.ts",
+      "role": "Separate history and quota collector used here for comparison only",
+      "bytes": 24442,
+      "lines": 583,
+      "sha256": "995f72d15fc26a0be5ab2322d072bd3cc40b5943896dbf69a8cb8a7a1cc0d295"
+    }
+  ],
+  "activeNativePath": {
+    "entry": "src/client.tsx",
+    "widget": "src/theme/client/ui/PrismHomeWidget.tsx",
+    "panel": "src/theme/client/ui/HomeStudioPanel.tsx",
+    "usage": "src/theme/client/runtime/native-home-cache.ts",
+    "description": "The conversation.input.dock registration gates the widget on a blank Session without a prompt attempt. Enabled Studio settings expose the panel. NativeHomeUsageCache supplies the list snapshot. The independent UsageCollector is outside this route."
+  },
+  "findings": [
+    {
+      "id": "summary-attribution",
+      "severity": "data-coverage",
+      "upstreamSegments": [
+        "summary-metadata-and-deferred-cursors",
+        "trajectory-fallback-and-completion",
+        "model-empty-state-and-palette-inputs"
+      ],
+      "nativeFiles": [
+        "src/client.tsx",
+        "src/theme/client/runtime/native-home-cache.ts",
+        "src/theme/client/runtime/native-task-usage.ts",
+        "src/theme/client/runtime/usage-core.ts"
+      ],
+      "behavior": "The dock bases usage on list projections. Positive totals with a valid timestamp go into one updatedAt bucket with model unknown.",
+      "runtimeImpact": "Activity can concentrate on the latest update day. Per-event model and date attribution in history collector tests does not establish that detail in the dock.",
+      "status": "partial",
+      "newInstallationResultInferred": false
+    },
+    {
+      "id": "history-and-workspace-ownership",
+      "severity": "data-ownership",
+      "upstreamSegments": [
+        "prune-or-archive-missing-sessions",
+        "workspace-menu",
+        "history-scope-toggle"
+      ],
+      "nativeFiles": [
+        "src/theme/client/runtime/native-home-cache.ts",
+        "src/theme/client/ui/HomeStudioPanel.tsx",
+        "src/theme/client/runtime/usage-core.ts"
+      ],
+      "behavior": "Ready snapshots replace cached records. Current filters by cwd.",
+      "runtimeImpact": "Deleted usage can disappear from All. The upstream history switch and arbitrary project selector have no equivalent in the panel.",
+      "status": "adapted-with-differences",
+      "newInstallationResultInferred": false
+    },
+    {
+      "id": "quota-supply",
+      "severity": "capability-boundary",
+      "upstreamSegments": [
+        "quota-refresh-routing",
+        "quota-toolbar-and-empty-state",
+        "expanded-overview-and-inspect"
+      ],
+      "nativeFiles": [
+        "src/client.tsx",
+        "src/theme/client/runtime/native-home-cache.ts",
+        "src/theme/client/ui/PrismHomeWidget.tsx",
+        "src/theme/client/ui/HomeStudioPanel.tsx"
+      ],
+      "behavior": "The native dock supplies usage and closeDashboard. Its list cache starts with null quota and does not publish provider windows.",
+      "runtimeImpact": "Real quota meters and refresh require data or callbacks supplied separately. Inspect remains available without either.",
+      "status": "host-specific",
+      "newInstallationResultInferred": false
+    },
+    {
+      "id": "model-detail-access",
+      "severity": "presentation-gap",
+      "upstreamSegments": [
+        "deferred-date-axis",
+        "model-rows-and-disclosure"
+      ],
+      "nativeFiles": [
+        "src/theme/client/ui/HomeStudioPanel.tsx",
+        "src/theme/client/runtime/usage-core.ts"
+      ],
+      "behavior": "The table always slices at six rows. The date tick helper has no panel caller.",
+      "runtimeImpact": "Given detailed data, users cannot expand to inspect a seventh model or read dates on the trend axis.",
+      "status": "partial",
+      "newInstallationResultInferred": false
+    }
+  ],
+  "openGaps": [
+    {
+      "id": "side-button-assertion",
+      "gap": "tests/native-studio.mjs line 142 expects zero side buttons. HomeStudioPanel.tsx lines 582-588 always include Inspect in expanded Overview. tests/native-home-studio-followup.mjs line 516 clicks it.",
+      "appropriateTest": "In the absent-provider case count refresh controls separately, require Inspect, then verify selection and focus move to Quotas without creating a meter."
+    },
+    {
+      "id": "cwd-becomes-unavailable",
+      "gap": "A selected Current scope can remain selected and disabled when activeCwd becomes empty. The aggregate excludes every row in this state.",
+      "appropriateTest": "Select Current and rerender with an empty activeCwd and populated records. Check the selected state, explanation and recovery through All."
+    },
+    {
+      "id": "chart-and-tooltip-layout",
+      "gap": "Helper assertions cover aggregate and tick math. The actual SVG omits date labels, and the fixed tooltip lacks viewport edge correction.",
+      "appropriateTest": "Render seven or more models across multiple dates, compare accessible rows with the plotted IDs, and check tooltip placement and dismissal at the viewport edges using pointer and keyboard."
+    }
+  ],
+  "dedicatedTests": [
+    {
+      "file": "tests/home-studio-runtime-review.client.spec.tsx",
+      "relation": "Inspect focus, meter thresholds, failure handling, nine locales and rapid expansion.",
+      "bytes": 9478,
+      "lines": 151,
+      "sha256": "d8cc7b366033cf8ebd5211c137775889470137e5dee46d386cfb02e41a8c96fb"
+    },
+    {
+      "file": "tests/home-quota-capability.client.spec.tsx",
+      "relation": "Missing capability and explicit refresh callback fixtures.",
+      "bytes": 1325,
+      "lines": 23,
+      "sha256": "60300d439f477e6acc68d1adbf57250ff05f22b13525ba77258b4042befee885"
+    },
+    {
+      "file": "tests/home-widget.client.spec.tsx",
+      "relation": "Close confirms composer focus and draft preservation.",
+      "bytes": 1761,
+      "lines": 27,
+      "sha256": "1ae2c337632a83b6c9a1b5b995033c79a82f597d2d7342562dfd4239630466f6"
+    },
+    {
+      "file": "tests/native-home-cache.client.spec.tsx",
+      "relation": "Loading validation, reset, ready replacement and rendered heatmap removal.",
+      "bytes": 19261,
+      "lines": 339,
+      "sha256": "d794ee5707084e6ff63a12fda670fb4fd16e9ff4c9ca29660fab55b1ae99ef1a"
+    },
+    {
+      "file": "tests/home-expansion.client.spec.tsx",
+      "relation": "Persistence, remount, storage events and blocked preference storage.",
+      "bytes": 2723,
+      "lines": 37,
+      "sha256": "635c12d67ff8ee1858cf2e59ad3c08ba797bd558d4260c5b78b81bbe335afbc5"
+    },
+    {
+      "file": "tests/home-studio-storage.client.spec.ts",
+      "relation": "Tier budgets, IDB failures and queued writes. Collector cases use a separate path.",
+      "bytes": 9167,
+      "lines": 170,
+      "sha256": "867b86d9bda516767533622514a773f0df200a692e34fd6920e9c325bf67a897"
+    },
+    {
+      "file": "tests/usage-runtime-review.client.spec.ts",
+      "relation": "Literal model keys, inherited cwd, ranges, summary attribution, chart primitives and forecast comparisons.",
+      "bytes": 28658,
+      "lines": 473,
+      "sha256": "be4548f7fd62d67562310fdaeee397cce6b1693a380cdf9b0de9eff7efef36fe"
+    },
+    {
+      "file": "tests/usage-history.client.spec.ts",
+      "relation": "History paging and failure recovery in UsageCollector, outside the active dock.",
+      "bytes": 24217,
+      "lines": 449,
+      "sha256": "2ae616b7014e0289534dfaa0e94968c4fc2a697d97a983f555668ffb5ee1192b"
+    },
+    {
+      "file": "tests/native-task-usage.client.spec.ts",
+      "relation": "Catalog children, settled projection totals, missing coverage and deduplication.",
+      "bytes": 4790,
+      "lines": 87,
+      "sha256": "f53780a30453e6baab0dcbda9e05f79c97193bf08eaff99f354f6e5140006e6e"
+    },
+    {
+      "file": "tests/native-home-studio-followup.mjs",
+      "relation": "Follow-up script expects Inspect navigation and distinguishes ready replacement from loading hydration.",
+      "bytes": 47825,
+      "lines": 686,
+      "sha256": "f1b66682e54d29beb6128c19cafcea62255fba2093e2efb602296a6672ffb6c1"
+    },
+    {
+      "file": "tests/native-studio.mjs",
+      "relation": "Desktop expansion and greeting visibility. Line 142 conflicts with the current Inspect button.",
+      "bytes": 21716,
+      "lines": 314,
+      "sha256": "49d4294e0bf0eab485b777e3ccc0ddfea2a48fe1b3179e7b984299173aa6179c"
+    }
+  ],
+  "validation": {
+    "status": "source-review-and-evidence-identity-verified",
+    "method": "Offline Git object, byte, line, segment digest, status, mapping and local snapshot checks. Validated with reviewSources and importReviewSegments from scripts/audit-upstream-segments.mjs plus explicit continuity and path checks.",
+    "upstreamBlobVerified": true,
+    "sourceLinesRead": 734,
+    "segmentsVerified": 55,
+    "localSourcesHashed": 13,
+    "testSourcesHashed": 11,
+    "testsRun": false,
+    "nativeRun": false,
+    "installedRerun": false,
+    "buildRun": false,
+    "hostStarted": false,
+    "published": false
+  },
+  "reviewedNativeFiles": [
+    "src/client.tsx",
+    "src/theme/client/ui/PrismHomeWidget.tsx",
+    "src/theme/client/ui/HomeStudioPanel.tsx",
+    "src/native-home.tsx",
+    "src/native-layout.css",
+    "src/theme/client/ui/HomeStudio.module.css",
+    "src/theme/client/runtime/native-home-cache.ts",
+    "src/theme/client/runtime/native-task-usage.ts",
+    "src/theme/client/runtime/usage-core.ts",
+    "src/theme/client/runtime/home-studio-storage.ts",
+    "src/theme/client/runtime/upstream-home-expand.cjs",
+    "src/theme/shared/i18n.ts",
+    "src/theme/client/runtime/usage-collector.ts"
+  ],
+  "auditIntegration": {
+    "status": "listed-in-runtime-review-documents",
+    "reason": "The segment inventory verifies the pinned blob and each continuous range through scripts/audit-upstream-segments.mjs."
+  },
+  "limits": [
+    "Native and test hashes identify the local byte snapshots used for comparison. Segment tests point to related source and may cover only a helper or an adjacent behavior.",
+    "No test, build, Host session or installed acceptance was run. Adapter fixtures do not establish availability in Harness."
+  ],
+  "changedNativeFiles": [],
+  "installedValidation": {
+    "status": "not-run",
+    "scope": "Source review only."
+  }
+}

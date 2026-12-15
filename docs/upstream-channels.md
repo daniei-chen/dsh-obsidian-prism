@@ -1,5 +1,7 @@
 # beta.10 上游通道覆盖审计
 
+**v0.0.31。** [rc.2 安装检查](upstream-evidence/native-v0.0.31.json)覆盖普通对话底边像素、输入框增高、滚动和静态画面恢复。[光晕审查](upstream-evidence/conv-aura-runtime-review.json)记录特殊视图边界。新增[水晶渲染器](upstream-evidence/crystal-prism-core-runtime-review.json)、[首页面板](upstream-evidence/home-studio-panel-runtime-review.json)和[边缘画布](upstream-evidence/prism-rim-canvas-runtime-review.json)的源码审查。[光标复核](upstream-evidence/smooth-caret-runtime-review.json)与已有审查重叠，不重复计数。750 个路径中，121 个文件完整审查、11 个部分审查、618 个未审查。路径包含工具与文档。
+
 **v0.0.30。** [对话光晕逐段记录](upstream-evidence/conv-aura-runtime-review.json)已补齐两种主题的 720 毫秒曲线、三档暗色参数、暖色衰减和首帧交接。1,416 组参数与固定上游相符。[安装结果](upstream-evidence/native-v0.0.30.json)记录换画布前后的可见性、已有会话保持画面、故障后补绘和深色预览。高刷新率实机调度和独立焦点回调仍需分别验证。审查覆盖 118 个完整文件和 11 个部分文件；其余 621 个路径含工具与文档。
 
 **v0.0.29。** 新增[对话光晕](upstream-evidence/conv-aura-runtime-review.json)和[首页涟漪](upstream-evidence/home-ripple-host-runtime-review.json)两份逐段审查，共 1,338 行、35 段。累计 750 个路径中，118 份完整审查、11 份部分审查、621 份待审查。路径含工具与文档，不能用作功能完成比例。[安装记录](upstream-evidence/native-v0.0.29.json)核实关闭首页后会话效果仍能独立运行；调色板、失焦和遮挡比例使用受控输入。本版发现的暗色曲线、起跳时长和绘制线程交接差异见 v0.0.30 复核。

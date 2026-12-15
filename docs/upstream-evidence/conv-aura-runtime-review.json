@@ -1,7 +1,8 @@
 {
   "schemaVersion": 1,
   "kind": "source-segment-review-and-native-conversation-aura-runtime",
-  "reviewDate": "2026-12-14",
+  "reviewDate": "2026-12-15",
+  "localVersion": "0.0.31",
   "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
   "completeParity": false,
   "upstream": {
@@ -41,7 +42,7 @@
             "src/theme/client/runtime/upstream-conv-aura.cjs",
             "src/theme/client/runtime/conv-aura-controller.ts"
           ],
-          "mapping": "The native factory retains geometry, hidden and offscreen checks and the 720 ms lift. Each canvas tracks its own optics and last painted timestamp."
+          "mapping": "The native factory keeps the 32% height, reach clamp, phase durations including the 720 ms lift, visibility filters and clock fallback. The indicator caches and seen-error set are shared by the module."
         },
         {
           "id": "scoped-indicators-and-fresh-errors",
@@ -54,7 +55,7 @@
             "src/theme/client/runtime/upstream-conv-aura.cjs",
             "src/theme/client/runtime/conv-aura-controller.ts"
           ],
-          "mapping": "Main conversation signals also recognize Harness stop controls. Subagent tabs, side-question tab contents, side-panel bodies and the native sidebar cannot supply running, decision or error signals to the main conversation. The active Harness session determines view ownership."
+          "mapping": "The factory scopes the 200 ms caches to active Harness content and recognizes the composer stop control. It excludes subagent and side-question tabs, side-panel bodies and the native sidebar. Sync can reset the cache epoch and the 240 ms error scan timer. Native drawNow uses advancePhase with the indicator caches and omits the separate beta.10 running fast path."
         },
         {
           "id": "phase-optics-and-draw-buffer",
@@ -70,7 +71,7 @@
             "src/theme/client/runtime/wallpaper-surfaces.ts",
             "src/theme/client/ui/PrismSettingsSection.tsx"
           ],
-          "mapping": "computeConvAuraFrame wraps the beta.10 phase optics and lift curves. Settings preview and native rendering share this helper. Buffers belong to their canvas; each draw carries its own wallpaper palette and conversation flag. The independent standalone renderer remains a separate path."
+          "mapping": "Native rendering and the settings preview share computeConvAuraFrame through the factory and TS helper. OPTICS_BUF belongs to the mounted conversation and survives a canvas swap. The module reuses DRAW_EXTRA_BUF, rewriting wpPalette, wpPaletteKey and conv for each draw. The standalone renderer has its own lifecycle."
         },
         {
           "id": "draw-contract-factory-and-wallpaper-palette",
@@ -87,7 +88,7 @@
             "src/theme/client/runtime/upstream-ripple-worker.cjs",
             "src/theme/client/runtime/upstream-ripple-core.cjs"
           ],
-          "mapping": "readWallpaper resolves inline glow/prism slots and RGB aliases, falls back to computed style when needed, and caches by live state, persona, silver and colors. invokeConvGlowDraw supplies the same palette on still and animated draws. Native blur is not a pause signal. Worker and 2D calls use per-draw state rather than shared globals."
+          "mapping": "readWallpaper reads the four glow/prism slots and RGB aliases, skips colors for mono or tint=0 and uses computed style only when the inline read is empty. The seat caches the result. invokeConvGlowDraw prefers drawStaticSnapshot for stills and forwards the same palette on both paths. A missing draw method, exception or explicit false prevents ordinary paint from recording a frame. Acceptance can mean a queued Worker request."
         },
         {
           "id": "view-selection-return-and-phase-transitions",
@@ -100,7 +101,7 @@
             "src/theme/client/runtime/upstream-conv-aura.cjs",
             "src/theme/client/runtime/conv-aura-controller.ts"
           ],
-          "mapping": "The factory prioritizes the active Harness session, excludes hidden views and freezes transitions on held routes. Completion and decision-clear enter settled idle directly; a long completion can expire when focused or paused. Native blur does not by itself signal an unfocused completion."
+          "mapping": "A matching active Harness session precedes the upstream view order. Hidden and aria-hidden ancestors disqualify a view. A held route bypasses advancePhase. Otherwise the error, decision and run priorities, 15 s threshold and backdated idle transitions follow beta.10. The focus callback uses document visibility and occlusion, so blur alone cannot arm the 600 ms return fade."
         },
         {
           "id": "teardown-park-prime-and-reseat",
@@ -114,7 +115,7 @@
             "src/theme/client/runtime/conv-aura-controller.ts",
             "src/theme/client/runtime/motion-choreography.ts"
           ],
-          "mapping": "Home, disabled effects and native browser holes dispose the background. During existing-chat route gaps the owner retains its canvas. Reseating freezes its phase clock; the next send releases that hold. A pending initial Worker receives a static snapshot before sleep."
+          "mapping": "Home, disabled effects, wallpaper suppression and browser holes unmount on sync. A chat route gap stops timers and observation, keeps a connected seat and retains its renderer. Document hiding releases backing even during the gap. Reseating measures immediately and holds the previous phase and canvas until triggerStart. A matching frame can sleep without a final draw."
         },
         {
           "id": "initial-host-loss-dpr-and-staging-helpers",
@@ -124,9 +125,12 @@
           "behavior": "Seed the initial phase, consume existing errors and insert the aria-hidden host and canvas. Track backing, mount generation and refresh sampling. Hide a lost canvas and schedule bounded recovery after 32 ms. Resolve device DPR per profile, define stage disposal, size the target and guard entry to Worker upgrade.",
           "status": "adapted-with-differences",
           "nativeFiles": [
-            "src/theme/client/runtime/upstream-conv-aura.cjs"
+            "src/theme/client/runtime/upstream-conv-aura.cjs",
+            "src/theme/client/runtime/conv-aura-controller.ts",
+            "src/theme/client/styles/prism-core.css",
+            "src/native-layout.css"
           ],
-          "mapping": "The factory retains the 32% seat, context recovery limit and a separate staging canvas. A candidate is tied to phase, phase time and optics. Route changes, hidden state, ownership loss and invalidated inputs cancel it. The native renderer uses a bounded DPR instead of the upstream refresh sampler."
+          "mapping": "The factory inserts the aria-hidden host first in the native conversation surface. CSS anchors the host to the bottom 32% and absolutely overlays both canvases with inset 0 and automatic image rendering. The native composer exposes this layer through a transparent seat and a transcript-only fade. Direct context loss hides the canvas and schedules recovery after 32 ms, up to three attempts. Worker loss uses the managed fallback."
         },
         {
           "id": "worker-upgrade-mount-and-context-recovery",
@@ -139,7 +143,7 @@
             "src/theme/client/runtime/upstream-conv-aura.cjs",
             "src/theme/client/runtime/upstream-ripple-worker.cjs"
           ],
-          "mapping": "An eligible direct WebGL2 owner stays visible until its hidden Worker candidate reports first-frame. The factory validates ownership, phase and optics again at commit. A stale callback, failed paint or 1500 ms timeout cannot replace the incumbent. A failed committed Worker falls back to a painted canvas even while holding a route."
+          "mapping": "The direct WebGL2 canvas remains visible while a hidden Worker draws a still. Commit requires first-frame, current ownership, a connected candidate and matching optics, phase and phaseAt. Native skips the upstream RAF fallback for missing stats. Failure, resize or a 1500 ms timeout aborts staging. A committed Worker failure remounts on the main thread. Managed mount lifetime guards late probes, and direct recovery requests 2D from the second attempt."
         },
         {
           "id": "resize-backing-layout-and-sleep",
@@ -152,22 +156,23 @@
             "src/theme/client/runtime/upstream-conv-aura.cjs",
             "src/theme/client/runtime/upstream-ripple-worker.cjs"
           ],
-          "mapping": "Resize debounce, hidden release and layout recovery are retained. Native sizing uses the performance/eco budget and Worker conversation limits, not the upstream refresh-rate sampler."
+          "mapping": "applySize uses 0.5 by default and 0.4 in performance/eco (0.8 dimensions at 0.5 DPR), subject to Worker limits. Beta.10 derives DPR from device and profile. Native layout checks backing even with a ResizeObserver. Resize invalidates the frame. Occlusion pauses drawing, while document hiding releases backing and clears pending resize work."
         },
         {
           "id": "wallpaper-aware-optics-and-paint",
           "startLine": 589,
           "endLine": 688,
           "sha256": "543b4b5d444db93a90072d92dbdac19e9ae2ea23c65eda94e7fd9a4754450912",
-          "behavior": "Sample RAF intervals, release on hidden, zero ambient or suppressed live wallpaper, reuse cached running state, apply warm-dark and lift curves, then draw with effective ambient, spectrum and palette. Handle error clear, decision and long-task holds, idle flow, missing backing and high-refresh timer pacing.",
+          "behavior": "Sample RAF intervals, release on hidden, zero ambient or suppressed live wallpaper, reuse cached running state, apply warm-dark and lift curves, then draw with effective ambient, spectrum and palette. Handle error clear, decision and long-task holds, idle flow, missing backing and high-refresh timer pacing. With flow disabled, lines 676-678 request a still and release backing.",
           "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/runtime/upstream-conv-aura.cjs",
             "src/theme/client/runtime/conv-aura-controller.ts",
             "src/theme/client/runtime/upstream-ripple-core.cjs",
+            "src/theme/client/runtime/upstream-ripple-worker.cjs",
             "src/theme/client/runtime/wallpaper-surfaces.ts"
           ],
-          "mapping": "Light and dark lifts use the pinned 720 ms curves. Warm dark nonsemantic strength and reach scale by 0.90 and 0.93 before any monochrome spectrum override. Live wallpaper ambient scales by 0.72 for mono or silver and 0.85 otherwise. The native route hold freezes the last painted time."
+          "mapping": "computeConvAuraFrame applies warm scaling and the 720 ms lift before the wallpaper spectrum override. Standard and ultra animate unless OS reduced motion applies. For subtle or reduced motion the eligible native owner keeps a positive still in backing and sleeps. Held redraws reuse heldAt. Native pacing uses frame gaps, RAF and timers without the beta.10 refresh sampler."
         },
         {
           "id": "wake-focus-and-wallpaper-event-lifecycle",
@@ -183,7 +188,7 @@
             "src/theme/client/runtime/upstream-ripple-core.cjs",
             "src/theme/client/runtime/wallpaper-surfaces.ts"
           ],
-          "mapping": "Wallpaper flags and ag-prism-wp-vars-updated invalidate the cached palette. Only changed optics cancel a candidate during refresh. The wrapper observes bottom aura, peek, admire and native browser holes. Plain blur continues until an independent pause condition. There is no separate reclaimWorker hook."
+          "mapping": "Blur and focus both recheck visibility. A paused host defers drawing. Visibility recovery, sync and theme refresh reuse a valid held or motion-still frame. Live, persona, mono, tint and ag-prism-wp-vars-updated refresh the palette on key change. The wrapper separately observes bottom aura, peek, admire and browser holes. The 180 ms burst window and 120 ms resize delay remain. Native parking has no reclaimWorker hook."
         },
         {
           "id": "public-triggers-exports-and-owner-api",
@@ -198,7 +203,7 @@
             "src/theme/client/runtime/engines.ts",
             "src/theme/client/runtime/motion-choreography.ts"
           ],
-          "mapping": "The CommonJS API exports CONV_AURA_LIFT_MS and computeConvAuraFrame alongside the factory. Existing-chat sends release the hold through triggerStart; home first-send has its own motion path. The native controller forwards the applicable triggers rather than every upstream override."
+          "mapping": "The module exposes __agPrismConvAura and CommonJS exports including computeConvAuraFrame. The TS wrapper forwards triggerStart and triggerLiftoffEbb. Existing-chat sends release the hold through triggerStart with the 240 ms guard. Home first-send has its own choreography. The wrapper reads native settings and does not expose every factory override."
         }
       ]
     }
@@ -207,16 +212,30 @@
     {
       "file": "src/theme/client/runtime/upstream-conv-aura.cjs",
       "role": "Harness CommonJS conversation aura factory used by the native controller",
-      "bytes": 57767,
+      "bytes": 58153,
       "lines": 1118,
-      "sha256": "46e95ec77378e1f554ec00089fa39a5682e5180c5be3ce332d68252c145377b4"
+      "sha256": "a73b5c884e709efbfa82d36321256715f24bc0fdd24ac5def5a8784bcd3c9676"
     },
     {
       "file": "src/theme/client/runtime/conv-aura-controller.ts",
       "role": "TypeScript wrapper with standalone renderer and native factory integration",
-      "bytes": 28678,
-      "lines": 748,
-      "sha256": "4f543de04a42c2515328316a3314d60db4a546caf5c87ac7dae3b3de82f6f985"
+      "bytes": 27704,
+      "lines": 728,
+      "sha256": "c936c722714fbbf86ad6a1fc2cedafc875d55fcd33905bdf5bd1e54ddb41ec1a"
+    },
+    {
+      "file": "src/native-layout.css",
+      "role": "Native transparent composer seat and scroll-driven transcript fade",
+      "bytes": 30719,
+      "lines": 245,
+      "sha256": "4c2d842ad5bfdcfb0bc186812bb43a5c40433a13458f9aa83275ca05bd24a5a5"
+    },
+    {
+      "file": "src/theme/client/styles/prism-core.css",
+      "role": "Bottom host and canvas positioning, with the resting-image overlay scoped to standalone rendering",
+      "bytes": 82074,
+      "lines": 2632,
+      "sha256": "242f00289b48894ab5d69edd121fabd06df713057ac251b744eeba61bc16916f"
     },
     {
       "file": "src/theme/client/runtime/engines.ts",
@@ -287,9 +306,48 @@
     "controller": "src/theme/client/runtime/conv-aura-controller.ts",
     "factory": "src/theme/client/runtime/upstream-conv-aura.cjs",
     "worker": "src/theme/client/runtime/upstream-ripple-worker.cjs",
-    "description": "The nativeHost path supplies the active Harness session and Worker dependencies. The CommonJS factory draws the native conversation. PrismSettingsSection shares its frame math. motion-choreography releases the native hold on another send. The standalone TS path remains separate."
+    "description": "engines.ts supplies nativeHost, the active session and the managed Worker. The controller selects active conversation content and seats the factory on the enclosing data-prism-conversation-surface, falling back to the view parent. The native seat shows the canvas directly. It does not supply the optional onRestingFrame callback or serialize the canvas to PNG. The standalone TS renderer retains its own resting-image path."
   },
   "findings": [
+    {
+      "id": "transparent-bottom-and-transcript-fade",
+      "severity": "visual-adaptation",
+      "upstreamSegments": [
+        "initial-host-loss-dpr-and-staging-helpers",
+        "worker-upgrade-mount-and-context-recovery"
+      ],
+      "nativeFiles": [
+        "src/native-layout.css",
+        "src/theme/client/styles/prism-core.css",
+        "src/theme/client/runtime/conv-aura-controller.ts",
+        "src/theme/client/runtime/upstream-conv-aura.cjs"
+      ],
+      "behavior": "At the pinned commit, style.css lines 200-203 isolate the seat, make the conversation view transparent and hide matching bottom overlays. Line 212 removes the viewport mask. Lines 330-331 position the host and its canvas. Harness shares one scroller between the transcript and sticky composer. Its native layout clears the seat background and masks only the conversation.session wrapper around conversation.view.",
+      "runtimeImpact": "The viewport-sized mask follows scroll(nearest block). Its 36 px fade starts at the composer top. The canvas, input and companions remain outside the fade. The rule requires scroll timeline support, a direct aura host, active content, both inline --dsh-composer-height and --dsh-conversation-viewport-height, the expected slot and seat structure and no composer overlay. Other layouts keep their existing backgrounds. Only standalone CSS uses the resting-image pseudo-element.",
+      "status": "intentional-host-adaptation",
+      "newInstallationResultInferred": false
+    },
+    {
+      "id": "worker-still-retention-and-recovery",
+      "severity": "resource-lifetime-difference",
+      "upstreamSegments": [
+        "draw-contract-factory-and-wallpaper-palette",
+        "teardown-park-prime-and-reseat",
+        "resize-backing-layout-and-sleep",
+        "wallpaper-aware-optics-and-paint",
+        "wake-focus-and-wallpaper-event-lifecycle"
+      ],
+      "nativeFiles": [
+        "src/theme/client/runtime/conv-aura-controller.ts",
+        "src/theme/client/runtime/upstream-conv-aura.cjs",
+        "src/theme/client/runtime/upstream-ripple-core.cjs",
+        "src/theme/client/runtime/upstream-ripple-worker.cjs"
+      ],
+      "behavior": "Beta.10 releases backing after a non-flow draw. For an enabled aura with positive output, v0.0.31 retains a motion-still snapshot during subtle or OS reduced motion. Reuse requires a recorded draw, nonempty backing, matching appearance, performance mode, phase and phaseAt, plus either a held route or a sleeping still. Motion off disables the native owner on sync.",
+      "runtimeImpact": "Pausing drops queued animation. A queued still can be sent at Worker ready before sleep. If the host is paused at ready the bridge discards the queue. Occlusion before first-frame invalidates the recorded draw. A resize invalidates backing contents. On recovery a missing or stale held frame is requested once at heldAt. Repeated sync can reuse it. Document hiding releases backing. A draw request alone cannot establish that pixels reached the display.",
+      "status": "intentional-host-adaptation",
+      "newInstallationResultInferred": false
+    },
     {
       "id": "wallpaper-eligibility-and-resource-lifetime",
       "severity": "lifecycle-difference",
@@ -308,7 +366,7 @@
         "src/theme/client/styles/wallpaper-upstream.css"
       ],
       "behavior": "Upstream releases backing on wp-off. The native controller requires a true native bottom-aura setting while wallpaper is active, rejects upstream bottom-aura=0 and suppresses both peek flags and admire.",
-      "runtimeImpact": "Harness disposes the hidden renderer instead of retaining an invisible host. Installed checks observed termination, revoked URL, detached canvas and a single new canvas on restoration. Native preference changes are independently verified in the wallpaper group.",
+      "runtimeImpact": "Native sync unmounts an ineligible renderer. The v0.0.30 ripple checks recorded Worker termination, URL revocation, a detached canvas and one new canvas on restoration. The saved preference check belongs to the v0.0.29 wallpaper group.",
       "status": "adapted-with-differences",
       "newInstallationResultInferred": false
     },
@@ -329,7 +387,7 @@
         "src/theme/client/runtime/wallpaper-surfaces.ts"
       ],
       "behavior": "Upstream wpA reads slots 0-3 from inline --ag-wp-glow-N, then prism-N, with -rgb fallback for each. It retries computed style only if the inline pass yields no colors. Persona mono forces mono. Persona achromatic-silver or data-ag-wp-mono=1 marks achromatic, retaining supplied colors and falling back to mono only without them. Live achromatic or mono scales resolved ambient by 0.72; other live states use 0.85. Only mono overrides spectrum to mono. Lines 475 and 657-658 pass the effective values and palette to staged and ordinary paints.",
-      "runtimeImpact": "Native CJS now carries the wallpaper values into the Worker and the 2D renderer. Root changes or the wallpaper variables event invalidate the cached palette. The installed Worker switched between red, blue and mono on the same canvas. Per-draw state prevents leakage into the home field.",
+      "runtimeImpact": "The native palette reader also skips color slots when data-ag-wp-tint=0. It rereads on palette attributes or the wallpaper variables event. A changed key cancels staging and requests a repaint when unpaused. The v0.0.30 ripple group recorded red, blue and mono Worker uniforms on the same canvas.",
       "status": "adapted-with-differences",
       "newInstallationResultInferred": false
     },
@@ -351,7 +409,7 @@
         "src/theme/shared/window-visibility.ts"
       ],
       "behavior": "Upstream sleeps on blur. Native motion pauses for hidden or occluded windows and applicable performance panels. At reported coverage of 80% the visibility owner suspends motion.",
-      "runtimeImpact": "The controlled installed run continued on ordinary blur and pointer exit. The native focus callback follows visibility and coverage, so ordinary blur does not arm the independent long-completion return fade.",
+      "runtimeImpact": "In v0.0.30, Worker posts continued on simulated blur and pointer exit. Controlled 80% coverage paused posts and 20% resumed them. The native focus callback follows visibility and coverage, so ordinary blur does not arm the long-completion return fade.",
       "status": "intentional-host-adaptation",
       "newInstallationResultInferred": false
     },
@@ -369,8 +427,8 @@
         "src/theme/client/runtime/upstream-conv-aura.cjs",
         "src/theme/client/runtime/conv-aura-controller.ts"
       ],
-      "behavior": "Upstream detaches on a route gap. Harness retains the original seat and phase for an existing-chat switch. The next send clears the hold.",
-      "runtimeImpact": "An installed switch retained the Worker, posted one final frame and slept. After an injected messageerror a direct WebGL2 fallback painted the held timestamp once.",
+      "behavior": "Beta.10 detaches and reclaims the Worker during a route gap. Harness can move the same host to a new seat and retain the phase clock. Before a Worker's first frame a queued animation is replaced with a still on a visible route hold. A valid existing frame needs no extra draw. The next send clears the hold.",
+      "runtimeImpact": "The v0.0.30 sample recorded one more draw post around the switch and then stable counts. That count is specific to the sample. After controlled messageerror the fallback produced nontransparent WebGL2 pixels. Reuse of the held timestamp is a source and fixture assertion.",
       "status": "intentional-host-adaptation",
       "newInstallationResultInferred": false
     },
@@ -386,8 +444,8 @@
         "src/theme/client/runtime/upstream-conv-aura.cjs",
         "src/theme/client/runtime/upstream-ripple-worker.cjs"
       ],
-      "behavior": "An eligible direct WebGL2 owner stays visible until its hidden Worker candidate reports first-frame. The factory validates ownership, phase and optics again at commit. A stale callback, failed paint or 1500 ms timeout cannot replace the incumbent. A failed committed Worker falls back to a painted canvas even while holding a route.",
-      "runtimeImpact": "The incumbent remained visible through a delayed first-frame notification. Commit left one canvas and released the direct renderer once. Focused tests cover stale errors and teardown.",
+      "behavior": "A staged Worker must acknowledge first-frame while the direct renderer still owns the view and the candidate key matches. Commit records the snapshot as a still. Transfer failure, an obsolete candidate or a 1500 ms timeout leaves the direct renderer in place. Failure after commit requests a main-thread redraw, including on a held route.",
+      "runtimeImpact": "In the controlled v0.0.30 handoff the original canvas remained visible through ready and delayed first-frame delivery. Commit left one canvas and freed the direct renderer once. This check concerns staged upgrades. An initial Worker can queue a still before ready without a direct canvas.",
       "status": "adapted-with-differences",
       "newInstallationResultInferred": false
     },
@@ -405,24 +463,38 @@
         "src/theme/client/runtime/conv-aura-controller.ts"
       ],
       "behavior": "Light and dark lifts use the pinned 720 ms curves. Warm dark nonsemantic strength and reach scale by 0.90 and 0.93 before any monochrome spectrum override. Live wallpaper ambient scales by 0.72 for mono or silver and 0.85 otherwise. The native route hold freezes the last painted time.",
-      "runtimeImpact": "1,416 inputs match the pinned phase and lift functions. Installed dark idle preview and Worker values were sampled separately for three levels, a warm spectrum and restoration.",
+      "runtimeImpact": "The focused source comparison defines 1,416 inputs. The separate v0.0.30 typography checks sampled dark idle preview and Worker values for three levels, warm color and restoration.",
       "status": "adapted-with-differences",
       "newInstallationResultInferred": false
     }
   ],
   "openGaps": [
     {
+      "id": "native-bottom-composition",
+      "gap": "The standard rc.2 transcript passed installed pixel and scroll checks. Additional embedded-agent and review wrappers, overlay layouts and hosts without the native height variables or scroll timelines are outside this visual acceptance.",
+      "appropriateTest": "In a light conversation check both sides of the composer and the window bottom for an opaque strip. Scroll in both directions, grow the draft and try a short transcript. Check that only the transcript fades, the input and companions stay visible and the live canvas shows through. Repeat with an overlay and with the aura disabled to check the host fallback."
+    },
+    {
+      "id": "native-worker-still-recovery",
+      "gap": "Installed checks cover the subtle still and recovery across a covered navigation and resize. Recoloring a held frame is covered by focused tests; driver-specific timing remains outside this check.",
+      "appropriateTest": "With a real Worker, compare subtle motion, OS reduced motion and normal animation. Switch chats before ready and after first-frame. Resize while occluded, then uncover. Check the canvas, phase clock, visible pixels and draw counts across repeated sync, a palette change, document hide and restoration. Check that disabling motion disposes the owner."
+    },
+    {
       "id": "focus-versus-occlusion",
-      "gap": "Controlled ordinary blur and coverage have installed checks. A held long-completion fade under an independently injected focus callback remains separate.",
+      "gap": "The v0.0.30 controlled blur and coverage checks did not exercise the long-completion return fade with a separate focus callback.",
       "appropriateTest": "In an active native conversation compare blur alone, the legacy blur flag, occlusion, document hidden and recovery. Check continued draws, pause and backing release separately. Assert no ordinary blur-to-fade. In a separate factory fixture inject false focus while visible and unpaused, let long completion settle, then dispatch a return event and check the 600 ms fade and listener cleanup."
     },
     {
       "id": "display-pacing-and-native-variants",
-      "gap": "The native DPR budget and scheduler differ from the upstream high-refresh sampler. Hardware pacing and all driver-specific loss sequences are unverified.",
+      "gap": "Native sizing uses a fixed profile budget and native scheduling omits the beta.10 high-refresh sampler. Display cadence and driver-specific loss recovery remain unverified.",
       "appropriateTest": "Compare frame cadence, context recovery and ownership with real 60 Hz and high-refresh displays in both performance modes."
     }
   ],
   "dedicatedTests": [
+    {
+      "file": "tests/horizon-mask.chromium.spec.ts",
+      "relation": "Offline Chromium fixture with a 2D canvas and screenshot sampling for scroll direction, draft growth, horizon repaint and a short transcript. It skips if no browser is available."
+    },
     {
       "file": "tests/ripple-aura.client.spec.ts",
       "relation": "The native conversation case uses a null canvas context and checks bottom-aura retention, unmount and restoration. Standalone cases exercise the separate semantic state model."
@@ -461,7 +533,7 @@
     },
     {
       "file": "tests/conv-aura-worker-upgrade.client.spec.ts",
-      "relation": "Delayed first-frame commit, held fallback, early route hold, cancelled error and unmount."
+      "relation": "A controlled mount models ready and first-frame separately. Cases cover delayed commit, held fallback, cancellation, teardown, still retention, route changes before ready, resize while covered, recoloring at the held time and backing release on hide."
     },
     {
       "file": "tests/native-typography.mjs",
@@ -473,22 +545,24 @@
     }
   ],
   "validation": {
-    "status": "source-review-and-evidence-identity-verified",
-    "method": "Offline evidence checks only: resolve the path at the pinned commit, compare the raw Git blob to the fixture, verify original bytes and lines, parse the JSON, validate every segment hash and contiguous range, check mapped paths and compare the recorded local file identities.",
+    "status": "scoped",
+    "version": "0.0.31",
+    "method": "Pinned blob, source ranges and hashes compared offline. Focused regressions and the installed rc.2 checks cover the scope in installedValidation. The release receipt records exact scripts and counts.",
     "upstreamBlobVerified": true,
     "sourceLinesRead": 813,
     "segmentsVerified": 12,
-    "localSourcesHashed": 9,
-    "testsRun": false,
-    "nativeRun": false,
-    "installedRerun": false,
-    "buildRun": false,
-    "hostStarted": false,
-    "published": false
+    "localSourcesHashed": 13,
+    "testsRun": true,
+    "nativeRun": true,
+    "installedRerun": true,
+    "buildRun": true,
+    "hostStarted": true
   },
   "reviewedNativeFiles": [
     "src/theme/client/runtime/upstream-conv-aura.cjs",
     "src/theme/client/runtime/conv-aura-controller.ts",
+    "src/native-layout.css",
+    "src/theme/client/styles/prism-core.css",
     "src/theme/client/runtime/engines.ts",
     "src/theme/client/runtime/upstream-ripple-worker.cjs",
     "src/theme/client/runtime/wallpaper-upstream/optics-vars-applier.cjs",
@@ -504,28 +578,29 @@
     "reason": "The segment inventory verifies the pinned blob and each continuous range through scripts/audit-upstream-segments.mjs."
   },
   "limits": [
-    "Source coverage measures the upstream read, not behavioral parity. Local identities describe the working-tree snapshots reviewed, including the shared wallpaperAllowsAura gate. changedNativeFiles lists only changes made for this evidence record.",
-    "The validation field records the original source review. The installed validation is scoped separately; coverage and blur inputs were controlled. No physical window overlap measurement or hardware performance claim.",
-    "The installed suite samples representative states; it does not exhaust all palettes, long-completion return, driver-specific timing or the standalone renderer."
+    "The 813 reviewed lines cover conv-aura.js alone. The pinned style.css references explain how the layers compose and add no segment coverage. Complete visual and behavioral parity remains unverified.",
+    "localSources records working-tree bytes at review time. changedNativeFiles identifies the aura implementation changes reviewed against v0.0.30.",
+    "validation covers the v0.0.31 source review. installedValidation records earlier checks in headless Chromium with controlled coverage and blur. Worker post counts do not measure GPU presentation, physical window overlap or display cadence."
   ],
   "changedNativeFiles": [
     "src/theme/client/runtime/upstream-conv-aura.cjs",
     "src/theme/client/runtime/conv-aura-controller.ts",
-    "src/theme/client/runtime/upstream-ripple-core.cjs",
-    "src/theme/client/runtime/upstream-ripple-worker.cjs",
-    "src/theme/client/runtime/wallpaper-surfaces.ts",
-    "src/theme/client/runtime/motion-choreography.ts",
-    "src/theme/client/ui/PrismSettingsSection.tsx"
+    "src/native-layout.css",
+    "src/theme/client/styles/prism-core.css"
   ],
   "installedValidation": {
     "status": "scoped",
-    "evidence": "docs/upstream-evidence/native-v0.0.30.json",
+    "version": "0.0.31",
+    "harness": "0.3.0-rc.2",
+    "evidence": "docs/upstream-evidence/native-v0.0.31.json",
     "groups": [
+      "horizon",
       "ripple",
       "typography",
       "sidebar"
     ],
-    "scope": "Controlled delayed Worker handoff, chat hold, failed Worker fallback readback, installed dark preview and Worker palette, pointer exit, controlled blur and coverage.",
+    "scope": "Six horizon checks compared visible and hidden glow beside the composer and at the bottom edge. Real scrolling followed the mask; the same canvas recovered from controlled occlusion across navigation and resize. Subtle motion retained painted pixels at 1680×970 and 2560×1392. Ripple, dark preview and native sidebar checks ran against the same archive.",
+    "priorEvidence": "docs/upstream-evidence/native-v0.0.30.json",
     "priorWallpaperEvidence": "docs/upstream-evidence/native-v0.0.29.json"
   }
 }

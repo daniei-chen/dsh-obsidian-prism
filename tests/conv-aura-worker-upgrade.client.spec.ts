@@ -13,9 +13,13 @@ interface MountOptions {
 
 interface Frame {
   now: number
+  dark: boolean
   still: boolean
   semantic: string
 }
+
+const occlusion = 'data-prism-motion-occluded'
+const covered = () => document.documentElement.getAttribute(occlusion) === '1'
 
 function controlledMount(options: MountOptions, probePassed: boolean) {
   const canvas = options.getCanvas()
@@ -27,7 +31,7 @@ function controlledMount(options: MountOptions, probePassed: boolean) {
   let size = { width: 0, height: 0 }
   const posted = vi.fn<(frame: Frame) => void>()
   const paint = vi.fn((frame: Frame) => {
-    if (!size.width || !size.height) return false
+    if (!size.width || !size.height || covered()) return false
     if (worker) {
       paused = false
       if (ready) posted(frame)
@@ -35,12 +39,16 @@ function controlledMount(options: MountOptions, probePassed: boolean) {
     }
     return true
   })
-  const draw = (snapshot: boolean) => (now: number, _dark: boolean, _strength: number, extra: Omit<Frame, 'now'>) =>
-    paint({ now, still: snapshot || extra.still, semantic: extra.semantic })
+  const draw = (snapshot: boolean) => (now: number, dark: boolean, _strength: number, extra: Pick<Frame, 'still' | 'semantic'>) =>
+    paint({ now, dark, still: snapshot || extra.still, semantic: extra.semantic })
   const glow = {
     mode: worker ? 'worker-webgl2' : 'webgl2',
     resize(width: number, height: number) { size = { width, height } },
     getBufferSize: () => size,
+    releaseBackingStore: vi.fn(() => {
+      queued = undefined
+      size = { width: 0, height: 0 }
+    }),
     getStats: worker ? () => ({ ready, firstFrame, paused }) : undefined,
     setPaused: worker ? (value: boolean) => {
       paused = value
@@ -51,7 +59,7 @@ function controlledMount(options: MountOptions, probePassed: boolean) {
   }
   function markReady() {
     ready = true
-    if (queued && (!paused || queued.still)) posted(queued)
+    if (!covered() && queued && (!paused || queued.still)) posted(queued)
     queued = undefined
   }
   function acknowledgeFrame() {
@@ -73,14 +81,17 @@ afterEach(() => {
   unmount?.()
   unmount = undefined
   document.body.replaceChildren()
+  document.documentElement.removeAttribute(occlusion)
+  vi.unstubAllGlobals()
   vi.restoreAllMocks()
   vi.useRealTimers()
 })
 
-function mountConversation(probePassed = false) {
+function mountConversation(probePassed = false, motion = true) {
   vi.useFakeTimers()
   vi.advanceTimersByTime(100)
-  vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+  const settings = { motion, dark: true, enabled: true }
   const seat = document.createElement('main')
   Object.defineProperties(seat, { clientWidth: { value: 800 }, clientHeight: { value: 600 } })
   const view = document.createElement('div')
@@ -95,9 +106,9 @@ function mountConversation(probePassed = false) {
     return mount.glow
   }
   const controller = aura.createConvAuraController({
-    isDestroyed: () => false, isHomeRippleEnabled: () => true,
-    isMotionStandardOrUltra: () => true, isWindowFocused: () => true,
-    isDarkTheme: () => true, getAmbientIntensity: () => 1,
+    isDestroyed: () => false, isHomeRippleEnabled: () => settings.enabled,
+    isMotionStandardOrUltra: () => settings.motion, isWindowFocused: () => true,
+    isDarkTheme: () => settings.dark, getAmbientIntensity: () => 1,
     conversationViewSelector: '[data-content-phase="active"]', getSeatParent: () => seat,
     rippleCore: { mountBrandHorizonGlow: vi.fn() }, rippleWorker: { mountManagedGlow },
     setAttrIfChanged: (el: Element, name: string, value: string) => el.setAttribute(name, value),
@@ -110,7 +121,7 @@ function mountConversation(probePassed = false) {
     probePassed = true
     mounts[0].options.onUpgradeReady!({ ok: true })
   }
-  return { controller, seat, view, mounts, passProbe }
+  return { controller, seat, view, mounts, passProbe, hidden, settings }
 }
 
 function stageUpgrade({ controller, seat, view, mounts, passProbe } = mountConversation()) {
@@ -143,6 +154,117 @@ function stageUpgrade({ controller, seat, view, mounts, passProbe } = mountConve
   const fail = () => worker.options.onFallbackDone!('worker-onerror')
   return { controller, seat, view, mounts, direct, worker, firstFrame, fail }
 }
+
+describe('native conversation Worker frame retention', () => {
+  it.each([true, false])('recovers a pre-ready frame after an occluded route change (motion %s)', motion => {
+    const { controller, view, mounts } = mountConversation(true, motion)
+    const [worker] = mounts
+    const initial = worker.paint.mock.lastCall![0]
+    const { phaseAt } = controller.getInstance()
+    document.documentElement.setAttribute(occlusion, '1')
+    controller.sync()
+    view.replaceWith(view.cloneNode())
+    controller.sync()
+    worker.markReady()
+    vi.advanceTimersByTime(300)
+    expect(worker.paint).toHaveBeenCalledOnce()
+    expect(worker.posted).not.toHaveBeenCalled()
+
+    document.documentElement.removeAttribute(occlusion)
+    controller.sync()
+    controller.sync()
+    expect(worker.posted).toHaveBeenCalledExactlyOnceWith({ ...initial, still: true })
+    worker.acknowledgeFrame()
+    expect(controller.getInstance().canvas).toBe(worker.canvas)
+    expect(controller.getInstance().phaseAt).toBe(phaseAt)
+    expect(worker.glow.getStats?.().paused).toBe(true)
+  })
+
+  it('restores a resized held frame once, only after the occlusion flag clears', async () => {
+    let resize!: (entries: { contentRect: { width: number; height: number } }[]) => void
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: typeof resize) { resize = callback }
+      observe() {}
+      disconnect() {}
+    })
+    const { controller, view, mounts } = mountConversation(true)
+    const [worker] = mounts
+    worker.markReady()
+    worker.acknowledgeFrame()
+    const initial = worker.posted.mock.lastCall![0]
+    view.replaceWith(view.cloneNode())
+    controller.sync()
+    document.documentElement.setAttribute(occlusion, '1')
+    await Promise.resolve()
+    resize([{ contentRect: { width: 960, height: 700 } }])
+    vi.advanceTimersByTime(300)
+    expect(worker.paint).toHaveBeenCalledOnce()
+    document.documentElement.removeAttribute(occlusion)
+    await Promise.resolve()
+    expect(worker.glow.getBufferSize()).toEqual({ width: 960, height: 224 })
+    expect(worker.posted.mock.lastCall![0]).toEqual({ ...initial, still: true })
+    controller.sync()
+    vi.advanceTimersByTime(300)
+    expect(worker.posted).toHaveBeenCalledTimes(2)
+  })
+
+  it.each([true, false])('retains a static snapshot through ready and sync (initial motion %s)', motion => {
+    const { controller, mounts, hidden, settings } = mountConversation(true, motion)
+    const [worker] = mounts
+    if (motion) {
+      settings.motion = false
+      controller.refreshTheme()
+    }
+    expect(worker.glow.getBufferSize()).toEqual({ width: 800, height: 192 })
+    controller.refreshTheme()
+    controller.sync()
+    worker.markReady()
+    expect(worker.posted.mock.lastCall?.[0].still).toBe(true)
+    worker.acknowledgeFrame()
+    window.dispatchEvent(new Event('blur'))
+    document.documentElement.setAttribute(occlusion, '1')
+    controller.sync()
+    document.documentElement.removeAttribute(occlusion)
+    controller.sync()
+    vi.advanceTimersByTime(1500)
+    expect(worker.paint).toHaveBeenCalledTimes(motion ? 2 : 1)
+    expect(worker.posted).toHaveBeenCalledOnce()
+    expect(worker.glow.getStats?.().paused).toBe(true)
+    hidden.mockReturnValue(true)
+    controller.sync()
+    expect(worker.glow.getBufferSize()).toEqual({ width: 0, height: 0 })
+    hidden.mockReturnValue(false)
+    controller.sync()
+    expect(worker.posted).toHaveBeenCalledTimes(2)
+    settings.enabled = false
+    controller.sync()
+    expect(worker.glow.dispose).toHaveBeenCalledOnce()
+  })
+
+  it('recolors a held frame at its original timestamp only when appearance changes', () => {
+    const { controller, view, mounts, settings } = mountConversation(true)
+    const [worker] = mounts
+    worker.markReady()
+    worker.acknowledgeFrame()
+    const initial = worker.posted.mock.lastCall![0]
+    view.replaceWith(view.cloneNode())
+    controller.sync()
+    controller.refreshTheme()
+    document.documentElement.setAttribute(occlusion, '1')
+    controller.sync()
+    document.documentElement.removeAttribute(occlusion)
+    controller.sync()
+    vi.advanceTimersByTime(300)
+    expect(worker.paint).toHaveBeenCalledOnce()
+    settings.dark = false
+    controller.refreshTheme()
+    controller.refreshTheme()
+    controller.sync()
+    expect(worker.posted.mock.lastCall![0]).toEqual({ ...initial, dark: false, still: true })
+    expect(worker.posted).toHaveBeenCalledTimes(2)
+    expect(worker.glow.getStats?.().paused).toBe(true)
+  })
+})
 
 describe('native conversation WebGL2 to Worker handoff', () => {
   it('keeps the painted canvas visible through ready and switches once on first frame', () => {

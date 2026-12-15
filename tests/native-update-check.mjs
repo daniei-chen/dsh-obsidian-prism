@@ -101,10 +101,10 @@ try {
   await page.goto(url.href, { waitUntil: 'domcontentloaded' })
   await page.locator('[data-sidebar-root]').waitFor()
   evidence.hostVersion = await page.evaluate(() => window.__DSH_BOOT__?.release?.version)
-  assert.equal(evidence.hostVersion, '0.3.0-rc.1')
+  assert.ok(['0.3.0-rc.1', '0.3.0-rc.2'].includes(evidence.hostVersion), `Unexpected Harness version: ${evidence.hostVersion}`)
   await page.locator('html[data-ag-prism-native]').waitFor({ state: 'attached' })
   // An isolated profile need not enable the experimental CPU inspector. Use
-  // the rc.1 launcher contract as a controlled CSS probe in that case.
+  // the shared launcher markup as a controlled CSS probe in that case.
   evidence.inspector = await page.evaluate(() => {
     const selector = 'button[class$="_launcher"][aria-haspopup="menu"][aria-label*="NodeJS"][aria-label*="CPU"]'
     const native = document.querySelector(selector)
@@ -125,7 +125,7 @@ try {
   })
   const probe = evidence.inspector
   assert.ok(probe.chinese && probe.english && probe.otherVisible && (!probe.nativePresent || probe.nativeHidden))
-  checks.push('rc.1 Inspector launcher markup is hidden with and without unread count; unrelated menu launcher stays visible')
+  checks.push(`${evidence.hostVersion} Inspector launcher markup is hidden with and without unread count; unrelated menu launcher stays visible`)
   await page.getByRole('button', { name: '账号菜单', exact: true }).click()
   await page.getByRole('menuitem', { name: '设置', exact: true }).click()
   await dialog.getByRole('button', { name: 'Prism 主题', exact: true }).click()
@@ -165,7 +165,7 @@ try {
   assert.ok(bundle?.installed && !bundle.error, 'Expected a healthy installed Prism bundle')
   assert.equal(bundle.version, version)
   evidence.listBundles = { args, httpStatus: response.status(), name: bundle.name, installed: bundle.installed, version: bundle.version }
-  checks.push('Trusted manual check issued the scoped rc.1 listBundles read and matched the installed package version')
+  checks.push(`Trusted manual check issued the scoped ${evidence.hostVersion} listBundles read and matched the installed package version`)
 
   evidence.status = await settled()
   assert.ok(Array.isArray(manualCatalog), 'Manual check must read a fresh release catalog')

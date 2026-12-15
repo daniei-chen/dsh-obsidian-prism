@@ -1,5 +1,9 @@
 # Upstream adaptation and settings status
 
+**v0.0.31.** [Installed results](upstream-evidence/native-v0.0.31.json) · [Reproduction](development.md).
+
+In normal Harness 0.3.0-rc.2 conversations only the scrolling transcript fades behind the composer. The input and companions remain outside the mask, so the live horizon reaches the bottom edge. A still frame stays visible in subtle mode and repaints after a covered resize. Separate overlay, embedded-agent and review layouts retain native behavior.
+
 **v0.0.30.** [Installed results](upstream-evidence/native-v0.0.30.json) · [Reproduction](development.md).
 
 The preview and conversation share the same three dark glow levels. The light and dark transitions each last 720 ms. Warm tones soften the background without changing semantic state colors. The outgoing canvas stays visible until the Worker paints. Switching between existing chats holds the last frame; a subsequent send resumes animation. Activity in side questions, subagents and the sidebar is excluded from the main glow. Native browser surfaces release it.

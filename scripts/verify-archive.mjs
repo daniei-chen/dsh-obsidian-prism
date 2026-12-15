@@ -67,5 +67,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const source = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
   const archive = resolve(process.argv[2] ?? `${source.name}-${source.version}.tgz`)
   const result = inspectPrismArchive(await readFile(archive), source.version)
+  assert.ok(source.dsh?.engines?.dsh, 'Missing Harness engine range in package.json')
+  assert.equal(result.manifest.dsh?.engines?.dsh, source.dsh.engines.dsh, 'Archive must support the same Harness releases as the source manifest')
   console.log(`Verified archive ${result.manifest.name}@${result.manifest.version}: ${result.files.size} files, host/client entries, ${chunks.length} deferred chunks, locales and notices.`)
 }

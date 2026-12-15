@@ -15,8 +15,8 @@
 [English](README.md) · [简体中文](README.zh.md)
 
 <p>
-  <a href="https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.30"><img src="https://img.shields.io/badge/release-v0.0.30-526EF0?style=flat-square" alt="v0.0.30"></a>
-  <a href="docs/installation.zh.md"><img src="https://img.shields.io/badge/Harness-0.3.0--rc.1-1688BC?style=flat-square" alt="集成目标 Harness 0.3.0-rc.1"></a>
+  <a href="https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.31"><img src="https://img.shields.io/badge/release-v0.0.31-526EF0?style=flat-square" alt="v0.0.31"></a>
+  <a href="docs/installation.zh.md"><img src="https://img.shields.io/badge/Harness-0.3.0--rc.2-1688BC?style=flat-square" alt="集成目标 Harness 0.3.0-rc.2"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-667085?style=flat-square" alt="GPL-3.0-only"></a>
   <a href="https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/plugin.yml"><img src="https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/plugin.yml/badge.svg" alt="插件检查"></a>
 </p>
@@ -65,13 +65,13 @@
 
 <a id="v0028"></a>
 
-## v0.0.30 更新
+## v0.0.31 更新
 
-- 深色模式下，三档光晕的亮度、范围和暖色表现与设置预览同步。进入对话时，深浅主题分别使用 720 毫秒的渐变。
-- 切换绘制线程时保留旧画面，等新画布画出首帧再切换。已有对话再次发送消息时，光晕随发送恢复。
-- 侧问、子代理和侧栏里的状态不再影响主对话光晕。原生浏览器占用画面时，释放背景光晕。
+- 修复输入框两侧和窗口底边的光晕被灰白色横条遮住的问题。输入框增高时，滚动到它背后的消息会逐渐隐去。
+- 轻微动效保留静态光晕；当窗口重新可见时，光晕可在原画布上恢复。
+- 适配 Harness 0.3.0-rc.2，沿用原生插件管理器和会话接口。
 
-[版本说明与适配范围](docs/releases/v0.0.30.md#integration-status)
+[版本说明与适配范围](docs/releases/v0.0.31.md#integration-status)
 
 <a id="v0027"></a>
 
@@ -109,7 +109,7 @@
 - **推理档位**。选中档位后，标签立即更新。滑块吸附到目标位置的过程中，刻度着色、填充透明度和星光速度逐帧跟随滑块。
 - **自定义 CSS**。在 `custom.css` 中分别设置界面、对话和代码字体。编辑器保存后，较早发出的读取请求即使晚到，也不会覆盖新样式。
 - **项目分区**。移动项目时可直接新建分区，也可调整分区顺序。搜索时临时展开匹配项，清空搜索后恢复原来的折叠状态。
-- **Chat 工具**。适配 Harness 0.3.0-rc.1，按当前作用域读取工具列表。列表暂时不可用时，Chat 会暂停工具调用，等列表恢复后再核对权限。
+- **Chat 工具**。适配 Harness 0.3.0-rc.1 和 rc.2，按当前作用域读取工具列表。列表暂时不可用时，Chat 会暂停工具调用，等列表恢复后再核对权限。
 - **提示词增强**。可手填模型 ID，也可按需获取所选服务的模型目录。固定的服务不可用时，增强器会停止请求，避免把草稿发往其他服务。连接测试只用固定消息，不带草稿或对话历史。
 
 [版本说明与适配范围](docs/releases/v0.0.24.md#integration-status)
@@ -128,7 +128,7 @@
 
 ## v0.0.20 更新
 
-- 适配 Harness 0.3.0-rc.1，修复「检查更新」参数报错，隐藏右下角的 Inspector 悬浮入口。
+- 适配 Harness 0.3.0-rc.1 和 rc.2，修复「检查更新」参数报错，隐藏右下角的 Inspector 悬浮入口。
 - 推理等级 Low、High、Max 在滑轨、选中模型和输入框旁同步变色。快捷键收放侧栏时，正文和输入框同步移动。
 - 用量浮窗支持长按排序和齿轮快捷设置。壁纸图库可分开筛选创意工坊媒体和场景。
 - 建议提示保护输入、选区、IME 和已有草稿，禁用后拒绝迟到响应。
@@ -250,7 +250,7 @@
 
 ## 安装与持续升级
 
-1. 下载 [dsh-obsidian-prism-0.0.30.tgz](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.30/dsh-obsidian-prism-0.0.30.tgz)。
+1. 下载 [dsh-obsidian-prism-0.0.31.tgz](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.31/dsh-obsidian-prism-0.0.31.tgz)。
 2. 在 **Harness → 插件 → 添加插件** 中选择文件或粘贴下载地址，然后启用 **Prism 主题**。
 3. 进入 **设置 → Prism 主题** 调整外观与伙伴。插件详情和主题设置顶部的升级卡会自动检查 GitHub，发现后续正式版后点击 **安装更新**，通过原生管理器原地升级。
 
@@ -261,7 +261,7 @@
 
 **从 v0.0.1 或 v0.0.2 升级？** 如果旧版按钮失败，在 **添加插件** 中粘贴已发布安装包的下载地址覆盖安装一次即可，保留现有主题和 profile 配置。自 v0.0.4 起已显式声明升级卡所需的 Remote 服务；已发布的旧版客户端无法事后获得该声明。是否需要刷新或重启，由 Harness 提示。
 
-集成目标为 **Harness 0.3.0-rc.1**，声明兼容范围为 `>=0.2.2-rc.5 <0.3.0 || 0.3.0-rc.1`。配置仍由 Harness 的 profile 管理，需要刷新或重启时会提示。[安装详情](docs/installation.zh.md) · [SHA-256 校验文件](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.30/SHA256SUMS.txt)
+集成目标为 **Harness 0.3.0-rc.2**，声明兼容范围为 `>=0.2.2-rc.5 <0.3.0 || 0.3.0-rc.1 || 0.3.0-rc.2`。配置仍由 Harness 的 profile 管理，需要刷新或重启时会提示。[安装详情](docs/installation.zh.md) · [SHA-256 校验文件](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.31/SHA256SUMS.txt)
 
 ## 开发插件
 

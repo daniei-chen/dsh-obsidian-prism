@@ -475,7 +475,7 @@ export class ConvAuraController {
     return factory({
       isDestroyed: () => this.destroyed,
       isHomeRippleEnabled: isNativePrismMotionEnabled,
-      isMotionStandardOrUltra: () => config().motionLevel === 'standard' || config().motionLevel === 'ultra',
+      isMotionStandardOrUltra: () => !config().osReducedMotion && (config().motionLevel === 'standard' || config().motionLevel === 'ultra'),
       isDarkTheme: () => config().colorScheme === 'dark',
       getMinFrameGapMs: () => {
         const targetFps = config().targetFps
@@ -493,26 +493,6 @@ export class ConvAuraController {
       getSeatParent: (view: HTMLElement) => view.closest('[data-prism-conversation-surface]') ?? view.parentElement,
       rippleCore: upstreamRippleCoreModule,
       rippleWorker: this.rippleWorker,
-      onRestingFrame: (canvas: HTMLCanvasElement | null, parent: HTMLElement | null, width: number, height: number) => {
-        if (parent === null) return
-        if (canvas === null || canvas.width === 0 || canvas.height === 0) {
-          parent.style.removeProperty('--ag-cs-conv-resting-image')
-          parent.style.removeProperty('--ag-cs-conv-resting-size')
-          return
-        }
-        // The native sticky input mask needs the same pixels as the settled
-        // upstream canvas. Capture on settlement and resize, never per frame.
-        let image: string
-        try {
-          image = canvas.toDataURL('image/png')
-        } catch {
-          // A lost drawing context may reject snapshot serialization until recovery.
-          return
-        }
-        if (!image.startsWith('data:image/png')) return
-        parent.style.setProperty('--ag-cs-conv-resting-image', `url("${image}")`)
-        parent.style.setProperty('--ag-cs-conv-resting-size', `${width}px ${height}px`)
-      },
       setAttrIfChanged: (element: Element, name: string, value: string) => {
         if (element.getAttribute(name) !== value) element.setAttribute(name, value)
       },

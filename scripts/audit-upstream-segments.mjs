@@ -73,6 +73,9 @@ export const RUNTIME_REVIEW_DOCUMENTS = [
   'dock-workspace-runtime-review',
   'conv-aura-runtime-review',
   'home-ripple-host-runtime-review',
+  'crystal-prism-core-runtime-review',
+  'home-studio-panel-runtime-review',
+  'prism-rim-canvas-runtime-review',
 ]
 // This is an explicit evidence allowlist, independent of channel/requirement status.
 export const REVIEW_DOCUMENTS = [

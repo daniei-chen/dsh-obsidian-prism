@@ -99,6 +99,9 @@ const expectedRuntimeReviews = [
   'dock-workspace-runtime-review',
   'conv-aura-runtime-review',
   'home-ripple-host-runtime-review',
+  'crystal-prism-core-runtime-review',
+  'home-studio-panel-runtime-review',
+  'prism-rim-canvas-runtime-review',
 ]
 
 describe('exhaustive pinned upstream segment inventory', () => {

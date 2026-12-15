@@ -95,7 +95,36 @@ html[data-ag-cs-style][data-ag-prism-native] [data-row-key^="session:"]:has([dat
 html[data-ag-cs-style][data-ag-prism-native] [data-prism-conversation-surface] { position: relative; isolation: isolate; }
 html[data-ag-cs-style][data-ag-prism-native] [data-phase="active"] { background-color: transparent !important; }
 html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] [data-prism-conversation-surface] { background-color: var(--prism-native-main-surface); }
-html[data-ag-cs-style][data-ag-prism-native] [data-slot="main.conversation"] { --ag-cs-conv-resting-image: inherit; --ag-cs-conv-resting-size: inherit; }
+/* beta.10 style.css:326–330 keeps the horizon behind a transparent chat.
+   The Harness composer shares the scroller with the transcript. Fade only
+   the transcript: an opaque seat or a Worker PNG would cut the live frame.
+   The view is the scroll content minus the sticky seat. Moving the mask by
+   (view height - viewport height + seat height) follows scrollTop exactly.
+   No scroll listener, layout write or new React wrapper is required. */
+@keyframes prism-transcript-viewport {
+  from { mask-position: 0 0; }
+  to { mask-position: 0 calc(100% + var(--dsh-composer-height)); }
+}
+@supports (animation-timeline: scroll()) {
+  html[data-ag-cs-style][data-ag-prism-native] [data-prism-conversation-surface]:has(> .ag-cs-conv-aura-host)
+  [data-conversation-content][data-content-phase="active"] [data-conversation-scroll][style*="--dsh-composer-height"][style*="--dsh-conversation-viewport-height"]:not(:has([data-conversation-composer-overlay])):has(> [data-composer-seat]) {
+    & > [data-slot="conversation.session"] > div:has(> [data-slot="conversation.view"]) {
+      mask-image: linear-gradient(to bottom, #000 calc(100% - var(--dsh-composer-height)), transparent calc(100% - var(--dsh-composer-height) + 36px));
+      mask-size: 100% var(--dsh-conversation-viewport-height);
+      mask-repeat: no-repeat;
+      /* Longhands keep Lightning CSS from folding scroll() into an
+         animation shorthand that Chromium rejects in the shipped bundle. */
+      animation-name: prism-transcript-viewport;
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: scroll(nearest block);
+    }
+    &:has(> [data-slot="conversation.session"] > div > [data-slot="conversation.view"]) > [data-composer-seat] {
+      background: none;
+    }
+  }
+}
 html[data-ag-cs-style][data-ag-prism-native][data-ag-prism-wallpaper="on"] [data-prism-conversation-surface] { background-color: transparent; }
 html[data-ag-cs-style][data-ag-prism-native][data-ag-prism-wallpaper="on"] [data-phase="hero"] { background-color: transparent; }
 html[data-ag-cs-style][data-ag-prism-native][data-ag-prism-wallpaper="on"] [data-conversation-content] {

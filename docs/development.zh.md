@@ -1,5 +1,52 @@
 # 插件开发
 
+## 在 Harness 0.3.0-rc.2 上复测 v0.0.31
+
+使用同一套已安装的 rc.2 可执行文件和 ASAR 内的 CLI。按实际安装目录和预先准备的测试目录调整下方 PowerShell 示例。显式将 `PRISM_DESKTOP_CLI` 指向 `resources/app.asar` 内的入口，保留宿主原有 CLI。
+
+```powershell
+$prismInstall = 'C:/Program Files/DeepSeek Harness'
+$env:PRISM_DESKTOP_EXECUTABLE = "$prismInstall/DeepSeek Harness.exe"
+$env:PRISM_DESKTOP_CLI = "$prismInstall/resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js"
+$env:PRISM_BROWSER_TEST_HOME = '.artifacts/v31-synthetic'
+$env:PRISM_MASCOT_TEST_HOME = $env:PRISM_BROWSER_TEST_HOME
+$prismRun = ".artifacts/v31-rc2-$(Get-Date -Format yyyyMMdd-HHmmss)"
+```
+
+- 只使用 `.artifacts/` 下已停止、可丢弃的合成 profile。两个 `TEST_HOME` 变量都指向包含 `profiles/web` 的目录。禁止使用日常 profile、真实凭据或私人会话。通过原生插件管理器安装完整的 v0.0.31，已安装的 `lib/*.js` 须与当前构建逐字节一致。
+- 使用中文界面，启用 `ui-sidebar-browser`，关闭自动更新，模型供应商只允许 `http://127.0.0.1:5192`。预置至少两条标题以 `RC8 原生会话验收` 开头的会话，并准备一条长回复，可沿用 `Prism local content acceptance.` 会话。复测时不提交提示词。
+- 在仓库根目录串行运行。浏览器脚本在 **5193**、伙伴脚本在 **5195** 自行启停 Host，每次等上一个进程退出后再继续。每次运行都在 `.artifacts/` 下使用新的输出目录，与 profile 互不嵌套。不要将 profile、日志、带认证信息的地址或截图提交到 Git。
+
+### 对话底部光效：6 项安装检查通过
+
+[实测记录](upstream-evidence/native-v0.0.31.json)比较光效正常和临时隐藏的画面，在 2048×1114、1680×970、2560×1392 下检查输入框两侧与屏幕底边。长正文高度与遮挡比例是受控输入。
+
+```powershell
+$env:PRISM_BROWSER_OUTPUT = "$prismRun/horizon"
+node tests/native-browser-isolated.mjs --horizon
+```
+
+1. 在浅色会话中检查输入框两侧和屏幕底边最后一行像素。光晕应延伸至底边，不应出现灰白横条。调整窗口大小、切换已有会话后再检查一次。
+2. 将长文滚动到底再向上滚动。应只有经过输入框背后的正文淡出，滚到底时最后一行应完整可读。
+3. 聚焦输入区，将草稿扩展到多行再清空。淡出边界应随输入框高度变化，光标、控件和伙伴应保持可见，输入区应能正常编辑。
+
+### Worker、更新与伙伴复测
+
+```powershell
+$env:PRISM_BROWSER_OUTPUT = "$prismRun/ripple-workers"
+node tests/native-browser-isolated.mjs --ripple-workers
+$env:PRISM_BROWSER_OUTPUT = "$prismRun/update-check"
+node tests/native-browser-isolated.mjs --update-check
+$env:PRISM_MASCOT_OUTPUT = "$prismRun/mascot"
+pnpm run test:native:mascot
+```
+
+- **`--ripple-workers`** 检查 Worker 首帧交付前旧画布是否可见，切换已有会话时是否复用已绘制的画布。受控遮挡率从 79% → 80% → 20% 时，应依次继续绘制、暂停、恢复。另查 Worker 故障回退和禁用后的资源清理。
+- **`--update-check`** 核对 `update-check.json` 中的 `hostVersion` 为 `0.3.0-rc.2`，手动检查时 `listBundles` 返回安装版本 `0.0.31`，安装包写入记录 `writes` 为空。检查延迟的 HTTP 503 是否无法覆盖新渠道结果，以及原渠道是否恢复。分别记录受控空目录 `controlled-empty-catalog` 和真实 `github` 查询。
+- **伙伴（mascot）** 在伙伴测试的 `result.json` 中检查切换已有会话时是否保留同一舞台、角色和画布。新建会话时应依次播放 `dive-out` 和 `pop-in`，结束后移除临时覆盖层。
+
+## 历史复测记录
+
 **v0.0.30 复测。** 设置 PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1 后运行 `pnpm test tests/beta10-conversation-optics.spec.ts tests/conv-aura-worker-upgrade.client.spec.ts tests/stream-runtime-review.client.spec.ts`，执行固定上游代码对照 1,416 组光学参数。按下方说明使用隔离配置，依次运行 `node tests/native-browser-isolated.mjs --ripple-workers` 和 `node tests/native-browser-isolated.mjs --typography`，分别使用独立输出目录。观察首帧消息交付前旧画布是否可见、切换聊天后是否停绘、故障后是否只补绘一次，以及三档暗色、暖色和还原后的颜色。[范围及受控输入](upstream-evidence/native-v0.0.30.json)。
 
 **v0.0.29 复测。** 启用固定上游夹具后运行 `pnpm test tests/beta10-horizon.client.spec.ts tests/home-ripple-foreground.client.spec.ts tests/upstream-beta10-optics.client.spec.ts tests/ripple-aura.client.spec.ts`。核对 12 个二维参考帧、静止画面的配色更新，以及选区越过输入框边界的行为。用相同归档在隔离配置中串行运行 `tests/native-browser-isolated.mjs --ripple-workers` 和 `tests/native-wallpaper.mjs`。检查首页关闭后的会话、受控的 79% → 80% → 20% 遮挡、同一绘制线程换色、关闭与恢复、宿主保存底部光晕设置。[实测范围](upstream-evidence/native-v0.0.29.json)。
@@ -160,12 +207,12 @@ v0.0.18 安装验收可运行 `node tests/native-browser-isolated.mjs --next-ver
 
 ## 环境要求
 
-使用 Node.js 24+ 与 pnpm 11.7.0。实际集成验收针对已安装的 Harness `0.2.2-rc.5`，无需克隆 Harness 源码或替换其 CLI。
+使用 Node.js 24+ 与 pnpm 11.7.0。v0.0.31 复测目标为已安装的 Harness `0.3.0-rc.2`。早期集成验收使用 `0.2.2-rc.5`。无需克隆 Harness 源码或替换其 CLI。
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm run check
-pnpm pack
+pnpm run pack:plugin
 ```
 
 `check` 检查核心配置、schema、发行、布局和 Chat 策略类型，运行插件测试，构建两个入口及十六个延迟模块，并检查包注册与文档链接。浏览器适配器由 esbuild 编译，再通过下方的宿主安装验收验证。生成的 `lib/` 和 `.tgz` 文件不进入 Git。
@@ -434,9 +481,9 @@ Escape 返回滑块且保留原生模型菜单、恢复默认后重载和 390px 
 100/125/150/200% 缩放、桌面与 390px 宽度，以及静止、趴下、睡眠、叠放、抛起和落地。
 截图与坐标证据保存在 `.artifacts/companion-baseline`。
 
-保持 `package.json`、`src/theme/shared/prism-release.ts` 和语言描述中的版本一致。构建和验证通过后运行 `pnpm pack`。包内 `manifest.name` 为 `dsh-obsidian-prism`，因此默认打包文件名为 `dsh-obsidian-prism-<version>.tgz`。
+同步更新 `package.json`、`src/theme/shared/prism-release.ts` 和语言描述中的版本。运行 `pnpm run pack:plugin`，核对归档清单、版本及 Harness 兼容范围。
 
-v0.0.18 的公开发布资产必须命名为 **`dsh-obsidian-prism-0.0.18.tgz`**。须先将默认打包产物正规化重命名为这一确切名称，再将该资产及其 SHA-256 校验文件上传至 GitHub Release。归档重命名后，包内清单名称仍为 `dsh-obsidian-prism`。升级器严格匹配公开资产名和发行下载地址，因此必须完成这一步正规化。已发布的发行版和标签保持不变，后续源码维护先进入 `main`，随下一版本发布。
+v0.0.31 的公开安装包必须命名为 `dsh-obsidian-prism-0.0.31.tgz`。核对下载地址并随包发布 `SHA256SUMS.txt`，保持已发布的版本标签和资产不变。
 
 新增验收：`test:native:runtime` 验证原版增强/还原/冲突、焦点、上下文保护及不发送模型请求的可编辑重开摘要；`test:native:power` 验证模拟电池状态；`test:native:custom-css` 验证实际样式、热更新和冲突。`test:native:desktop-attachments` 在 Windows 独立桌面配置开启防抢焦点功能后运行真实资源管理器拖拽，覆盖八种组合及引用草稿的切换和整次重启恢复。不要与日常应用共用配置。
 

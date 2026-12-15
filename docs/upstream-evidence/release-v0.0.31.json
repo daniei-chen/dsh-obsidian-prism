@@ -1,0 +1,162 @@
+{
+  "date": "2026-12-15",
+  "version": "0.0.31",
+  "harness": "0.3.0-rc.2",
+  "completeParity": false,
+  "fullCheck": {
+    "files": 232,
+    "tests": 3312,
+    "pinnedFixtureRequired": true,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true
+  },
+  "nativeFunctionalChecks": 113,
+  "nativeGroups": {
+    "horizon": 6,
+    "ripple": 14,
+    "sidebar": 18,
+    "effort": 13,
+    "update": 5,
+    "typography": 15,
+    "mascot": 16,
+    "enhancerHost": 26
+  },
+  "nativeInstallation": [
+    {
+      "phase": "first",
+      "checks": [
+        "Native Add Plugin installs the complete archive without manual extraction",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    },
+    {
+      "phase": "cold",
+      "checks": [
+        "Cold restart activates the package with no stale path or locale diagnostic",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    }
+  ],
+  "limits": [
+    "Isolated Harness web profiles and headless Chromium. The local model fixture did not receive user prompts. The 26 local Host checks after cold start are counted once in enhancerHost.",
+    "The installed visibility poller consumed controlled coverage values and a desktop marker. Blur was simulated while visible; pointer exit used Chromium mouse input. Draw counts are posts to a real Worker, not GPU frame acknowledgements or physical OS overlap measurements.",
+    "The Worker, WebGL2 draws and restored canvas readback ran in Chromium. Worker readiness and first-frame delivery were gated for observation. Palette inputs and messageerror were controlled. This does not measure physical display cadence.",
+    "Installed dark settings preview and conversation uniforms were sampled on one fixture. The full light/dark and transient-phase comparison uses the pinned source in focused tests.",
+    "Screenshots at 2048×1114, 1680×970 and 2560×1392 used the normal conversation layout, controlled long transcript height and real scrolling. Overlay layouts, physical OS coverage and hardware frame rates are outside this check.",
+    "The first horizon probe sampled inside the resized card; corrected probes follow its real edges. A moving mascot initially timed out waiting for stable geometry; the accepted run checked hit testing and used real mouse input.",
+    "Entry and manual update reads used GitHub before publication. Channel race responses and Inspector markup were controlled; no system Inspector was present. Installation covered Add Plugin and cold startup, not an in-place upgrade from v0.0.30."
+  ],
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "sourceReview": {
+    "trackedPaths": 750,
+    "bytes": 38928443,
+    "textFiles": 741,
+    "binaryFiles": 9,
+    "textLines": 542477,
+    "reviewedFiles": 121,
+    "partiallyReviewedFiles": 11,
+    "unreviewedFiles": 618,
+    "reviewedSegments": 2960,
+    "reviewedLines": 55537,
+    "unreviewedLines": 486940
+  },
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 52776,
+      "sha256": "d657792815c5a34eadbd7ea0bb0f1c74557e2ca86d4a6dd1bcfae7197a09dae7"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28780,
+      "sha256": "1cdbe094209c34a222d479a986a16117f754c88279d5fc871424f4ad1d176946"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 67160,
+      "sha256": "99e9c45710f33fe7f43cc72bac37a19650b4d721cddbbaf8c0c7d9e7e0c2ee22"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8626,
+      "sha256": "4a739c9c3ba8f4b54ecd92c99243399340c45dc2981c163dc9d8a7d1cd3cf30c"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 278005,
+      "sha256": "6a376650aab91454aa3df9fff155926d47eda64889521ac9a76e75d50cdd0ac5"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 297976,
+      "sha256": "38958f553f08dbd6155703598eedba5d8a18c7682cbda9c25ee4a14b705b2894"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3368491,
+      "sha256": "64da7cff908586f2e3d4c99d5cf237c28dd54fdf83cafee39c80169cdb0b887e"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 47823,
+      "sha256": "1032c1f4fba028f6d38b302a9c805f46c77d509f52b0c7b1f11fb3f93a79ea52"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30727,
+      "sha256": "c9957be5292699ed75e9f19f8c09bd10c50bfeac0b96308338b193f1ae3c73b9"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 286723,
+      "sha256": "777b309631c61b3244af5b0af44ad98bec032e0284eca9333548d77a5df66966"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 298927,
+      "sha256": "404ca128f5ce0c54c5ebdddd777e268b9648ce44c4007ef619fe6642a382beb0"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 352613,
+      "sha256": "be2d751ef1851438bb1ec2331d37ac383537f69b04320b7144fc14549c6241f9"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1761964,
+      "sha256": "957d1a772a06daa206df4ce64b6a5620177cf6e0e884976173d682addd675839"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 301275,
+      "sha256": "818a03d5dfda95862b1c738d585e088a08d1ad0d73a25bcfb26c3b9fa61f85aa"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 305466,
+      "sha256": "75105e3d1d070139d5b49cd027028cb4e8bc38f8292f11aa99daf513aa1901eb"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 886949,
+      "sha256": "e09a0f2e1ccb7b1fa2103a124992a42522dad8a7ad0bf00c41934b1979561126"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 612838,
+      "sha256": "ae22ce25eb44d99139979bae4f1a965177ff9baf8760fb856eb7fb0243147512"
+    }
+  ],
+  "sha256": "f84776f8060a4144f7d3d013398ac9a11bf798245813bce45217d6244ce8c611",
+  "bytes": 2573454,
+  "files": 30,
+  "nativeFunctionalEvidence": "docs/upstream-evidence/native-v0.0.31.json"
+}

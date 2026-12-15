@@ -502,9 +502,9 @@ try {
     const host = document.querySelector('.ag-cs-conv-aura-host')
     const stage = document.querySelector('[data-mascot-stage]')
     globalThis.__prismContinuity = { host, stage, canvas: host?.querySelector('canvas'), actors: [...stage.querySelectorAll('[data-mascot-id]')] }
-    return { image: host.parentElement.style.getPropertyValue('--ag-cs-conv-resting-image'), phase: host.getAttribute('data-aura-phase') }
+    return { backing: [...host.querySelectorAll('canvas')].map(c => [c.width, c.height]), phase: host.getAttribute('data-aura-phase') }
   })
-  assert.ok(continuity.image.startsWith('url("data:image/png'), 'settled native horizon must have a painted snapshot')
+  assert.ok(continuity.backing.length === 1 && continuity.backing[0].every(n => n > 0), 'retain the painted horizon backing')
   const sessionRows = page.locator('[data-row-key^="session:"]').filter({ hasText: /RC8|Prism · 原生对话与工作区/ })
   for (const index of [1, 2, 0, 3, 1, 0]) {
     const destination = sessionRows.nth(index)
@@ -517,14 +517,14 @@ try {
       return {
         hostConnected: host.isConnected, sameCanvas: host.querySelector('canvas') === canvas,
         stageConnected: stage.isConnected, sameActors: actors.every(actor => stage.contains(actor)),
-        image: host.parentElement.style.getPropertyValue('--ag-cs-conv-resting-image'),
+        backing: [...host.querySelectorAll('canvas')].map(c => [c.width, c.height]),
         phase: host.getAttribute('data-aura-phase'), veil: document.querySelectorAll('.ag-cs-liftoff-veil').length,
       }
     })
     assert.deepEqual(after, { hostConnected: true, sameCanvas: true, stageConnected: true, sameActors: true, ...continuity, veil: 0 })
   }
-  evidence.continuity = { switches: 6, sameCanvas: true, sameSnapshot: true, sameActors: true, entranceVeils: 0 }
-  recordCheck('existing sessions retain the exact horizon snapshot, canvas and companion nodes across six switches')
+  evidence.continuity = { switches: 6, sameCanvas: true, sameBackingSize: true, sameActors: true, entranceVeils: 0 }
+  recordCheck('existing sessions retain the same horizon backing size, canvas and companion nodes across six switches')
   await checkSeasonalAndBlur()
 
   await page.getByRole('button', { name: /选择模型，当前/ }).click()

@@ -1,6 +1,5 @@
 /** Real-time endurance over an isolated, synthetic native profile. Never targets the daily desktop app. */
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
 import { mkdir, writeFile, appendFile } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
 import { chromium } from 'playwright'
@@ -34,24 +33,24 @@ async function remember() {
     const host = document.querySelector('.ag-cs-conv-aura-host'), stage = document.querySelector('[data-mascot-stage]')
     if (!host || !stage) throw new Error('The endurance fixture must enable conversation glow and quad-minis')
     window.__prismSoak = { host, canvas: host.querySelector('canvas'), stage, actors: [...stage.querySelectorAll('[data-mascot-id]')] }
-    return { image: host.parentElement.style.getPropertyValue('--ag-cs-conv-resting-image'), actors: window.__prismSoak.actors.length }
+    return { backing: [...host.querySelectorAll('canvas')].map(c => [c.width, c.height]), actors: window.__prismSoak.actors.length }
   })
-  assert.ok(state.image.startsWith('url("data:image/png'))
+  assert.ok(state.backing.length === 1 && state.backing[0].every(n => n > 0))
   assert.equal(state.actors, 4)
-  return { image: createHash('sha256').update(state.image).digest('hex') }
+  return state.backing
 }
 async function continuity(expected) {
   const state = await page.evaluate(() => {
     const { host, canvas, stage, actors } = window.__prismSoak
     return { sameCanvas: host.isConnected && host.querySelector('canvas') === canvas,
       sameActors: stage.isConnected && actors.every(actor => stage.contains(actor)),
-      image: host.parentElement.style.getPropertyValue('--ag-cs-conv-resting-image'),
+      backing: [...host.querySelectorAll('canvas')].map(c => [c.width, c.height]),
       veils: document.querySelectorAll('.ag-cs-liftoff-veil').length,
       snow: document.querySelectorAll('[data-prism-seasonal-snow]').length,
       rigs: document.querySelectorAll('[data-mascot-stage]').length }
   })
   assert.equal(state.sameCanvas, true); assert.equal(state.sameActors, true)
-  assert.equal(createHash('sha256').update(state.image).digest('hex'), expected.image)
+  assert.deepEqual(state.backing, expected)
   assert.equal(state.veils, 0); assert.equal(state.snow, 1); assert.equal(state.rigs, 1)
 }
 async function resourceSample() {

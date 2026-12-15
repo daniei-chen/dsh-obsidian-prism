@@ -15,8 +15,8 @@ An optical theme for **DeepSeek Harness**: a continuous horizon, a small compani
 [English](README.md) · [简体中文](README.zh.md)
 
 <p>
-  <a href="https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.30"><img src="https://img.shields.io/badge/release-v0.0.30-526EF0?style=flat-square" alt="Release v0.0.30"></a>
-  <a href="docs/installation.md"><img src="https://img.shields.io/badge/Harness-0.3.0--rc.1-1688BC?style=flat-square" alt="Harness 0.3.0-rc.1 integration target"></a>
+  <a href="https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.31"><img src="https://img.shields.io/badge/release-v0.0.31-526EF0?style=flat-square" alt="Release v0.0.31"></a>
+  <a href="docs/installation.md"><img src="https://img.shields.io/badge/Harness-0.3.0--rc.2-1688BC?style=flat-square" alt="Harness 0.3.0-rc.2 integration target"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-667085?style=flat-square" alt="GPL-3.0-only"></a>
   <a href="https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/plugin.yml"><img src="https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/plugin.yml/badge.svg" alt="Plugin checks"></a>
 </p>
@@ -65,13 +65,13 @@ Static appearance preview from the published v0.0.17 assets.
 
 <a id="v0028"></a>
 
-## What's new in v0.0.30
+## What's new in v0.0.31
 
-- Dark glow levels and warm tones follow the preview. Light and dark themes use separate 720 ms transitions into chat.
-- The existing glow stays visible until its replacement paints a frame. Sending in a previously opened chat resumes the glow.
-- Side questions, subagents and sidebar controls no longer drive the main conversation glow. Opening a native browser surface releases the background glow.
+- The conversation glow reaches the lower edge on both sides of the composer. Scrolling text fades behind the composer as it grows.
+- Subtle motion retains a still frame. The glow can recover on the same canvas when the window becomes visible again.
+- Supports Harness 0.3.0-rc.2 through its native plugin manager and session interfaces.
 
-[Release notes and integration scope](docs/releases/v0.0.30.md#integration-status)
+[Release notes and integration scope](docs/releases/v0.0.31.md#integration-status)
 
 <a id="v0027"></a>
 
@@ -109,7 +109,7 @@ Static appearance preview from the published v0.0.17 assets.
 - **Reasoning effort.** The label shows the selected level immediately. As the knob settles, tick colors, fill opacity and star speed follow its position frame by frame.
 - **Custom CSS.** Set separate fonts for the interface, chat and code in `custom.css`. A late reload can no longer undo a newer editor save.
 - **Project partitions.** Create a partition as you move a project, reorder partitions and search folded groups. Clearing the search restores your previous folds.
-- **Chat tools.** Chat uses the tool list for its own scope on Harness 0.3.0-rc.1. If that list is unavailable, Chat blocks tool calls until it can check them again.
+- **Chat tools.** Chat uses the tool list for its own scope on Harness 0.3.0-rc.1 and rc.2. If that list is unavailable, Chat blocks tool calls until it can check them again.
 - **Prompt enhancer.** Enter a model ID or fetch the selected endpoint’s catalog on demand. If a pinned endpoint becomes unavailable, Prism stops instead of sending the draft to another service. Connection tests use a fixed message and exclude your draft and chat history.
 
 [Release notes and integration scope](docs/releases/v0.0.24.md#integration-status)
@@ -128,7 +128,7 @@ Static appearance preview from the published v0.0.17 assets.
 
 ## What's new in v0.0.20
 
-- Harness 0.3.0-rc.1: update checks use the new plugin manager contract. The duplicate Inspector shortcut is hidden while the theme is active.
+- Harness 0.3.0-rc.1 and rc.2: update checks use the new plugin manager contract. The duplicate Inspector shortcut is hidden while the theme is active.
 - Low, High and Max use consistent colors on the slider, active model and composer. Sidebar shortcuts move the chat and composer together.
 - Hold a telemetry section to reorder it, or open the gear to adjust metrics. The wallpaper gallery separates Workshop media and scenes.
 - Ghost suggestions protect input, IME and existing drafts, rejecting stale replies after disable.
@@ -252,7 +252,7 @@ these differences are documented rather than exposed as working settings.
 
 ## Install and keep up to date
 
-1. Download [dsh-obsidian-prism-0.0.30.tgz](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.30/dsh-obsidian-prism-0.0.30.tgz).
+1. Download [dsh-obsidian-prism-0.0.31.tgz](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.31/dsh-obsidian-prism-0.0.31.tgz).
 2. In **Harness → Plugins → Add Plugin**, choose the file or paste its download URL, then enable **Prism Theme**.
 3. Open **Settings → Prism Theme** for appearance and companions. Update cards at the top of plugin details and theme settings check GitHub automatically; select **Install update** to upgrade in place.
 
@@ -264,7 +264,7 @@ Harness reports whether the installed update needs a refresh or restart.
 
 **Coming from v0.0.1 or v0.0.2?** If the old update button fails, paste the download URL of a published archive into **Add Plugin**. Keep the existing installation and profile settings. Since v0.0.4 the plugin explicitly declares the Remote service needed by its update card; published older clients cannot acquire that declaration retroactively.
 
-Integration target: **Harness 0.3.0-rc.1**. Declared compatibility: `>=0.2.2-rc.5 <0.3.0 || 0.3.0-rc.1`. Harness owns profile settings and reports whether a refresh or restart is required. [Installation details](docs/installation.md) · [SHA-256 checksums](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.30/SHA256SUMS.txt)
+Integration target: **Harness 0.3.0-rc.2**. Declared compatibility: `>=0.2.2-rc.5 <0.3.0 || 0.3.0-rc.1 || 0.3.0-rc.2`. Harness owns profile settings and reports whether a refresh or restart is required. [Installation details](docs/installation.md) · [SHA-256 checksums](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.31/SHA256SUMS.txt)
 
 ## Develop the plugin
 

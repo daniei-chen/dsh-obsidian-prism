@@ -20,6 +20,7 @@ assert.ok(process.env.PRISM_BROWSER_TEST_HOME, 'Set PRISM_BROWSER_TEST_HOME; nev
 const home = await realpath(confined(process.env.PRISM_BROWSER_TEST_HOME)); confined(home)
 const output = confined(process.env.PRISM_BROWSER_OUTPUT ?? '.artifacts/native-browser-isolated')
 const suite = {
+  '--horizon': ['tests/native-horizon.mjs', 'horizon.json'],
   '--sidebar-followup': ['tests/native-port-followup.mjs', 'port-followup.json', '--sidebar-only'],
   '--compat-followup': ['tests/native-compat-followup.mjs', 'compat-followup.json'],
   '--settings-compat': ['tests/native-settings-compat.mjs', 'settings-compat.json'],
@@ -63,7 +64,7 @@ const installed = join(home, 'profiles/web/node_modules', manifest.name)
 const installedFiles = []
 for (const file of (await readdir('lib')).filter(file => file.endsWith('.js')).sort()) {
   const built = await readFile(join('lib', file)), actual = await readFile(join(installed, 'lib', file))
-  assert.deepEqual(actual, built, `Install the current build: ${file}`)
+  assert.ok(actual.equals(built), `Install the current build: ${file}`)
   installedFiles.push({ file: `lib/${file}`, bytes: actual.length, sha256: createHash('sha256').update(actual).digest('hex') })
 }
 assert.ok(installedFiles.length > 2, 'Build and install the complete plugin first')

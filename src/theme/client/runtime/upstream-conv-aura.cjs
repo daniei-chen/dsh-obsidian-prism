@@ -211,7 +211,7 @@
   }
 
   function invokeConvGlowDraw(glow, now, dark, still, opt, ambientIntensity = 1, spectrum = undefined, wallpaper = null) {
-    if (!glow) return;
+    if (!glow) return false;
     try {
       const extra = DRAW_EXTRA_BUF;
       extra.reach = opt.reach; extra.prism = opt.prism; extra.surge = opt.surge; extra.speed = opt.speed;
@@ -221,12 +221,11 @@
       extra.semantic = opt.semantic || 'none'; extra.ambientIntensity = ambientIntensity;
       extra.still = !!(still); extra.spectrum = spectrum !== undefined && spectrum !== null ? spectrum : undefined;
       if (still && isF(glow.drawStaticSnapshot)) {
-        extra.still = true;
-        glow.drawStaticSnapshot(now, dark, opt.strength, extra);
-        return;
+        return glow.drawStaticSnapshot(now, dark, opt.strength, extra) !== false;
       }
-      if (isF(glow.draw)) glow.draw(now, dark, opt.strength, extra);
+      if (isF(glow.draw)) return glow.draw(now, dark, opt.strength, extra) !== false;
     } catch {}
+    return false;
   }
 
   function createConvAuraController({
@@ -249,7 +248,7 @@
   }) {
     const cvSel = selectorOf(conversationViewSelector);
     let convAura = null, preferredView = null, overrideAmbient = null, overrideSpectrum = null;
-    let externalAwaiting = null, externalErrorPending = false, wb = false;
+    let externalAwaiting = null, externalErrorPending = false;
     const WB = 'data-prism-motion-occluded', PM_A = 'data-ag-cs-perf-mode';
     const PP_OPEN = 'data-ag-pp-open';
     const getHtml = () => getD()?.documentElement || null;
@@ -456,6 +455,7 @@
       const convView = findConvAuraView(), docRef = getD();
       const seatParent = convView ? getSeatParent?.(convView) || convView.parentElement || convView : null;
       if (!convView || !seatParent || !docRef) {
+        if (convAura && isH()) convAura.releaseBacking();
         if (convAura) park();
         return;
       }
@@ -488,7 +488,7 @@
             a.decisionHolding = a.unfocusedHold = false; a.sleepReason = '';
             a.phase = phaseRe; a.phaseAt = phaseRe === 'idle' ? nowRe - IDLE_MS : nowRe;
           }
-          if (resized || (!a.routeHeld && (previousPhase !== phaseRe || !a.sleeping))) a.wake(true);
+          if (!a.routeHeld && (resized || previousPhase !== phaseRe || !a.sleeping)) a.wake(true);
           if (previousSeat !== seatParent) {
             if (!a.backingReleased) onRestingFrame?.(a.canvas, seatParent, a.width, a.height);
             onRestingFrame?.(null, previousSeat);
@@ -497,10 +497,13 @@
           return;
         }
         const prevPhase = a.phase, nextPhase = advancePhase(readNowMs());
-        if (!isAB()) wb = false;
         if (isH()) { a.releaseBacking?.(); return; }
-        if (!isMotionStandardOrUltra() || isP()) {
-          if (!a.sleeping || (!isMotionStandardOrUltra() && !a.backingReleased)) a.wake(true);
+        if (isP()) {
+          if (a.sleepReason !== 'hidden') a.wake(true);
+          return;
+        }
+        if (a.routeHeld || !isMotionStandardOrUltra()) {
+          if (!a.hasRestingFrame()) a.wake(true);
           return;
         }
         const nowSync = readNowMs();
@@ -547,6 +550,7 @@
       };
 
       let frameWanted = false, drawnOnce = false, lastGpuDrawAt = 0, forceImmediateDraw = false;
+      let lastStill = false, paintedKey = '';
       let bkRel = false, pendingW = 0, pendingH = 0, hasPendingResize = false, lastRoAt = -1;
       let gLost = false, recTries = 0, workerFailed = false, lastPerfKey = getPerfMode();
 
@@ -608,9 +612,11 @@
         resyncGlow();
       }
 
-      function opticsKey() {
-        return [isDarkTheme(), ga('data-ag-cs-dark-aura'), ga('data-ag-cs-palette'), resolveSpectrum(), resolveAmbient(), getPerfMode()].join('|');
+      function opticsKey(dark = isDarkTheme(), tier = ga('data-ag-cs-dark-aura') || 'subtle', spectrum = resolveSpectrum(),
+        ambient = resolveAmbient() * (wallpaper?.scale ?? 1), perf = getPerfMode()) {
+        return [dark, dark && tier, ga('data-ag-cs-palette'), spectrum, ambient, perf, wallpaper?.key, state.phase, state.phaseAt].join('|');
       }
+      state.hasRestingFrame = () => drawnOnce && (state.routeHeld || (state.sleeping && lastStill)) && hasCvBuf() && paintedKey === opticsKey();
 
       function upgradeToWorker() {
         const wm = rw();
@@ -622,17 +628,18 @@
         canvas.className = 'ag-cs-conv-glow';
         canvas.style.opacity = '0';
         host.appendChild(canvas);
-        const pending = stage = { canvas, glow: null, timeout: 0, phase: state.phase, phaseAt: state.phaseAt, opticsKey: opticsKey() };
+        const pending = stage = { canvas, glow: null, timeout: 0, opticsKey: opticsKey() };
         const commit = () => {
           if (stage !== pending || !pending.glow) return;
-          if (!eligible() || !canvas.isConnected || pending.opticsKey !== opticsKey() || pending.phase !== state.phase || pending.phaseAt !== state.phaseAt) return abortStage();
+          if (!eligible() || !canvas.isConnected || pending.opticsKey !== opticsKey()) return abortStage();
           const previous = state.glow, previousCanvas = glowCanvas;
           stage = null;
           clearTimeout(pending.timeout);
           glowCanvas = state.canvas = canvas;
           state.glow = pending.glow;
           canvas.style.opacity = '';
-          drawnOnce = true;
+          drawnOnce = lastStill = true;
+          paintedKey = pending.opticsKey;
           try { previous.dispose?.(true); } catch {}
           previousCanvas.remove();
           if (state.sleeping) state.glow.setPaused?.(true);
@@ -767,7 +774,7 @@
       function layout(forceRead = false) {
         if (isH()) return releaseBacking();
         const pmChanged = getPerfMode() !== lastPerfKey;
-        if (!forceRead && !pmChanged && !bkRel && state.ro && state.width > 0 && state.height > 0) return;
+        if (!forceRead && !pmChanged && !bkRel && state.ro && state.width > 0 && state.height > 0 && hasCvBuf()) return;
         const sp = state.seatParent || seatParent, cv = state.convView || convView;
         const w = sp?.clientWidth || cv?.clientWidth || 0, parentH = sp?.clientHeight || cv?.clientHeight || 0;
         if (w > 0 && parentH > 0) applySize(w, parentH);
@@ -779,6 +786,9 @@
 
       function enterAuraSleep(reason = 'settled') {
         if (reason === 'hidden' || reason === 'route-held') abortStage();
+        // Pausing drops queued animation. Even a queued still is discarded if
+        // the Worker becomes ready while its host is occluded.
+        if (reason === 'hidden' && isWorkerGlow() && state.glow.getStats?.()?.firstFrame === false) drawnOnce = false;
         if (state.timer) { clearTimeout(state.timer); state.timer = 0; }
         if (state.rafId && isF(G.cancelAnimationFrame)) { cancelAnimationFrame(state.rafId); state.rafId = 0; }
         frameWanted = false;
@@ -792,8 +802,12 @@
         state.rafId = 0;
         frameWanted = false;
         if (isDestroyed() || convAura !== state) return;
-        if (isH()) { releaseBacking(); return; }
-        if (state.routeHeld && drawnOnce) return enterAuraSleep('route-held');
+        if (isH()) return releaseBacking();
+        if (isP()) return enterAuraSleep('hidden');
+        const flow = isMotionStandardOrUltra();
+        if ((state.routeHeld || !flow) && state.hasRestingFrame()) {
+          return enterAuraSleep(state.routeHeld ? 'route-held' : 'motion-still');
+        }
         if (state.routeHeld && state.heldAt !== null) now = state.heldAt;
         if (rippleCore?.mountBrandHorizonGlow && state.glow?.mode === 'none') { enterAuraSleep('settled'); return; }
 
@@ -805,7 +819,6 @@
           return;
         }
 
-        const flow = isMotionStandardOrUltra() && !isP();
         const lEl = state.liftoffAt > 0 ? now - state.liftoffAt : -1, inLift = flow && lEl >= 0 && lEl < LIFT_MS;
         if (state.liftoffAt > 0 && !inLift) state.liftoffAt = 0;
         const pBefore = state.phase, phase = advancePhase(now, true), pChg = phase !== pBefore;
@@ -844,9 +857,12 @@
         const hasBuf = state.width > 0 && state.height > 0 && hasCvBuf();
         const paint = (o, st) => {
           if (!hasBuf) return;
-          state.heldAt = now;
           if (st) state.glow?.invalidate?.();
-          invokeConvGlowDraw(state.glow, now, dark, st || state.routeHeld, o, ambient, wallpaper?.mono ? 'mono' : spectrum, wallpaper);
+          const still = st || state.routeHeld;
+          if (!invokeConvGlowDraw(state.glow, now, dark, still, o, ambient, wallpaper?.mono ? 'mono' : spectrum, wallpaper)) return;
+          state.heldAt = now;
+          lastStill = still;
+          paintedKey = opticsKey(dark, da, spectrum, ambient, perfMode);
           if (st || !drawnOnce) onRestingFrame?.(glowCanvas, state.seatParent, state.width, state.height);
           state.drawCount += 1; drawnOnce = true;
         };
@@ -882,8 +898,8 @@
         state.lastOptics = opt; paint(opt, still);
         if (state.routeHeld) return enterAuraSleep('route-held');
         if (isDestroyed() || !flow || stIdl) {
-          const reason = !flow ? (isP() ? 'hidden' : 'motion-still') : 'settled';
-          if ((!flow && !isP()) || ambient * (opt?.strength || 0) <= 0) releaseBacking(reason);
+          const reason = !flow ? 'motion-still' : 'settled';
+          if (ambient * (opt?.strength || 0) <= 0) releaseBacking(reason);
           else enterAuraSleep(reason);
           return;
         }
@@ -903,11 +919,8 @@
         if (state.timer) { clearTimeout(state.timer); state.timer = 0; }
         if (isDestroyed() || convAura !== state) return;
         if (isH()) return releaseBacking();
+        if (isP()) return enterAuraSleep('hidden');
         if (bkRel) layout(true);
-        if (isP()) {
-          if (!drawnOnce && hasCvBuf()) drawImm();
-          return enterAuraSleep('hidden');
-        }
         if (immediate) {
           if (state.rafId && isF(G.cancelAnimationFrame)) { cancelAnimationFrame(state.rafId); state.rafId = 0; }
           frameWanted = false;
@@ -924,38 +937,30 @@
         stopTimers(state);
         // A queued animated draw is discarded on sleep. Keep one still draw
         // when a session change arrives before the Worker has its first frame.
-        if (drawnOnce && isWorkerGlow() && state.glow.getStats?.()?.firstFrame === false && !isP()) {
-          drawnOnce = false;
-          return drawImm();
-        }
+        if (!lastStill && isWorkerGlow() && state.glow.getStats?.()?.firstFrame === false) drawnOnce = false;
+        if (isP() || !state.hasRestingFrame()) return wake(true);
         enterAuraSleep('route-held');
       };
       state.releaseBacking = releaseBacking;
       state.relayout = () => { if (!bkRel) state.width = state.height = -1; drawnOnce = false; layout(true); };
       state.refreshTheme = () => {
+        if (isH() || !isHomeRippleEnabled()) return releaseBacking();
         if (stage && stage.opticsKey !== opticsKey()) abortStage();
-        state.glow?.invalidate?.();
-        if (isH()) return releaseBacking();
-        if (bkRel) layout(true);
-        if (state.decisionHolding || state.unfocusedHold || state.sleepReason === 'settled') drawImm();
-        else { state.sleepReason = ''; wake(true); }
+        if (!isP() && (state.routeHeld || !isMotionStandardOrUltra() || state.sleepReason === 'settled') && state.hasRestingFrame()) return;
+        wake(true);
       };
       const onVis = () => {
-        if (isH()) return releaseBacking();
+        if (isH() || !isHomeRippleEnabled()) return releaseBacking();
+        if (isP()) return enterAuraSleep('hidden');
         const r = bkRel, pChg = getPerfMode() !== lastPerfKey;
         if (r || pChg) { layout(true); state.glow?.invalidate?.(); }
-        if (!isP()) {
-          if (!isMotionStandardOrUltra()) { if (!state.sleeping || !bkRel) drawImm(); return; }
-          if (r || pChg || state.sleepReason === 'hidden' || state.sleepReason === 'motion-still'
-            || !isPerf() && state.phase === 'idle' && state.sleepReason === 'settled') { state.sleepReason = ''; wake(true); }
+        if (state.routeHeld || !isMotionStandardOrUltra()) {
+          if (!state.hasRestingFrame()) wake(true);
+          return;
         }
-        else {
-          if (r && !drawnOnce && hasCvBuf()) drawImm();
-          enterAuraSleep('hidden');
-        }
+        if (r || pChg || state.sleepReason === 'hidden' || state.sleepReason === 'motion-still'
+          || !isPerf() && state.phase === 'idle' && state.sleepReason === 'settled') { state.sleepReason = ''; wake(true); }
       };
-      const onBlur = () => { wb = false; onVis(); };
-      const onFocus = () => { wb = false; onVis(); };
       const onPaneAct = (ev) => {
         if (isDestroyed()) return;
         const cv = resolveConvViewTarget(ev?.target);
@@ -966,8 +971,8 @@
       docRef.addEventListener('focusin', onPaneAct, capOpt);
       docRef.addEventListener('pointerdown', onPaneAct, capOpt);
       const wRef = typeof window !== 'undefined' ? window : null;
-      wRef?.addEventListener?.('blur', onBlur);
-      wRef?.addEventListener?.('focus', onFocus);
+      wRef?.addEventListener?.('blur', onVis);
+      wRef?.addEventListener?.('focus', onVis);
       let bMo = null, unBus = null;
       const paletteAttrs = ['data-ag-wp-live', 'data-ag-wp-persona', 'data-ag-wp-mono', 'data-ag-wp-tint'];
       const updatePalette = () => {
@@ -975,10 +980,6 @@
         if (next?.key === wallpaper?.key || convAura !== state) return;
         abortStage();
         wallpaper = next;
-        state.glow?.invalidate?.();
-        // A held chat reuses the same canvas and phase clock. Repaint its
-        // existing frame once when a different wallpaper is applied.
-        if (state.routeHeld) drawnOnce = false;
         if (!isP()) wake(true);
       };
       wRef?.addEventListener?.('ag-prism-wp-vars-updated', updatePalette);
@@ -987,7 +988,6 @@
         const changes = Array.isArray(records) ? records : [records];
         if (changes.some(m => paletteAttrs.includes(m?.attributeName))) updatePalette();
         if (changes.every(m => paletteAttrs.includes(m?.attributeName))) return;
-        if (!isAB()) wb = false;
         onVis();
       };
       if (dBus?.subscribe) {
@@ -1000,7 +1000,7 @@
         const d = getD();
         if (d) { for (const [e, fn, o] of [['visibilitychange', onVis], ['focusin', onPaneAct, capOpt], ['pointerdown', onPaneAct, capOpt]]) d.removeEventListener(e, fn, o); }
         wRef?.removeEventListener?.('ag-prism-wp-vars-updated', updatePalette);
-        wRef?.removeEventListener?.('blur', onBlur); wRef?.removeEventListener?.('focus', onFocus);
+        wRef?.removeEventListener?.('blur', onVis); wRef?.removeEventListener?.('focus', onVis);
         unBus?.(); bMo?.disconnect();
       };
       if (isF(G.ResizeObserver)) {

@@ -1,5 +1,9 @@
 # Verification record
 
+**v0.0.31.** [Installed checks](upstream-evidence/native-v0.0.31.json) · [Archive receipt](upstream-evidence/release-v0.0.31.json). The pinned-fixture run passed 3,312 tests in 232 files, typechecking, build and package verification. Seven installed UI suites matched all 18 archived scripts on Harness 0.3.0-rc.2. Their 87 checks plus 26 Host checks total 113 functional checks. Four separate installation checks covered Add Plugin and cold start with all 30 files matching the archive.
+
+Six horizon checks compared screenshots with the glow visible and hidden. Left, right and bottom patches changed at 2048×1114, 1680×970 and 2560×1392. The composer grew from 123 to 231 pixels. Scroll progress tracked 0, 0.5 and 1. Controlled coverage across navigation and resize preserved the canvas. This covers ordinary conversations, not overlay layouts, physical OS overlap, or an in-place v0.0.30 upgrade.
+
 **v0.0.30.** [Installed checks](upstream-evidence/native-v0.0.30.json) · [Archive receipt](upstream-evidence/release-v0.0.30.json). All 3,293 tests in 231 files passed with the pinned fixture. Four installed suites matched the same 18 JavaScript files: motion 14, typography and preview 15, sidebar/browser 18, updates 5. With 26 Host checks this totals 78 functional checks. Four separate installation and cold-restart checks matched all 30 files at both stages.
 
 A delayed Worker first-frame notification left the original WebGL2 surface visible. Commit left one canvas. An existing-chat switch held the same Worker at 72 draw posts; an induced message error produced one nontransparent fallback draw. At controlled 80% coverage the count held at 67, then rose to 75 at 20%. Dark preview alpha was 0.15, 0.23 and 0.31, then 0.28 for warm vivid. Initial catalog reads fell back to a fixture on connection failure. Only the live GitHub rerun counts: entry and manual requests returned HTTP 200 with matching hashes.

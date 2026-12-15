@@ -1,0 +1,1186 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-native-smooth-caret-runtime",
+  "reviewDate": "2026-12-15",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "author": "RMvdesi",
+    "version": "1.0.9-beta.10",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "identityVerification": "Resolved smooth-caret.js with git ls-tree at the pinned commit. Compared the raw git cat-file blob bytes by path and object ID with each other and the fixture copy. Reconstructed the Git blob ID from the header and payload and verified the byte count and SHA-256 against the pinned test constants. No upstream code was executed."
+  },
+  "hashConvention": "The file SHA-256 includes the final LF of the raw Git blob. Split UTF-8 on LF, retain CR and omit only the final empty token. Hash each one-based inclusive range joined with LF without an appended LF. The 52 ordered disjoint ranges cover lines 1 through 579 exactly once.",
+  "reviewCoverage": {
+    "fullSourceRead": true,
+    "readLines": 579,
+    "reviewedLines": 579,
+    "segments": 52,
+    "continuous": true,
+    "disjoint": true,
+    "remainingSourceLines": 0,
+    "claim": "Read the entire pinned smooth-caret.js including the typing bridge. Compared the controller, snow and mascot paths with local implementation and test source. Coverage refers to source review only."
+  },
+  "sourceFiles": [
+    {
+      "file": "smooth-caret.js",
+      "gitBlob": "dd51c46b02497537bd09e12b68069006325a4d92",
+      "bytes": 29624,
+      "lines": 579,
+      "sha256": "323f0ba267618ea032e677e94f92c203032eaa045de85c43c755cf41262354c6",
+      "segments": [
+        {
+          "id": "wrapper-and-caret-markers",
+          "startLine": 1,
+          "endLine": 15,
+          "sha256": "ffa5c607d3ba7ddb1d1a8aee753471a4f6e9c58dd2a5a2a128a17586ae5161d6",
+          "behavior": "The guarded global wrapper declares block tags, zero-width blanks, editor and host markers, caret visibility and typing flags, the overlay class and upstream pane selectors.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "smooth-caret.ts 46-53 and 629-642 retain the block and blank patterns and overlay naming. prism-core.css 713-744 styles the native caret suppression and the 2px overlay. The browser fixture at 23-45 uses a Harness composer card.",
+          "tests": [
+            "tests/smooth-caret.browser.mjs",
+            "tests/smooth-caret.client.spec.ts"
+          ]
+        },
+        {
+          "id": "platform-and-bus-access",
+          "startLine": 16,
+          "endLine": 31,
+          "sha256": "bf92519fb95688e4a5fb53f6327fa526179b136d333687c4494ebc9da944415f",
+          "behavior": "Helpers resolve the clock, document, window and two global bus names. Optional rectangle reads, guarded calls, passive capture, frame requests and conditional attribute removal support older environments.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts",
+            "src/theme/client/runtime/dom-observation.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "engines.ts 120-137 passes a document and shared observer to the constructor at smooth-caret.ts 114-117. The class handles read exceptions in measureAll and provides its own no-frame fallback. The basic spec at 228-264 removes RAF and computed style in jsdom.",
+          "tests": [
+            "tests/smooth-caret.client.spec.ts",
+            "tests/caret-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "node-kinds-and-sibling-access",
+          "startLine": 32,
+          "endLine": 47,
+          "sha256": "071733eab9c77d6c50f89a18a035dac4fd3b16bb44a6e55c878f64368125ee03",
+          "behavior": "Noneditable or Lexical decorators exclude BR. Blank text contains only zero-width spaces or BOM characters. A sibling lookup can scan the parent list when previousSibling is unavailable.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "smooth-caret.ts 47-53, 492-500 and 523-540 use matches and native previousSibling. The traversal checks BR separately. isDecorator itself lacks the BR exclusion. The review spec at 93-102 and 320-330 exercises textless decorators and zero-width anchors.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "device-pixel-rounding",
+          "startLine": 48,
+          "endLine": 52,
+          "sha256": "aeff449909b0e0aed72503bada2d1e15ac30261f8b1dee851fe09075a1d695bf",
+          "behavior": "Coerce the value and ratio to numbers, default an invalid or nonpositive ratio to one, cap it at four, round on that grid and keep three decimal places.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "snapDevicePx at 21-25 preserves positive fractional ratios below one despite the comment. It rejects nonfinite coordinates. The pinned comparison at 397-403 expects zero locally and Infinity upstream for positive infinity.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.client.spec.ts"
+          ]
+        },
+        {
+          "id": "controller-state-and-enable-gate",
+          "startLine": 53,
+          "endLine": 58,
+          "sha256": "4f9aa6adc12957c659b3ef303c5ec02bd61f70b6f830e0da6ee7eee2dbe78361",
+          "behavior": "The factory takes external destruction and enable predicates, a conditional attribute writer and a guarded mutation callback. It owns timers, pending flags, epochs, weak caches and observation registries.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts",
+            "src/theme/client/runtime/engines.ts",
+            "src/client.tsx",
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "smooth-caret.ts 57-82 and 123-133 own the lifecycle. client.tsx 394, 411-414 and 442 require the enabled theme, composerRestyle, smoothCaret and effective motion other than off. theme-tokens.ts 367-375 resolves the OS override. Review lines 170-188 test the helper and controller together.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/native-motion-foundation.mjs"
+          ]
+        },
+        {
+          "id": "layout-observation-targets",
+          "startLine": 59,
+          "endLine": 70,
+          "sha256": "17747483ba68393adbae3b250e30477bf598a498b406f81fa2a82501741fc7b0",
+          "behavior": "Collect connected split panes, sheets, closest tiling and conversation containers and editor parents. Exclude ordinary geometry targets and explicit skips.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "watchEditorSize at 202-214 uses the focused editor, parent, nearest input scroll container and composer card. Review lines 232-251 expect three distinct targets without an extra scroller. There is no sweep of sibling panels.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "observer-pruning-and-frame-cancel",
+          "startLine": 71,
+          "endLine": 78,
+          "sha256": "3a06edae6a027d77718278798ea7f95b36fe2f80d8e1151f7be158b96f6e0966",
+          "behavior": "Prune detached or no longer live element and layout entries from both the bus subscriptions and ResizeObserver sets. The controller can also cancel the queued animation frame.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts",
+            "src/theme/client/runtime/dom-observation.ts"
+          ],
+          "mapping": "smooth-caret.ts 180-191 and 202-210 release the previous observation set when editor or parent changes and retire paint callbacks. The pooled observer at dom-observation.ts 286-323 handles individual subscriptions. Review lines 232-252 replay a stale callback.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "resize-invalidation-threshold",
+          "startLine": 79,
+          "endLine": 87,
+          "sha256": "65c94718b3337a04e54469dc2a44baee1b16b9d2b69dd09058edcd429704f2c3",
+          "behavior": "Ignore a cached box when both size differences are below half a pixel. Otherwise evict target and parent, queue a relevant cache hit and invalidate the whole layout on pane resize.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts",
+            "src/theme/client/runtime/dom-observation.ts"
+          ],
+          "mapping": "smooth-caret.ts 212-220 schedules every current connected delivery. The pooled listener receives entries but the caret callback ignores sizes. The observer test at 232-252 checks liveness, leaving subpixel suppression and cache hit counts uncovered.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "window-geometry-signals",
+          "startLine": 88,
+          "endLine": 101,
+          "sha256": "4d7e1e38f6891bf937e303405c7071d108bf9c6eac53d5d3a9759e11efdf46ec",
+          "behavior": "Captured scroll advances the rectangle epoch for viewport or editor ancestors. Resize also advances it. Only the custom geometry event here invalidates layout and queues work. Window bindings are reversible.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "smooth-caret.ts 135-167 schedules from captured document scroll, window resize and ag-prism-composer-geom-dirty. motion-choreography.ts 271-275 emits the custom event. The optics spec at 259-268 spies on scheduling before and after destroy without measuring a box.",
+          "tests": [
+            "tests/upstream-beta10-optics.client.spec.ts",
+            "tests/caret-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "geometry-observer-registration",
+          "startLine": 102,
+          "endLine": 124,
+          "sha256": "705cefd720c27e9683ca42a057e6302d52a8855564edd8a1dd1cb4a506b8b96b",
+          "behavior": "Observe boxes through the shared bus when possible. The fallback ResizeObserver distinguishes layout entries from ordinary boxes and handles empty deliveries. Editors add surrounding layout targets.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts",
+            "src/theme/client/runtime/dom-observation.ts"
+          ],
+          "mapping": "smooth-caret.ts 202-227 selects pooled or direct observation for a single target set with one callback. Setup failure releases subscriptions and leaves event handling active. Review lines 232-265 cover pooled release and a throwing observer constructor.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "geometry-cache",
+          "startLine": 125,
+          "endLine": 136,
+          "sha256": "c5b610d5ef33d1b34baf4bf7a34c5bb9db8acdeacd69b32c56312bc729f92fa2",
+          "behavior": "Reuse a box for less than 250 ms only when its epoch, scroll and structure keys match and no refresh was requested. Cache positive rectangles with editor heights or host border offsets.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "measureAll at 319-350 reads host geometry for every eligible editor on each pass. measureCaretBox at 353-390 reads editor and clip bounds anew. Review lines 291-300 check the read phase for host offsets. They do not count repeated reads.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "shallow-empty-probe",
+          "startLine": 137,
+          "endLine": 153,
+          "sha256": "7c439fad197381386e4393ef8de1df0ef36d92362b1a28b75f3de35a00b846cc",
+          "behavior": "Reject multiple children, decorators and nonblank focus text. Inspect at most three levels of a single branch for a break, blank text or a shallow empty leaf.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "smooth-caret.ts 343 and 492-500 use value length for textarea and a bounded content traversal for editable DOM. The clear transition at review lines 355-363 covers a single paragraph and break. Multiple empty blocks can also qualify locally.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "bounded-content-scan",
+          "startLine": 154,
+          "endLine": 172,
+          "sha256": "029c244e3f4331efb46d91b3a4bb8a865689954070fe71d7b0670fa56897a8ce",
+          "behavior": "A deeper stack search counts nonblank text or decorators as content. It conservatively returns true on reaching the 64th child even if all preceding children were blank.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "hasContent at 492-500 processes up to 64 nodes before treating remaining work as content. Exactly 64 blank leaf nodes exhaust the stack locally. Review lines 93-102 cover a textless decorator, leaving that boundary untested.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "teardown-and-dom-ownership",
+          "startLine": 173,
+          "endLine": 189,
+          "sha256": "281753e9c4718ee4bbcfbb8e7181c7e18e4d0917eab292d1f4bbe584576723d5",
+          "behavior": "Clear the blink timer, frame, queued flags, editor list and geometry state. Unbind window signals, release observations and sweep all matching caret nodes and editor and host markers in the document.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "setEnabled(false) at 123-133 releases size observation, paints and owned DOM. destroy at 153-172 also detaches listeners. Lines 645-669 restore recorded marker values. Review lines 204-217 explicitly keep an unrelated matching node alive.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.client.spec.ts",
+            "tests/native-motion-foundation.mjs"
+          ]
+        },
+        {
+          "id": "invalidation-epochs",
+          "startLine": 190,
+          "endLine": 193,
+          "sha256": "8e4eae030aef41e44909960cab4ddf2200e967150ea57c1244a74c5287eb2908",
+          "behavior": "Separate operations advance metrics, selection or layout generations. Metrics reset editor scan timing and remembered empty offsets. Layout invalidates both rectangles and selections.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "smooth-caret.ts 180-191, 202-214 and 288-317 use paintEpoch, sizeEpoch and a selection stamp for stale callbacks. There are no matching public cache controls. Review lines 128-168 exercise cancellation and selection changes.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "glyph-and-padding-metrics",
+          "startLine": 194,
+          "endLine": 205,
+          "sha256": "d0c17ffd40c43d913de4ffa4cb3a5775e250e765cf1111f4f69a6c546205f665",
+          "behavior": "Cache per-editor style metrics by generation. Round 1.28 times font size to a 16-24px glyph, clamp line height to 16-28px and center the empty insertion point. A falsy left or top padding falls back to 8px.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "smooth-caret.ts 358-365 reads styles per measurement, preserves explicit zero padding and uses defaults of 16px left, 4px top and 22px line height for missing styles. Review lines 93-98 expect a zero-padding offset of (0,2). The paired empty case at 405-437 supplies nonzero padding.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.client.spec.ts"
+          ]
+        },
+        {
+          "id": "viewport-clip-and-inline-clamp",
+          "startLine": 206,
+          "endLine": 218,
+          "sha256": "8a97561de3d58bb14c32faa7f842dde0052484ed067ef49a2a3112e6535ac15c",
+          "behavior": "Intersect usable host and editor widths. Reserve right padding and a 2px stroke. When editor overflow exceeds 2px, reject boxes more than 4px above or 6px below the viewport.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "smooth-caret.ts 353-391 uses the nearest data-input-scroll for vertical bounds. Horizontal clipping includes all three client areas and their borders. The basic spec at 143-164 checks outer clipping. Review lines 302-309 check the narrower host.",
+          "tests": [
+            "tests/smooth-caret.client.spec.ts",
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.browser.mjs"
+          ]
+        },
+        {
+          "id": "rectangle-and-empty-anchor-selection",
+          "startLine": 219,
+          "endLine": 228,
+          "sha256": "dcc060c0c5b62be3649756b24b909adedb12731d51a39c2a6f18eccaa6ab22a3",
+          "behavior": "Save empty anchors shorter than 36px relative to the editor. Prefer the final range fragment or its bounding box. Search element fragments backwards for a usable positive right edge and width.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "validRect and rangeRect at 49-50 and 503-507 accept finite coordinates including the origin, skip invalid fragments and can fall back to the bounding box. No empty anchor is saved. Review lines 311-318 cover two valid fragments.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "inline-atom-box",
+          "startLine": 229,
+          "endLine": 235,
+          "sha256": "5335b80aa7be9350b976a4dba361453082f3d25f4d32bd93cf36cb3d5a2d155c",
+          "behavior": "Align the insertion point with the right edge and vertically center a stroke no taller than the glyph or atom. Exclude line breaks and ordinary blocks unless block handling was requested.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "smooth-caret.ts 440-452 and 509-515 choose the last valid positive-width fragment and use its left edge for RTL. The basic spec at 42-73 distinguishes the reference padding from its text. The browser fixture at 46-79 checks LTR placement.",
+          "tests": [
+            "tests/smooth-caret.client.spec.ts",
+            "tests/smooth-caret.browser.mjs",
+            "tests/caret-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "previous-inline-search",
+          "startLine": 236,
+          "endLine": 257,
+          "sha256": "7515847a938303b905ac7c5484961194fa6fdd6af5a54a5ab1632eb92de65e4d",
+          "behavior": "Look back through siblings and inline ancestors for up to 24 steps. Skip blank text and unmeasurable ordinary inline elements. Stop at a break, ordinary block, editor root or unmeasurable decorator.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "measureSelectionEdge at 517-541 also bounds the walk at 24 steps. It stops on the first nonblank candidate, so an element with no valid box can end the search. Review lines 320-330 and 342-353 cover an anchor and a new paragraph.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "previous-text-end",
+          "startLine": 258,
+          "endLine": 275,
+          "sha256": "1b1edad96a1411e56ec54240542124b94c93d85080b45a28f8a81df0e387280d",
+          "behavior": "For prior text, trim trailing zero-width characters and try a fresh collapsed range at its end. If unavailable, measure the last code unit and take its right edge. A previous element reuses its box.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "smooth-caret.ts 517-559 clones the selection and measures a code unit or adjacent node, with direction-aware edges and a 28px text cap. It lacks the collapsed-end probe. Review lines 67-91 exercise failed ranges without comparing the two previous-text probes.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "selection-and-decorator-priority",
+          "startLine": 276,
+          "endLine": 285,
+          "sha256": "618a43f466d1bdbcfa7f5e3311f5ee286116dd681540c76384fe3fabcd6b0790",
+          "behavior": "Reject an expanded selection. Within the editor prefer an enclosing chip or preceding inline box. Discard a previous block box when a valid range starts on a lower line.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "smooth-caret.ts 435-452 rejects an external range even on an empty editor and returns a valid atom edge before reading the range. There is no lower-line veto for a preceding block decorator. The paired chip case at review lines 418-421 uses an inline span.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.client.spec.ts",
+            "tests/smooth-caret.browser.mjs"
+          ]
+        },
+        {
+          "id": "nonzero-anchor-correction",
+          "startLine": 286,
+          "endLine": 292,
+          "sha256": "19d65d790eb0d5334e8b987a801bace44d1e30d0bfc6b163747bbd4fbcd25ce1",
+          "behavior": "For a start, blank or positive element offset, correct a same-line range that falls over 2px inside a preceding element. Move to its right edge plus 1px and keep range top and height.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "smooth-caret.ts 454-464 applies its fallback at offset zero or on blank text and aligns exactly to the measured edge in either direction. Review lines 342-347 expect 120px locally. The same LTR geometry yields 121px under the pinned formula at DPR 1.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "linebreak-placement",
+          "startLine": 293,
+          "endLine": 306,
+          "sha256": "2838a93b1d16532e287f39619eef2d7e02e4d9658eaf1ae45fa204ee82c256ed",
+          "behavior": "Try the current break or the next child break. A preceding managed or sole break uses its top, other breaks use their bottom. Prefer positive parent left and save eligible empty positions.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "smooth-caret.ts 465-477 uses parent left even at zero or negative values and never records a break offset. Review lines 332-340 check managed and ordinary breaks after text. The pinned comparison at 422-437 uses the ordinary case.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "missing-range-edge-recovery",
+          "startLine": 307,
+          "endLine": 314,
+          "sha256": "81795eff3ecd0a63cee21df3462dffd0df8f102753837c2326f55249d690b194",
+          "behavior": "With no usable range or break, try the preceding child or a prior inline edge for a start or blank anchor. A nested element at offset zero can supply its own origin.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "smooth-caret.ts 478-485 and 542-559 can additionally probe the previous code unit inside nonblank text at a positive offset. The element fallback requires a valid positive height. Review lines 348-353 check the nested paragraph origin.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "empty-editor-placement",
+          "startLine": 315,
+          "endLine": 319,
+          "sha256": "6b43f1d75b1e9abbe80157737c1543894045f466a026b0e6a348e65ad53b1690",
+          "behavior": "Suppress a fabricated caret on nonempty content. For empty content, reuse a saved relative box from the current metrics epoch or derive the position from padding and glyph height.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "smooth-caret.ts 488-490 always computes fresh metrics for an empty editable without usable range geometry. Review lines 93-102 and 355-363 check fallback and clear. They do not remove selection after first measuring a distinct empty break.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/native-motion-foundation.mjs"
+          ]
+        },
+        {
+          "id": "editor-discovery",
+          "startLine": 320,
+          "endLine": 333,
+          "sha256": "49e8865bd72ec30aa52eedcdc424fca540288b993c5cf9c8c30cd34768c97e0e",
+          "behavior": "Rescan the agent input for explicit editable descendants on refresh, stale or disconnected lists or an unlisted editable focus. Reuse connected lists for less than 1200 ms. Prune observations after 500 ms or against the new live set.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "smooth-caret.ts 46 and 319-328 query every composer card on each pass. Native textarea support at 393-433 uses a mirror or an estimate based on explicit lines and character count. The basic spec at 82-195 covers both mirror success and failure paths.",
+          "tests": [
+            "tests/smooth-caret.client.spec.ts",
+            "tests/caret-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "focus-and-inactive-snapshots",
+          "startLine": 334,
+          "endLine": 352,
+          "sha256": "8feed2c08190d6c74501d02c7f8d1b11d9455b973c557034b008579f9c66590b",
+          "behavior": "Check liveness and active element, prune after a focus change and take a shared selection. An inactive editor loses its cache and produces a cleanup record only when a marker or visible overlay needs attention.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "smooth-caret.ts 84-108, 292-299 and 319-329 record every ineligible editor. Eligibility also excludes hidden or inert ancestors, composing editors, certain nested controls and readonly or disabled textareas. Review lines 104-124 and 155-168 cover IME and stale state.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/native-motion-foundation.mjs"
+          ]
+        },
+        {
+          "id": "selection-signature-and-skip",
+          "startLine": 353,
+          "endLine": 369,
+          "sha256": "75bbe8b8b34ca6c42b395c992fdf1af91323dc2658cc21fbf2c785ac023122ad",
+          "behavior": "Build an epoch and structure signature from range count, collapse state, end offset, node lengths, ancestor counts and a previous sibling summary. Matching node identities and state can skip all further work.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "selectionStamp at 301-317 captures both range endpoints or textarea offsets. applyAll at 570-578 rejects a changed selection before writing. This protects a pending paint but does not skip fresh measurements across passes. Review lines 155-168 move or expand the selection between phases.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "scroll-key-and-measurement",
+          "startLine": 370,
+          "endLine": 376,
+          "sha256": "de010d22e43059b93cf9001575f6a2c5cde1ce3818dc63a195299fcce7184b62",
+          "behavior": "Compare editor and parent scroll offsets to identify scroll-only changes. Key geometry reads by scroll and child counts, bypass those cached reads for expanded selections and compute the box.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "smooth-caret.ts 330-344 captures the four offsets and the adjusted host origin. It reads bounds before the expanded-selection checks at 395 and 438. Lines 594-612 compare scroll keys at paint. Review lines 267-287 exercise a host scroll.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.client.spec.ts"
+          ]
+        },
+        {
+          "id": "cached-geometry-retry",
+          "startLine": 377,
+          "endLine": 388,
+          "sha256": "d061865d2dbcdaca40db5f08aeb01fe109fb4fa7e827b09f457a9f7af1112a86",
+          "behavior": "After a cache hit, retry both rectangles on a failed collapsed measurement, an out-of-bounds point or movement over 48px horizontally or 36px vertically. Advance the geometry epoch and rebuild the signature.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "smooth-caret.ts 330-350 measures current geometry once and falls back to native rendering on exceptions. No cache hit or jump threshold triggers a second pass. Review lines 67-91 exercise recovery on a later sync.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "snapshot-payload",
+          "startLine": 389,
+          "endLine": 395,
+          "sha256": "643f68524fbb36980a0621e91555a6051ccae7568ab993233287dfb534ac818a",
+          "behavior": "Store the signature, node identities, scroll key, missing-box flag and last position. Return a tuple with focus, box, host borders and scroll, shallow emptiness and scroll-only status.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "CaretMeasurement at 34-44 and measureAll at 334-344 carry host-relative origin inputs, an empty flag and a selection stamp. Review lines 291-300 make a second host rectangle read throw during mutation and check the final transform.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "overlay-creation-and-hiding",
+          "startLine": 396,
+          "endLine": 414,
+          "sha256": "2bce7f1f574fd5b88f7fc4f8640152a413bc9b05174e8c0df28e8da41cd546fa",
+          "behavior": "Inside a guarded mutation, mark the host and reuse or find a matching overlay before creating an aria-hidden, translation-excluded div. Remove visibility and editor markers on blur or missing geometry.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "smooth-caret.ts 561-581 and 629-669 create an owned node only for a valid paint. Other cases restore editor markers, clear typing and set visibility to 0 on an existing node. The native script at 63-64 queries the marker. It does not sample computed opacity.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.client.spec.ts",
+            "tests/native-motion-foundation.mjs"
+          ]
+        },
+        {
+          "id": "host-relative-device-coordinates",
+          "startLine": 415,
+          "endLine": 419,
+          "sha256": "535298e5a56e5573873be21917ff0dfc3ac4f8ac67ab2392d337ad78ac81ea6b",
+          "behavior": "Subtract host origin and client borders, add scroll offsets and snap both coordinates and height at device density. Keep a minimum height of 15px and compare position to the previous paint.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "smooth-caret.ts 339-340 and 581-588 precompute the adjusted origin, snap at the document window density and compare translate3d strings. Review lines 291-318 check nonzero host offsets and fractional height.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.browser.mjs"
+          ]
+        },
+        {
+          "id": "transition-reset-and-write-deduplication",
+          "startLine": 420,
+          "endLine": 429,
+          "sha256": "909f19cd6eb19cb92c60c8a6c3c5661287256f227f6ea7a4066369ad1ed3c342",
+          "behavior": "On first show, a transition to empty or a scroll-only update, suppress the transition and restore it on the next frame. Otherwise write only changed transforms and heights. Mark the caret and editor visible.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "smooth-caret.ts 590-614 resets on any changed scroll key, tracks the restoration frame and checks node ownership. prism-core.css 733 and 1112-1116 give standard movement 55ms and omit transform from subtle transitions. Review lines 267-287 and 355-363 cover snaps and stable writes.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "typing-and-movement-pause",
+          "startLine": 430,
+          "endLine": 440,
+          "sha256": "20ea757427c0994719242fe544061d741f507801d0b3720746cd2188b1f3935d",
+          "behavior": "Typing restarts the pause for 420 ms. Movement with a previous position can pause blinking for 220 ms when at least 60 ms have elapsed. One timer clears the typing flag on a connected overlay.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "smooth-caret.ts 193-200, 570-576 and 616-625 require prior visibility for movement, clear the previous typing owner and retire its timer on hide. Review lines 190-202, 219-230 and 267-282 check focus transfer and both durations.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.client.spec.ts"
+          ]
+        },
+        {
+          "id": "synchronous-paint",
+          "startLine": 441,
+          "endLine": 446,
+          "sha256": "678e6dca90520547d44eae1f5a597dac16e67ee9e4990e7da17a65fd685a4a62",
+          "behavior": "A synchronous update tears down a dead controller or cancels pending frame work, measures a snapshot and immediately applies it with the supplied typing flag.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "syncNow at 277-286 merges pending typing, cancels queued jobs, measures all editors, updates size observation and applies. Disabled instances return because setEnabled already performs cleanup. Review lines 128-140 replay a superseded write.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "queued-intent-and-immediate-drain",
+          "startLine": 447,
+          "endLine": 452,
+          "sha256": "62895dee82f2557a3c570f69367ee99a89d85275f1587a6b68e1ec4d2220e9b1",
+          "behavior": "Merge typing, refresh and scroll flags across requests. Scroll advances the geometry generation. An immediate request drains all flags through sync.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "schedule at 233-255 carries pendingTyping until a valid write. A new request can supersede a measured write. There are no separate refresh or scroll flags. Review lines 219-230 preserve the pause through a selectionchange.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "shared-read-write-queue",
+          "startLine": 453,
+          "endLine": 466,
+          "sha256": "e2cd8fb5e2468555c036156eb9e26eb591375d4a566d7b0a8ba83f80210a5783",
+          "behavior": "With a DOM bus, cancel the frame fallback and enqueue one keyed measure. Recheck pending state and liveness, drain intent and enqueue a mutation for a nonempty snapshot.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts",
+            "src/theme/client/runtime/dom-observation.ts"
+          ],
+          "mapping": "smooth-caret.ts 238-256 uses a per-instance Symbol and cancellable jobs guarded by paintEpoch. Even an empty result reaches applyAll to retire detached hosts. dom-observation.ts 328-375 runs reads before writes. Review lines 128-153 and 232-252 simulate stale callbacks and detachment.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.browser.mjs"
+          ]
+        },
+        {
+          "id": "frame-fallback-and-controller-api",
+          "startLine": 467,
+          "endLine": 472,
+          "sha256": "4fc59369e3c60da9b43785ab40edd498106f8f7e81f7e5ec089c653b60be1b80",
+          "behavior": "Without the bus, one outstanding animation frame drains queued flags through sync. The factory returns teardown, three invalidators, separate measure and apply methods, sync and queue.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "smooth-caret.ts 258-290 falls back to immediate sync without RAF. The class keeps measurement and mutation private. The basic spec at 197-226 and 249-269 covers scheduled input and absent RAF.",
+          "tests": [
+            "tests/smooth-caret.client.spec.ts"
+          ]
+        },
+        {
+          "id": "typing-bridge-state",
+          "startLine": 473,
+          "endLine": 480,
+          "sha256": "6ca852e71ac06c5f55ca3c6d63c62c1ccf2b00fecbc891e08765bc5fbac868f0",
+          "behavior": "A separate bridge accepts editor and shell selectors and motion and lifetime predicates. It owns a mascot timer, pending tail, a shared IME timestamp and per-editor snow counters.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/engines.ts",
+            "src/client.tsx",
+            "src/theme/client/runtime/seasonal-snow.ts",
+            "src/theme/client/runtime/deepy-mascot.ts"
+          ],
+          "mapping": "engines.ts 137-143 and 287-296 create and attach three independent controllers. client.tsx 442-449 configures the caret, mascot and seasonal effects separately. Tests exercise the snow and mascot listeners independently.",
+          "tests": [
+            "tests/seasonal-snow.client.spec.ts",
+            "tests/mascot-bond.client.spec.ts"
+          ]
+        },
+        {
+          "id": "typing-tail-source",
+          "startLine": 481,
+          "endLine": 495,
+          "sha256": "cea752cf7d6cd398ade6226ff087862faeaba40eb5b9663623c4b48c09fd8f31",
+          "behavior": "Take the last four code units of event data, then text before the selection end inside the editor, then a text leaf along an eight-step last-child path. Return an empty string when none is available.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/deepy-mascot.ts",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "deepy-mascot.ts 209-216 sends the full active value or textContent. upstream-dual-mascot-rig.js 4500-4506 trims the final 16 code units and takes four. The Bond spec at 50-71 uses a question mark at the end of both data and draft.",
+          "tests": [
+            "tests/mascot-bond.client.spec.ts"
+          ]
+        },
+        {
+          "id": "snow-overlay-position",
+          "startLine": 496,
+          "endLine": 507,
+          "sha256": "0d0fa120db162b70fa802e8465079e3cce9b56979b3e5aa41f9c2b93923b3bcd",
+          "behavior": "Read a translate3d or translateX pixel offset from the smooth caret. With a shell or editor width of at least 80px, normalize a finite offset and clamp the ratio to 0.06-0.94.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/seasonal-snow.ts",
+            "src/theme/client/runtime/upstream-snow-shed.cjs"
+          ],
+          "mapping": "seasonal-snow.ts 110-120 never inspects the overlay transform. It divides textarea selectionStart by value length. upstream-snow-shed.cjs 226-236 uses 80px as a rendering threshold. The shed spec at 89-104 supplies a ratio directly.",
+          "tests": [
+            "tests/snow-shed.client.spec.ts",
+            "tests/seasonal-snow.client.spec.ts"
+          ]
+        },
+        {
+          "id": "snow-selection-fallback",
+          "startLine": 508,
+          "endLine": 515,
+          "sha256": "3169a4885247b2e4eecc5eb2770c765c8ac8ed5f2cfaf025a8c5584b9b4cfb81",
+          "behavior": "Without a usable transform, take the selection focus offset within the editor or a nonnegative estimated count. Map modulo 44 into a span of 0.8 starting at 0.08 and clamp.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/seasonal-snow.ts"
+          ],
+          "mapping": "seasonal-snow.ts 115-119 applies the same formula for selection within the whole card and otherwise uses actual text length. The snow spec at 164-198 checks trigger counts without asserting the resulting selection ratio.",
+          "tests": [
+            "tests/seasonal-snow.client.spec.ts",
+            "tests/snow-shed.client.spec.ts"
+          ]
+        },
+        {
+          "id": "snow-edit-classification",
+          "startLine": 516,
+          "endLine": 525,
+          "sha256": "c56a7626bdae2749d9c5012fca85340b34deb64c1d1a619ef9cdd647db0ae2f9",
+          "behavior": "Resolve the editor, look up its count and inspect its first child for emptiness. Separate composition updates from nonblank commits, other character data and delete, insert or history edits.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/seasonal-snow.ts"
+          ],
+          "mapping": "seasonal-snow.ts 61-83, 104-108 and 154-156 track composition across events and compare the active card text with the last value. Equal-length substitutions can qualify even without data or inputType. The snow spec at 146-179 covers this.",
+          "tests": [
+            "tests/seasonal-snow.client.spec.ts"
+          ]
+        },
+        {
+          "id": "snow-clear-burst",
+          "startLine": 526,
+          "endLine": 529,
+          "sha256": "5ae67241de7a6bf8b1d8fd855e151a21e9848d3cc6cb7e5f77f68be6c5c43311",
+          "behavior": "A noncomposing event with a count of at least two and an apparently empty editor resets the count. Request a burst unless motion is reduced.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/seasonal-snow.ts"
+          ],
+          "mapping": "seasonal-snow.ts 88-101 and 238-243 use the previous actual length and an empty current value. The snow spec at 200-235 mounts with ab already present and checks one burst on empty compositionend. The upstream counter would initially be zero.",
+          "tests": [
+            "tests/seasonal-snow.client.spec.ts"
+          ]
+        },
+        {
+          "id": "ime-window-and-counting",
+          "startLine": 530,
+          "endLine": 534,
+          "sha256": "28f025213a43526d7311e8c6a51d99ea1ded0fe0934c2cbc24712be57426026c",
+          "behavior": "Within 40 ms of a nonblank composition commit, mark subsequent input as a duplicate. Still increment the estimate by data length or one, or subtract one for deletion without data.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/seasonal-snow.ts"
+          ],
+          "mapping": "seasonal-snow.ts 84-87, 100-101 and 304-316 timestamp admitted composition ends including clears, deduplicate unchanged input only and reset timing on detach. The snow spec at 181-235 immediately admits a changed value.",
+          "tests": [
+            "tests/seasonal-snow.client.spec.ts"
+          ]
+        },
+        {
+          "id": "snow-typing-dispatch",
+          "startLine": 535,
+          "endLine": 544,
+          "sha256": "c31aab4e0607cd59acdd50b8baa5d0e2755d25e05c55036ae36050e95e286517",
+          "behavior": "For admitted typing with motion allowed, compute the ratio and prefer triggerTypingShed. Fall back to triggerShed in type mode inside a guarded call.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/seasonal-snow.ts",
+            "src/theme/client/runtime/upstream-snow-shed.cjs",
+            "src/client.tsx"
+          ],
+          "mapping": "seasonal-snow.ts 88-99 dispatches to one shed.trigger API when visible, active and mounted. client.tsx 448-449 reduces snow motion in subtle and performance modes. The shed spec at 78-112 covers coverage sampling, cooldown and particle limits.",
+          "tests": [
+            "tests/seasonal-snow.client.spec.ts",
+            "tests/snow-shed.client.spec.ts"
+          ]
+        },
+        {
+          "id": "mascot-immediate-delivery",
+          "startLine": 545,
+          "endLine": 554,
+          "sha256": "3ecf6453619759a882b1c2f1bd04b30709da09a80f389296a9851a6141e020ed",
+          "behavior": "Resolve a direct or lazy callback independently of snow admission. Skip empty tails. ASCII or full-width question and exclamation marks anywhere in the tail, or a 60ms interval, clear queued work and fire immediately.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/deepy-mascot.ts",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "deepy-mascot.ts 209-216 and 517-519 forward eligible input immediately, skipping composing and delete events. The rig at 4504-4516 checks final punctuation for tilt or wow. The Bond spec at 50-71 checks active card and delete filtering.",
+          "tests": [
+            "tests/mascot-bond.client.spec.ts"
+          ]
+        },
+        {
+          "id": "mascot-trailing-delivery",
+          "startLine": 555,
+          "endLine": 566,
+          "sha256": "445bb56742b7a4f8a114cb1b88d5d13c429e6b67fea088d5855310901bbb4f9d",
+          "behavior": "Keep only the latest ordinary tail during the throttle window. One timer waits at least 16 ms or the remainder of 60 ms, then fires if the bridge is still alive.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/deepy-mascot.ts",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "deepy-mascot.ts 208-217 forwards directly. The 1200ms write pose in the rig at 4511-4516 controls animation duration. It does not coalesce input. The Bond spec at 81-87 calls the rig directly and leaves rapid-event timing untested.",
+          "tests": [
+            "tests/mascot-bond.client.spec.ts"
+          ]
+        },
+        {
+          "id": "typing-bridge-disposal",
+          "startLine": 567,
+          "endLine": 575,
+          "sha256": "d9f042204683fd49654f054cb7d1261f94c5102f114955a1d480fbbcdf98e910",
+          "behavior": "Disposal marks the bridge retired, cancels its pending mascot timer and clears the tail. The returned interface exposes queue, ratio estimation and disposal.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/deepy-mascot.ts",
+            "src/theme/client/runtime/seasonal-snow.ts"
+          ],
+          "mapping": "deepy-mascot.ts 377-386 removes the input listener. seasonal-snow.ts 304-340 detaches the card, retires shed resources and unbinds composition listeners. The Bond spec at 73-78 checks listener removal and stored state after another input.",
+          "tests": [
+            "tests/mascot-bond.client.spec.ts",
+            "tests/seasonal-snow.client.spec.ts"
+          ]
+        },
+        {
+          "id": "module-exports",
+          "startLine": 576,
+          "endLine": 579,
+          "sha256": "2cc847cd538e0a0aa203c2a18d9b735caba8d87cf9f117bbbce0168ffb44c440",
+          "behavior": "Expose both factories and snapDevicePx through CommonJS when available and publish the API on the global object.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "smooth-caret.ts 21 and 57 export a function and a class. engines.ts 120-143 owns instances without a shared global caret API. The review spec at 374-389 accesses the upstream CommonJS exports in an optional fixture.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.client.spec.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "localSources": [
+    {
+      "file": "src/client.tsx",
+      "role": "Theme lifetime, effective motion and separate caret, seasonal and mascot gates at 394-459.",
+      "bytes": 56629,
+      "lines": 906,
+      "sha256": "298b947b70d99ea5e47f73bedc7c9227ef6db4db3f516676b24081b282dbaee9"
+    },
+    {
+      "file": "src/theme/client/runtime/engines.ts",
+      "role": "Construction, shared observation, controller attachment and disposal at 120-143, 285-296 and 351.",
+      "bytes": 20733,
+      "lines": 353,
+      "sha256": "b7b4f1c8625c6dcbfee47b66f9c874adc7a78ba85ee37e1a874b4ed72739017c"
+    },
+    {
+      "file": "src/theme/client/runtime/smooth-caret.ts",
+      "role": "SmoothCaretController and snapDevicePx. Editor selection, geometry, events, writes and teardown at 1-674.",
+      "bytes": 31545,
+      "lines": 674,
+      "sha256": "7e057db59d2d7de2e445ab65f54c6afce7e30da238e6d33069efd677379c4506"
+    },
+    {
+      "file": "src/theme/client/runtime/dom-observation.ts",
+      "role": "Pooled size delivery at 286-323 and keyed measure and mutate jobs at 328-375 and 630-631.",
+      "bytes": 29864,
+      "lines": 699,
+      "sha256": "cea0d68e391ec9bf0e7b3044ae3b6e7cbcd83485f55164ddcb3aa1187dac6d63"
+    },
+    {
+      "file": "src/theme/client/styles/prism-core.css",
+      "role": "Native caret suppression, overlay, blink and movement at 713-744, 1081-1084 and 1112-1116.",
+      "bytes": 82074,
+      "lines": 2632,
+      "sha256": "242f00289b48894ab5d69edd121fabd06df713057ac251b744eeba61bc16916f"
+    },
+    {
+      "file": "src/theme/client/runtime/motion-choreography.ts",
+      "role": "Composer geometry notification from the stream adapter at 271-275.",
+      "bytes": 45635,
+      "lines": 971,
+      "sha256": "f63e2e045e200dd3dc1095a108cef756031bad45d444035430601be26a87eee4"
+    },
+    {
+      "file": "src/theme/client/runtime/seasonal-snow.ts",
+      "role": "Active card text snapshot, IME, estimated ratios, shed admission and lifetime at 61-156 and 202-340.",
+      "bytes": 15761,
+      "lines": 341,
+      "sha256": "cc6b1abab7bd85b397aea783bb5616a058fb3d47d020aa8ad140e207b7da0680"
+    },
+    {
+      "file": "src/theme/client/runtime/upstream-snow-shed.cjs",
+      "role": "Snow coverage and particle admission using caller-supplied ratios at 13-45 and 226-239.",
+      "bytes": 13710,
+      "lines": 246,
+      "sha256": "432fb06b840f83abbe1f41029f394a8521f0d0ab91a8b4e9e508e5be976edfec"
+    },
+    {
+      "file": "src/theme/client/runtime/deepy-mascot.ts",
+      "role": "Mounted composer input filtering, disposal and rig forwarding at 208-216, 235-241, 377-386 and 517-519.",
+      "bytes": 32758,
+      "lines": 779,
+      "sha256": "0b40021d17c260ee2e09d6d9ebff2881024de9e0ba08bb5600f15879d7f172d5"
+    },
+    {
+      "file": "src/theme/client/runtime/upstream-dual-mascot-rig.js",
+      "role": "Punctuation poses, Bond notification and write duration at 4500-4516.",
+      "bytes": 597937,
+      "lines": 7655,
+      "sha256": "b3ba092b989d5999cb8feda396093b729322842527ac5b71ffc42f43415f50bd"
+    },
+    {
+      "file": "src/theme/client/theme-tokens.ts",
+      "role": "Effective motion resolution at 367-375.",
+      "bytes": 18117,
+      "lines": 505,
+      "sha256": "24e02f736de34e73bf145b45a3e089f922619ff4f6777e4ad61c5026d1b787b9"
+    }
+  ],
+  "activeNativePath": {
+    "entry": "src/client.tsx",
+    "engines": "src/theme/client/runtime/engines.ts",
+    "controller": "src/theme/client/runtime/smooth-caret.ts",
+    "observation": "src/theme/client/runtime/dom-observation.ts",
+    "styles": "src/theme/client/styles/prism-core.css",
+    "snow": "src/theme/client/runtime/seasonal-snow.ts",
+    "mascot": "src/theme/client/runtime/deepy-mascot.ts",
+    "description": "PrismEngines supplies a shared document observer to SmoothCaretController. The enabled client gates the overlay on composerRestyle, smoothCaret and effective motion. The controller reads native selection or textarea geometry and writes an overlay in the parent. SeasonalSnowController and DeepyMascotController listen to composer input independently of overlay enablement."
+  },
+  "findings": [
+    {
+      "id": "geometry-read-frequency",
+      "severity": "performance",
+      "upstreamSegments": [
+        "geometry-cache",
+        "selection-signature-and-skip",
+        "cached-geometry-retry",
+        "editor-discovery"
+      ],
+      "nativeFiles": [
+        "src/theme/client/runtime/smooth-caret.ts",
+        "src/theme/client/runtime/dom-observation.ts"
+      ],
+      "behavior": "The local controller coalesces requests within a frame and compares DOM writes. Each delivered measurement still queries all matching editors and reads fresh bounds for eligible ones.",
+      "runtimeImpact": "Repeated selection events can trigger new layout reads even when the selection is unchanged. The existing MutationObserver assertion counts writes only. Latency and forced reflow remain unmeasured.",
+      "status": "partial",
+      "newInstallationResultInferred": false
+    },
+    {
+      "id": "empty-and-inline-position",
+      "severity": "geometry",
+      "upstreamSegments": [
+        "glyph-and-padding-metrics",
+        "nonzero-anchor-correction",
+        "empty-editor-placement"
+      ],
+      "nativeFiles": [
+        "src/theme/client/runtime/smooth-caret.ts"
+      ],
+      "behavior": "The native calculation accepts zero padding and aligns a corrected anchor exactly to the preceding edge. It does not retain the last measured empty break position.",
+      "runtimeImpact": "In the review fixture at lines 342-347, the chip ends at 140px and the host starts at 20px. At DPR 1 the pinned correction gives 121px relative to the host and the local assertion expects 120px.",
+      "status": "adapted-with-differences",
+      "newInstallationResultInferred": false
+    },
+    {
+      "id": "selection-and-lifetime",
+      "severity": "native-ownership",
+      "upstreamSegments": [
+        "focus-and-inactive-snapshots",
+        "shared-read-write-queue",
+        "teardown-and-dom-ownership"
+      ],
+      "nativeFiles": [
+        "src/theme/client/runtime/smooth-caret.ts",
+        "src/theme/client/runtime/engines.ts",
+        "src/client.tsx"
+      ],
+      "behavior": "The controller rejects stale selections and paint epochs, suspends its own overlay during composition and restores tracked markers on teardown.",
+      "runtimeImpact": "A queued write from before disable and re-enable cannot hide the native caret again. Unrelated nodes sharing the overlay class survive disposal.",
+      "status": "native-owned",
+      "newInstallationResultInferred": false
+    },
+    {
+      "id": "hidden-overlay-style",
+      "severity": "presentation-gap",
+      "upstreamSegments": [
+        "overlay-creation-and-hiding",
+        "typing-and-movement-pause"
+      ],
+      "nativeFiles": [
+        "src/theme/client/runtime/smooth-caret.ts",
+        "src/theme/client/styles/prism-core.css"
+      ],
+      "behavior": "Hiding sets visibility to 0 and clears typing. The base overlay animates opacity indefinitely. The visibility-zero rule sets normal opacity to zero and leaves the animation enabled.",
+      "runtimeImpact": "Animated opacity can override the zero opacity rule. A hidden marker alone cannot establish visual disappearance during selection or IME. Actual rendering was not sampled.",
+      "status": "partial",
+      "newInstallationResultInferred": false
+    },
+    {
+      "id": "snow-position-and-commit",
+      "severity": "input-effects",
+      "upstreamSegments": [
+        "snow-overlay-position",
+        "snow-selection-fallback",
+        "ime-window-and-counting",
+        "snow-clear-burst"
+      ],
+      "nativeFiles": [
+        "src/theme/client/runtime/seasonal-snow.ts",
+        "src/theme/client/runtime/upstream-snow-shed.cjs"
+      ],
+      "behavior": "Snow derives position from selection or text and decides a clear from actual length. Its 40ms duplicate check admits changed text immediately.",
+      "runtimeImpact": "A wrapped line can yield a ratio far from the displayed caret. A genuine edit just after commit can reach the shed trigger, whose own cooldown still gates particles.",
+      "status": "adapted-with-differences",
+      "newInstallationResultInferred": false
+    },
+    {
+      "id": "mascot-mid-draft-input",
+      "severity": "input-effects",
+      "upstreamSegments": [
+        "typing-tail-source",
+        "mascot-immediate-delivery",
+        "mascot-trailing-delivery"
+      ],
+      "nativeFiles": [
+        "src/theme/client/runtime/deepy-mascot.ts",
+        "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+      ],
+      "behavior": "The active composer forwards its draft on each eligible input. The rig inspects the trimmed end. The upstream bridge prefers recent event data and coalesces ordinary tails.",
+      "runtimeImpact": "Inserting a question mark before an existing word can leave the local rig seeing the word ending. Rapid edits can also reach the rig more often than through the bridge.",
+      "status": "partial",
+      "newInstallationResultInferred": false
+    }
+  ],
+  "openGaps": [
+    {
+      "id": "repeated-reads",
+      "gap": "Identical DOM writes are checked, but the cost of repeated steady selection and resize deliveries is unknown.",
+      "appropriateTest": "Count editor queries, computed styles and rectangle reads over successive frames. Include subpixel resize, scroll and a jump over the upstream retry thresholds."
+    },
+    {
+      "id": "empty-break-and-anchor",
+      "gap": "The paired geometry cases omit a remembered empty break, zero padding and a nonzero anchor rect that overlaps a chip.",
+      "appropriateTest": "Compare both controllers on those inputs at DPR 1 and 1.5. Measure an empty break, drop the range, move the editor and compare the next insertion position."
+    },
+    {
+      "id": "visual-hide",
+      "gap": "The selection and IME checks look for the absence of a visible marker. An existing overlay may still animate opacity.",
+      "appropriateTest": "After selecting text, blurring or starting composition, sample computed opacity through a full blink cycle and check the editor caret color. Repeat after restoring focus."
+    },
+    {
+      "id": "typing-bridge",
+      "gap": "A fixed snow ratio and punctuation at the end of a draft miss differences between caret position, event data and the end of the buffer.",
+      "appropriateTest": "Type a question mark mid-draft on a wrapped line. Record the shed ratio and rig calls for several rapid inputs, an IME commit followed by a changed edit and a route switch."
+    }
+  ],
+  "dedicatedTests": [
+    {
+      "file": "tests/caret-runtime-review.client.spec.ts",
+      "relation": "Native geometry, failure, IME, cancellation and ownership at 66-364. Optional fixture comparisons at 366-438 cover snapping and six geometry cases. Lines 440-460 validate the separate caret-runtime-review.json.",
+      "bytes": 25034,
+      "lines": 461,
+      "sha256": "c6f066bef95040d4735657e0d2842820761faaa93c791a3333fe54480df104fc"
+    },
+    {
+      "file": "tests/smooth-caret.client.spec.ts",
+      "relation": "Trailing spaces, chip edges, snapping, textarea mirror and metric fallback, clipping, selection, frame fallback and destruction at 17-315.",
+      "bytes": 13720,
+      "lines": 316,
+      "sha256": "e01d5af4aa64e396541e3863a11be69c6c046e291b068fac59304bbe5741f17d"
+    },
+    {
+      "file": "tests/smooth-caret.browser.mjs",
+      "relation": "Standalone Chromium script at 20-85 checks spaces, a padded chip, editor child count and disposal at DPR 1, 1.25, 1.5 and 2.",
+      "bytes": 6559,
+      "lines": 92,
+      "sha256": "c42ccca64734bce5ac2c6adfc20b56e10fc11b58ab97e524af9c34264ded37ec"
+    },
+    {
+      "file": "tests/native-motion-foundation.mjs",
+      "relation": "Installed script at 63-64 and 115-179 checks marker state, trailing spaces, selection, IME, draft preservation, multiline bounds, 390px width and reduced motion.",
+      "bytes": 15580,
+      "lines": 276,
+      "sha256": "2b8486f191f8e7c5b5d7c68083f9b27c92f145c7a463209ebfc92adb7894dac4"
+    },
+    {
+      "file": "tests/upstream-beta10-optics.client.spec.ts",
+      "relation": "Lines 259-268 dispatch the custom geometry event and spy on scheduling before and after destroy.",
+      "bytes": 15919,
+      "lines": 313,
+      "sha256": "979182b13f73a4ef3bea953b882b9fafac31be27698c88bc5167a88da266b73b"
+    },
+    {
+      "file": "tests/seasonal-snow.client.spec.ts",
+      "relation": "Lines 146-236 cover composition suppression, equal-length replacement, history, duplicate commits, an empty clear and the next edit.",
+      "bytes": 19348,
+      "lines": 354,
+      "sha256": "d521c43f4314764053e36d9a0a60191f8cdb78b166262d1fba3efd91265a0155"
+    },
+    {
+      "file": "tests/snow-shed.client.spec.ts",
+      "relation": "Lines 60-112 compare snow coverage and test supplied ratios, cooldown and particle limits. The sampler fixture is holiday-snow-enhancer.js.",
+      "bytes": 6114,
+      "lines": 133,
+      "sha256": "e833d2fa268f7a275aafb64fb29e92e954ef7109c5a7cfad9eed7cf5482ed749"
+    },
+    {
+      "file": "tests/mascot-bond.client.spec.ts",
+      "relation": "Lines 50-87 check mounted textarea and editable punctuation, deletion, listener removal and direct plain text. Line 159 exercises the rig punctuation event.",
+      "bytes": 16335,
+      "lines": 307,
+      "sha256": "9f0e20bb791a9f5717b8c965a913ebd6537f9fa522cff6d6a2c4c5371e90ed23"
+    }
+  ],
+  "validation": {
+    "status": "source-review-and-evidence-identity-verified",
+    "method": "Checked the Git object, raw file and all segment digests offline. Used reviewSources and importReviewSegments from scripts/audit-upstream-segments.mjs directly. Independently checked contiguous byte ranges, unique IDs, statuses, native and test paths, local snapshot hashes and finding references.",
+    "upstreamBlobVerified": true,
+    "sourceLinesRead": 579,
+    "segmentsVerified": 52,
+    "localSourcesHashed": 11,
+    "testSourcesHashed": 8,
+    "testsRun": false,
+    "nativeRun": false,
+    "installedRerun": false,
+    "buildRun": false,
+    "hostStarted": false,
+    "published": false
+  },
+  "reviewedNativeFiles": [
+    "src/client.tsx",
+    "src/theme/client/runtime/engines.ts",
+    "src/theme/client/runtime/smooth-caret.ts",
+    "src/theme/client/runtime/dom-observation.ts",
+    "src/theme/client/styles/prism-core.css",
+    "src/theme/client/runtime/motion-choreography.ts",
+    "src/theme/client/runtime/seasonal-snow.ts",
+    "src/theme/client/runtime/upstream-snow-shed.cjs",
+    "src/theme/client/runtime/deepy-mascot.ts",
+    "src/theme/client/runtime/upstream-dual-mascot-rig.js",
+    "src/theme/client/theme-tokens.ts"
+  ],
+  "auditIntegration": {
+    "status": "standalone",
+    "reason": "The audit list and the existing caret test reference caret-runtime-review.json. This independent review leaves that evidence, the lists and generated inventory unchanged."
+  },
+  "limits": [
+    "Local and test hashes identify the raw working-tree bytes at review time. Segment test references identify related assertions and may cover only part of a behavior.",
+    "The upstream comparisons in the test source depend on the fixture. No test, browser, Host, build or installed acceptance ran for this review. Calculated offsets and possible rendering effects are source-based inferences."
+  ],
+  "changedNativeFiles": [],
+  "installedValidation": {
+    "status": "not-run",
+    "scope": "Source review only."
+  }
+}

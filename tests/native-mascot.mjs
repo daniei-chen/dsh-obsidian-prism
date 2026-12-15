@@ -21,7 +21,13 @@ await mkdir(output, { recursive: true })
 const manifest = JSON.parse(await readFile('package.json', 'utf8'))
 const installed = join(home, 'profiles/web/node_modules', manifest.name)
 const builtFiles = (await readdir('lib')).filter(file => file.endsWith('.js')).sort()
-for (const file of builtFiles) assert.deepEqual(await readFile(join(installed, 'lib', file)), await readFile(join('lib', file)), `Install current build: ${file}`)
+const fixturePatch = await readFile(join(home, 'profiles/web/cordis.patch.yml'), 'utf8')
+const providers = [...fixturePatch.matchAll(/^\s*baseURL:\s*['"]?(https?:\/\/[^\s'"#]+)/gmi)]
+assert.ok(providers.length && providers.every(([, url]) => new URL(url).origin === 'http://127.0.0.1:5192'))
+for (const file of builtFiles) {
+  const actual = await readFile(join(installed, 'lib', file))
+  assert.ok(actual.equals(await readFile(join('lib', file))), 'Install current build: ' + file)
+}
 const checks = [], errors = [], stageChunkRequests = [], codexChunkRequests = [], evidence = { installedFiles: builtFiles.length }
 const sanitize = value => String(value).replace(/([?&]token=)[^&\s"'<>]+/g, '$1[redacted]')
 const bondKey = 'ag-prism:mascot-bond-v1'
@@ -386,9 +392,21 @@ try {
 
   const cat = page.locator('[data-mascot-stage] [data-mascot-id="cat"]')
   await cat.focus(); await page.keyboard.press('Enter')
-  await cat.click({ delay: 500 })
-  await cat.click({ button: 'right' })
-  await cat.click({ modifiers: ['Alt'] })
+  // Animated actors can keep moving indefinitely. Use a real mouse at a
+  // hit-tested point rather than waiting for two identical layout frames.
+  async function clickActor(options) {
+    const { x, y } = await cat.evaluate(actor => {
+      const rect = actor.getBoundingClientRect()
+      const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2
+      if (!actor.contains(document.elementFromPoint(x, y))) throw new Error('Cat is covered')
+      return { x, y }
+    })
+    await page.mouse.click(x, y, options)
+  }
+  await clickActor({ delay: 500 })
+  await clickActor({ button: 'right' })
+  await page.keyboard.down('Alt')
+  try { await clickActor() } finally { await page.keyboard.up('Alt') }
   await openStage()
   assert.equal(codexChunkRequests.length, 0)
   await dialog.locator('[data-ag-stage-codex-load]').focus()
