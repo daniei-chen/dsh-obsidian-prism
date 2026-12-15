@@ -102,6 +102,9 @@ const expectedRuntimeReviews = [
   'crystal-prism-core-runtime-review',
   'home-studio-panel-runtime-review',
   'prism-rim-canvas-runtime-review',
+  'dock-we-props-parser-runtime-review',
+  'wallpaper-slot-selection-runtime-review',
+  'dock-shell-runtime-review',
 ]
 
 describe('exhaustive pinned upstream segment inventory', () => {

@@ -199,6 +199,33 @@ describe('explicit single native Auto effort status', () => {
     ])
   })
 
+  it('keeps the full native ladder, row and section colors in sync across selection and native acknowledgement', () => {
+    const colors = ['auto', 'off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra', 'fixed']
+    const efforts = colors.map(color => ({ id: color === 'ultra' ? 'provider-ultra' : color, name: color === 'ultra' ? '極致' : `Native ${color}` }))
+    const state = effortSnapshot(efforts)
+    const { track, handle, select } = mount(false, { reduceMotion: true, accentTone: 'iris' }, state)
+    const row = track.closest<HTMLElement>('.ces-ag-effort-row')!
+    const section = track.closest<HTMLElement>('.ces-ag-section')!
+    expect(track.getAttribute('aria-valuemax')).toBe(String(efforts.length - 1))
+    for (const [i, { id, name }] of efforts.entries()) {
+      if (i > 0) {
+        track.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+        expect((select.mock.calls.at(-1)![0] as CustomEvent).detail.reasoningEffort).toBe(id)
+      }
+      expect(row.dataset.prismEffortColor).toBe(colors[i])
+      emit({ ...state, effectiveEffort: id, current: { ...state.current!, reasoningEffort: id } })
+      expect(section.dataset.prismEffortColor).toBe(colors[i])
+      expect(row.dataset.prismEffortColor).toBe(colors[i])
+      expect(track.getAttribute('aria-valuetext')).toBe(name)
+      expect(handle.getDebugState().accentCode).toBe(3)
+      expect(select).toHaveBeenCalledTimes(i)
+    }
+    emit({ ...state, locked: true })
+    expect(row.dataset.prismEffortColor).toBe('auto')
+    track.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }))
+    expect(select).toHaveBeenCalledTimes(efforts.length - 1)
+  })
+
   it('retains a separate provider-default choice when a sole Auto effort has no declared default', () => {
     const efforts = [{ id: 'auto', name: 'Native Auto' }]
     const base = effortSnapshot(efforts)
@@ -257,7 +284,7 @@ describe('explicit single native Auto effort status', () => {
     expect([canvas.width, canvas.height]).toEqual([220, 28])
     hidden = false
     document.dispatchEvent(new Event('visibilitychange'))
-    expect([canvas.width, canvas.height]).toEqual([440, 56])
+    expect([canvas.width, canvas.height]).toEqual([330, 42])
     expectAutoStatus(track, name)
     settle()
     expect(handle.isIdle()).toBe(true)
@@ -666,6 +693,52 @@ describe('real effort crystal pointer wake and lifetime', () => {
     expect(frames.size).toBe(0)
   })
 
+  it.each([false, true])('repaints a sleeping track on layout-only resizes with reduced motion %s', reduceMotion => {
+    let receive!: ResizeObserverCallback
+    const observer = { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() }
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: ResizeObserverCallback) { receive = callback }
+      observe = observer.observe
+      unobserve = observer.unobserve
+      disconnect = observer.disconnect
+    })
+    const { controller, track, panel, handle, select } = mount(false, { reduceMotion })
+    const canvas = track.querySelector('canvas')!
+    const resize = (target: Element, width: number, height: number) => {
+      receive([{ target, contentRect: new DOMRect(0, 0, width, height) } as ResizeObserverEntry], observer)
+    }
+    settle()
+    const before = handle.getDebugState().drawCount
+    expect(observer.observe).toHaveBeenCalledWith(track)
+    expect(observer.observe).toHaveBeenCalledWith(panel)
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(20, 0, 270, 28))
+    resize(track, 272, 30)
+    expect([canvas.width, canvas.height]).toEqual([270, 28])
+    resize(canvas, 270, 28)
+    expect(handle.getDebugState().drawCount).toBe(before + 1)
+    resize(canvas, 320, 32)
+    expect([canvas.width, canvas.height]).toEqual([320, 32])
+    expect(handle.getDebugState()).toMatchObject({ drawCount: before + 2, idle: true })
+    resize(canvas, 0, 0)
+    expect(handle.getDebugState().drawCount).toBe(before + 2)
+    resize(canvas, 320, 32)
+    expect(handle.getDebugState().drawCount).toBe(before + 3)
+    expect(frames.size).toBe(0)
+    hidden = true
+    document.dispatchEvent(new Event('visibilitychange'))
+    resize(canvas, 380, 32)
+    expect(handle.getDebugState().drawCount).toBe(before + 3)
+    hidden = false
+    document.dispatchEvent(new Event('visibilitychange'))
+    settle()
+    expect([canvas.width, canvas.height]).toEqual([380, 32])
+    expect(select).not.toHaveBeenCalled()
+    controller.destroy()
+    resize(canvas, 480, 32)
+    expect([canvas.width, canvas.height]).toEqual([0, 0])
+    expect(frames.size).toBe(0)
+  })
+
   it.each([false, true])('resizes an idle crystal on density changes without leaving a frame loop with reduced motion %s', (reduceMotion) => {
     const { controller, track, handle } = mount(false, { reduceMotion })
     settle()
@@ -675,7 +748,7 @@ describe('real effort crystal pointer wake and lifetime', () => {
 
     vi.stubGlobal('devicePixelRatio', 2)
     window.dispatchEvent(new Event('resize'))
-    expect([canvas.width, canvas.height]).toEqual([440, 56])
+    expect([canvas.width, canvas.height]).toEqual([330, 42]) // beta.10 crystal DPR cap: 1.5
     expect(handle.getDebugState().drawCount).toBe(drawCount + 1)
     settle()
 
@@ -683,7 +756,7 @@ describe('real effort crystal pointer wake and lifetime', () => {
     document.dispatchEvent(new Event('visibilitychange'))
     vi.stubGlobal('devicePixelRatio', 1)
     window.dispatchEvent(new Event('resize'))
-    expect([canvas.width, canvas.height]).toEqual([440, 56])
+    expect([canvas.width, canvas.height]).toEqual([330, 42])
     expect(frames.size).toBe(0)
     hidden = false
     document.dispatchEvent(new Event('visibilitychange'))

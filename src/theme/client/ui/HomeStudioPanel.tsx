@@ -5,28 +5,28 @@
  * 5h/weekly quota cards, skeleton shimmer, and honest empty states).
  */
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
 import homeExpand from '../runtime/upstream-home-expand.cjs'
 import clsx from 'clsx'
 import { translatePrism, type PrismI18nKey, type PrismLocaleCode } from '../../shared/i18n.ts'
 import type { PrismMotionLevel } from '../../shared/schema.ts'
 import { AnimatedIcon } from './AnimatedIcon.tsx'
+import { HomeStudioHeatmap } from './HomeStudioHeatmap.tsx'
+import { HomeStudioModels } from './HomeStudioModels.tsx'
 import { formatCacheHitRate } from '../runtime/cache-rate-format.ts'
 import {
   aggregateUsageRollup,
-  axisMax,
   createHomeModelColours,
   formatCompactTokens,
   formatHomeCount,
   groupQuotaPace,
-  HOME_MODEL_ROWS,
   HOME_MODEL_RANGES,
   HOME_OVERVIEW_RANGES,
+  normalizeWorkspaceCwd,
   quotaRemaining,
   quotaForecast,
   quotaWindows,
-  type HeatmapCell,
   type HomeRangeId,
 } from '../runtime/usage-core.ts'
 import type { UsageCollectorSnapshot } from '../runtime/usage-collector.ts'
@@ -52,22 +52,16 @@ const STUDIO_TABS = [
 
 type StudioTab = typeof STUDIO_TABS[number][0]
 
-const SERIES_VARS = [
-  'var(--_d0)',
-  'var(--_d1)',
-  'var(--_d2)',
-  'var(--_d3)',
-  'var(--_d4)',
-  'var(--_d5)',
-  'var(--_d6)',
-  'var(--_d7)',
-  'var(--_d8)',
-  'var(--_d9)',
-] as const
-
-function seriesColorAt(idx: number): string {
-  /* v8 ignore next -- modulo bounded by SERIES_VARS.length */
-  return SERIES_VARS[idx % SERIES_VARS.length] ?? 'var(--_d0)'
+const NO_WORKSPACE: Record<PrismLocaleCode, string> = {
+  'zh-CN': '当前工作目录不可用，显示全部工作区。',
+  'zh-TW': '目前的工作目錄無法使用，顯示所有工作區。',
+  en: 'Current directory unavailable. Showing all workspaces.',
+  ja: '現在のディレクトリが利用できないため、すべてのワークスペースを表示しています。',
+  ko: '현재 디렉터리를 사용할 수 없어 모든 작업 공간을 표시합니다.',
+  es: 'Directorio actual no disponible. Se muestran todos los espacios de trabajo.',
+  fr: 'Dossier actuel indisponible. Tous les espaces de travail sont affichés.',
+  de: 'Aktuelles Verzeichnis nicht verfügbar. Alle Arbeitsbereiche werden angezeigt.',
+  tr: 'Geçerli dizin kullanılamıyor. Tüm çalışma alanları gösteriliyor.',
 }
 
 const RANGE_KEY_MAP: Readonly<Record<HomeRangeId, PrismI18nKey>> = {
@@ -79,10 +73,20 @@ const RANGE_KEY_MAP: Readonly<Record<HomeRangeId, PrismI18nKey>> = {
   all: 'homeRangeAll',
 }
 
-interface HoveredHeat {
-  cell: HeatmapCell
-  left: number
-  top: number
+function navigateChoices(event: KeyboardEvent<HTMLDivElement>) {
+  if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  const choices = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button:enabled'))
+  const index = choices.findIndex(choice => choice === event.target)
+  if (index < 0) return
+  let next: number
+  if (event.key === 'Home') next = 0
+  else if (event.key === 'End') next = choices.length - 1
+  else if (event.key === 'ArrowRight') next = (index + 1) % choices.length
+  else if (event.key === 'ArrowLeft') next = (index + choices.length - 1) % choices.length
+  else return
+  event.preventDefault()
+  choices[next].focus()
+  choices[next].click()
 }
 
 /**
@@ -140,12 +144,23 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
   }
   const tabRefs = useRef<Record<StudioTab, HTMLButtonElement | null>>({ overview: null, models: null, quotas: null })
   const [tab, setTab] = useState<StudioTab>('overview')
-  const [scope, setScope] = useState<'all' | 'current'>('all')
+  const [selectedScope, setScope] = useState<'all' | 'current'>('all')
+  const allButton = useRef<HTMLButtonElement>(null)
+  const currentFocused = useRef(false)
+  const activeCwd = normalizeWorkspaceCwd(snapshot.activeCwd)
+  const hasActiveCwd = activeCwd !== ''
+  const scope = hasActiveCwd ? selectedScope : 'all'
+  useLayoutEffect(() => {
+    if (hasActiveCwd) return
+    setScope('all')
+    // Disabling a focused button can move focus to the document before layout effects run.
+    if (currentFocused.current) {
+      currentFocused.current = false
+      allButton.current?.focus()
+    }
+  }, [hasActiveCwd])
   const [overviewRange, setOverviewRange] = useState<HomeRangeId>('all')
   const [modelsRange, setModelsRange] = useState<HomeRangeId>('30d')
-  const [hoveredHeat, setHoveredHeat] = useState<HoveredHeat | null>(null)
-  const [focusedDate, setFocusedDate] = useState<string | null>(null)
-  const heatRefs = useRef(new Map<string, HTMLButtonElement>())
 
   const t = (key: PrismI18nKey): string => translatePrism(localeCode, key)
   const assignColours = useMemo(() => createHomeModelColours(), [])
@@ -154,71 +169,29 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
   const aggregated = useMemo(
     () => aggregateUsageRollup(snapshot.records, {
       scope,
-      activeCwd: snapshot.activeCwd,
+      activeCwd,
       rangeId: activeRange,
     }),
-    [snapshot.records, snapshot.activeCwd, scope, activeRange],
+    [snapshot.records, activeCwd, scope, activeRange],
   )
 
   const modelPalette = useMemo(
-    () => assignColours(aggregated.models.map(m => m.id)),
-    [assignColours, aggregated.models],
+    () => assignColours([...aggregated.models.map(m => m.id), ...aggregated.modelDays.flatMap(day => Object.keys(day.models))]),
+    [assignColours, aggregated.models, aggregated.modelDays],
   )
 
-  const showSkeleton = snapshot.loading && snapshot.records.length === 0
-  const hasActiveCwd = snapshot.activeCwd !== ''
-  const updatedDate = snapshot.lastUpdatedAt > 0 ? new Date(snapshot.lastUpdatedAt) : null
-  const updatedLabel = snapshot.loading
-    ? t('homeLoading')
+  const loading = tab === 'quotas' ? snapshot.quotaLoading : snapshot.loading
+  const showSkeleton = tab !== 'quotas' && loading && snapshot.records.length === 0
+  const updatedAt = tab === 'quotas' ? snapshot.quotaSnapshot?.updatedAt ?? 0 : snapshot.lastUpdatedAt
+  const updatedDate = updatedAt > 0 && Number.isFinite(new Date(updatedAt).getTime()) ? new Date(updatedAt) : null
+  const updatedLabel = loading
+    ? tab === 'quotas' ? homeExpand.getExpandStrings(localeCode).loading : t('homeLoading')
     : updatedDate !== null
       ? new Intl.DateTimeFormat(localeCode, { hour: '2-digit', minute: '2-digit' }).format(updatedDate)
       : ''
   const updatedDescription = updatedDate === null ? '' : `${t('homeLastUpdated')}: ${new Intl.DateTimeFormat(localeCode, {
     dateStyle: 'medium', timeStyle: 'short',
   }).format(updatedDate)}`
-  const heatTabDate = aggregated.grid.cells.some(cell => cell.date === focusedDate)
-    ? focusedDate
-    : aggregated.grid.cells.at(-1)?.date
-
-  const chartGeometry = useMemo(() => {
-    const days = aggregated.modelDays
-    if (days.length === 0) return null
-    const peak = days.reduce((mx, d) => Math.max(mx, d.total), 0)
-    const ceil = Math.max(1, axisMax(peak))
-    const width = 460
-    const height = 104
-    const padX = 8
-    const padY = 8
-    const usableW = width - padX * 2
-    const usableH = height - padY * 2
-    const colW = usableW / Math.max(1, days.length)
-    const barW = Math.max(2, Math.min(18, colW * 0.68))
-
-    const bars = days.map((day, idx) => {
-      const cx = padX + idx * colW + colW / 2
-      const x = cx - barW / 2
-      let yCursor = height - padY
-      const segments: Array<{ modelId: string; y: number; h: number; color: string }> = []
-      for (const [mId, mTokens] of Object.entries(day.models)) {
-        if (mTokens <= 0) continue
-        const segH = (mTokens / ceil) * usableH
-        yCursor -= segH
-        /* v8 ignore next -- modelPalette keys match aggregated models */
-        const cIdx = modelPalette[mId] ?? 0
-        segments.push({
-          modelId: mId,
-          y: yCursor,
-          h: Math.max(1, segH),
-          color: seriesColorAt(cIdx),
-        })
-      }
-      const lineY = height - padY - (day.total / ceil) * usableH
-      return { date: day.date, cx, x, barW, lineY, segments }
-    })
-
-    const linePoints = bars.map(b => `${b.cx.toFixed(1)},${b.lineY.toFixed(1)}`).join(' ')
-    return { width, height, bars, linePoints }
-  }, [aggregated.modelDays, modelPalette])
 
   return (
     <section
@@ -235,9 +208,9 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
           <span className={css.panelTitle} data-prism-home-title="" title={t('homeStudioLabel')}>{t('homeStudioLabel')}</span>
         </div>
         {updatedLabel !== '' && (
-          <span className={css.panelUpdated} data-state={snapshot.loading ? 'loading' : 'ready'}>
+          <span className={css.panelUpdated} data-state={loading ? 'loading' : 'ready'}>
             <span className={css.statusDot} aria-hidden="true" />
-            {snapshot.loading || updatedDate === null ? <span>{updatedLabel}</span> : (
+            {loading || updatedDate === null ? <span>{updatedLabel}</span> : (
               <time dateTime={updatedDate.toISOString()} title={updatedDescription} aria-label={updatedDescription}>
                 {updatedLabel}
               </time>
@@ -247,8 +220,8 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
       </div>
 
       <div className={css.head}>
-        <div className={css.tabs} role="tablist">
-          {STUDIO_TABS.map(([id, labelKey, iconName], index) => (
+        <div className={css.tabs} role="tablist" aria-label={t('homeStudioLabel')} onKeyDown={navigateChoices}>
+          {STUDIO_TABS.map(([id, labelKey, iconName]) => (
             <button
               key={id}
               ref={(element) => { tabRefs.current[id] = element }}
@@ -261,17 +234,6 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
               className={clsx(css.tabBtn, 'ag-cs-home-tab', tab === id && css.tabBtnActive)}
               data-prism-home-tab={id}
               onClick={() => { setTab(id) }}
-              onKeyDown={(event) => {
-                let target: typeof STUDIO_TABS[number] | undefined
-                if (event.key === 'ArrowRight') target = STUDIO_TABS[(index + 1) % STUDIO_TABS.length]
-                else if (event.key === 'ArrowLeft') target = STUDIO_TABS[(index + STUDIO_TABS.length - 1) % STUDIO_TABS.length]
-                else if (event.key === 'Home') target = STUDIO_TABS[0]
-                else if (event.key === 'End') target = STUDIO_TABS[STUDIO_TABS.length - 1]
-                if (target === undefined) return
-                event.preventDefault()
-                setTab(target[0])
-                tabRefs.current[target[0]]?.focus()
-              }}
             >
               <AnimatedIcon name={iconName} size={13} motionLevel={motionLevel} />
               <span>{t(labelKey)}</span>
@@ -287,8 +249,9 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
               <path d={expanded ? 'M9 4v5H4m16 6h-5v5M4 9l5-5m6 16 5-5' : 'M8 3H3v5m13 13h5v-5M3 3l6 6m6 6 6 6'} />
             </svg>
           </button>
-          <div className={css.pillGroup} role="group" aria-label={t('homeScopeLabel')}>
+          {tab !== 'quotas' && <div className={css.pillGroup} role="group" aria-label={t('homeScopeLabel')} onKeyDown={navigateChoices}>
             <button
+              ref={allButton}
               type="button"
               className={clsx(css.pillBtn, scope === 'all' && css.pillBtnActive)}
               data-prism-home-scope="all"
@@ -303,14 +266,17 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
               data-prism-home-scope="current"
               aria-pressed={scope === 'current'}
               disabled={!hasActiveCwd}
+              aria-describedby={hasActiveCwd ? undefined : `${tabsId}-scope-note`}
+              onFocus={() => { currentFocused.current = true }}
+              onBlur={event => { if (!event.currentTarget.disabled) currentFocused.current = false }}
               onClick={() => { setScope('current') }}
             >
               {t('homeScopeCurrent')}
             </button>
-          </div>
+          </div>}
 
           {tab !== 'quotas' && (
-            <div className={css.pillGroup} role="group" aria-label={t('homeRangeLabel')}>
+            <div className={css.pillGroup} role="group" aria-label={t('homeRangeLabel')} onKeyDown={navigateChoices}>
               {(tab === 'models' ? HOME_MODEL_RANGES : HOME_OVERVIEW_RANGES).map(rId => (
                 <button
                   key={rId}
@@ -343,6 +309,9 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
         </div>
       </div>
 
+      {tab !== 'quotas' && !hasActiveCwd && <span id={`${tabsId}-scope-note`} className={css.scopeNote} role="status">
+        {NO_WORKSPACE[localeCode]}
+      </span>}
       <div id={`${tabsId}-body`} className={clsx(css.studioBody, expanded && tab === 'overview' && css.expandedBody)} data-prism-home-body="">
       {STUDIO_TABS.map(([id]) => (
         <div
@@ -399,95 +368,7 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
                       </div>
                     </div>
 
-                    <div className={css.heatSection}>
-                      <div className={css.heatHeader}>
-                        <span>{t('homeHeatmapTitle')}</span>
-                        <span className={css.heatLegend}>
-                          <span>{t('homeHeatmapLess')}</span>
-                          {[0, 1, 2, 3, 4, 5].map(lvl => (
-                            <span
-                              key={lvl}
-                              className={css.heatLegendSwatch}
-                              style={lvl > 0 ? { background: `color-mix(in srgb, var(--dsw-alias-brand-primary, #4F8BFF) ${20 + lvl * 16}%, transparent)` } : undefined}
-                            />
-                          ))}
-                          <span>{t('homeHeatmapMore')}</span>
-                        </span>
-                      </div>
-
-                      <div
-                        className={clsx(css.heatGrid, 'ag-cs-home-heat')}
-                        data-ag-cs-home-heat=""
-                        role="group"
-                        aria-label={t('homeHeatmapTitle')}
-                      >
-                        {aggregated.grid.cells.map((cell, index) => (
-                          <button
-                            key={cell.date}
-                            ref={(element) => {
-                              if (element === null) heatRefs.current.delete(cell.date)
-                              else heatRefs.current.set(cell.date, element)
-                            }}
-                            type="button"
-                            tabIndex={cell.date === heatTabDate ? 0 : -1}
-                            className={css.heatCell}
-                            data-level={cell.level}
-                            data-date={cell.date}
-                            aria-label={`${cell.date}: ${formatHomeCount(cell.tokens)}`}
-                            onMouseEnter={(e) => {
-                              const rect = e.currentTarget.getBoundingClientRect()
-                              setHoveredHeat({
-                                cell,
-                                left: rect.left + rect.width / 2,
-                                top: rect.top - 6,
-                              })
-                            }}
-                            onFocus={(e) => {
-                              setFocusedDate(cell.date)
-                              const rect = e.currentTarget.getBoundingClientRect()
-                              setHoveredHeat({
-                                cell,
-                                left: rect.left + rect.width / 2,
-                                top: rect.top - 6,
-                              })
-                            }}
-                            onMouseLeave={() => { setHoveredHeat(null) }}
-                            onBlur={() => { setHoveredHeat(null) }}
-                            onKeyDown={(event) => {
-                              if (event.nativeEvent.isComposing || event.defaultPrevented) return
-                              if (event.key === 'Escape') {
-                                event.preventDefault()
-                                setHoveredHeat(null)
-                                return
-                              }
-                              const last = aggregated.grid.cells.length - 1
-                              const columnStart = Math.floor(index / 7) * 7
-                              let target: number
-                              if (event.key === 'ArrowLeft') target = index >= 7 ? index - 7 : index
-                              else if (event.key === 'ArrowRight') target = index + 7 <= last ? index + 7 : index
-                              else if (event.key === 'ArrowUp') target = index % 7 > 0 ? index - 1 : index
-                              else if (event.key === 'ArrowDown') target = index % 7 < 6 && index < last ? index + 1 : index
-                              else if (event.key === 'Home') target = event.ctrlKey || event.metaKey ? 0 : columnStart
-                              else if (event.key === 'End') target = event.ctrlKey || event.metaKey ? last : columnStart + 6
-                              else return
-                              event.preventDefault()
-                              const next = aggregated.grid.cells[Math.max(0, Math.min(last, target))]
-                              if (next !== undefined) heatRefs.current.get(next.date)?.focus()
-                            }}
-                          />
-                        ))}
-                      </div>
-
-                      {hoveredHeat !== null && (
-                        <div
-                          className={css.heatTooltip}
-                          role="tooltip"
-                          style={{ left: `${Math.round(hoveredHeat.left)}px`, top: `${Math.round(hoveredHeat.top)}px` }}
-                        >
-                          {`${hoveredHeat.cell.date} · ${formatCompactTokens(hoveredHeat.cell.tokens)}`}
-                        </div>
-                      )}
-                    </div>
+                    <HomeStudioHeatmap cells={aggregated.grid.cells} localeCode={localeCode} />
                   </>
                 )
               )}
@@ -502,79 +383,11 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
                     <span className={css.emptySub}>{t('homeEmptyUsageHint')}</span>
                   </div>
                 ) : (
-                  <>
-                    {chartGeometry !== null && (
-                      <div className={css.chartCard}>
-                        <div className={css.heatHeader}>
-                          <span>{t('homeModelChartTitle')}</span>
-                        </div>
-                        <svg
-                          className={css.chartSvg}
-                          viewBox={`0 0 ${chartGeometry.width} ${chartGeometry.height}`}
-                          role="img"
-                          aria-label={t('homeModelChartTitle')}
-                        >
-                          {chartGeometry.bars.map(bar => (
-                            <g key={bar.date}>
-                              {bar.segments.map(seg => (
-                                <rect
-                                  key={`${bar.date}-${seg.modelId}`}
-                                  x={bar.x}
-                                  y={seg.y}
-                                  width={bar.barW}
-                                  height={seg.h}
-                                  rx={1.5}
-                                  fill={seg.color}
-                                />
-                              ))}
-                            </g>
-                          ))}
-                          {chartGeometry.bars.length > 1 && (
-                            <polyline
-                              fill="none"
-                              stroke="var(--dsw-alias-label-primary, #F2F2F5)"
-                              strokeWidth="1.5"
-                              strokeOpacity="0.65"
-                              points={chartGeometry.linePoints}
-                            />
-                          )}
-                        </svg>
-                      </div>
-                    )}
-
-                    <div className={css.modelTable}>
-                      <div className={css.modelRowHeader}>
-                        <span>{t('homeModelColName')}</span>
-                        <span className={css.numCell}>{t('homeModelColInput')}</span>
-                        <span className={css.numCell}>{t('homeModelColCache')}</span>
-                        <span className={css.numCell}>{t('homeModelColOutput')}</span>
-                        <span className={css.numCell}>{t('homeModelColTotal')}</span>
-                      </div>
-                      {aggregated.models.slice(0, HOME_MODEL_ROWS).map((row) => {
-                        /* v8 ignore next -- modelPalette keys match aggregated models */
-                        const cIdx = modelPalette[row.id] ?? 0
-                        return (
-                          <div key={row.id} className={css.modelRow}>
-                            <span className={css.modelNameCell}>
-                              <span
-                                className={css.modelSwatch}
-                                style={{ background: seriesColorAt(cIdx) }}
-                              />
-                              <span className={css.modelNameText}>{row.id}</span>
-                            </span>
-                            <span className={css.numCell}>{formatCompactTokens(row.input)}</span>
-                            <span className={css.numCell}>{formatCompactTokens(row.cacheRead)}</span>
-                            <span className={css.numCell}>{formatCompactTokens(row.output)}</span>
-                            <span className={css.numCell}>{formatCompactTokens(row.tokens)}</span>
-                          </div>
-                        )
-                      })}
-                    </div>
-                  </>
+                  <HomeStudioModels models={aggregated.models} days={aggregated.modelDays} palette={modelPalette} localeCode={localeCode} />
                 )
               )}
 
-              {!showSkeleton && tab === 'quotas' && <HomeStudioQuotas snapshot={snapshot} refreshQuotas={refreshQuotas} localeCode={localeCode} />}
+              {tab === 'quotas' && <HomeStudioQuotas snapshot={snapshot} refreshQuotas={refreshQuotas} localeCode={localeCode} />}
             </>
           )}
         </div>
@@ -582,7 +395,7 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
       {expanded && tab === 'overview' && <div role="region" className={clsx(css.expandedSide, 'ag-cs-hs-side')} data-prism-home-quota-side="" aria-label={t('homeTabQuotas')}>
         <div className={css.heatHeader}><strong>{t('homeTabQuotas')}</strong></div>
         <HomeStudioQuotas snapshot={snapshot} refreshQuotas={refreshQuotas} localeCode={localeCode} />
-        <button type="button" className={css.refreshBtn} data-ag-hs-inspect="" onClick={() => {
+        <button type="button" className={css.refreshBtn} data-ag-hs-inspect="" aria-controls={`${tabsId}-quotas-panel`} onClick={() => {
           setTab('quotas')
           tabRefs.current.quotas?.focus()
         }}>{homeExpand.getExpandStrings(localeCode).inspect}</button>

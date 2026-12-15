@@ -125,11 +125,11 @@ describe('ui-prism cursor-reactive prism rim canvas', () => {
 
   it('resolves palette and accent rim stops for dark and light schemes', () => {
     expect(resolveRimStops('obsidian', 'follow', 'dark').length).toBeGreaterThan(2)
-    expect(resolveRimStops('warm', 'follow', 'light')[0]?.[1]).toBe('#9A3412')
+    expect(resolveRimStops('warm', 'follow', 'light')[0]?.[1]).toBe('#F59E0B')
     expect(resolveRimStops('obsidian', 'cobalt', 'dark')[1]?.[1]).toBe('#7CE2FF')
     expect(resolveRimStops('obsidian', 'iris', 'light')[1]?.[1]).toBe('#7C3AED')
     expect(resolveRimStops('obsidian', 'amber', 'dark')[2]?.[1]).toBe('#F2B84B')
-    expect(resolveRimStops('obsidian', 'mono', 'light')[0]?.[1]).toBe('#1E293B')
+    expect(resolveRimStops('obsidian', 'mono', 'light')[0]?.[1]).toBe('#334155')
   })
 
   it('draws 2D gradient rim, skips <1.5px jitter, reclaims to 0x0 after 1800ms, and supports CSS fallback', () => {

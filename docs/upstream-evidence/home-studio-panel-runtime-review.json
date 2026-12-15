@@ -57,9 +57,11 @@
           "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/HomeStudio.module.css",
-            "src/theme/client/ui/HomeStudioPanel.tsx"
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/ui/HomeStudioModels.tsx",
+            "src/theme/client/ui/HomeStudioHeatmap.tsx"
           ],
-          "mapping": "HomeStudio.module.css defines a four-column KPI grid with two-column variants, responsive expansion, heat and SVG chart surfaces. The 390px assertions in native-home-studio-followup.mjs concern layout and overflow only.",
+          "mapping": "HomeStudio.module.css defines responsive KPI and expansion grids, fixed portal tooltip styling, SVG axes and rows with percentage shares. The 390px script checks the surrounding panel layout.",
           "tests": [
             "tests/native-home-studio-followup.mjs",
             "tests/home-expansion.client.spec.tsx"
@@ -74,9 +76,10 @@
           "status": "partial",
           "nativeFiles": [
             "src/theme/client/runtime/usage-core.ts",
-            "src/theme/client/ui/HomeStudioPanel.tsx"
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/ui/HomeStudioModels.tsx"
           ],
-          "mapping": "usage-core.ts 936-965 hashes IDs into ten slots and probes unused indices until full. HomeStudioPanel memoizes assignments across filters. Family palettes and new overflow hues are absent. The literal-key test at usage-runtime-review.client.spec.ts 82-96 checks key preservation only.",
+          "mapping": "createHomeModelColours assigns stable slots across filters for both summary and plotted IDs. The ten slots can repeat after exhaustion. Family palettes and dynamically generated overflow hues remain absent.",
           "tests": [
             "tests/usage-runtime-review.client.spec.ts"
           ]
@@ -90,11 +93,13 @@
           "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/HomeStudioPanel.tsx",
-            "src/theme/client/ui/HomeStudio.module.css"
+            "src/theme/client/ui/HomeStudio.module.css",
+            "src/theme/client/ui/HomeStudioModels.tsx"
           ],
-          "mapping": "HomeStudioPanel.tsx 55-71, 207-213 and 555-562 share seriesColorAt between SVG and table. HomeStudio.module.css 17-26 resolves ten chart variables. There is no per-ID dark/light attribute pair or verified theme-switch comparison.",
+          "mapping": "HomeStudioModels uses the same colour helper and ten CSS variables for bars and row swatches. It does not assign a distinct light and dark pair per ID.",
           "tests": [
-            "tests/usage-runtime-review.client.spec.ts"
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/home-studio-panel.client.spec.tsx"
           ]
         },
         {
@@ -181,9 +186,10 @@
             "src/client.tsx",
             "src/theme/client/ui/PrismHomeWidget.tsx",
             "src/theme/client/runtime/native-home-cache.ts",
-            "src/theme/client/ui/HomeStudioPanel.tsx"
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/ui/HomeStudioModels.tsx"
           ],
-          "mapping": "client.tsx 339-341 owns the usage observable beyond a panel mount. PrismHomeWidget passes snapshots and motion settings. HomeStudioPanel.tsx 93-161 keeps UI state per mount with separate Overview and Models ranges and no archive preference.",
+          "mapping": "The client owns the usage observable across mounts. HomeStudioPanel keeps tab, workspace, expansion and independent Overview and Models ranges. HomeStudioModels owns disclosure while mounted. There is no archive preference.",
           "tests": [
             "tests/native-home-cache.client.spec.tsx",
             "tests/home-expansion.client.spec.tsx"
@@ -310,9 +316,10 @@
             "src/theme/client/ui/HomeStudioPanel.tsx",
             "src/theme/client/runtime/usage-core.ts"
           ],
-          "mapping": "The current Session supplies cwd through client.tsx 201 and native-home-cache.ts 93-96. The Current button is disabled for an empty cwd. There is no title heuristic or automatic latest-workspace fallback.",
+          "mapping": "The current Session supplies cwd. The panel normalizes it, disables Current when unavailable, switches the aggregate to All and displays a localized reason. It uses no title or latest-project heuristic.",
           "tests": [
-            "tests/usage-runtime-review.client.spec.ts"
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/home-studio-panel.client.spec.tsx"
           ]
         },
         {
@@ -364,7 +371,7 @@
             "src/theme/client/runtime/usage-collector.ts",
             "src/theme/client/runtime/native-home-cache.ts"
           ],
-          "mapping": "HomeStudioQuotas 604-622 uses a request counter, a busy ref and an alert for failures. UsageCollector 223-260 aborts replaced providers separately. The native list cache never fills quota data and the panel has no degraded-snapshot clock.",
+          "mapping": "HomeStudioQuotas guards pending updates with a request counter and busy ref and reports failures. The separate UsageCollector aborts replaced providers. The dock has no degraded-snapshot clock.",
           "tests": [
             "tests/home-studio-runtime-review.client.spec.tsx",
             "tests/usage-runtime-review.client.spec.ts"
@@ -569,15 +576,17 @@
           "endLine": 484,
           "sha256": "7a0c6bcf220b38ff8b3445b966bd197ae78f31154321ce37031c026c477bc611",
           "behavior": "Coalesce hover changes in a frame, ignore disconnected cells, set a CSS anchor and manual popover when supported, or estimate a bounded grid position above or below the cell. Hide removes the anchor and cancels pending work.",
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/HomeStudioPanel.tsx",
-            "src/theme/client/ui/HomeStudio.module.css"
+            "src/theme/client/ui/HomeStudio.module.css",
+            "src/theme/client/ui/HomeStudioHeatmap.tsx"
           ],
-          "mapping": "HomeStudioPanel.tsx 437-462 and 481-489 store a cell and viewport coordinates on hover or focus. Blur, mouse leave and Escape dismiss it. HomeStudio.module.css 369-383 fixes the tooltip above that point without edge clamping or scroll repositioning. The cited tests cover grid data and presence only.",
+          "mapping": "HomeStudioHeatmap portals a measured tooltip to the document body. It flips below the cell when needed, clamps to six-pixel viewport margins and follows scrolling and resize. Leaving, blurring, Escape, detachment or clipping can dismiss it. Effect cleanup removes listeners and observation.",
           "tests": [
             "tests/native-home-cache.client.spec.tsx",
-            "tests/usage-runtime-review.client.spec.ts"
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/home-studio-panel.client.spec.tsx"
           ]
         },
         {
@@ -631,7 +640,7 @@
             "src/theme/client/runtime/native-home-cache.ts",
             "src/client.tsx"
           ],
-          "mapping": "HomeStudioQuotas 623-638 distinguishes a pending snapshot, a connected empty provider and absent capability. Only an injected callback exposes Refresh. The dock supplies no such callback and the local view lacks a stale marker.",
+          "mapping": "HomeStudioQuotas distinguishes pending, connected but empty, and unavailable providers. Only a supplied callback exposes Refresh. The dock supplies none and there is no stale marker.",
           "tests": [
             "tests/home-studio-runtime-review.client.spec.tsx",
             "tests/home-quota-capability.client.spec.tsx"
@@ -665,7 +674,7 @@
             "src/theme/client/runtime/usage-core.ts",
             "src/theme/client/ui/HomeStudioPanel.tsx"
           ],
-          "mapping": "HomeStudioPanel.tsx 647-672 adds accessible meters, Intl relative times and a pool count. It retains 15 and 35 percent warning boundaries. quotaRemaining requires provider values even after reset. The per-pool token footer is absent.",
+          "mapping": "HomeStudioQuotas uses accessible meters, relative reset times and a pool count. Warning thresholds remain 15 and 35 percent. quotaRemaining requires provider data. The per-pool token footer is absent.",
           "tests": [
             "tests/home-studio-runtime-review.client.spec.tsx",
             "tests/usage-runtime-review.client.spec.ts"
@@ -702,10 +711,11 @@
             "src/theme/client/runtime/usage-core.ts",
             "src/theme/client/runtime/native-home-cache.ts"
           ],
-          "mapping": "HomeStudioPanel.tsx 153-181 memoizes aggregateUsageRollup on records, activeCwd, scope and selected range. React updates quota props and overview content separately. A missing cwd disables Current without resetting a previously selected current scope.",
+          "mapping": "The rollup depends on records, normalized cwd, effective scope and the active range. An unavailable cwd immediately selects All for aggregation and a layout effect resets the stored choice and restores focus if Current had it.",
           "tests": [
             "tests/usage-runtime-review.client.spec.ts",
-            "tests/native-home-cache.client.spec.tsx"
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/home-studio-panel.client.spec.tsx"
           ]
         },
         {
@@ -719,10 +729,11 @@
             "src/theme/client/ui/HomeStudioPanel.tsx",
             "src/theme/client/ui/PrismHomeWidget.tsx"
           ],
-          "mapping": "React reconciles keyed tabs and panels. tabRefs handles keyboard and Inspect focus. PrismHomeWidget restores composer focus after a confirmed close if focus has not moved elsewhere. These tests do not cover every upstream selector.",
+          "mapping": "React reconciles keyed controls. navigateChoices focuses and activates enabled choices. Inspect focuses Quotas and a disabled Current can hand focus to All. The widget handles the separate composer handoff.",
           "tests": [
             "tests/home-studio-runtime-review.client.spec.tsx",
-            "tests/home-widget.client.spec.tsx"
+            "tests/home-widget.client.spec.tsx",
+            "tests/home-studio-panel.client.spec.tsx"
           ]
         },
         {
@@ -736,10 +747,11 @@
             "src/theme/client/ui/HomeStudioPanel.tsx",
             "src/client.tsx"
           ],
-          "mapping": "HomeStudioPanel.tsx 249-280 and 346-358 links a tablist to hidden tabpanels with roving focus and Arrow, Home and End keys. The native tab header has no remote badge or side effect that reads quotas.",
+          "mapping": "The tablist uses roving focus and linked tabpanels. navigateChoices handles unmodified Left, Right, Home and End. There is no remote badge or automatic quota fetch.",
           "tests": [
             "tests/home-studio-runtime-review.client.spec.tsx",
-            "tests/home-expansion.client.spec.tsx"
+            "tests/home-expansion.client.spec.tsx",
+            "tests/home-studio-panel.client.spec.tsx"
           ]
         },
         {
@@ -754,9 +766,10 @@
             "src/client.tsx",
             "src/theme/client/runtime/usage-core.ts"
           ],
-          "mapping": "The All and Current buttons filter by normalized Session cwd and inherited parent cwd. They remain visible on Quotas, whose pools come from a separate snapshot. There is no arbitrary workspace selection or per-option token display.",
+          "mapping": "Overview and Models offer All and Current with inherited cwd filtering. Quotas hides workspace and range controls. The native panel does not enumerate arbitrary projects or per-project totals.",
           "tests": [
-            "tests/usage-runtime-review.client.spec.ts"
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/home-studio-panel.client.spec.tsx"
           ]
         },
         {
@@ -771,7 +784,7 @@
             "src/theme/client/runtime/native-home-cache.ts",
             "src/theme/shared/i18n.ts"
           ],
-          "mapping": "HomeStudioPanel.tsx 290-310 uses All and Current for workspace filtering. Ready list replacement removes deleted usage. The native controls have no consumer for the upstream archived-history preference.",
+          "mapping": "All and Current filter working directories. Ready list replacement removes deleted usage. Neither control sets an archive preference.",
           "tests": [
             "tests/native-home-cache.client.spec.tsx",
             "tests/usage-runtime-review.client.spec.ts"
@@ -806,7 +819,7 @@
             "src/theme/client/runtime/upstream-home-expand.cjs",
             "src/theme/client/ui/HomeStudio.module.css"
           ],
-          "mapping": "HomeStudioPanel.tsx 96-140 tracks the latest target and commits with flushSync or immediately when motion is off. Storage events and unmount cancel obsolete animations. Only expanded Overview shows a side column. The dedicated Quotas tab reuses HomeStudioQuotas.",
+          "mapping": "HomeStudioPanel tracks the latest expansion target and commits immediately with motion off. Storage changes and unmount retire obsolete animations. Expanded Overview shares HomeStudioQuotas with the dedicated tab.",
           "tests": [
             "tests/home-studio-runtime-review.client.spec.tsx",
             "tests/home-expansion.client.spec.tsx",
@@ -825,7 +838,7 @@
             "src/theme/client/runtime/usage-core.ts",
             "src/theme/client/runtime/native-task-usage.ts"
           ],
-          "mapping": "HomeStudioPanel.tsx 360-400 uses one skeleton or an empty view, then four cards. Active days, peak hour and top model appear as secondary values. The aggregate has separate subagent totals, but the card omits the swarm and archive splits and local-only note.",
+          "mapping": "Overview uses a skeleton, an empty view or four KPIs. Active days, peak hour and top model are secondary values. It omits swarm and archive splits and the local-only note.",
           "tests": [
             "tests/native-home-cache.client.spec.tsx",
             "tests/usage-runtime-review.client.spec.ts"
@@ -841,12 +854,14 @@
           "nativeFiles": [
             "src/theme/client/ui/HomeStudioPanel.tsx",
             "src/theme/client/runtime/usage-core.ts",
-            "src/theme/client/ui/HomeStudio.module.css"
+            "src/theme/client/ui/HomeStudio.module.css",
+            "src/theme/client/ui/HomeStudioHeatmap.tsx"
           ],
-          "mapping": "homeHeatGrid uses a Sunday-aligned start, a 26-week baseline and five positive levels. HomeStudioPanel.tsx 402-490 adds a legend and date-keyed buttons with one tab stop, arrows, Home and End. Raw date keys appear in labels. Grid data and removal have assertions, keyboard navigation remains unverified here.",
+          "mapping": "HomeStudioHeatmap renders the Sunday-aligned grid with one tab stop, arrow and Home/End navigation, a legend and date-keyed buttons. Pointer, focus and click resolve the latest value by date. Labels use raw dates.",
           "tests": [
             "tests/native-home-cache.client.spec.tsx",
-            "tests/usage-runtime-review.client.spec.ts"
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/home-studio-panel.client.spec.tsx"
           ]
         },
         {
@@ -861,12 +876,13 @@
             "src/theme/client/runtime/upstream-home-expand.cjs",
             "src/theme/client/ui/HomeStudio.module.css"
           ],
-          "mapping": "HomeStudioPanel.tsx 582-589 renders a quota region and an Inspect button even without a provider. Inspect selects and focuses Quotas. The native view omits the book comparison and scope note. The zero-button assertion in native-studio.mjs 142 conflicts with the Inspect action in native-home-studio-followup.mjs 516.",
+          "mapping": "Expanded Overview offers Inspect even without a provider. It selects and focuses Quotas. Both native scripts distinguish navigation from quota availability. The panel omits the book comparison, local note and quota warming.",
           "tests": [
             "tests/home-studio-runtime-review.client.spec.tsx",
             "tests/home-expansion.client.spec.tsx",
             "tests/native-home-studio-followup.mjs",
-            "tests/native-studio.mjs"
+            "tests/native-studio.mjs",
+            "tests/home-studio-panel.client.spec.tsx"
           ]
         },
         {
@@ -878,12 +894,14 @@
           "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/HomeStudioPanel.tsx",
-            "src/theme/client/runtime/usage-core.ts"
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/ui/HomeStudioModels.tsx"
           ],
-          "mapping": "The Models view uses a generic empty state. Palette assignment uses aggregated.models, with slot zero for unmatched chart IDs. usage-core preserves unassigned summary tokens under unknown. There is no excluded-history indicator.",
+          "mapping": "The panel passes a palette built from the union of summary and daily model IDs to HomeStudioModels. The empty view has no hidden-history count. Unassigned summaries remain under unknown.",
           "tests": [
             "tests/usage-runtime-review.client.spec.ts",
-            "tests/home-expansion.client.spec.tsx"
+            "tests/home-expansion.client.spec.tsx",
+            "tests/home-studio-panel.client.spec.tsx"
           ]
         },
         {
@@ -892,15 +910,17 @@
           "endLine": 678,
           "sha256": "e68c99669c0d9329e3ac38d44d671665aca539ee27243dca4806d6bcb07edad6",
           "behavior": "Find the first peak day, scale by axisMax and create five y ticks. Label each day with its date and total. Stack model segments in descending token order, breaking ties by ID.",
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/HomeStudioPanel.tsx",
             "src/theme/client/runtime/usage-core.ts",
-            "src/theme/client/ui/HomeStudio.module.css"
+            "src/theme/client/ui/HomeStudio.module.css",
+            "src/theme/client/ui/HomeStudioModels.tsx"
           ],
-          "mapping": "HomeStudioPanel.tsx 183-217 and 506-531 scales positive SVG rectangles in a 460 by 104 viewBox. Day entries follow object iteration order. No visible y ticks or per-day title appear. usage-runtime-review.client.spec.ts 404-428 compares data and scaling helpers.",
+          "mapping": "ModelChart uses daily totals, axisMax and five value ticks. Each dated group has a total title and stacks segments by descending tokens with ID tie-breaking. The SVG shares colors with the model table.",
           "tests": [
-            "tests/usage-runtime-review.client.spec.ts"
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/home-studio-panel.client.spec.tsx"
           ]
         },
         {
@@ -909,14 +929,16 @@
           "endLine": 693,
           "sha256": "fe0c280e8f96385ea717d2304113c43b478c76287f794498ae6e169bf303f7ba",
           "behavior": "Overlay four grid lines, a gradient area and a cubic curve with locally clamped control heights. A single day becomes a horizontal line. Place a peak dot below the top edge.",
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/HomeStudioPanel.tsx",
-            "src/theme/client/ui/HomeStudio.module.css"
+            "src/theme/client/ui/HomeStudio.module.css",
+            "src/theme/client/ui/HomeStudioModels.tsx"
           ],
-          "mapping": "HomeStudioPanel.tsx 219-221 and 532-540 connects two or more day centers with a straight polyline. A single day has bars only. The filled area, curve, peak marker and grid overlay are absent. Aggregate tests do not compare these SVG elements.",
+          "mapping": "trendPath clamps cubic controls between adjacent values and spans the plot horizontally for one day. The SVG overlays a gradient area, line and first positive maximum marker. Grid lines include the baseline.",
           "tests": [
-            "tests/usage-runtime-review.client.spec.ts"
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/home-studio-panel.client.spec.tsx"
           ]
         },
         {
@@ -925,14 +947,16 @@
           "endLine": 702,
           "sha256": "6f46a14ed52767260e2d2fe02c4f01591ca4fddc9c962c9fcbbb6069b8f6de6e",
           "behavior": "After layout, skip destroyed or disconnected axes. Estimate widths from localized date labels and ask homeChartTicks to choose positions within the measured plot or a 420 px fallback.",
-          "status": "no-active-consumer",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/runtime/usage-core.ts",
-            "src/theme/client/ui/HomeStudioPanel.tsx"
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/ui/HomeStudioModels.tsx"
           ],
-          "mapping": "usage-core.ts 890 exports homeChartTicks and usage-runtime-review.client.spec.ts 428 compares it with the upstream helper. HomeStudioPanel never invokes it. Its SVG has no date axis.",
+          "mapping": "ModelChart measures available SVG width minus the gutter, defaults to 420 px and calls homeChartTicks with estimated localized label widths. ResizeObserver and window resize trigger updates. Layout cleanup removes both subscriptions.",
           "tests": [
-            "tests/usage-runtime-review.client.spec.ts"
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/home-studio-panel.client.spec.tsx"
           ]
         },
         {
@@ -941,14 +965,16 @@
           "endLine": 712,
           "sha256": "7a5a1700b4e0a54d4d5ec87a325721b17e9b1cfba7eaffe65610f3d7124b50f1",
           "behavior": "Compute shares over every model. Rows include cache-inclusive input, output, optional hit rate, share, sessions and swarm detail. A localized more or less action toggles rows beyond the cap and a local note follows.",
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/HomeStudioPanel.tsx",
-            "src/theme/client/runtime/usage-core.ts"
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/ui/HomeStudioModels.tsx"
           ],
-          "mapping": "HomeStudioPanel.tsx 545-572 slices the sorted list to HOME_MODEL_ROWS, currently six. It separates input, cache reads, output and total. Cache writes contribute to total. Additional rows, percentages, hover details and disclosure controls are absent. Core sorting assertions cannot establish access to row seven.",
+          "mapping": "HomeStudioModels computes shares over every row. Input includes cache reads and writes. Row titles include sessions and hit rate. A localized disclosure expands beyond HOME_MODEL_ROWS and collapses again. Swarm details and a local note remain absent.",
           "tests": [
-            "tests/usage-runtime-review.client.spec.ts"
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/home-studio-panel.client.spec.tsx"
           ]
         },
         {
@@ -962,10 +988,11 @@
             "src/theme/client/ui/HomeStudioPanel.tsx",
             "src/theme/client/ui/PrismHomeWidget.tsx"
           ],
-          "mapping": "React preserves stable keyed controls. Explicit ref focusing handles tab keys and Inspect, with a separate composer handoff on close. Tests target those two handoffs and leave range and workspace rerenders unverified.",
+          "mapping": "Enabled choices wrap with the arrow keys. Inspect focuses Quotas and losing the current cwd can move focus to All. React preserves keyed controls without a general selector-based focus restore.",
           "tests": [
             "tests/home-studio-runtime-review.client.spec.tsx",
-            "tests/home-widget.client.spec.tsx"
+            "tests/home-widget.client.spec.tsx",
+            "tests/home-studio-panel.client.spec.tsx"
           ]
         },
         {
@@ -980,13 +1007,16 @@
             "src/theme/client/runtime/native-home-cache.ts",
             "src/theme/client/runtime/home-studio-storage.ts",
             "src/theme/client/ui/HomeStudioPanel.tsx",
-            "src/theme/client/runtime/upstream-home-expand.cjs"
+            "src/theme/client/runtime/upstream-home-expand.cjs",
+            "src/theme/client/ui/HomeStudioModels.tsx",
+            "src/theme/client/ui/HomeStudioHeatmap.tsx"
           ],
-          "mapping": "Panel cleanup retires requests, storage listeners and animation. Plugin disposal stops cache publication, clears listeners and closes storage after queued writes. Component unmount alone does not retire the shared native list cache.",
+          "mapping": "Heatmap and chart unmount release listeners and observers. Panel cleanup retires requests, storage listeners and animation. The native list cache remains alive until plugin disposal.",
           "tests": [
             "tests/native-home-cache.client.spec.tsx",
             "tests/home-studio-runtime-review.client.spec.tsx",
-            "tests/home-studio-storage.client.spec.ts"
+            "tests/home-studio-storage.client.spec.ts",
+            "tests/home-studio-panel.client.spec.tsx"
           ]
         },
         {
@@ -1031,10 +1061,10 @@
     },
     {
       "file": "src/theme/client/ui/HomeStudioPanel.tsx",
-      "role": "React controls, expansion, usage views and optional quota surface",
-      "bytes": 32474,
-      "lines": 674,
-      "sha256": "0602b4c05258ec9d8c4b0f3209b58111eb19ddbb78f4d4f8ced1e1d73f070216"
+      "role": "Workspace recovery, keyboard navigation, range state, expansion, aggregate and optional quotas",
+      "bytes": 24047,
+      "lines": 487,
+      "sha256": "7d5165dec6e586cda676eb7631351a84f574a79827430c6687313763f4b2529f"
     },
     {
       "file": "src/native-home.tsx",
@@ -1046,16 +1076,16 @@
     {
       "file": "src/native-layout.css",
       "role": "Native greeting visibility while the Studio seat is mounted",
-      "bytes": 30470,
-      "lines": 240,
-      "sha256": "9ff0b4f931519ad28a212a02169a92ce5975cea7ace95bf363f1b77f4a4e0f4c"
+      "bytes": 30719,
+      "lines": 245,
+      "sha256": "4c2d842ad5bfdcfb0bc186812bb43a5c40433a13458f9aa83275ca05bd24a5a5"
     },
     {
       "file": "src/theme/client/ui/HomeStudio.module.css",
       "role": "Panel layout, responsive grids, tooltip and chart variables",
-      "bytes": 17468,
-      "lines": 653,
-      "sha256": "d30995b2ac1d08f7460ec13739393e5599e9df128a04654f0496c7da6b3e55fb"
+      "bytes": 17888,
+      "lines": 673,
+      "sha256": "f82bdcf3ff09283acb43e6d7eeaa50af1f702a2edffd97c3838a4ea40473c4ba"
     },
     {
       "file": "src/theme/client/runtime/native-home-cache.ts",
@@ -1095,9 +1125,9 @@
     {
       "file": "src/theme/shared/i18n.ts",
       "role": "Typed panel translations",
-      "bytes": 257649,
-      "lines": 5404,
-      "sha256": "7e7d5550c4bbfd63e68da20adfd8e427042750216f09fac33ebe388cd63db85a"
+      "bytes": 258055,
+      "lines": 5413,
+      "sha256": "a05e7adf237c623dcb430eae2d84ac16352f0d95915e56a1d0dfe3825b2a90f2"
     },
     {
       "file": "src/theme/client/runtime/usage-collector.ts",
@@ -1105,6 +1135,20 @@
       "bytes": 24442,
       "lines": 583,
       "sha256": "995f72d15fc26a0be5ab2322d072bd3cc40b5943896dbf69a8cb8a7a1cc0d295"
+    },
+    {
+      "file": "src/theme/client/ui/HomeStudioModels.tsx",
+      "role": "Responsive daily stacks, trend, date ticks, model rows, shares and disclosure",
+      "bytes": 8064,
+      "lines": 152,
+      "sha256": "5648b1ae579578201acc989e0c7f0af14bda0960b6b37af4793016b99fdecc6a"
+    },
+    {
+      "file": "src/theme/client/ui/HomeStudioHeatmap.tsx",
+      "role": "Date-keyed heat cells, roving focus, portal tooltip geometry and cleanup",
+      "bytes": 5458,
+      "lines": 106,
+      "sha256": "03bc956c76f5f7baaa7e98a7c6010166aeb26a60efb85d91618b5f01279b2a02"
     }
   ],
   "activeNativePath": {
@@ -1112,7 +1156,9 @@
     "widget": "src/theme/client/ui/PrismHomeWidget.tsx",
     "panel": "src/theme/client/ui/HomeStudioPanel.tsx",
     "usage": "src/theme/client/runtime/native-home-cache.ts",
-    "description": "The conversation.input.dock registration gates the widget on a blank Session without a prompt attempt. Enabled Studio settings expose the panel. NativeHomeUsageCache supplies the list snapshot. The independent UsageCollector is outside this route."
+    "description": "The blank Session dock mounts PrismHomeWidget when Studio is enabled. HomeStudioPanel filters the NativeHomeUsageCache list snapshot and delegates to HomeStudioHeatmap and HomeStudioModels. The separate history collector does not feed this route.",
+    "heatmap": "src/theme/client/ui/HomeStudioHeatmap.tsx",
+    "models": "src/theme/client/ui/HomeStudioModels.tsx"
   },
   "findings": [
     {
@@ -1147,7 +1193,7 @@
         "src/theme/client/ui/HomeStudioPanel.tsx",
         "src/theme/client/runtime/usage-core.ts"
       ],
-      "behavior": "Ready snapshots replace cached records. Current filters by cwd.",
+      "behavior": "Ready snapshots replace cached records. Current filters by normalized cwd. An unavailable cwd resets the choice to All with an explanation and a focus handoff.",
       "runtimeImpact": "Deleted usage can disappear from All. The upstream history switch and arbitrary project selector have no equivalent in the panel.",
       "status": "adapted-with-differences",
       "newInstallationResultInferred": false
@@ -1173,36 +1219,35 @@
     },
     {
       "id": "model-detail-access",
-      "severity": "presentation-gap",
+      "severity": "presentation-boundary",
       "upstreamSegments": [
+        "model-family-palettes-and-overflow",
+        "daily-stacks-and-value-ticks",
+        "trend-area-and-peak",
         "deferred-date-axis",
         "model-rows-and-disclosure"
       ],
       "nativeFiles": [
         "src/theme/client/ui/HomeStudioPanel.tsx",
-        "src/theme/client/runtime/usage-core.ts"
+        "src/theme/client/runtime/usage-core.ts",
+        "src/theme/client/ui/HomeStudioModels.tsx"
       ],
-      "behavior": "The table always slices at six rows. The date tick helper has no panel caller.",
-      "runtimeImpact": "Given detailed data, users cannot expand to inspect a seventh model or read dates on the trend axis.",
-      "status": "partial",
+      "behavior": "HomeStudioModels draws labeled daily stacks and a trend with a peak marker. It shares colors between the plot and rows, computes shares over all models and lets users expand beyond six.",
+      "runtimeImpact": "The chart can display supplied detail. The dock still receives summary projections. The ten-slot palette can repeat and row descriptions omit swarm detail.",
+      "status": "adapted-with-differences",
       "newInstallationResultInferred": false
     }
   ],
   "openGaps": [
     {
-      "id": "side-button-assertion",
-      "gap": "tests/native-studio.mjs line 142 expects zero side buttons. HomeStudioPanel.tsx lines 582-588 always include Inspect in expanded Overview. tests/native-home-studio-followup.mjs line 516 clicks it.",
-      "appropriateTest": "In the absent-provider case count refresh controls separately, require Inspect, then verify selection and focus move to Quotas without creating a meter."
-    },
-    {
-      "id": "cwd-becomes-unavailable",
-      "gap": "A selected Current scope can remain selected and disabled when activeCwd becomes empty. The aggregate excludes every row in this state.",
-      "appropriateTest": "Select Current and rerender with an empty activeCwd and populated records. Check the selected state, explanation and recovery through All."
-    },
-    {
       "id": "chart-and-tooltip-layout",
-      "gap": "Helper assertions cover aggregate and tick math. The actual SVG omits date labels, and the fixed tooltip lacks viewport edge correction.",
-      "appropriateTest": "Render seven or more models across multiple dates, compare accessible rows with the plotted IDs, and check tooltip placement and dismissal at the viewport edges using pointer and keyboard."
+      "gap": "Component tests supply widths, positions and model records. Real font metrics, viewport clipping and theme contrast remain unverified.",
+      "appropriateTest": "Check date labels and row disclosure in a narrow panel. Scroll a focused heat cell to the edge and check tooltip placement, dismissal and focus."
+    },
+    {
+      "id": "native-data-availability",
+      "gap": "Detailed model records and quota providers are injected in fixtures. The native list path does not establish per-event history, provider refresh or archived totals.",
+      "appropriateTest": "Check the provenance of the available Session projections and distinguish Inspect navigation from a provider refresh or meter."
     }
   ],
   "dedicatedTests": [
@@ -1272,16 +1317,23 @@
     {
       "file": "tests/native-home-studio-followup.mjs",
       "relation": "Follow-up script expects Inspect navigation and distinguishes ready replacement from loading hydration.",
-      "bytes": 47825,
-      "lines": 686,
-      "sha256": "f1b66682e54d29beb6128c19cafcea62255fba2093e2efb602296a6672ffb6c1"
+      "bytes": 50624,
+      "lines": 730,
+      "sha256": "b85dd07cba2e89dfec25f77a908d556b81add62751ea67d34b50cf706e83edc2"
     },
     {
       "file": "tests/native-studio.mjs",
-      "relation": "Desktop expansion and greeting visibility. Line 142 conflicts with the current Inspect button.",
-      "bytes": 21716,
-      "lines": 314,
-      "sha256": "49d4294e0bf0eab485b777e3ccc0ddfea2a48fe1b3179e7b984299173aa6179c"
+      "relation": "Checks desktop expansion, greeting visibility and Inspect focus on Quotas. It expects no provider refresh or meters and one Inspect action in the expanded side.",
+      "bytes": 22325,
+      "lines": 323,
+      "sha256": "c842a6b71498afb2321f1c1c1f25197fae03066bb6694aa158616d289ea2e751"
+    },
+    {
+      "file": "tests/home-studio-panel.client.spec.tsx",
+      "relation": "Covers cwd loss in Overview and Models, Inspect without a provider, per-tab ranges, model disclosure and shares, responsive ticks, tooltip bounds and keyboard navigation using component fixtures.",
+      "bytes": 14680,
+      "lines": 264,
+      "sha256": "50f76b768716e75aa43e117eda76ab5bb2b6356cccc58ad3e276f93a8b79b26c"
     }
   ],
   "validation": {
@@ -1290,8 +1342,8 @@
     "upstreamBlobVerified": true,
     "sourceLinesRead": 734,
     "segmentsVerified": 55,
-    "localSourcesHashed": 13,
-    "testSourcesHashed": 11,
+    "localSourcesHashed": 15,
+    "testSourcesHashed": 12,
     "testsRun": false,
     "nativeRun": false,
     "installedRerun": false,
@@ -1312,7 +1364,9 @@
     "src/theme/client/runtime/home-studio-storage.ts",
     "src/theme/client/runtime/upstream-home-expand.cjs",
     "src/theme/shared/i18n.ts",
-    "src/theme/client/runtime/usage-collector.ts"
+    "src/theme/client/runtime/usage-collector.ts",
+    "src/theme/client/ui/HomeStudioModels.tsx",
+    "src/theme/client/ui/HomeStudioHeatmap.tsx"
   ],
   "auditIntegration": {
     "status": "listed-in-runtime-review-documents",

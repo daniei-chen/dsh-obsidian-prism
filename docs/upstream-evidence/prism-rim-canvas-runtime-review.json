@@ -41,7 +41,7 @@
             "src/theme/client/runtime/upstream-prism-rim-canvas.cjs",
             "src/theme/client/runtime/prism-rim-canvas.ts"
           ],
-          "mapping": "Factory lines 8-45 keep the dark stops and ambient fallback. The light tables use explicit transparent ends and different colors. For example, default starts at #2563EB instead of #0EA5E9. palS has no wallpaper argument. The separate resolveRimStops helper reads its own tables."
+          "mapping": "Factory 4-34 keeps both stop tables, transparent ends and the light wallpaper adjustment. The adapter imports RIM_PALETTES for resolveRimStops. Standalone selection does not supply a wallpaper spectrum."
         },
         {
           "id": "factory-state-and-composer-signal",
@@ -56,7 +56,7 @@
             "src/theme/client/runtime/engines.ts",
             "src/theme/client/runtime/dom-observation.ts"
           ],
-          "mapping": "Factory lines 47-75 and 341-343 use the observation dependency supplied through engines.ts and the adapter. The signal calculation remains, but prism-rim-canvas.ts lines 415-418 supply a null crystal track and no-op pointer, crystal and composer callbacks."
+          "mapping": "The factory uses injected observation and guards work after disposal. It still quantizes composer updates. The adapter supplies a null track and no-op crystal, activity and composer callbacks."
         },
         {
           "id": "wallpaper-spectrum-and-invalidation",
@@ -64,13 +64,14 @@
           "endLine": 91,
           "sha256": "e0b8e40cece622b1370955bafae1e242da8d002681163613e09bcf898f219593",
           "behavior": "Require wallpaper on, no hole and tint=1. Try four event colors in glow, sp, prism order, then inline glow or prism slots and finally computed style. Coalesce deferred style reads through the bus. A changed signature resets gradients and schedules paint or immediate clearing.",
-          "status": "no-active-consumer",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/runtime/upstream-prism-rim-canvas.cjs",
             "src/theme/client/runtime/wallpaper-upstream/optics-vars-applier.cjs",
-            "src/theme/client/runtime/wallpaper-surfaces.ts"
+            "src/theme/client/runtime/wallpaper-surfaces.ts",
+            "src/theme/client/runtime/prism-rim-canvas.ts"
           ],
-          "mapping": "optics-vars-applier.cjs lines 125-126, 141 and 152 produce the colors and tint flag. wallpaper-surfaces.ts lines 94-99 and 117-133 reconcile root values and dispatch ag-prism-wp-vars-updated without detail. The factory has no readWpSpec, rim:wp measurement, wallpaper listener or refreshWpSpec method."
+          "mapping": "readWpSpec reads event detail, inline slots and computed style, including the detail-free event from wallpaper-surfaces.ts. The factory distinguishes neutral from off, accepts hole values 1 and true, validates colors and cancels superseded rim:wp reads. The adapter observes root activation changes."
         },
         {
           "id": "ambient-tone-and-motion-gates",
@@ -84,7 +85,7 @@
             "src/theme/client/runtime/prism-rim-canvas.ts",
             "src/client.tsx"
           ],
-          "mapping": "The factory retains these gates. client.tsx lines 438-444 additionally require composer restyling and standard or ultra motion. The adapter supplies ambientIntensity divided by 100, accent and scheme. The native follow path reads root palette attributes."
+          "mapping": "The adapter supplies ambient, scheme, palette and accent. The factory consults the supplied palette before the root palette and retains the motion and visibility gates. client.tsx also requires composer restyling and standard or ultra motion."
         },
         {
           "id": "canvas-clear-and-idle-release",
@@ -97,7 +98,7 @@
             "src/theme/client/runtime/upstream-prism-rim-canvas.cjs",
             "src/theme/client/runtime/prism-rim-canvas.ts"
           ],
-          "mapping": "Factory lines 99-150 retain the cleared-entry condition but use 1800 ms. clrEnt clears a painted buffer without hiding it. zCv sets display to none on shrink and leaves visibility and opacity alone. The standalone adapter arms its own per-card timer after drawing."
+          "mapping": "Factory 140-169 hides cleared entries and releases their backing after 15000 ms. Full shrink also clears owned fallback styles. The separate standalone timer in prism-rim-canvas.ts still uses 1800 ms after drawing."
         },
         {
           "id": "orphan-and-observer-pruning",
@@ -110,7 +111,7 @@
             "src/theme/client/runtime/upstream-prism-rim-canvas.cjs",
             "src/theme/client/runtime/dom-observation.ts"
           ],
-          "mapping": "Factory lines 152-198 remove orphan canvases and prune direct ResizeObserver targets. Shared size and layout unsubscribe maps are reconciled during rfBox at lines 475-502 or teardown. The shared DOM owner also prunes detached targets."
+          "mapping": "prOrp prunes stale boxes, tracked canvases and size subscriptions. rmCv also detaches context listeners. rfBox reconciles surrounding layout targets through the injected observation service."
         },
         {
           "id": "canvas-mount-and-context-check",
@@ -118,13 +119,13 @@
           "endLine": 192,
           "sha256": "31d101adfa7d2fe04feac5d90e977dbc0860feb1c01e3e9b5b436dc10f371b1c",
           "behavior": "Reuse a direct rim child or append a hidden zero-sized canvas with aria-hidden, translation exclusion, absolute positioning and no pointer events. Remove it if a 2D radial gradient cannot be created. Mark the host only on success.",
-          "status": "retained",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/runtime/upstream-prism-rim-canvas.cjs",
             "src/theme/client/runtime/prism-rim-canvas.ts",
             "src/theme/client/runtime/workbench-enhancer.ts"
           ],
-          "mapping": "Factory lines 200-223 follow the same context capability check. The adapter permits mounting. workbench-enhancer.ts lines 651-661 mark the first composer card when restyling is enabled and the card is outside the excluded conversation tabs."
+          "mapping": "ensureCv probes a new context before insertion to avoid repeated body mutations. A failed first probe leaves no canvas. A lost mounted context keeps its hidden canvas for restoration, clears cached gradients and schedules recovery. workbench-enhancer.ts marks eligible composer cards."
         },
         {
           "id": "rounded-path-and-cursor-reflection",
@@ -132,11 +133,11 @@
           "endLine": 221,
           "sha256": "afc9aececc47043cd2ff42bf7e4354f5d7ceb35fcca1b5ff37a62a8cada29df8",
           "behavior": "Use roundRect or clamped arcTo corners. Draw a halo and two cursor silhouettes for surfaces up to 120000 square CSS pixels. Fade over 42 px outside the box and cache the gradients by DPR and scheme.",
-          "status": "adapted-with-differences",
+          "status": "retained",
           "nativeFiles": [
             "src/theme/client/runtime/upstream-prism-rim-canvas.cjs"
           ],
-          "mapping": "Factory lines 225-259 retain the path, area limit and distance cutoff. It builds gradients per reflection with alpha in the stops. Light strength uses 0.65 instead of 0.62 and the silhouettes use slate colors in place of the violet and blue stops."
+          "mapping": "The factory keeps the rounded path, cursor area and distance gates, per-entry gradient cache, light attenuation and both colored silhouettes."
         },
         {
           "id": "paint-eligibility-and-attenuation",
@@ -144,11 +145,11 @@
           "endLine": 239,
           "sha256": "431fb9197ff05373d73ee65799ca176466886b2647b803a84415b90fa7d7c9e6",
           "behavior": "Skip drag work and clear inactive or dim entries. Mirrors override directional reflection. Mono scales non-mirror strength by 0.96 with a spectrum or 0.58 without it. Cull ordinary and mirror paints by edge distance. Attenuate top and bottom reflections on opposite sides before allocating backing.",
-          "status": "partial",
+          "status": "retained",
           "nativeFiles": [
             "src/theme/client/runtime/upstream-prism-rim-canvas.cjs"
           ],
-          "mapping": "Factory lines 261-272 use only mirror and bottom flags and a fixed 0.58 mono multiplier. Rectangular hit testing precedes paint, but there is no second radial cutoff. The bottom threshold is tested after resizing and clearing at lines 310-313."
+          "mapping": "paintRim selects mirror, bottom or top, scales mono according to active spectrum and applies the radial and directional thresholds before resizing."
         },
         {
           "id": "backing-signature-and-stroke-cache",
@@ -162,7 +163,7 @@
             "src/theme/client/runtime/prism-rim-canvas.ts",
             "src/theme/client/runtime/performance-caps.ts"
           ],
-          "mapping": "Factory lines 266-294 retain the adaptive cap, half-pixel per-axis reuse check and translated strokes. The signature omits wallpaper and top reflection. Only display:none is reversed. The adapter adds getAdaptiveDprCap to the injected observation object using the local hardware and mode policy."
+          "mapping": "The paint key includes wallpaper state, reflection side and geometry. The factory restores hidden styles and reuses translated gradients. The adapter supplies the local adaptive DPR cap."
         },
         {
           "id": "mirror-wash-and-stroke",
@@ -170,12 +171,12 @@
           "endLine": 295,
           "sha256": "96b9e21d06785a2e2143aee511656611e3a0fb75838aa1f2792532817bca21a4",
           "behavior": "Clip the mirror fill to rounded bounds. Use a 210 px dark or 200 px light wash, a cursor reflection when supported and a separate mirror stroke. Light uses a 1.45 px stroke and scales alpha by 0.84 with a 0.88 ceiling.",
-          "status": "adapted-with-differences",
+          "status": "retained",
           "nativeFiles": [
             "src/theme/client/runtime/upstream-prism-rim-canvas.cjs",
             "src/theme/client/runtime/upstream-stream-choreography.cjs"
           ],
-          "mapping": "Factory lines 296-308 use a 210 px fill and 1.35 px stroke at effective ambient in both schemes. The light wash and stroke use different blue stops. upstream-stream-choreography.cjs line 1155 marks eligible overview parents as mirror boxes."
+          "mapping": "The mirror branch keeps scheme-specific wash radii, cursor reflection and stroke width and alpha. upstream-stream-choreography.cjs marks eligible overview parents."
         },
         {
           "id": "directional-reflection-and-mask",
@@ -183,13 +184,13 @@
           "endLine": 330,
           "sha256": "2ff28696a08b719e62d9ac3f627025551e329eea06f807d59b3500aafff54e4e",
           "behavior": "Choose a neutral dark wallpaper fallback or a palette gradient. Place the reflected stroke 16 px beyond the selected edge. Clip the wash, optionally compress the top glow vertically and use a directional destination-in mask that reaches transparency halfway across the height.",
-          "status": "partial",
+          "status": "retained",
           "nativeFiles": [
             "src/theme/client/runtime/upstream-prism-rim-canvas.cjs",
             "src/native-layout.ts",
             "src/theme/client/runtime/periodic-upstream/periodic-2d-view.cjs"
           ],
-          "mapping": "Factory lines 310-335 and 470-472 implement the bottom mask only. Light bottom wash uses 0.032 times reflection alpha instead of 0.045. native-layout.ts lines 78-104 mark bottom targets. periodic-2d-view.cjs lines 154-157 and 222-225 request top reflection, which falls through to an ordinary rim."
+          "mapping": "Both directions use the offset stroke and destination-in mask. The top branch scales its glow. native-layout.ts marks bottom targets and periodic-2d-view.cjs requests the top branch."
         },
         {
           "id": "ordinary-rim-and-wallpaper-layers",
@@ -197,13 +198,13 @@
           "endLine": 352,
           "sha256": "29f4579461b60abae76030018b473d5871fc051f7d0c72f13dd38641ce81f581",
           "behavior": "A dark tinted wallpaper adds a clipped white wash and three strokes of 4.2, 1.85 and 1.15 CSS pixels using enlarged color and narrower core gradients. Other draws use one 1.45 px dark or 1.55 px light stroke with reduced light alpha.",
-          "status": "partial",
+          "status": "retained",
           "nativeFiles": [
             "src/theme/client/runtime/upstream-prism-rim-canvas.cjs",
             "src/theme/client/runtime/wallpaper-upstream/optics-vars-applier.cjs",
             "src/theme/client/runtime/wallpaper-surfaces.ts"
           ],
-          "mapping": "Factory line 337 always issues a single 1.45 px ordinary stroke at effective ambient using the fixed palette. It does not consume the wallpaper tokens or supply a neutral dark wallpaper fallback, white wash or core."
+          "mapping": "The dark tinted branch uses a white wash and three strokes. The factory also handles neutral dark wallpaper and the single-stroke light and dark paths. Wallpaper variables come from the local optics and surface modules."
         },
         {
           "id": "corner-cache-and-size-invalidation",
@@ -214,9 +215,10 @@
           "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/runtime/upstream-prism-rim-canvas.cjs",
-            "src/theme/client/runtime/dom-observation.ts"
+            "src/theme/client/runtime/dom-observation.ts",
+            "src/theme/client/runtime/prism-rim-canvas.ts"
           ],
-          "mapping": "Factory lines 341-362 reset all radii on resize and prefer injected size observation. rfBox at lines 439-450 reuses previous radii without checking a root style signature. A rescan alone can therefore preserve a stale radius."
+          "mapping": "rfBox checks the root corner signature. onResize accepts individual native targets as well as entry arrays and wrapped entries. The adapter observes style attributes and calls invalidateMetrics."
         },
         {
           "id": "step-plan-selection-and-visibility",
@@ -229,7 +231,7 @@
             "src/theme/client/runtime/upstream-prism-rim-canvas.cjs",
             "src/theme/client/runtime/dom-observation.ts"
           ],
-          "mapping": "Factory lines 364-399 preserve the filters, reverse cap and visibility cache. The native observation layer supplies skip state and pooled intersections where available. This path requires matching step-plan nodes."
+          "mapping": "scanSp selects up to two eligible plans in reverse order and uses pooled visibility when available, with IntersectionObserver as fallback. Actual plan population depends on host markup."
         },
         {
           "id": "step-plan-marker-ownership",
@@ -243,7 +245,7 @@
             "src/theme/client/runtime/prism-rim-canvas.ts",
             "src/theme/client/runtime/dom-observation.ts"
           ],
-          "mapping": "Factory lines 400-437 preserve the injected and direct observer paths and marker cleanup. The adapter runs mutations inside try/catch. No native step-plan population or installed mirror result is inferred."
+          "mapping": "applySp and syncSp reconcile subscriptions, mirror markers and pointer styles and prune tracked orphans. The adapter guards mutations."
         },
         {
           "id": "box-refresh-and-layout-observation",
@@ -260,7 +262,7 @@
             "src/theme/client/runtime/periodic-upstream/periodic-2d-view.cjs",
             "src/theme/client/runtime/prism-rim-canvas.ts"
           ],
-          "mapping": "Factory lines 439-505 add native sidebar, center column, right chrome and conversation selectors. data-prism-scroll-native selects zero padding. New entries start with cl=false even at zero size. No top flag is stored. The adapter supplies no crystal track."
+          "mapping": "rfBox checks context and parent identity before canvas reuse, records both reflection sides and recognizes native scroll padding. The observer includes native conversation and chrome containers. No active crystal track is supplied."
         },
         {
           "id": "frame-gap-and-rectangle-refresh",
@@ -268,13 +270,13 @@
           "endLine": 474,
           "sha256": "43f7d97be29f3ffd010e14e9bf4661b3442369776949202f37ecbf3da1c3eebd",
           "behavior": "Skip geometry reads for skipped nodes. Release on hide or disable and defer during drag. Apply the frame gap with 1.2 ms tolerance only while the pointer is present. Rescan invalid markers or changed reflection sides. Refresh cached positions on eligible frames after 500 ms with size observation or 64 ms without it.",
-          "status": "adapted-with-differences",
+          "status": "retained",
           "nativeFiles": [
             "src/theme/client/runtime/upstream-prism-rim-canvas.cjs",
             "src/theme/client/runtime/prism-rim-canvas.ts",
             "src/theme/client/runtime/performance-caps.ts"
           ],
-          "mapping": "Factory lines 507-537 and 565-566 enforce the full gap through a timeout followed by RAF. They check neither pointer presence before throttling nor changed reflection flags before reuse. The 64 ms refresh remains without observers. With observers, elapsed time alone does not refresh the position."
+          "mapping": "flushPtr checks the gap only with a pointer present and retries by RAF with the 1.2 ms tolerance. It rescans changed reflection sides and refreshes positions on eligible frames after 500 ms with size observation or 64 ms without it."
         },
         {
           "id": "hit-testing-composer-and-css-coordinates",
@@ -282,13 +284,13 @@
           "endLine": 498,
           "sha256": "c6827771d7594f05305a00384bf2fdcf500771dce82aae32acf6d38b34f4cc14",
           "behavior": "Use directional hit regions for reflections and 280/240 px dark or 260/220 px light reach and gradient radii for ordinary boxes. Select the strongest eligible composer signal, try canvas paint, then update changed CSS coordinates. Forward track coordinates separately and arm cleared-entry reclamation.",
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/runtime/upstream-prism-rim-canvas.cjs",
             "src/theme/client/runtime/prism-rim-canvas.ts",
             "src/theme/client/styles/prism-core.css"
           ],
-          "mapping": "Factory lines 538-563 use 280/240 in both schemes and only the bottom directional hit region. The adapter leaves the optional signal callbacks inert. The factory writes --ag-px and --ag-py on fallback but omits the data-ag-cs-prism-fallback marker required by prism-core.css line 596."
+          "mapping": "drawEntry uses the upstream scheme radii and directional bounds. A composer without a usable context gets the fallback marker and pointer coordinates required by prism-core.css. Leaving range or recovering the context clears them. Optional track and signal consumers remain inactive."
         },
         {
           "id": "pointer-work-and-sidebar-suppression",
@@ -301,7 +303,7 @@
             "src/theme/client/runtime/upstream-prism-rim-canvas.cjs",
             "src/theme/client/runtime/prism-rim-canvas.ts"
           ],
-          "mapping": "Factory lines 565-596 retain sidebar detection and the 360/200 px distance gates. They omit the empty-scan and last-drawn pointer guards. The paint signature can still suppress a stroke after scheduling. The document pointer listener lives in the adapter."
+          "mapping": "The factory suppresses subpixel repeats and recent empty scans, retains distance checks and adds the native sidebar selector. The adapter delegates document pointer events."
         },
         {
           "id": "leave-visibility-blur-and-scroll",
@@ -314,7 +316,7 @@
             "src/theme/client/runtime/upstream-prism-rim-canvas.cjs",
             "src/theme/client/runtime/dom-observation.ts"
           ],
-          "mapping": "Factory lines 598-614 retain the root and ancestor checks and the rim:rects measurement. Blur cancels scheduled work and calls clrAll() without immediate shrink. Scroll can request a frame with no tracked boxes."
+          "mapping": "Leave schedules clearing. Blur and hide release backing immediately. Scroll checks ancestors and tracked entries before scheduling a frame and a shared rim:rects read. Teardown cancels the pending read."
         },
         {
           "id": "animation-and-geometry-events",
@@ -322,12 +324,12 @@
           "endLine": 555,
           "sha256": "49eb8cd8ea3e259fdbfe3493868dd0d710f1421779bae6b4704743d26bea38f2",
           "behavior": "Filter transitions by geometry property and ignore editor, caret, mascot and spinner activity. Distinguish ancestors, descendants and layout containers. Invalidate matching corner caches on radius changes. Bind document, root and window listeners including palette and composer geometry events.",
-          "status": "adapted-with-differences",
+          "status": "retained",
           "nativeFiles": [
             "src/theme/client/runtime/upstream-prism-rim-canvas.cjs",
             "src/theme/client/runtime/motion-choreography.ts"
           ],
-          "mapping": "Factory lines 615-646 use a property exclusion list and accept descendant activity. They dirty the box list without clearing cached radii on a radius transition. motion-choreography.ts dispatches ag-prism-composer-geom-dirty. The factory listens for it but omits the wallpaper event."
+          "mapping": "onAnimEnd filters geometry properties and editor activity and invalidates affected radii. bindEv listens for both ag-prism-wp-vars-updated and ag-prism-composer-geom-dirty."
         },
         {
           "id": "rescan-mount-and-sync-hook",
@@ -335,7 +337,7 @@
           "endLine": 565,
           "sha256": "58eadcde3c478f3f4a355ef99f21efab98bda2e18545f21f77b24f8e497e7f2a",
           "behavior": "Separate metric invalidation, missing mounts, rescans and deferred dirty marking. Prune tracked orphans before mounting new boxes. Refresh the palette on metric changes and rescans. Install a controller-specific __agPrismRimSync hook and remove only the matching function.",
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/runtime/upstream-prism-rim-canvas.cjs",
             "src/theme/client/runtime/prism-rim-canvas.ts",
@@ -343,7 +345,7 @@
             "src/theme/client/runtime/periodic-upstream/periodic-2d-picker.cjs",
             "src/theme/client/runtime/upstream-home-expand.cjs"
           ],
-          "mapping": "Factory lines 647-681 provide local rescans but no global sync hook. The adapter rescans on configuration and attachment. Its body subscription calls mountNewBoxes for relevant changes, excluding transcript-only churn. That method omits the fast prune. The flat picker and home expansion still probe the optional hook."
+          "mapping": "mountNewBoxes prunes tracked orphans first. rescanNow rereads the spectrum and is published as the guarded __agPrismRimSync hook used by picker and home callers. Metric changes check activation state to preserve newer event colors. The adapter observes box, mirror and reflection changes and filters transcript churn."
         },
         {
           "id": "teardown-and-public-api",
@@ -357,7 +359,7 @@
             "src/theme/client/runtime/prism-rim-canvas.ts",
             "src/theme/client/runtime/engines.ts"
           ],
-          "mapping": "Factory lines 683-714 clear the gap timer through clrRaf, detach listeners and observers, shrink canvases and remove document markers. It exports the factory without refreshWpSpec or the sync hook. Adapter destruction removes its delegated listener and mutation subscription before factory teardown."
+          "mapping": "Idempotent teardown cancels pending measurements, removes the owned sync hook, releases tracked canvases, clears fallback styles and disconnects subscriptions. The factory exposes refreshWpSpec and syncWpState. The module also exports RIM_PALETTES."
         }
       ]
     }
@@ -365,17 +367,17 @@
   "localSources": [
     {
       "file": "src/theme/client/runtime/upstream-prism-rim-canvas.cjs",
-      "role": "CommonJS factory used by the native engine. All local factory line references refer to this file.",
-      "bytes": 37087,
-      "lines": 714,
-      "sha256": "d423ca61007c4b4fd3d45d550426269f80437c58af7f93cd20b57d515ff518ec"
+      "role": "Native beta.10 rim factory, wallpaper sampling, directional and mirror paint, CSS fallback, context recovery and backing lifetime.",
+      "bytes": 43944,
+      "lines": 648,
+      "sha256": "1b1da0de8049f847c2933d20d9355c9a88dad6d66f869930f2a70d6e00b1b6b6"
     },
     {
       "file": "src/theme/client/runtime/prism-rim-canvas.ts",
-      "role": "Native adapter, delegated input and mutation subscription. Also contains the independent standalone renderer.",
-      "bytes": 14703,
-      "lines": 431,
-      "sha256": "3433ab57c51ed2cd82a8f48c9c0b341cafabbdec8b70f209886291c0e122da2b"
+      "role": "Delegated pointer, root and box observers, palette and frame policy. Standalone cards share the palette tables and use a separate renderer.",
+      "bytes": 13545,
+      "lines": 345,
+      "sha256": "ca936ab26c35ba649f4a3c2e2ec198d16399a342c59a477223763b989e27a5a3"
     },
     {
       "file": "src/theme/client/runtime/engines.ts",
@@ -492,7 +494,7 @@
   "findings": [
     {
       "id": "wallpaper-color-input",
-      "severity": "missing-renderer-input",
+      "severity": "renderer-input",
       "upstreamSegments": [
         "palette-tables-and-gradient-helpers",
         "wallpaper-spectrum-and-invalidation",
@@ -506,16 +508,17 @@
       "nativeFiles": [
         "src/theme/client/runtime/upstream-prism-rim-canvas.cjs",
         "src/theme/client/runtime/wallpaper-upstream/optics-vars-applier.cjs",
-        "src/theme/client/runtime/wallpaper-surfaces.ts"
+        "src/theme/client/runtime/wallpaper-surfaces.ts",
+        "src/theme/client/runtime/prism-rim-canvas.ts"
       ],
-      "behavior": "The native wallpaper layer supplies four glow and prism slots and dispatches an event after reconciliation. The rim factory only reads the fixed palette. Neither initial mount nor a later event imports that spectrum.",
-      "runtimeImpact": "Changing wallpaper tint alone cannot update the factory gradient stops. The dark neutral fallback, tinted mono multiplier and layered white core are absent. Other wallpaper styles can still affect the surrounding surface.",
-      "status": "partial",
+      "behavior": "The native factory samples wallpaper colors on mount, rescan and palette events. Root observers track activation, holes and tint. A complete update supersedes deferred reads.",
+      "runtimeImpact": "A changed signature can repaint a stationary pointer, including neutral dark wallpaper and the layered tinted stroke. Actual color output depends on the supplied CSS values.",
+      "status": "adapted-with-differences",
       "newInstallationResultInferred": false
     },
     {
       "id": "flat-picker-reflection",
-      "severity": "missing-draw-branch",
+      "severity": "directional-paint",
       "upstreamSegments": [
         "paint-eligibility-and-attenuation",
         "directional-reflection-and-mask",
@@ -528,16 +531,17 @@
         "src/theme/client/runtime/upstream-prism-rim-canvas.cjs",
         "src/theme/client/runtime/periodic-upstream/periodic-2d-view.cjs",
         "src/theme/client/runtime/periodic-upstream/periodic-2d-picker.cjs",
-        "src/native-layout.ts"
+        "src/native-layout.ts",
+        "src/theme/client/runtime/prism-rim-canvas.ts"
       ],
-      "behavior": "The flat picker sets reflect=top on its shell. The factory recognizes bottom only. Its cached entries also lack the upstream reflection-side check.",
-      "runtimeImpact": "A mounted, non-mirror top shell takes the ordinary branch. It lacks the extended upper hit region, upper wash and downward fade. Approval and notice tests check bottom markers only.",
-      "status": "partial",
+      "behavior": "The picker top marker and native bottom markers select opposite hit regions, washes and masks. The adapter observes reflection changes and the factory exposes its sync hook.",
+      "runtimeImpact": "The factory can reverse a live reflection and prune the closing shell. The installed picker script excludes rim canvases from its renderer count.",
+      "status": "adapted-with-differences",
       "newInstallationResultInferred": false
     },
     {
       "id": "composer-context-fallback",
-      "severity": "missing-style-trigger",
+      "severity": "context-recovery",
       "upstreamSegments": [
         "canvas-mount-and-context-check",
         "hit-testing-composer-and-css-coordinates"
@@ -548,14 +552,14 @@
         "src/theme/client/styles/prism-core.css",
         "src/theme/client/runtime/workbench-enhancer.ts"
       ],
-      "behavior": "On a null 2D context the factory removes the candidate and can write pointer variables. The composer pseudo-element also requires data-ag-cs-prism-fallback=1. Only standalone renderForCard sets that marker.",
-      "runtimeImpact": "The native adapter does not activate this fallback style on a freshly marked composer. The factory and upstream both write coordinates. The missing connection is between the native adapter and local CSS.",
-      "status": "partial",
+      "behavior": "A failed first context probe avoids insertion. In-range composer fallback sets the CSS marker and coordinates. Context loss hides the mounted canvas and invalidates gradients.",
+      "runtimeImpact": "A successful retry or restoration clears fallback state. Mock contexts cannot establish actual pseudo-element appearance or browser recovery timing.",
+      "status": "adapted-with-differences",
       "newInstallationResultInferred": false
     },
     {
       "id": "frame-gap-exit",
-      "severity": "possible-stale-paint",
+      "severity": "frame-scheduling",
       "upstreamSegments": [
         "frame-gap-and-rectangle-refresh",
         "pointer-work-and-sidebar-suppression",
@@ -566,14 +570,14 @@
         "src/theme/client/runtime/prism-rim-canvas.ts",
         "src/theme/client/runtime/performance-caps.ts"
       ],
-      "behavior": "Upstream bypasses the minimum gap when the pointer has left. Local lines 525-532, 565 and 598 can delay an exit frame or reject it while gapT is pending. The timer callback requires canDraw(), which requires a present pointer.",
-      "runtimeImpact": "After a lit frame and a rapid leave or sidebar entry, the pending callback can skip the clear. The lit entry would then lack an idle timer until another event intervenes. This is a source-level timing risk.",
-      "status": "partial",
+      "behavior": "Gap retries use RAF while the pointer is present. Leave and sidebar entry invalidate pointer coordinates, allowing clearing even with a pending frame.",
+      "runtimeImpact": "The former pending timeout no longer blocks exit. Hardware cadence and presentation latency are unmeasured.",
+      "status": "retained",
       "newInstallationResultInferred": false
     },
     {
       "id": "geometry-and-optional-sync",
-      "severity": "invalidation-difference",
+      "severity": "geometry-invalidation",
       "upstreamSegments": [
         "corner-cache-and-size-invalidation",
         "box-refresh-and-layout-observation",
@@ -588,14 +592,14 @@
         "src/theme/client/runtime/periodic-upstream/periodic-2d-picker.cjs",
         "src/theme/client/runtime/motion-choreography.ts"
       ],
-      "behavior": "The native path handles explicit composer events and sibling layout changes. It lacks the 500 ms position refresh under size observation, the radius signature and __agPrismRimSync registration. Home expansion and the flat picker call that hook only if present.",
-      "runtimeImpact": "A position-only shift without a notification can leave cached coordinates stale. A radius transition can reuse an old value. Existing observation or geometry events may cover particular routes. No failed route was observed here.",
-      "status": "partial",
+      "behavior": "Root style changes, targeted resizes, geometry transitions and composer events invalidate cached measurements. The picker and home code can call the owned sync hook.",
+      "runtimeImpact": "The 500 ms refresh with size observation runs on an eligible frame. Unannounced movement alone does not start a polling loop.",
+      "status": "adapted-with-differences",
       "newInstallationResultInferred": false
     },
     {
       "id": "idle-blur-and-release",
-      "severity": "lifecycle-difference",
+      "severity": "lifecycle",
       "upstreamSegments": [
         "canvas-clear-and-idle-release",
         "orphan-and-observer-pruning",
@@ -608,14 +612,14 @@
         "src/theme/client/runtime/prism-rim-canvas.ts",
         "src/theme/client/runtime/dom-observation.ts"
       ],
-      "behavior": "The native factory waits 1800 ms for cleared backing and uses delayed release on blur. Upstream waits 15000 ms after ordinary clearing but shrinks immediately on blur. Both shrink on hide. Native mountNewBoxes does not immediately prune tracked orphans.",
-      "runtimeImpact": "A lit but stationary factory canvas does not qualify for idle shrink. Detached entries may persist until another sweep or teardown. Standalone timer assertions cannot establish the native lifetime.",
+      "behavior": "Clearing hides the entry. The native factory releases cleared backing on a shared 15 s timer and shrinks immediately on blur or hide. Mounting prunes tracked orphans.",
+      "runtimeImpact": "Lit entries do not qualify for idle shrink. The standalone 1.8 s per-card timer has a different trigger.",
       "status": "adapted-with-differences",
       "newInstallationResultInferred": false
     },
     {
       "id": "light-and-mirror-optics",
-      "severity": "visual-difference",
+      "severity": "optical-output",
       "upstreamSegments": [
         "palette-tables-and-gradient-helpers",
         "rounded-path-and-cursor-reflection",
@@ -629,9 +633,9 @@
         "src/theme/client/runtime/upstream-prism-rim-canvas.cjs",
         "src/theme/client/runtime/prism-rim-canvas.ts"
       ],
-      "behavior": "Light default colors, mirror wash, cursor highlights and ordinary stroke widths differ. The local light gradient radius is 240 px instead of 220 px. Normal and mirror entries skip the upstream edge-distance cull.",
-      "runtimeImpact": "A rectangular hit can allocate backing beyond the active radial area. The smoke probe counts chromatic pixels and cannot distinguish the two light tables, stroke widths or mirror attenuation.",
-      "status": "adapted-with-differences",
+      "behavior": "The factory retains beta.10 light stops, the 220 px light gradient, radial culling, mirror wash, cursor silhouettes and scheme-specific strokes.",
+      "runtimeImpact": "Mock gradient and stroke assertions identify the draw commands. Pixel appearance and compositing on native surfaces remain unverified.",
+      "status": "retained",
       "newInstallationResultInferred": false
     },
     {
@@ -656,51 +660,58 @@
   ],
   "openGaps": [
     {
-      "id": "wallpaper-and-light-stops",
-      "gap": "No cited rim test checks native palette updates at a stationary pointer or the light and dark layer counts.",
-      "appropriateTest": "Capture gradient stops, width and alpha from the real factory. Switch between two sets of four root colors, dispatch the detail-free palette event, then toggle tint and the wallpaper hole. Check neutral fallback, mono, light stop offsets and suppression of duplicate updates."
+      "id": "native-optics",
+      "gap": "The mocked factory covers palette, masking and mirror calls. Installed compositing and actual plan markup remain unverified.",
+      "appropriateTest": "Compare fixed light and dark frames on the composer, top picker, bottom controls and visible plans across wallpaper tint and hole changes."
     },
     {
-      "id": "direction-and-rescan",
-      "gap": "Marker checks and the picker canvas exclusion do not establish which edge paints or when the canvas is removed.",
-      "appropriateTest": "Open and close the flat picker with the pointer fixed. Switch a connected box between top, bottom and ordinary. Check the hit region 300 px above and below, the mask direction, removal of stale canvases and remaining subscriptions."
-    },
-    {
-      "id": "null-context-and-recovery",
-      "gap": "The standalone fallback assertion leaves the native CSS selector and retry path unverified.",
-      "appropriateTest": "Attach the actual native adapter to a marked composer. Return null from getContext, check the coordinates, fallback marker and computed pseudo-element, then allow 2D on rescan. Check for one canvas, removal of stale styles and bounded mutation delivery."
-    },
-    {
-      "id": "exit-and-reclamation",
-      "gap": "The cadence test mocks the factory. The 1800 ms standalone test uses a different timer condition.",
-      "appropriateTest": "Drive the factory with controlled timestamps and a 15.2 ms gap. Send pointerleave or enter an aside 8 ms after a lit frame and again with a timer pending. Check clearing with no further input, idle release, blur versus hidden, same-position recovery and teardown."
-    },
-    {
-      "id": "layout-and-mirror-coverage",
-      "gap": "The geometry fixtures disable canvas mounting. They do not exercise unannounced movement, radius changes or plan mirror pixels.",
-      "appropriateTest": "With size observation active, move the composer without resizing and deliver a pointer frame after 500 ms. Change only border-radius, then inspect the next rounded path. Vary visibility across three step plans and verify the selected pair, mirror wash and cleanup."
+      "id": "context-and-lifetime",
+      "gap": "Synthetic loss, mock frames and fake timers cannot establish browser recovery or real backing release.",
+      "appropriateTest": "Inspect computed fallback styles, canvas identity and backing during loss, restoration, rapid exit, idle, hide and blur on a real surface."
     }
   ],
   "dedicatedTests": [
     {
       "file": "tests/prism-rim-canvas.client.spec.ts",
-      "relation": "Lines 21-64 mock the factory for delegated input, cleanup, frame gap and DPR callbacks. Lines 66-124 use the real factory with canvas disabled for sidebar layout changes. Lines 126-344 cover standalone palettes, jitter, timing, CSS fallback, hidden and detached cards."
+      "relation": "Lines 21-64 mock the factory for delegated input, cleanup, frame gap and DPR callbacks. Lines 66-124 use the real factory with canvas disabled for sidebar layout changes. Lines 126-344 cover standalone palettes, jitter, timing, CSS fallback, hidden and detached cards.",
+      "bytes": 15033,
+      "lines": 344,
+      "sha256": "bd25a98e2ee8281aa1c3566ea7f9cd07006051a37e6dee17169c23edf3d8ca04"
     },
     {
       "file": "tests/upstream-beta10-optics.client.spec.ts",
-      "relation": "Lines 227-257 check remeasurement and teardown after the composer geometry event with canvas disabled. Lines 270-306 cover a stream callback and reversible bottom markers on approval and notice elements."
+      "relation": "Lines 227-257 check remeasurement and teardown after the composer geometry event with canvas disabled. Lines 270-306 cover a stream callback and reversible bottom markers on approval and notice elements.",
+      "bytes": 15919,
+      "lines": 313,
+      "sha256": "979182b13f73a4ef3bea953b882b9fafac31be27698c88bc5167a88da266b73b"
     },
     {
       "file": "tests/native-smoke.mjs",
-      "relation": "Lines 192-234 move the mouse near the composer and require visible nonzero backing with nontransparent pixels whose channel spread exceeds eight. The 1900 ms wait has no release assertion."
+      "relation": "Lines 192-234 move the mouse near the composer and require visible nonzero backing with nontransparent pixels whose channel spread exceeds eight. The 1900 ms wait has no release assertion.",
+      "bytes": 37228,
+      "lines": 589,
+      "sha256": "ac609f768dc19edb0bc5a8125b1595be1fe0fcc528e77dd993042db616a9b512"
     },
     {
       "file": "tests/native-adaptation.mjs",
-      "relation": "Lines 102-105 explicitly exclude rim canvases from the flat picker renderer count. This permits a rim but does not require a top reflection."
+      "relation": "Lines 102-105 explicitly exclude rim canvases from the flat picker renderer count. This permits a rim but does not require a top reflection.",
+      "bytes": 13676,
+      "lines": 181,
+      "sha256": "6e424084234195b275ca4c4da22a6610fd240010e0f0faaa8c9ab52b8fb4cfa9"
     },
     {
       "file": "tests/native-wallpaper.mjs",
-      "relation": "Lines 1506-1529 look for a shared size observer on the rim card, snow and wallpaper hosts. The resize assertions inspect snow and wallpaper lifetime, without checking rim colors."
+      "relation": "Lines 1506-1529 look for a shared size observer on the rim card, snow and wallpaper hosts. The resize assertions inspect snow and wallpaper lifetime, without checking rim colors.",
+      "bytes": 146321,
+      "lines": 2170,
+      "sha256": "78a6ed6323c53a4fb318e6a0b1701ef8bf2f3d64eb339cfbabf09b149dd07e81"
+    },
+    {
+      "file": "tests/rim-beta10.client.spec.ts",
+      "relation": "Exercises the native adapter with simulated contexts, observers and frames. Covers wallpaper events and holes, light stops, live reflection direction, mirror selection, fallback and restore, throttled exits, backing release, geometry and cancellation.",
+      "bytes": 16123,
+      "lines": 348,
+      "sha256": "16126079ed2a6a3b50879071f82aa6b6d6e2499ffc7597722445fcedfeae6b05"
     }
   ],
   "validation": {
@@ -716,7 +727,8 @@
     "buildRun": false,
     "hostStarted": false,
     "published": false,
-    "newInstallationResultInferred": false
+    "newInstallationResultInferred": false,
+    "testSourcesHashed": 6
   },
   "reviewedNativeFiles": [
     "src/theme/client/runtime/upstream-prism-rim-canvas.cjs",
@@ -744,7 +756,7 @@
   "limits": [
     "Full coverage applies only to prism-rim-canvas.js at the stated commit. The pinned upstream test module and related upstream modules receive no segment coverage here.",
     "Local hashes identify the files read during this review. Supporting modules were checked at the cited call sites. The standalone renderer, mocks and marker assertions do not establish native drawing behavior.",
-    "Timing risks are inferred from control flow. No browser, hardware cadence, pixel comparison, installed acceptance or complete parity is claimed."
+    "No browser, hardware cadence, pixel comparison, installed acceptance or complete parity is claimed."
   ],
   "changedNativeFiles": [],
   "installedValidation": {

@@ -281,6 +281,12 @@
   overflow-wrap: anywhere;
 }
 
+.scopeNote {
+  font-size: 0.8125rem;
+  color: var(--dsw-alias-label-secondary, #C4C4CE);
+  overflow-wrap: anywhere;
+}
+
 .heatSection {
   display: flex;
   flex-direction: column;
@@ -368,6 +374,10 @@
 
 .heatTooltip {
   position: fixed;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 12px);
+  overflow-wrap: anywhere;
   z-index: 60;
   pointer-events: none;
   padding: 4px 8px;
@@ -378,8 +388,6 @@
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   box-shadow: var(--ag-cs-glass-sh, 0 8px 20px rgba(0, 0, 0, 0.4));
-  transform: translate(-50%, -100%);
-  white-space: nowrap;
 }
 
 .chartCard {
@@ -394,8 +402,14 @@
 
 .chartSvg {
   width: 100%;
-  height: 110px;
+  height: 152px;
   display: block;
+  color: var(--dsw-alias-label-primary, #F2F2F5);
+}
+
+.chartSvg text {
+  fill: var(--dsw-alias-label-secondary, #C4C4CE);
+  font-size: 11px;
 }
 
 .modelTable {
@@ -450,6 +464,12 @@
 
 .numCell {
   text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.modelShare {
+  display: block;
+  color: var(--dsw-alias-label-tertiary, #8A8A98);
 }
 
 .quotaGrid {

@@ -293,3 +293,11 @@ Obsidian Prism ripple-core.js (horizon shader, color banks, 2D sampling and
 uniforms), conv-aura.js and home-ripple-host.js, GPL-3.0-only, commit
 6a8919dd41ee5db907692d79cbf7094f18787456. Harness uses per-draw palette
 state and retains ownership of composer interactions and session selection.
+
+The v0.0.32 adaptations use RMvdesi / Obsidian Prism 1.0.9-beta.10,
+commit 6a8919dd41ee5db907692d79cbf7094f18787456 (GPL-3.0-only):
+dock-shell.js keyboard navigation, smooth-caret.js, prism-rim-canvas.js,
+crystal-prism-core.js shaders and canvas drawing, home-studio-panel.js,
+dock-we-props-parser.js, steam-selection.mjs and slot-media-resolver.mjs.
+Native settings, model identities, editor selection and media authorization
+remain under Harness control. Existing component notices continue to apply.

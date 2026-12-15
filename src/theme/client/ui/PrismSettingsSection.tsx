@@ -155,6 +155,7 @@ const SNAPSHOT_COPY: Record<PrismLocaleCode, readonly string[]> = {
 }
 
 interface SearchableSetting { key: keyof PrismSettings; label: string; modified: boolean; target?: string }
+const resultKey = (field: SearchableSetting): string => field.target ? `${field.key}:${field.target}` : field.key
 interface SettingsSearchTree {
   fields: Array<Omit<SearchableSetting, 'modified'>>
   rows: Map<HTMLElement, Set<string>>
@@ -424,6 +425,18 @@ export function PrismSettingsSection({
   const castingPaused = !settings.enabled || effectiveMotion === 'off'
   const [tab, setTab] = useState<TabId>(wallpaperReturn ? 'beta' : 'appearance')
   const [settingsQuery, setSettingsQuery] = useState('')
+  // Obsidian Prism beta.10 dock-shell.js:131–135,147–153 (GPL-3.0-only).
+  // Do not mount All or change the search results for an intermediate IME syllable.
+  const searchInput = useRef<HTMLInputElement>(null)
+  const composing = useRef(false)
+  const [searchDraft, setSearchDraft] = useState<string>()
+  const [activeResult, setActiveResult] = useState<string>()
+  const commitQuery = (value: string): void => {
+    setSearchDraft(undefined)
+    setSettingsQuery(value)
+    setActiveResult(undefined)
+    if (value.trim()) setTab('all')
+  }
   const [modifiedOnly, setModifiedOnly] = useState(false)
   const [groupPending, setGroupPending] = useState<AppearanceGroup>()
   const [collapsed, setCollapsed] = useState<Partial<Record<AppearanceGroup, boolean>>>({})
@@ -660,7 +673,7 @@ export function PrismSettingsSection({
     const timer = window.setTimeout(() => setWallpaperUndo(undefined), Math.max(0, wallpaperUndo.expiresAt - Date.now()))
     return () => window.clearTimeout(timer)
   }, [wallpaperUndo])
-  const searchActive = settingsQuery.trim() !== '' || modifiedOnly
+  const searchActive = tab === 'all' && (settingsQuery.trim() !== '' || modifiedOnly)
   const searchMatches = useMemo<SearchableSetting[]>(() => {
     const terms = settingsQuery.trim().toLocaleLowerCase().split(/\s+/u).filter(Boolean)
     const matches: SearchableSetting[] = (searchTree?.fields ?? []).map(field => ({
@@ -714,6 +727,14 @@ export function PrismSettingsSection({
     observer.observe(root, { attributes: true, attributeFilter: ['data-ag-prism-wallpaper'] })
     return () => observer.disconnect()
   }, [])
+  const selectedIndex = searchActive && activeResult !== undefined ? searchMatches.findIndex(field => resultKey(field) === activeResult) : -1
+  const selectedId = selectedIndex < 0 ? undefined : `${tabGroupId}-match-${selectedIndex}`
+  useLayoutEffect(() => {
+    if (!selectedId) { setActiveResult(undefined); return }
+    const root = sectionRef.current
+    const result = root?.ownerDocument.getElementById(selectedId)
+    if (result && root?.contains(result)) result.scrollIntoView?.({ block: 'nearest' })
+  }, [selectedId])
   const resetSearchedField = <K extends keyof PrismSettings>(key: K): void => setField(key, DEFAULT_PRISM_SETTINGS[key])
   const settingOwner = (node: HTMLElement | null): HTMLElement | null => {
     const root = sectionRef.current
@@ -2250,7 +2271,25 @@ export function PrismSettingsSection({
   const showKeylessBadge = !thoughtHasApiKey && KEYLESS_LOCAL_RE.test(thoughtBaseUrl.trim())
 
   return (
-    <div ref={sectionRef} className={css.section} data-ag-prism-root="settings" data-prism-settings-section="">
+    <div ref={sectionRef} className={css.section} data-ag-prism-root="settings" data-prism-settings-section=""
+      onKeyDown={event => {
+        if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.nativeEvent.isComposing || event.keyCode === 229) return
+        const target = event.target as HTMLElement
+        if (!event.currentTarget.contains(target) || target.isContentEditable || target.closest('input,textarea,select,[contenteditable],[role="textbox"],[role="slider"],[role="menu"],[role="listbox"]')) return
+        const modal = target.closest('dialog,[role="dialog"],[role="alertdialog"]')
+        if (modal && event.currentTarget.contains(modal)) return
+        if (event.key === '/' && searchInput.current) {
+          event.preventDefault()
+          searchInput.current.focus()
+          searchInput.current.select()
+        } else if (/^[1-6]$/.test(event.key)) {
+          const next = SETTINGS_TABS[Number(event.key) - 1]?.[0]
+          if (!next || !tabButtons.current[next]) return
+          event.preventDefault()
+          setTab(next)
+          tabButtons.current[next]?.focus()
+        }
+      }}>
       {saveError && <div className={css.statusMsg} role="alert">{t('operationError')}</div>}
       <div className={css.headerCard}>
         <div className={css.headerTop}>
@@ -2281,18 +2320,46 @@ export function PrismSettingsSection({
 
         <div className={css.settingsSearch}>
           <label className={css.settingsSearchLabel} htmlFor={`${tabGroupId}-settings-search`}>{t('settingsSearchTitle')}</label>
-          <input id={`${tabGroupId}-settings-search`} className={css.settingsSearchInput} type="search"
-            placeholder={t('settingsSearchPlaceholder')} value={settingsQuery}
-            onChange={event => { const value = event.target.value; setSettingsQuery(value); if (value.trim()) setTab('all') }} />
+          <div className={css.searchBox}>
+            <input id={`${tabGroupId}-settings-search`} ref={searchInput} className={css.settingsSearchInput} type="search"
+              placeholder={t('settingsSearchPlaceholder')} value={searchDraft ?? settingsQuery}
+              aria-controls={searchActive ? `${tabGroupId}-matches` : undefined} aria-activedescendant={selectedId}
+              onCompositionStart={() => { composing.current = true; setActiveResult(undefined) }}
+              onCompositionEnd={event => { composing.current = false; commitQuery(event.currentTarget.value) }}
+              onChange={event => {
+                if (composing.current) setSearchDraft(event.target.value)
+                else commitQuery(event.target.value)
+              }}
+              onFocus={() => { if (settingsQuery.trim() || modifiedOnly) setTab('all') }}
+              onBlur={() => setActiveResult(undefined)}
+              onKeyDown={event => {
+                if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || composing.current || event.nativeEvent.isComposing || event.keyCode === 229) return
+                if (!searchActive || !searchMatches.length) return
+                const count = searchMatches.length
+                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                  event.preventDefault()
+                  const next = event.key === 'ArrowDown' ? (selectedIndex + 1) % count : (selectedIndex <= 0 ? count - 1 : selectedIndex - 1)
+                  setActiveResult(resultKey(searchMatches[next]!))
+                } else if (event.key === 'Enter') {
+                  event.preventDefault()
+                  const field = searchMatches[Math.max(0, selectedIndex)]!
+                  focusSearchedField(field.key, field.target)
+                }
+              }} />
+            {!!settingsQuery && searchDraft === undefined && <button type="button" className={css.searchClear} data-prism-search-clear=""
+              aria-label={t('settingsSearchClear')} title={t('settingsSearchClear')}
+              onClick={() => { commitQuery(''); searchInput.current?.focus() }}>×</button>}
+          </div>
           <button type="button" className={clsx(css.actionBtn, modifiedOnly && css.segBtnActive)} aria-pressed={modifiedOnly}
-            data-prism-settings-modified-only="" onClick={() => { setModifiedOnly(value => !value); setTab('all') }}>
+            data-prism-settings-modified-only="" onClick={() => { setActiveResult(undefined); setModifiedOnly(value => !value); setTab('all') }}>
             {t('settingsModifiedOnly')}
           </button>
         </div>
-        {searchActive && <div className={css.searchResults} role="region" aria-label={t('settingsSearchTitle')}>
+        {searchActive && <div id={`${tabGroupId}-matches`} className={css.searchResults} role="region" aria-label={t('settingsSearchTitle')}>
           {searchMatches.length === 0 ? <p className={css.rowHint} role="status">{t('settingsNoResults')}</p> : <ul>
-            {searchMatches.map(field => <li key={field.target ? `${field.key}:${field.target}` : field.key} className={css.searchResultRow}>
+            {searchMatches.map((field, index) => <li key={resultKey(field)} className={css.searchResultRow}>
               <button type="button" className={css.searchResultSelect} data-prism-search-target={field.target}
+                id={`${tabGroupId}-match-${index}`} data-prism-search-active={index === selectedIndex || undefined}
                 onClick={() => { setTab('all'); focusSearchedField(field.key, field.target) }}>
                 <span>{field.label}</span><code>{field.target ? (field.key === 'mascot' ? `mascot:${field.target}` : field.target) : field.key}</code>
               </button>

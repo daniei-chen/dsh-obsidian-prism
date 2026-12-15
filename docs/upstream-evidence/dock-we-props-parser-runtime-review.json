@@ -1,0 +1,285 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-native-dock-we-props-parser-runtime",
+  "reviewDate": "2026-12-15",
+  "localVersion": "0.0.32",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "author": "RMvdesi",
+    "version": "1.0.9-beta.10",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "identityVerification": "Read the pinned object with git cat-file blob. Verified its Git object ID against the blob header and raw bytes, then checked the full SHA-256 and LF-delimited source ranges."
+  },
+  "hashConvention": "File size and SHA-256 include the terminal LF of the raw Git blob. Split on LF and omit only the final empty token. Segment hashes cover inclusive one-based lines joined with LF and no added terminal LF.",
+  "reviewCoverage": {
+    "fullSourceRead": true,
+    "readLines": 176,
+    "reviewedLines": 176,
+    "segments": 13,
+    "continuous": true,
+    "disjoint": true,
+    "remainingSourceLines": 0,
+    "claim": "All 176 lines of the pinned Dock parser were compared with native parsing and its callers. This coverage describes source review only."
+  },
+  "sourceFiles": [
+    {
+      "file": "vendor/prism-dock/dock-we-props-parser.js",
+      "gitBlob": "7cc81a09a9bfe71fcae5a0ea8f8e120cfbf61b7a",
+      "bytes": 12709,
+      "lines": 176,
+      "sha256": "28267894c15606043d7545451e10ec44ac9283d2533b347d2c6441a15d3610a3",
+      "segments": [
+        {
+          "id": "wrapper-and-key-guards",
+          "startLine": 1,
+          "endLine": 9,
+          "sha256": "b36773063507edbf03b70dcdb5711b264aae1baa8559ca01d12a2ec9439476f2",
+          "behavior": "The Dock wrapper selects a global object and defines three blocked keys, entity names, Han and hex patterns, own-key checks and shorthand expansion.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/wallpaper-scene-properties.mjs"
+          ],
+          "mapping": "The shared module uses lexical constants and plain records. It also blocks the four legacy getter and setter names. Harness imports the module directly."
+        },
+        {
+          "id": "color-conversion",
+          "startLine": 10,
+          "endLine": 21,
+          "sha256": "2af16445187b0d5e83e51da8568c7a7d09e9dfca1bdfd6373a57b4b8386d2b1d",
+          "behavior": "Three or six hex digits with optional # and comma or whitespace RGB triples become lowercase hex. Conversion back rounds to six decimal places. normCol passes through strings containing spaces.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/wallpaper-scene-properties.mjs",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "weColorToHex and hexToWeColor retain channel clamping, byte rounding and six-place serialization. The draft uses hex. Engine payloads always serialize validated colors, including malformed spaced input falling back to black. Local RGB arrays are also accepted."
+        },
+        {
+          "id": "comments-and-dropped-containers",
+          "startLine": 22,
+          "endLine": 60,
+          "sha256": "b1fa754c69552c807c54b493e2fe05b97534739d0a89f8a7588ad7a2df18f3aa",
+          "behavior": "The scanner skips comments, strips the contents of script, style, svg and iframe and drops the remaining tail on a missing terminator.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/wallpaper-scene-properties.mjs"
+          ],
+          "mapping": "stripHtmlToLines scans quoted attributes, removes those four containers plus object, embed, noscript and template, and stops on incomplete tags. Its tag-start check requires an immediate tag character, unlike the Dock whitespace scan."
+        },
+        {
+          "id": "line-breaks-and-text",
+          "startLine": 61,
+          "endLine": 78,
+          "sha256": "a58ad2ae3ff4b6a273c1f82ce2d3b7341fc82bae161d274cb5619fbaeb31cc35",
+          "behavior": "Opening br and hr and closing paragraphs, divs, headings and list items break lines. Other tags are discarded and a literal less-than sign survives.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/wallpaper-scene-properties.mjs"
+          ],
+          "mapping": "The local scanner emits plain text and a divider flag. It adds breaks for table rows, sections, headers, footers, block quotes and preformatted blocks and handles quoted greater-than signs."
+        },
+        {
+          "id": "entities-bilingual-labels-and-dividers",
+          "startLine": 79,
+          "endLine": 94,
+          "sha256": "eaed1d97e146920719b780e2867ad71b0f106c0132d5f3abe901cc61554075cd",
+          "behavior": "extractSafeText limits input to 8192 characters, strips until stable, decodes named and numeric entities and selects Han or non-Han lines while preserving full text and a divider flag.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/wallpaper-scene-properties.mjs",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "sanitizeWeLabelHtml retains the local 16384 code-unit bound and three-pass limit. It now recognizes uppercase hexadecimal entities and folds Unicode whitespace per line. It selects localized labels and records dividers during scanning. The native field renders text nodes or a rule."
+        },
+        {
+          "id": "condition-tokens",
+          "startLine": 95,
+          "endLine": 106,
+          "sha256": "4a1bbf7d242ac250b702b8e5a0157927840cc9f4ba2cd4d5f8297e0ccc1e01ec",
+          "behavior": "Dock tokenizes strings, decimals, identifiers with internal hyphens, operators, dots and literals. Empty, malformed or excessive expressions return true. Limits are 512 characters and 256 tokens.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/wallpaper-scene-properties.mjs"
+          ],
+          "mapping": "The tokenizer now reads show-clock as one identifier and still supports signed operands, exponent literals and undefined. Syntax errors keep the configurable visibility fallback. Exceeding the native length or token limits returns false."
+        },
+        {
+          "id": "condition-member-lookup",
+          "startLine": 107,
+          "endLine": 119,
+          "sha256": "9648c1ce161a4e70be1991db7f98567d40ed2b384b456a07fb055e4da7c9a2a7",
+          "behavior": "Precedence is tabulated. Member lookup checks own keys, unwraps bare properties and recognizes .value on flat values as well as wrapped descriptors.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/wallpaper-scene-properties.mjs",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "resolveMemberPath handles the flat native draft and own wrapped values. A missing .value on an object resolves to undefined instead of returning the wrapper. Native paths remain limited to eight segments and forbidden names reject the expression."
+        },
+        {
+          "id": "condition-evaluation",
+          "startLine": 120,
+          "endLine": 140,
+          "sha256": "9e8b0745d8638d0b03de35465a4860d71e01c3d8db388a49e3c768ff3153b8b5",
+          "behavior": "The depth-limited expression parser handles unary operators, parentheses, loose and strict equality, numeric relations and Boolean logical results. Parse errors default to visible.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/wallpaper-scene-properties.mjs",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "The local AST preserves precedence and short-circuit evaluation. Logical subexpressions now yield booleans and relations compare finite numbers without lexicographic fallback. Primitive guards and the native depth budget remain. Only field visibility consumes the result."
+        },
+        {
+          "id": "schema-input-and-display-policy",
+          "startLine": 141,
+          "endLine": 149,
+          "sha256": "02aa9d21a91172d11b3246cf23737ed46d3693e78169bc41e832ee3ee7d73d80",
+          "behavior": "isDisp includes rules and display rows. normSchema accepts descriptor arrays, a properties array or a keyed map, normalizes boolean, infers types and chooses labels, order and own defaults.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/wallpaper-scene-properties.mjs",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-scene-overrides.ts"
+          ],
+          "mapping": "parseWeProjectProperties accepts arrays and project property collections. Map keys stay authoritative and the first accepted array declaration wins. Explicit labels are sanitized. Rule flags and scanned hr markers exclude rows from defaults, normalization and engine payloads. Only declared fields are copied. Saved or imported values enter separately through Host validation."
+        },
+        {
+          "id": "options-conditions-and-order",
+          "startLine": 150,
+          "endLine": 154,
+          "sha256": "617e6ee3565450b68bf361ca768596149bb0a9cf4e7fd7cb15a272f04dc956a2",
+          "behavior": "Dock keeps option values, extracts option labels, trims string conditions, marks group, text and usershortcut as display-only and sorts by numeric order then input index.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/wallpaper-scene-properties.mjs",
+            "src/theme/shared/wallpaper-scene-properties.d.mts",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "Native combo choices require own scalar values and retain strict distinctions such as 1 versus the string 1. Option labels and value fallbacks are cleaned. Conditions are trimmed, equal orders stay stable and omitted orders sort last. The Host still filters unsupported types including usershortcut."
+        },
+        {
+          "id": "locale-dictionary",
+          "startLine": 155,
+          "endLine": 166,
+          "sha256": "90d0b37926ad2ec7c06464f5d308efab377957a294a0c431995603ee1e511868",
+          "behavior": "Sixteen keys in nine locales describe value sources, synchronization, reset, error recovery and recording stages.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "WallpaperSceneProperties owns nine locale variants for native controls, import, reset, status and recording. The full source labels and recovery dictionary are not provided by the shared parser."
+        },
+        {
+          "id": "stage-aliases-and-translator",
+          "startLine": 167,
+          "endLine": 171,
+          "sha256": "f8ca2606fbf4c5a51c1db3364717cca2d3ec77cb126761ba403e6d0ae941a3c6",
+          "behavior": "Stage aliases map to localized messages. Locale normalization selects regional Chinese variants, six other languages or English and missing keys fall back to English and then the key.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "The native component receives a resolved Prism locale and polls numeric bake progress. It has no Dock stage-string or ltOf consumer. The parser only needs the label language preference."
+        },
+        {
+          "id": "module-exports",
+          "startLine": 172,
+          "endLine": 176,
+          "sha256": "7e200402409bf6af0da5b7e28d178fbe65cdc5474a5f2c27bc74ec5da399896f",
+          "behavior": "The frozen Dock parser API is published on the selected global, a separate window when present and CommonJS module.exports.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/shared/wallpaper-scene-properties.mjs",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Host and renderer import named exports from the shared ES module. No Dock global, CommonJS bridge or additional runtime authority is required."
+        }
+      ]
+    }
+  ],
+  "localSources": [
+    {
+      "file": "src/theme/shared/wallpaper-scene-properties.mjs",
+      "role": "Pure project schema, conditional visibility, value normalization and engine conversion",
+      "bytes": 33646,
+      "lines": 751,
+      "sha256": "63f1fe3d00d63993cb8c5b4d8a245c2e2b989ee34947a955444a47a431df64ff"
+    },
+    {
+      "file": "src/theme/shared/wallpaper-scene-properties.d.mts",
+      "role": "Native scene descriptor and scalar value contracts",
+      "bytes": 1055,
+      "lines": 24,
+      "sha256": "f40b6041a03f60d3a38849264bf8d5c4ea379e957ab31f35270e86d8d562592c"
+    },
+    {
+      "file": "src/theme/client/ui/WallpaperSceneProperties.tsx",
+      "role": "Scene field renderer, draft visibility and localized recording controls",
+      "bytes": 11510,
+      "lines": 210,
+      "sha256": "1ac8718d42e21880d3f30116453c001e9552f3a444347511107287680430c60f"
+    },
+    {
+      "file": "src/theme/host/wallpaper-service.ts",
+      "role": "Selected project, property limits, settings revision and asset checks",
+      "bytes": 111178,
+      "lines": 2135,
+      "sha256": "207b080c50c24c40c24e693d169ef7ab224b8a8c9cbfaa9de6ac511934d9e7d7"
+    },
+    {
+      "file": "src/theme/host/wallpaper-scene-overrides.ts",
+      "role": "Matching native scene overrides reduced to declared scalar properties",
+      "bytes": 3009,
+      "lines": 52,
+      "sha256": "10b29ecc578c1b9ddd104c12ec29486b206ae1684cf126a94188e207d6360d47"
+    }
+  ],
+  "activeNativePath": [
+    "The Host supplies the selected project to readScenePropertySchema and applies its type, key and 48-row limits.",
+    "WallpaperSceneProperties evaluates conditions against a flat draft. Visibility does not authorize changes.",
+    "The Host checks settings revisions, bounds stored scalar maps and validates resource paths within the selected Workshop item. The pure parser normalizes values and converts colors."
+  ],
+  "dedicatedTests": [
+    {
+      "file": "tests/wallpaper-scene-properties.spec.ts",
+      "relation": "Synthetic project and descriptor regression tests plus a SHA-256-pinned Dock comparison for schema fields, visibility, defaults and colors."
+    }
+  ],
+  "validation": {
+    "status": "scoped",
+    "version": "0.0.32",
+    "method": "Offline parser tests with PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1, targeted TypeScript and Node syntax checks, and standalone reviewSources/importReviewSegments verification against the pinned blob.",
+    "upstreamBlobVerified": true,
+    "sourceLinesRead": 176,
+    "segmentsVerified": 13,
+    "localSourcesHashed": 5,
+    "testsRun": true,
+    "testsPassed": 8,
+    "nativeRun": false,
+    "installedRerun": false,
+    "buildRun": false,
+    "hostStarted": false
+  },
+  "reviewedNativeFiles": [
+    "src/theme/shared/wallpaper-scene-properties.mjs",
+    "src/theme/shared/wallpaper-scene-properties.d.mts",
+    "src/theme/client/ui/WallpaperSceneProperties.tsx",
+    "src/theme/host/wallpaper-service.ts",
+    "src/theme/host/wallpaper-scene-overrides.ts"
+  ],
+  "auditIntegration": {
+    "status": "registered",
+    "reason": "Included in scripts/audit-upstream-segments.mjs with one continuous pinned review."
+  },
+  "limits": [
+    "Only vendor/prism-dock/dock-we-props-parser.js contributes source coverage. The Dock caller and native files are context only. localSources records working-tree bytes at review time.",
+    "Arbitrary project metadata is not a property map. Embedded defaults do not replace native overrides. The local parser retains slider ranges, precision, type inference and decorative filtering.",
+    "The native locale and progress UI differs from Dock. No installed Host, rendering, recording or persistence acceptance is claimed."
+  ],
+  "changedNativeFiles": [
+    "src/theme/shared/wallpaper-scene-properties.mjs"
+  ]
+}

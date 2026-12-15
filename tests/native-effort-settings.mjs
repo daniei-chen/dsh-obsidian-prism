@@ -89,6 +89,90 @@ async function openSlider() {
   return track
 }
 
+async function verifyCrystal(track) {
+  const report = evidence.crystal = await track.evaluate(async control => {
+    const primary = control.querySelector('canvas[data-orch-crystal-canvas]')
+    const fallback = () => control.querySelector('canvas[data-orch-crystal-fallback]')
+    const canvas = fallback() ?? primary
+    const selection = () => ({ index: control.getAttribute('aria-valuenow'), events: window.__effortSelections.length })
+    const before = selection()
+    const gl = canvas.getContext('webgl2')
+    const draw = gl?.drawArrays
+    let frame
+    // The installed WebGL2 context discards its buffer after compositing. Read it
+    // synchronously after the real draw, only on this slider's context.
+    if (gl) gl.drawArrays = function (...args) {
+      const result = draw.apply(this, args)
+      const width = this.drawingBufferWidth, height = this.drawingBufferHeight
+      const pixels = new Uint8Array(width * height * 4)
+      this.readPixels(0, 0, width, height, this.RGBA, this.UNSIGNED_BYTE, pixels)
+      frame = { width, height, pixels }
+      return result
+    }
+    const sample = async surface => {
+      // Allow layout and a real ResizeObserver delivery without a window resize.
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const { width, height } = surface
+      const webgl = gl && surface === canvas
+      const pixels = webgl ? frame?.pixels : surface.getContext('2d').getImageData(0, 0, width, height).data
+      if (webgl && (frame?.width !== width || frame.height !== height)) throw new Error('Missing crystal draw at the current size')
+      frame = undefined
+      const colors = new Set()
+      let painted = 0
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i + 3] < 128) continue
+        painted++
+        colors.add((pixels[i] << 16) | (pixels[i + 1] << 8) | pixels[i + 2])
+      }
+      return { renderer: webgl ? 'webgl2' : '2d', width, height, cssWidth: surface.clientWidth, cssHeight: surface.clientHeight,
+        visible: control.contains(surface) && surface.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
+        painted, colors: colors.size }
+    }
+    const initialWidth = canvas.clientWidth
+    const width = canvas.style.width, priority = canvas.style.getPropertyPriority('width')
+    const samples = {}
+    try {
+      try {
+        canvas.style.setProperty('width', `${initialWidth - 40}px`, 'important')
+        samples.narrow = await sample(canvas)
+      } finally {
+        canvas.style.setProperty('width', width, priority)
+      }
+      samples.originalSize = await sample(canvas)
+      if (gl) {
+        try {
+          primary.dispatchEvent(new Event('webglcontextlost', { cancelable: true }))
+          const sibling = fallback()
+          if (!sibling || primary.clientWidth) throw new Error('Crystal did not switch to the fallback canvas')
+          samples.contextLost = await sample(sibling)
+        } finally {
+          primary.dispatchEvent(new Event('webglcontextrestored'))
+        }
+        samples.contextRestored = await sample(primary)
+        if (fallback()) throw new Error('Crystal fallback remained after restoration')
+      }
+    } finally {
+      if (gl) delete gl.drawArrays
+    }
+    return { initialWidth, before, after: selection(), samples, contextEvents: gl ? 'controlled DOM loss and restore' : 'not sent (2D)' }
+  })
+  // The probe context uses Chromium's default device scale factor of 1.
+  for (const [phase, frame] of Object.entries(report.samples)) {
+    assert.ok(frame.visible && frame.cssHeight > 0, `${phase}: crystal surface must be visible`)
+    assert.equal(frame.cssWidth, report.initialWidth - (phase === 'narrow' ? 40 : 0), `${phase}: unexpected layout width`)
+    assert.ok(Math.abs(frame.width - frame.cssWidth) <= 1 && Math.abs(frame.height - frame.cssHeight) <= 1,
+      `${phase}: crystal backing size must track its own CSS box`)
+    assert.ok(frame.painted > frame.width * frame.height / 2 && frame.colors >= 8, `${phase}: blank or flat crystal pixels`)
+  }
+  assert.deepEqual(report.after, report.before, 'Crystal redraws must not submit or change a native effort')
+  checks.push('The installed crystal paints varied pixels on the same canvas after a controlled CSS shrink and restoration without selecting an effort')
+  if (report.samples.originalSize.renderer === 'webgl2') {
+    assert.equal(report.samples.contextLost.renderer, '2d')
+    assert.equal(report.samples.contextRestored.renderer, 'webgl2')
+    checks.push('Controlled WebGL context events switch the crystal to a painted 2D sibling and back to the original WebGL2 canvas')
+  }
+}
+
 try {
   await page.goto(url.href, { waitUntil: 'domcontentloaded' })
   const dialog = await settings()
@@ -127,6 +211,7 @@ try {
     escapeReturnsToSlider: true, modelMenuRetained: true }
   checks.push('trusted keyboard input opens the localized settings, preserves edited focus, copies actual diagnostics and closes back to the native model slider')
 
+  await verifyCrystal(track)
   const startingIndex = Number(await track.getAttribute('aria-valuenow'))
   const highest = Number(await track.getAttribute('aria-valuemax'))
   assert.ok(highest > 0)

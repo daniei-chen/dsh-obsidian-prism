@@ -20,9 +20,9 @@
   },
   "native": {
     "target": "DeepSeek Harness 0.3.0-rc.2",
-    "publishedBase": "v0.0.30",
-    "publishedCommit": "d2332624f309d2db52851acafa62715b97966c90",
-    "observation": "v0.0.31: 3,312 tests in 232 files, 113 installed functional checks and four installation checks. See the release receipt for scope and controlled inputs."
+    "publishedBase": "v0.0.31",
+    "publishedCommit": "905817996dedf716e9364b404e1f3d4eaf2efe92",
+    "observation": "v0.0.32: 3,383 tests in 236 files, 182 installed functional checks and four installation checks on rc.2. See the release receipt for scope and controlled inputs."
   },
   "scope": {
     "includes": "Exactly static-spec + registry addon channels, declared files, builder-discovered lazy assets and selected backing services. Requirements are bounded behavior judgments, not channel-complete badges.",
@@ -1891,6 +1891,38 @@
       ],
       "scope": "Seven UI suites matched all 18 archived scripts on rc.2. 113 functional and four install checks include bottom-edge pixels, a multiline composer, real scrolling, motion, dark preview, sidebar/browser, companions, model controls, updates and local services.",
       "limit": "Isolated profiles. Controlled transcript height, coverage, Worker message timing, palette inputs and Inspector markup. Normal conversation layout only for the horizon test. No physical overlap or hardware pacing measurement."
+    },
+    "dock-shell-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/dock-shell-runtime-review.json"
+      ],
+      "scope": "224 lines in 49 segments. Maps keyboard navigation, query handling and focus to the native settings dialog.",
+      "limit": "The native shell owns focus and navigation. The review does not assert full Dock support."
+    },
+    "dock-we-props-parser-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/dock-we-props-parser-runtime-review.json"
+      ],
+      "scope": "176 lines in 13 segments. Maps local property parsing, labels, grouped values and conditions to the native editor.",
+      "limit": "Focused parser tests cover additional property shapes. No external scene capture or live Wallpaper Engine control."
+    },
+    "wallpaper-slot-selection-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/wallpaper-slot-selection-runtime-review.json"
+      ],
+      "scope": "310 lines across Steam selection and slot media resolution in 23 segments. Local video replacement and scene-cover selection retain the artwork identity.",
+      "limit": "The gallery and its media were tested installed. Specific file replacement and invalid media cases use focused tests."
+    },
+    "native-v0.0.32": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-v0.0.32.json"
+      ],
+      "scope": "Ten installed UI suites matched all 18 archived scripts. 156 UI and 26 Host checks, plus four installation checks on Harness 0.3.0-rc.2.",
+      "limit": "Ordinary conversation geometry, isolated local fixtures and headless Chromium. Controlled overlap, Worker timing, WebGL context events and Inspector markup. No hardware or physical occlusion claim."
     }
   },
   "channels": [
@@ -2324,7 +2356,9 @@
             "native-v0020",
             "wallpaper-gallery-runtime-review",
             "native-v0022",
-            "native-v0.0.28"
+            "native-v0.0.28",
+            "wallpaper-slot-selection-runtime-review",
+            "native-v0.0.32"
           ],
           "limitation": "Installed tests verify exact PNG Blob bytes, metadata-only HEAD, automatic image recovery, video playback after a transient response and a bounded video failure fallback. The saved artwork remains selected. The separate live scene transport requires its own source."
         },
@@ -2352,7 +2386,10 @@
             "wallpaper-gallery-hud-specs",
             "native-wallpaper",
             "wallpaper-gallery-runtime-review",
-            "native-v0.0.28"
+            "native-v0.0.28",
+            "wallpaper-slot-selection-runtime-review",
+            "dock-we-props-parser-runtime-review",
+            "native-v0.0.32"
           ],
           "limitation": "The installed synthetic catalog verifies local video playback and static scene covers, guarded thumbnail ranges, search, favorites and disconnect. Selected artwork remains in local recents. Windows detection uses Steam metadata. Live Wallpaper Engine scenes depend on the separate capture boundary."
         },
@@ -2809,7 +2846,9 @@
             "native-v0.0.27",
             "native-v0.0.28",
             "native-v0.0.29",
-            "native-v0.0.31"
+            "native-v0.0.31",
+            "dock-shell-runtime-review",
+            "native-v0.0.32"
           ],
           "limitation": "Native forms/theme setters replace CDP panel injection. Bounded settings behavior is not every Dock submodule."
         },
@@ -3062,7 +3101,9 @@
             "src/theme/client/ui/NativeStorageSettings.tsx",
             "src/theme/host/native-storage.ts",
             "src/theme/client/runtime/home-studio-storage.ts",
-            "src/theme/client/runtime/native-home-cache.ts"
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/ui/HomeStudioHeatmap.tsx",
+            "src/theme/client/ui/HomeStudioModels.tsx"
           ],
           "evidence": [
             "home-specs",
@@ -3071,7 +3112,8 @@
             "native-layout-current",
             "usage-runtime-review",
             "home-studio-runtime-review",
-            "home-studio-panel-runtime-review"
+            "home-studio-panel-runtime-review",
+            "native-v0.0.32"
           ],
           "limitation": "Native current-file stats differ from Antigravity storage analysis: no attachments/old generations, auto archive/deletion or fabricated process/provider metrics."
         },
@@ -3251,7 +3293,8 @@
             "native-v0.0.26",
             "native-v0.0.28",
             "crystal-prism-core-runtime-review",
-            "native-v0.0.31"
+            "native-v0.0.31",
+            "native-v0.0.32"
           ],
           "limitation": "Native reasoning remains owned by Harness. Retained nine-language settings provide motion/tick hints, selected state and diagnostic copy. Installed keyboard, stationary long press, reset/reload, nested Escape, connected focus and 390px checks passed. This is not the upstream Orchestrator Auto panel."
         },
@@ -3757,7 +3800,9 @@
             "dock-workspace-runtime-review",
             "dock-mascot-runtime-review",
             "native-v0.0.27",
-            "native-v0.0.28"
+            "native-v0.0.28",
+            "dock-shell-runtime-review",
+            "native-v0.0.32"
           ],
           "limitation": "Native forms/provider UI replaces Dock shell/store/bridge; bounded controls do not establish full six-tab Dock/submodule parity."
         },
@@ -3785,7 +3830,9 @@
             "dock-workspace-runtime-review",
             "dock-mascot-runtime-review",
             "native-v0.0.27",
-            "native-v0.0.28"
+            "native-v0.0.28",
+            "dock-shell-runtime-review",
+            "native-v0.0.32"
           ],
           "limitation": "Indexes native Prism setting rows, including key/title search, modified-only filtering, destination focus/highlight and revision-safe single-field reset. The index does not expose credentials or claim the separate config snapshot-history service."
         },
@@ -3976,7 +4023,8 @@
           ],
           "nativeFiles": [],
           "evidence": [
-            "host-boundary-review"
+            "host-boundary-review",
+            "dock-we-props-parser-runtime-review"
           ],
           "limitation": "Pure parser is portable; working native scene editor needs absent WE schema/control/capture transport. Local wallpaper picker does not satisfy it."
         },
@@ -4426,7 +4474,8 @@
         "home-ripple-host-runtime-review",
         "native-v0.0.29",
         "native-v0.0.30",
-        "native-v0.0.31"
+        "native-v0.0.31",
+        "native-v0.0.32"
       ],
       "limitation": "Per-instance worker lifetime. Windows native code exercised all three renderers, blocked-worker fallback and disable cleanup. Other consumers and hardware performance remain separate."
     },
@@ -4521,7 +4570,8 @@
         "src/theme/client/runtime/conv-aura-controller.ts",
         "src/client.tsx",
         "src/native-layout.css",
-        "src/theme/client/styles/prism-core.css"
+        "src/theme/client/styles/prism-core.css",
+        "src/theme/client/runtime/prism-rim-canvas.ts"
       ],
       "evidence": [
         "base-visual-specs",
@@ -4531,7 +4581,8 @@
         "native-v0.0.29",
         "native-v0.0.30",
         "prism-rim-canvas-runtime-review",
-        "native-v0.0.31"
+        "native-v0.0.31",
+        "native-v0.0.32"
       ],
       "limitation": "Native tests verify real worker draws, main-thread fallback and target disposal. Host-specific Antigravity pane and Orchestrator geometry stays outside this mapping."
     },
@@ -4549,7 +4600,8 @@
         "base-visual-specs",
         "caret-runtime-review",
         "native-v0019",
-        "smooth-caret-runtime-review"
+        "smooth-caret-runtime-review",
+        "native-v0.0.32"
       ],
       "limitation": "Harness editor and textarea mirror supply selection geometry. Focused tests and the caret browser harness cover the supported renderer paths."
     }

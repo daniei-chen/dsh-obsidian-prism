@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Obsidian Prism 1.0.9-beta.10, RMvdesi. Source: src/daemon/wallpaper-we-properties.mjs at 6a8919dd41ee5db907692d79cbf7094f18787456.
+ * Dock schema and condition behavior adapted from vendor/prism-dock/dock-we-props-parser.js at the same revision.
  * The native Host supplies the bounded project document. This module retains
  * the pure schema, label, condition and value conversion routines.
  */
@@ -103,7 +104,7 @@ export function weColorToHex(rgbStr, fallback = undefined) {
 // ============================================================================
 
 function decodeHtmlEntitiesOnce(str) {
-  return str.replace(/&(?:#x([0-9a-fA-F]{1,6})|#(\d{1,7})|([a-zA-Z]{2,8}));/g, (full, hex, dec, name) => {
+  return str.replace(/&(?:#x([0-9a-f]{1,6})|#(\d{1,7})|([a-z]{2,8}));/gi, (full, hex, dec, name) => {
     if (name) {
       const key = name.toLowerCase();
       return hasOwn(NAMED_ENTITIES, key) ? NAMED_ENTITIES[key] : full;
@@ -198,7 +199,7 @@ export function sanitizeWeLabelHtml(rawHtml, lang = 'zh-CN') {
   const segments = cur
     .replace(/\r\n?/g, '\n')
     .split('\n')
-    .map((line) => decodeHtmlEntitiesOnce(line).replace(/[\t\f\v\u00a0 ]+/g, ' ').trim())
+    .map((line) => decodeHtmlEntitiesOnce(line).replace(/\s+/g, ' ').trim())
     .filter(Boolean);
 
   if (segments.length === 0) {
@@ -296,7 +297,7 @@ function tokenizeWeCondition(expr, { maxLength = DEFAULT_MAX_COND_LENGTH, maxTok
     }
 
     if (/[A-Za-z_$]/.test(ch)) {
-      const word = /^[A-Za-z_$][A-Za-z0-9_$]*/.exec(expr.slice(i))[0];
+      const word = /^[A-Za-z_$][\w$-]*/.exec(expr.slice(i))[0];
       if (word === 'true') pushTok('boolean', true);
       else if (word === 'false') pushTok('boolean', false);
       else if (word === 'null') pushTok('null', null);
@@ -424,9 +425,10 @@ function resolveMemberPath(pathParts, valuesMap) {
   if (!hasOwn(valuesMap, first)) return undefined;
   const rootVal = valuesMap[first];
   // 兼容 flat map（{ clock: true }）与 WE 包装对象（{ clock: { value: true } }）
-  if (pathParts.length === 1 || (pathParts.length === 2 && pathParts[1] === 'value')) {
+  if (pathParts.length === 1) {
     return isPlainObject(rootVal) && hasOwn(rootVal, 'value') ? rootVal.value : rootVal;
   }
+  if (pathParts.length === 2 && pathParts[1] === 'value' && isPrimitive(rootVal)) return rootVal;
   let cur = rootVal;
   for (let idx = 1; idx < pathParts.length; idx++) {
     const seg = pathParts[idx];
@@ -443,14 +445,10 @@ function comparePrimitives(op, left, right) {
     const eq = isPrimitive(left) && isPrimitive(right) ? (left == right) : (left === right);
     return op === '==' ? eq : !eq;
   }
-  if (!isPrimitive(left) || !isPrimitive(right) || left == null || right == null) return false;
-  const toNum = (v) => (typeof v === 'number' ? v : (typeof v === 'string' && v.trim() !== '' ? Number(v) : (typeof v === 'boolean' ? Number(v) : NaN)));
-  const lNum = toNum(left);
-  const rNum = toNum(right);
-  const useNum = Number.isFinite(lNum) && Number.isFinite(rNum);
-  const a = useNum ? lNum : (typeof left === 'string' && typeof right === 'string' ? left : null);
-  const b = useNum ? rNum : (typeof left === 'string' && typeof right === 'string' ? right : null);
-  if (a === null || b === null) return false;
+  if (!isPrimitive(left) || !isPrimitive(right)) return false;
+  const a = Number(left);
+  const b = Number(right);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
   if (op === '<') return a < b;
   if (op === '<=') return a <= b;
   if (op === '>') return a > b;
@@ -470,9 +468,9 @@ function evalAstNode(node, valuesMap, depth, maxDepth) {
     throw createCondError('WE_COND_SYNTAX', `Unsupported unary operator: ${node.operator}`);
   }
   if (node.type === 'Logical') {
-    const left = evalAstNode(node.left, valuesMap, depth + 1, maxDepth);
-    if (node.operator === '&&') return left ? evalAstNode(node.right, valuesMap, depth + 1, maxDepth) : left;
-    if (node.operator === '||') return left ? left : evalAstNode(node.right, valuesMap, depth + 1, maxDepth);
+    const left = Boolean(evalAstNode(node.left, valuesMap, depth + 1, maxDepth));
+    if (node.operator === '&&') return left && Boolean(evalAstNode(node.right, valuesMap, depth + 1, maxDepth));
+    if (node.operator === '||') return left || Boolean(evalAstNode(node.right, valuesMap, depth + 1, maxDepth));
     throw createCondError('WE_COND_SYNTAX', `Unsupported logical operator: ${node.operator}`);
   }
   if (node.type === 'Binary') {
@@ -575,20 +573,27 @@ function normalizeSliderValue(val, meta, fallback) {
   return Number(clamped.toFixed(meta.precision));
 }
 
+function isSceneValue(value) {
+  return value === null || typeof value === 'string' || typeof value === 'boolean' || Number.isFinite(value);
+}
+
 function parseComboOptions(rawOptions, lang) {
   if (!Array.isArray(rawOptions)) return [];
   const options = [];
   for (const item of rawOptions) {
-    if (!item || typeof item !== 'object' || !hasOwn(item, 'value')) continue;
+    if (!isPlainObject(item) || !hasOwn(item, 'value') || !isSceneValue(item.value)) continue;
     // 严格保留 options[i].value 原始类型，绝不把 '1' 强转数字
     const origValue = item.value;
-    const cleaned = sanitizeWeLabelHtml(typeof item.label === 'string' ? item.label : String(origValue ?? ''), lang);
-    options.push({ label: cleaned.label || String(origValue ?? ''), value: origValue, bilingual: cleaned.bilingual });
+    let cleaned = sanitizeWeLabelHtml(item.label, lang);
+    if (!cleaned.label) cleaned = sanitizeWeLabelHtml(String(origValue ?? ''), lang);
+    options.push({ label: cleaned.label, value: origValue, bilingual: cleaned.bilingual });
   }
   return options;
 }
 
 function matchComboValue(rawVal, options, fallbackVal) {
+  if (!isSceneValue(rawVal)) rawVal = undefined;
+  if (!isSceneValue(fallbackVal)) fallbackVal = undefined;
   if (!Array.isArray(options) || options.length === 0) return rawVal !== undefined ? rawVal : (fallbackVal ?? '');
   for (const opt of options) if (opt.value === rawVal) return opt.value;
   if (rawVal !== undefined && rawVal !== null) {
@@ -607,49 +612,54 @@ function normalizeColorHexValue(val, fallback = '#000000') {
 }
 
 function sanitizePlainString(val, fallback = '') {
-  if (typeof val === 'string') return val.replace(/\0/g, '');
-  return val == null ? fallback : String(val).replace(/\0/g, '');
+  return val == null || !isSceneValue(val) ? fallback : String(val).replace(/\0/g, '');
 }
 
 const BLOCKED_WE_PROP_KEY_RE = /<(?:img|a\b|script|style|iframe|br|div|span)|^imgsrc(?:file|https?)/i;
 const isBlockedWePropertyKey = (key) => typeof key !== 'string' || !key || key.length > 64 || BLOCKED_WE_PROP_KEY_RE.test(key);
 
-export function parseWeProjectProperties(projectOrPath, opts = {}) {
+export function parseWeProjectProperties(input, opts = {}) {
   const lang = typeof opts.lang === 'string' && opts.lang.trim() ? opts.lang.trim() : 'zh-CN';
   const warnings = [];
-  const project = projectOrPath;
+  const project = Array.isArray(input) ? { properties: input } : input;
   if (!isPlainObject(project)) {
     return { title: '', wallpaperType: '', lang, properties: [], byKey: {}, defaults: {}, warnings: ['Invalid project object'] };
   }
 
-  const rawProps = isPlainObject(project.general?.properties)
-    ? project.general.properties
-    : (isPlainObject(project.properties) && !project.general ? project.properties : null);
+  const rawProps = project.general ? project.general.properties : project.properties;
+  const isList = Array.isArray(rawProps);
   const title = typeof project.title === 'string' ? project.title : '';
   const wallpaperType = typeof project.type === 'string' ? project.type.toLowerCase() : '';
-  if (!rawProps) return { title, wallpaperType, lang, properties: [], byKey: {}, defaults: {}, warnings };
+  if (!isList && !isPlainObject(rawProps)) return { title, wallpaperType, lang, properties: [], byKey: {}, defaults: {}, warnings };
 
   const entries = [];
-  let idx = 0;
-  for (const key of Object.keys(rawProps)) {
+  const seen = new Set();
+  for (const index of Object.keys(rawProps)) {
+    const raw = rawProps[index];
+    if (!isPlainObject(raw)) { warnings.push(`Skipped non-object property "${index}"`); continue; }
+    const key = isList ? (hasOwn(raw, 'key') ? raw.key : undefined) : index;
+    if (typeof key !== 'string') { warnings.push(`Skipped property without a string key at ${index}`); continue; }
     if (FORBIDDEN_KEYS.has(key)) { warnings.push(`Skipped forbidden property key "${key}"`); continue; }
-    const raw = rawProps[key];
-    if (!isPlainObject(raw)) { warnings.push(`Skipped non-object property "${key}"`); continue; }
+    if (isBlockedWePropertyKey(key)) { warnings.push(`Skipped oversized or decorative property key "${key.slice(0, 64)}"`); continue; }
+    if (seen.has(key)) { warnings.push(`Skipped duplicate property "${key}"`); continue; }
 
     const type = inferPropertyType(raw, key, warnings);
-    const isDisplayOnly = DISPLAY_ONLY_TYPES.has(type);
     const rawText = typeof raw.text === 'string' ? raw.text : '';
-    if (isBlockedWePropertyKey(key)) { warnings.push(`Skipped oversized or decorative property key "${key.slice(0, 64)}"`); continue; }
-    const cleaned = sanitizeWeLabelHtml(rawText, lang);
+    const rawLabel = typeof raw.label === 'string' ? raw.label : '';
+    const text = sanitizeWeLabelHtml(rawText, lang);
+    const label = rawLabel ? sanitizeWeLabelHtml(rawLabel, lang) : null;
+    const cleaned = label?.label ? label : text;
+    const isDivider = raw.isDivider === true || text.isDivider || label?.isDivider === true;
+    const isDisplayOnly = isDivider || raw.isDisplayOnly === true || DISPLAY_ONLY_TYPES.has(type);
     // 过滤无真实可读文字且非分割线的纯装饰/HTML占位条目（含 bool/color/text/unknown 型 <img src=...> 或 <a> 占位）
-    const isDecorativeHtmlEmpty = !cleaned.label && !cleaned.isDivider && (
-      type === 'text' || type === 'unknown' || /<[a-zA-Z!?/]/.test(rawText) || /^imgsrc(?:file|https?)/i.test(key)
+    const isDecorativeHtmlEmpty = !cleaned.label && !isDivider && (
+      type === 'text' || /<[a-zA-Z!?/]/.test(rawText) || /<[a-zA-Z!?/]/.test(rawLabel)
     );
     if (isDecorativeHtmlEmpty) {
       warnings.push(`Filtered empty decorative property "${key}"`);
       continue;
     }
-    const isBuiltinSchemeColor = rawText.trim() === 'ui_browse_properties_scheme_color' || key === 'ui_browse_properties_scheme_color';
+    const isBuiltinSchemeColor = cleaned.label === 'ui_browse_properties_scheme_color' || key === 'ui_browse_properties_scheme_color';
     const friendlyBuiltinLabel = isBuiltinSchemeColor && (!cleaned.label || cleaned.label === 'ui_browse_properties_scheme_color')
       ? (ZH_LANG_RE.test(String(lang || 'zh-CN')) ? '主题配色' : 'Scheme Color')
       : '';
@@ -669,15 +679,16 @@ export function parseWeProjectProperties(projectOrPath, opts = {}) {
 
     const descriptor = {
       key, type, order, text: friendlyBuiltinLabel || cleaned.text,
-      label: friendlyBuiltinLabel || cleaned.label || (cleaned.isDivider || isDisplayOnly ? '' : key),
-      isDivider: cleaned.isDivider, bilingual: cleaned.bilingual,
+      label: friendlyBuiltinLabel || cleaned.label || (isDisplayOnly ? '' : key),
+      isDivider, bilingual: cleaned.bilingual,
       value, options, min, max, step, fraction, precision, condition, isDisplayOnly,
     };
     if (type === 'file' || type === 'scenetexture' || type === 'directory') {
       const fileType = typeof raw.fileType === 'string' ? raw.fileType : (typeof raw.filetype === 'string' ? raw.filetype : '');
       if (fileType) descriptor.fileType = fileType;
     }
-    entries.push({ descriptor, idx: idx++, sortOrder: order === null ? Number.POSITIVE_INFINITY : order });
+    seen.add(key);
+    entries.push({ descriptor, idx: entries.length, sortOrder: order === null ? Number.POSITIVE_INFINITY : order });
   }
 
   entries.sort((a, b) => (a.sortOrder !== b.sortOrder ? a.sortOrder - b.sortOrder : a.idx - b.idx));
@@ -697,14 +708,18 @@ function extractSchemaProperties(schema) {
   return schema && typeof schema === 'object' && Array.isArray(schema.properties) ? schema.properties : [];
 }
 
+function isValueProperty(prop) {
+  return isPlainObject(prop) && !isBlockedWePropertyKey(prop.key) && !FORBIDDEN_KEYS.has(prop.key)
+    && !prop.isDivider && !prop.isDisplayOnly && !DISPLAY_ONLY_TYPES.has(prop.type);
+}
+
 export function normalizePropertyValues(schema, rawValues = {}) {
   const props = extractSchemaProperties(schema);
   const input = rawValues && typeof rawValues === 'object' ? rawValues : {};
   const out = {};
 
   for (const prop of props) {
-    if (!prop || typeof prop !== 'object' || typeof prop.key !== 'string' || FORBIDDEN_KEYS.has(prop.key)) continue;
-    if (DISPLAY_ONLY_TYPES.has(prop.type) || prop.isDisplayOnly) continue;
+    if (!isValueProperty(prop)) continue;
     const rawVal = hasOwn(input, prop.key) && input[prop.key] !== undefined ? input[prop.key] : prop.value;
 
     if (prop.type === 'bool') out[prop.key] = coerceBool(rawVal, Boolean(prop.value));
@@ -729,9 +744,7 @@ export function buildWeApplyPropertiesPayload(schema, rawValues = {}) {
   const normalized = normalizePropertyValues(props, rawValues);
   const payload = {};
   for (const prop of props) {
-    if (!prop || typeof prop !== 'object' || typeof prop.key !== 'string' || FORBIDDEN_KEYS.has(prop.key)) continue;
-    if (DISPLAY_ONLY_TYPES.has(prop.type) || prop.isDisplayOnly || isBlockedWePropertyKey(prop.key)) continue;
-    if (!hasOwn(normalized, prop.key)) continue;
+    if (!isValueProperty(prop) || !hasOwn(normalized, prop.key)) continue;
     payload[prop.key] = prop.type === 'color' ? hexToWeColor(normalized[prop.key], '0 0 0') : normalized[prop.key];
   }
   return payload;

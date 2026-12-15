@@ -1,5 +1,34 @@
 # Plugin development
 
+## Retest v0.0.32 on Harness 0.3.0-rc.2
+
+Use a stopped, disposable home under `.artifacts/` with `profiles/web`. Install v0.0.32 through the native manager; installed `lib/*.js` must match the local build byte for byte. Use the Chinese UI, enable `ui-sidebar-browser`, disable automatic updates and allow only `http://127.0.0.1:5192` as the provider origin. Prepare two `RC8` chats (first with selectable prose and an empty draft) and two DeepSeek models, the selected one offering Low, High and Max. Use synthetic data only. Do not submit prompts.
+
+From the repository root with Playwright Chromium installed, adjust both paths below. Use the executable and ASAR CLI from the same rc.2 installation. Each invocation starts and stops its own Host on **5193**. Run serially, one flag per process, with fresh output outside the profile.
+
+```powershell
+$prismInstall = 'C:/Program Files/DeepSeek Harness'
+$env:PRISM_DESKTOP_EXECUTABLE = "$prismInstall/DeepSeek Harness.exe"
+$env:PRISM_DESKTOP_CLI = "$prismInstall/resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js"
+$env:PRISM_BROWSER_TEST_HOME = '.artifacts/v32-synthetic'
+$prismRun = ".artifacts/v32-rc2-$(Get-Date -Format yyyyMMdd-HHmmss)"
+foreach ($prismFlag in '--motion-foundation','--horizon','--settings-search','--home-studio-followup','--effort-settings') {
+  $env:PRISM_BROWSER_OUTPUT = Join-Path $prismRun $prismFlag.Substring(2)
+  node tests/native-browser-isolated.mjs $prismFlag
+  if ($LASTEXITCODE -ne 0) { throw "Failed: $prismFlag" }
+}
+```
+
+Inspect each suite's `<name>.json` and `result.json` (includes installed file hashes). Keep profiles, logs and screenshots out of Git.
+
+- **`--motion-foundation`** Check native button actions, caret visibility during selection and Chromium IME, multiline drafts, reduced motion and context commands. Expect `promptRequests: 0`.
+- **`--horizon`** Compare glow on/hidden at 2048×1114, 1680×970 and 2560×1392. In each 32×6 sample (left, right, bottom), at least one mean RGB channel must change by ≥5. With standard motion, the rim's top six rows must show ≥16 colored pixels on the pointer side and ≥2× the opposite side. Long-content height is synthetic.
+- **`--settings-search`** Edit `seasonalTouches`, filter modified settings and reset the field without rescanning controls. Check Enter focus, highlight cleanup on tab change and 390px layout.
+- **`--home-studio-followup`** Check keyboard expansion, quota availability, 390px layout and localStorage/IndexedDB across a same-context reload (1–600 records). Inspect `evidence.scopes`: `scoped` leaves cases unverified. Native navigation may create blank sessions. Reload does not prove restart durability.
+- **`--effort-settings`** Check drag preview, single release commit and remembered Low after switching models. At DPR 1, shrink the crystal by 40 CSS px and restore it: >50% of pixels must have alpha ≥128, with ≥8 RGB colors. WebGL loss/restore events are simulated when available.
+
+Horizon and effort use controlled visibility replies (79% → 80% → 20% covered). Check that the same glow canvas survives navigation and resize, and the same star advances, pauses and resumes. These samples do not establish physical window occlusion, GPU failure or full-frame pixel parity.
+
 ## Retest v0.0.31 on Harness 0.3.0-rc.2
 
 Use the executable and ASAR CLI from the same installed rc.2 build. In PowerShell, adjust the installation directory and the prepared test home below. Point `PRISM_DESKTOP_CLI` inside `resources/app.asar` explicitly. Leave the installed CLI intact.

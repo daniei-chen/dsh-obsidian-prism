@@ -146,8 +146,19 @@ async function settings() {
     await entry.press('Enter')
     await dialog.waitFor({ state: 'visible' })
   }
-  await dialog.getByRole('button', { name: 'Prism 主题', exact: true }).click()
-  await dialog.locator('[data-prism-tab="config"]').click()
+  // Use the actual navigation button after a reload. Its hit target can move
+  // while the native dialog is populating the list of plugin sections.
+  const section = dialog.locator('[data-prism-settings-section]')
+  if (!await section.isVisible()) {
+    const prism = dialog.getByRole('button', { name: 'Prism 主题', exact: true })
+    await prism.waitFor({ state: 'visible' })
+    await prism.press('Enter')
+  }
+  await section.waitFor({ state: 'visible' })
+  const config = section.locator('[data-prism-tab="config"]')
+  if (await config.getAttribute('aria-selected') !== 'true') await config.press('Enter')
+  await section.locator('[data-prism-export]').waitFor({ state: 'visible' })
+  await section.locator('[data-prism-import-file]').waitFor({ state: 'attached' })
   return dialog
 }
 async function closeSettings(dialog) {
@@ -481,6 +492,39 @@ try {
   await expanded(false); assert.equal((await surface()).aria, 'false'); await expanded(true)
   evidence.desktop = { compact, expanded: desktop }
   passed('desktop-toggle', 'Actual desktop Home Studio expands/collapses with matching ARIA, two columns and a named div region outside aside')
+
+  evidence.phase = 'native range and contribution keyboard navigation'
+  const ranges = page.locator(`${PANEL} [data-prism-home-range]`)
+  const previousRange = await ranges.evaluateAll(nodes => nodes.findIndex(n => n.getAttribute('aria-pressed') === 'true'))
+  assert.ok(previousRange >= 0 && await ranges.count() > 1)
+  await ranges.first().focus()
+  await page.keyboard.press('End')
+  assert.ok(await ranges.last().evaluate(node => node === document.activeElement && node.getAttribute('aria-pressed') === 'true'))
+  await page.keyboard.press('ArrowRight')
+  assert.ok(await ranges.first().evaluate(node => node === document.activeElement && node.getAttribute('aria-pressed') === 'true'))
+  await ranges.nth(previousRange).click()
+  passed('keyboard-range', 'Native usage range buttons follow End and wraparound arrow navigation with matching focus and active dates')
+  const cells = page.locator(`${PANEL} [data-ag-cs-home-heat] button[data-date]`)
+  if (await cells.count()) {
+    await cells.last().focus()
+    await page.keyboard.press('ArrowLeft')
+    const previousWeek = cells.nth((await cells.count()) - 8)
+    assert.ok(await previousWeek.evaluate(node => node === document.activeElement && node.tabIndex === 0))
+    const described = await previousWeek.getAttribute('aria-describedby')
+    assert.ok(described)
+    const tip = page.locator(`[role="tooltip"][id="${described}"]`)
+    await tip.waitFor()
+    assert.ok((await tip.innerText()).includes(await previousWeek.getAttribute('data-date')))
+    const bounds = await tip.boundingBox()
+    assert.ok(bounds && bounds.x >= 0 && bounds.y >= 0 && bounds.x + bounds.width <= page.viewportSize().width)
+    await page.keyboard.press('Escape')
+    await tip.waitFor({state:'detached'})
+    assert.ok(await previousWeek.evaluate(node => node === document.activeElement))
+    passed('heatmap-keyboard', 'Actual contribution grid moves one week by keyboard and Escape closes its bounded date tooltip without losing focus')
+  } else {
+    assert.ok(await page.locator(`${PANEL} [data-prism-home-empty="overview"]`).isVisible())
+    evidence.heatmapSkipped = 'No settled native usage; no dates fabricated.'
+  }
 
   evidence.phase = 'trusted rapid collapse/re-expand during the real delayed commit'
   const attempts = []

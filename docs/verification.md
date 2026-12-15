@@ -1,5 +1,11 @@
 # Verification record
 
+**v0.0.32.** [Installed checks](upstream-evidence/native-v0.0.32.json) · [Archive receipt](upstream-evidence/release-v0.0.32.json). All 3,383 tests in 236 files passed with the upstream fixture required. Type checking, build, standalone package and archive checks passed. Ten isolated Harness 0.3.0-rc.2 UI suites each matched all 18 archived JavaScript files: 156 UI checks plus 26 local Host checks. Four additional checks covered Add Plugin, cold startup and all 30 installed files.
+
+- At 2560×1392 the mean channel differences with the horizon visible versus hidden were 78, 75 and 126 for the left, right and bottom samples. The highlighted rim moved with the pointer: 797/0 painted pixels in the two probes became 0/797. The ordinary composer grew from 123 to 231 px and the viewport was checked at three scroll positions.
+- The visible Worker continued posting draws on blur (9→45), pointer exit (45→53) and simulated 79% coverage (2→9). At 80% the counter held at 66; after returning to 20% it reached 74. These are controlled coverage values, not physical window measurements.
+- WebGL2 → 2D → WebGL2 crystal readback used controlled context events and recorded no effort selection event. The first Home Studio run timed out during settings restoration; the successful keyboard-based rerun is counted once. GitHub catalog reads returned HTTP 200 on entry and manual refresh before publication.
+
 **v0.0.31.** [Installed checks](upstream-evidence/native-v0.0.31.json) · [Archive receipt](upstream-evidence/release-v0.0.31.json). The pinned-fixture run passed 3,312 tests in 232 files, typechecking, build and package verification. Seven installed UI suites matched all 18 archived scripts on Harness 0.3.0-rc.2. Their 87 checks plus 26 Host checks total 113 functional checks. Four separate installation checks covered Add Plugin and cold start with all 30 files matching the archive.
 
 Six horizon checks compared screenshots with the glow visible and hidden. Left, right and bottom patches changed at 2048×1114, 1680×970 and 2560×1392. The composer grew from 123 to 231 pixels. Scroll progress tracked 0, 0.5 and 1. Controlled coverage across navigation and resize preserved the canvas. This covers ordinary conversations, not overlay layouts, physical OS overlap, or an in-place v0.0.30 upgrade.

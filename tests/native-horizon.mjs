@@ -88,6 +88,54 @@ async function pixels(label) {
   evidence.pixels[label] = delta
   assert.ok(delta.every(d => d >= 5), `${label} must visibly change left, right and bottom pixels: ${delta}`)
 }
+async function checkRim() {
+  const card = seat.locator('[data-composer-card]:visible').first()
+  await input.waitFor({ state: 'visible' })
+  evidence.rim = {}
+  for (const [side, fraction] of [['left', 0.2], ['right', 0.8]]) {
+    const box = await card.boundingBox()
+    assert.ok(box && box.width > 0 && box.height > 0, 'Missing native composer card')
+    const pointer = { x: box.x + box.width * fraction, y: box.y + Math.min(12, box.height / 2) }
+    await page.mouse.move(pointer.x, pointer.y)
+
+    // The rim is a local 2D stroke. Wait for this pointer's frame, excluding
+    // nearby reflections, the CSS fallback and any stale opposite-side stroke.
+    const opposite = side === 'left' ? 'right' : 'left'
+    const followsPointer = ({ colored }) => colored[side] >= 16 && colored[side] >= 2 * colored[opposite]
+    const deadline = Date.now() + 5000
+    let sample
+    do {
+      sample = await card.evaluate(async card => {
+        await new Promise(resolve => requestAnimationFrame(resolve))
+        const canvas = card.querySelector(':scope > canvas.ag-cs-prism-rim-cv')
+        if (!canvas?.width || !canvas.height || card.hasAttribute('data-ag-cs-prism-fallback') ||
+          !canvas.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return null
+        const ctx = canvas.getContext('2d')
+        if (!ctx) throw new Error('Native prism rim has no readable 2D backing')
+        const { width, height } = canvas
+        const rect = canvas.getBoundingClientRect(), host = card.getBoundingClientRect()
+        const pixels = ctx.getImageData(0, 0, width, Math.min(height, 6)).data
+        const colored = { left: 0, right: 0 }
+        for (let i = 0; i < pixels.length; i += 4) {
+          const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2]
+          if (pixels[i + 3] < 32 || Math.max(r, g, b) - Math.min(r, g, b) <= 8) continue
+          colored[(i / 4) % width < width / 2 ? 'left' : 'right']++
+        }
+        return { colored, width, height, cssWidth: rect.width, cssHeight: rect.height, dx: rect.x - host.x, dy: rect.y - host.y,
+          cardWidth: host.width, cardHeight: host.height, dpr: devicePixelRatio }
+      })
+    } while ((!sample || !followsPointer(sample)) && Date.now() < deadline)
+    evidence.rim[side] = { pointer, ...sample }
+    assert.ok(sample, `Missing visible native prism rim at ${side}`)
+    assert.ok(followsPointer(sample), `Rim must follow the ${side} pointer: ${JSON.stringify(sample.colored)}`)
+    // Allow the card border, stroke padding, rounding and adaptive DPR cap.
+    const { width, height, cssWidth, cssHeight, dx, dy, cardWidth, cardHeight, dpr } = sample
+    const fits = (size, css, offset, backing) => Math.abs(offset) <= 3 && Math.abs(css - size) <= 4 &&
+      backing >= size * Math.min(dpr, 1) - 4 && backing <= size * Math.min(dpr, 1.5) + 4
+    assert.ok(fits(cardWidth, cssWidth, dx, width) && fits(cardHeight, cssHeight, dy, height), `Rim must fit the composer: ${JSON.stringify(sample)}`)
+  }
+  checks.push('Visible composer rim fits the native card and painted top-edge pixels follow the mouse from left to right')
+}
 let original
 try {
   await page.goto(url.href, { waitUntil: 'domcontentloaded' })
@@ -172,6 +220,11 @@ try {
   await page.waitForTimeout(850)
   await pixels('wide')
   checks.push('A held frame after resize to 2560×1392 still reaches both margins and the bottom edge')
+
+  // Subtle motion intentionally disables pointer rims. Keep the horizon probes independent.
+  await apply({ ...options, motionLevel: 'standard', composerRestyle: true, accentTone: 'follow' })
+  await page.locator('html[data-ag-cs-motion="standard"]').waitFor({ state: 'attached' })
+  await checkRim()
 } catch (error) {
   errors.push(String(error.message).slice(0, 500))
   await page.screenshot({ path: join(output, 'failure.png'), timeout: 3000 }).catch(() => {})

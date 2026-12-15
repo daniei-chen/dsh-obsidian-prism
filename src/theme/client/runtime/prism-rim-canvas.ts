@@ -1,8 +1,6 @@
 /**
- * Cursor-reactive 2D Prism Rim Canvas for `[data-composer-card]` (`1800ms` idle
- * `0x0` VRAM reclamation, `dpr <= 1.5`, `1.5px` pointer deadzone, and CSS
- * `--ag-px`/`--ag-py` radial fallback when 2D Canvas is unavailable). Hidden
- * documents release backing stores and timers until the next visible pointer input.
+ * The native controller uses the beta.10 renderer and shared DOM observation.
+ * Standalone cards use a simpler stroke and their own pointer and idle policy.
  */
 
 import type { PrismAccentTone, PrismPalette, PrismTargetFps } from '../../shared/schema.ts'
@@ -14,107 +12,11 @@ import { adaptivePrismDprCap, prismRimFrameGap } from './performance-caps.ts'
 /** Color stops per palette/accent in dark and light modes. */
 export type RimStops = readonly (readonly [number, string])[]
 
-const RIM_PALETTES: Readonly<Record<string, { dark: RimStops; light: RimStops }>> = {
-  obsidian: {
-    dark: [
-      [0, 'rgba(255,255,255,0.96)'],
-      [0.24, '#4285F4'],
-      [0.50, '#9B72CB'],
-      [0.74, '#EA4335'],
-      [0.92, '#FBBC04'],
-      [1, 'rgba(251,188,4,0)'],
-    ],
-    light: [
-      [0, '#2563EB'],
-      [0.32, '#7C3AED'],
-      [0.64, '#EA4335'],
-      [0.88, '#D97706'],
-      [1, 'rgba(217,119,6,0)'],
-    ],
-  },
-  warm: {
-    dark: [
-      [0, 'rgba(255,246,238,0.95)'],
-      [0.26, '#F6BD60'],
-      [0.54, '#F0A37E'],
-      [0.82, '#D97757'],
-      [1, 'rgba(217,119,87,0)'],
-    ],
-    light: [
-      [0, '#9A3412'],
-      [0.34, '#C25934'],
-      [0.68, '#D97757'],
-      [0.90, '#D97706'],
-      [1, 'rgba(217,119,6,0)'],
-    ],
-  },
-  cobalt: {
-    dark: [
-      [0, 'rgba(240,249,255,0.96)'],
-      [0.26, '#7CE2FF'],
-      [0.56, '#4285F4'],
-      [0.86, '#1B49B2'],
-      [1, 'rgba(27,73,178,0)'],
-    ],
-    light: [
-      [0, '#1D4ED8'],
-      [0.35, '#2563EB'],
-      [0.70, '#0284C7'],
-      [0.92, '#38BDF8'],
-      [1, 'rgba(56,189,248,0)'],
-    ],
-  },
-  iris: {
-    dark: [
-      [0, 'rgba(245,243,255,0.95)'],
-      [0.26, '#DDD6FE'],
-      [0.56, '#A58AF8'],
-      [0.86, '#6D28D9'],
-      [1, 'rgba(109,40,217,0)'],
-    ],
-    light: [
-      [0, '#5B21B6'],
-      [0.36, '#7C3AED'],
-      [0.70, '#8B5CF6'],
-      [0.92, '#A855F7'],
-      [1, 'rgba(168,85,247,0)'],
-    ],
-  },
-  amber: {
-    dark: [
-      [0, 'rgba(255,251,235,0.95)'],
-      [0.26, '#FDE68A'],
-      [0.56, '#F2B84B'],
-      [0.86, '#D97706'],
-      [1, 'rgba(217,119,6,0)'],
-    ],
-    light: [
-      [0, '#92400E'],
-      [0.36, '#B45309'],
-      [0.70, '#D97706'],
-      [0.92, '#F59E0B'],
-      [1, 'rgba(245,158,11,0)'],
-    ],
-  },
-  mono: {
-    dark: [
-      [0, 'rgba(248,250,252,0.92)'],
-      [0.28, '#E2E8F0'],
-      [0.60, '#94A3B8'],
-      [0.88, '#64748B'],
-      [1, 'rgba(100,116,139,0)'],
-    ],
-    light: [
-      [0, '#1E293B'],
-      [0.36, '#334155'],
-      [0.70, '#64748B'],
-      [0.92, '#94A3B8'],
-      [1, 'rgba(148,163,184,0)'],
-    ],
-  },
-}
+const RIM_PALETTES = upstreamRimModule.RIM_PALETTES as Readonly<Record<string, { dark: RimStops; light: RimStops }>>
+const WALLPAPER_ATTRIBUTES = ['data-ag-prism-wallpaper', 'data-ag-prism-wallpaper-hole', 'data-ag-wp-tint']
+const STYLE_ATTRIBUTES = ['data-ag-cs-corners', 'data-ag-cs-theme', 'data-ag-cs-palette', 'data-ag-cs-light-preset', 'data-ag-prism-mode']
 
-/** Idle delay in ms before shrinking prism rim canvases to `0x0` to reclaim VRAM. */
+/** Standalone idle delay. Native rims keep cleared backing for 15 seconds. */
 export const RIM_IDLE_RECLAIM_MS = 1800
 
 interface NativeRimController {
@@ -122,6 +24,7 @@ interface NativeRimController {
   mountNewBoxes?: () => void
   rescanNow?: () => void
   invalidateMetrics?: () => void
+  syncWpState?: () => void
   teardown?: () => void
 }
 
@@ -141,9 +44,9 @@ export function resolveRimStops(
   accent: PrismAccentTone,
   colorScheme: 'dark' | 'light',
 ): RimStops {
-  const key = accent !== 'follow' ? accent : (palette === 'warm' ? 'warm' : 'obsidian')
+  const key = accent !== 'follow' ? accent : (palette === 'warm' ? 'warm' : 'default')
   /* v8 ignore next -- defensive fallback; RIM_PALETTES covers all resolved keys */
-  const entry = RIM_PALETTES[key] ?? RIM_PALETTES.obsidian
+  const entry = RIM_PALETTES[key] ?? RIM_PALETTES.default
   /* v8 ignore next */
   return entry !== undefined ? entry[colorScheme] : []
 }
@@ -244,12 +147,22 @@ export class PrismRimCanvasController {
       this.nativeController?.rescanNow?.()
       if (this.nativeObserver === null) {
         const subscribe = this.observeDom ?? createPrismDomObserver(this.doc).subscribe
+        const root = this.doc.documentElement
         this.nativeObserver = subscribe([{ target: this.doc.body, options: {
           childList: true,
           subtree: true,
           attributes: true,
-          attributeFilter: ['data-ag-cs-prism-box', 'data-composer-card'],
-        } }], records => { if (!records.every(isTranscriptBodyChurn)) this.nativeController?.mountNewBoxes?.() })
+          attributeFilter: ['data-ag-cs-prism-box', 'data-ag-cs-prism-reflect', 'data-ag-cs-prism-mirror', 'data-composer-card'],
+        } }, { target: root, options: {
+          attributes: true,
+          attributeFilter: [...WALLPAPER_ATTRIBUTES, ...STYLE_ATTRIBUTES],
+        } }], records => {
+          // Browser holes can change without publishing a new wallpaper palette.
+          if (records.some(record => record.target === root && STYLE_ATTRIBUTES.includes(record.attributeName ?? ''))) {
+            this.nativeController?.invalidateMetrics?.()
+          } else if (records.some(record => record.target === root)) this.nativeController?.syncWpState?.()
+          if (records.some(record => record.target !== root && !isTranscriptBodyChurn(record))) this.nativeController?.mountNewBoxes?.()
+        })
       }
       return
     }
@@ -407,6 +320,7 @@ export class PrismRimCanvasController {
       getMinFrameGapMs: () => prismRimFrameGap(this.doc, this.targetFps),
       getAmbientIntensity: () => this.ambientMul,
       getAccentTone: () => this.accent,
+      getPalette: () => this.palette,
       canMountRealCanvas: () => true,
       setAttrIfChanged: (element: Element, name: string, value: string) => {
         if (element.getAttribute(name) !== value) element.setAttribute(name, value)

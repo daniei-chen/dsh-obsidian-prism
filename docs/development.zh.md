@@ -1,5 +1,34 @@
 # 插件开发
 
+## 在 Harness 0.3.0-rc.2 上复测 v0.0.32
+
+在 `.artifacts/` 下准备已停止、可丢弃且包含 `profiles/web` 的测试目录。通过原生插件管理器安装 v0.0.32，已安装的 `lib/*.js` 须与本地构建逐字节一致。使用中文界面，启用 `ui-sidebar-browser`，关闭自动更新，模型供应商只允许 `http://127.0.0.1:5192`。预置两条标题含 `RC8` 的会话（第一条有可选正文、草稿为空）和两个 DeepSeek 模型，当前模型须支持 Low、High 和 Max。只用合成数据，不提交提示词。
+
+安装 Playwright Chromium 后，在仓库根目录打开 PowerShell，按实际情况调整安装目录和测试目录。可执行文件与 ASAR 内的 CLI 须来自同一套 rc.2。每次调用在 **5193** 自行启停 Host，串行运行，每个进程只传一个参数，输出到与测试目录互不嵌套的新目录。
+
+```powershell
+$prismInstall = 'C:/Program Files/DeepSeek Harness'
+$env:PRISM_DESKTOP_EXECUTABLE = "$prismInstall/DeepSeek Harness.exe"
+$env:PRISM_DESKTOP_CLI = "$prismInstall/resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js"
+$env:PRISM_BROWSER_TEST_HOME = '.artifacts/v32-synthetic'
+$prismRun = ".artifacts/v32-rc2-$(Get-Date -Format yyyyMMdd-HHmmss)"
+foreach ($prismFlag in '--motion-foundation','--horizon','--settings-search','--home-studio-followup','--effort-settings') {
+  $env:PRISM_BROWSER_OUTPUT = Join-Path $prismRun $prismFlag.Substring(2)
+  node tests/native-browser-isolated.mjs $prismFlag
+  if ($LASTEXITCODE -ne 0) { throw "Failed: $prismFlag" }
+}
+```
+
+逐项检查 `<名称>.json` 和 `result.json`（含已安装文件的哈希）。不要将测试配置、日志或截图提交到 Git。
+
+- **`--motion-foundation`** 检查原生按钮行为、选区展开与 Chromium IME 合成期间的光标可见性、多行草稿、减少动态效果及右键菜单命令。应有 `promptRequests: 0`。
+- **`--horizon`** 在 2048×1114、1680×970 和 2560×1392 下对比光晕显示与隐藏的画面。左、右、底边各取 32×6 像素，每块至少一个 RGB 通道的均值变化须 ≥5。标准动效下，输入框描边顶部六行中，指针所在侧须有 ≥16 个彩色像素，且至少为另一侧的 2 倍。长正文高度由脚本模拟。
+- **`--settings-search`** 修改 `seasonalTouches`、筛选已修改项并重置该字段，检查控件没有被重新扫描。验证回车聚焦、切换标签后清除高亮及 390px 布局。
+- **`--home-studio-followup`** 检查键盘展开、额度能力、390px 布局，以及同一浏览器上下文内重载前后的 localStorage 和 IndexedDB（1–600 条记录）。查看 `evidence.scopes`，`scoped` 表示仍有未验证项。原生导航可能创建空会话。重载结果不能证明重启后仍可恢复。
+- **`--effort-settings`** 检查拖动预览、松手只提交一次，以及切换模型后恢复 Low。在 DPR 1 下将水晶画布宽度缩小 40 CSS px 再还原：透明度通道 α ≥128 的像素须超过一半，且至少有 8 种 RGB 颜色。支持 WebGL 时模拟上下文丢失与恢复事件。
+
+底部光效与推理强度测试使用受控的窗口可见性响应（遮挡比例 79% → 80% → 20%）。检查切换会话和调整窗口后仍复用同一光晕画布，同一颗星依次运行、暂停、恢复。这些采样无法验证真实窗口遮挡、GPU 故障或整帧像素一致性。
+
 ## 在 Harness 0.3.0-rc.2 上复测 v0.0.31
 
 使用同一套已安装的 rc.2 可执行文件和 ASAR 内的 CLI。按实际安装目录和预先准备的测试目录调整下方 PowerShell 示例。显式将 `PRISM_DESKTOP_CLI` 指向 `resources/app.asar` 内的入口，保留宿主原有 CLI。

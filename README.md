@@ -15,7 +15,7 @@ An optical theme for **DeepSeek Harness**: a continuous horizon, a small compani
 [English](README.md) · [简体中文](README.zh.md)
 
 <p>
-  <a href="https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.31"><img src="https://img.shields.io/badge/release-v0.0.31-526EF0?style=flat-square" alt="Release v0.0.31"></a>
+  <a href="https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.32"><img src="https://img.shields.io/badge/release-v0.0.32-526EF0?style=flat-square" alt="Release v0.0.32"></a>
   <a href="docs/installation.md"><img src="https://img.shields.io/badge/Harness-0.3.0--rc.2-1688BC?style=flat-square" alt="Harness 0.3.0-rc.2 integration target"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-667085?style=flat-square" alt="GPL-3.0-only"></a>
   <a href="https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/plugin.yml"><img src="https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/plugin.yml/badge.svg" alt="Plugin checks"></a>
@@ -65,13 +65,13 @@ Static appearance preview from the published v0.0.17 assets.
 
 <a id="v0028"></a>
 
-## What's new in v0.0.31
+## What's new in v0.0.32
 
-- The conversation glow reaches the lower edge on both sides of the composer. Scrolling text fades behind the composer as it grows.
-- Subtle motion retains a still frame. The glow can recover on the same canvas when the window becomes visible again.
-- Supports Harness 0.3.0-rc.2 through its native plugin manager and session interfaces.
+- Press `/` in Prism settings, move through matches with the arrow keys and press Enter to focus a control. IME composition keeps the current page in place.
+- Refine the caret, rim lighting and effort crystal while keeping the native editor and model menu.
+- Keep Home Studio statistics in sync with the current workspace.
 
-[Release notes and integration scope](docs/releases/v0.0.31.md#integration-status)
+[Release notes and integration scope](docs/releases/v0.0.32.md#integration-status)
 
 <a id="v0027"></a>
 
@@ -252,7 +252,7 @@ these differences are documented rather than exposed as working settings.
 
 ## Install and keep up to date
 
-1. Download [dsh-obsidian-prism-0.0.31.tgz](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.31/dsh-obsidian-prism-0.0.31.tgz).
+1. Download [dsh-obsidian-prism-0.0.32.tgz](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.32/dsh-obsidian-prism-0.0.32.tgz).
 2. In **Harness → Plugins → Add Plugin**, choose the file or paste its download URL, then enable **Prism Theme**.
 3. Open **Settings → Prism Theme** for appearance and companions. Update cards at the top of plugin details and theme settings check GitHub automatically; select **Install update** to upgrade in place.
 
@@ -264,7 +264,7 @@ Harness reports whether the installed update needs a refresh or restart.
 
 **Coming from v0.0.1 or v0.0.2?** If the old update button fails, paste the download URL of a published archive into **Add Plugin**. Keep the existing installation and profile settings. Since v0.0.4 the plugin explicitly declares the Remote service needed by its update card; published older clients cannot acquire that declaration retroactively.
 
-Integration target: **Harness 0.3.0-rc.2**. Declared compatibility: `>=0.2.2-rc.5 <0.3.0 || 0.3.0-rc.1 || 0.3.0-rc.2`. Harness owns profile settings and reports whether a refresh or restart is required. [Installation details](docs/installation.md) · [SHA-256 checksums](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.31/SHA256SUMS.txt)
+Integration target: **Harness 0.3.0-rc.2**. Declared compatibility: `>=0.2.2-rc.5 <0.3.0 || 0.3.0-rc.1 || 0.3.0-rc.2`. Harness owns profile settings and reports whether a refresh or restart is required. [Installation details](docs/installation.md) · [SHA-256 checksums](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.32/SHA256SUMS.txt)
 
 ## Develop the plugin
 

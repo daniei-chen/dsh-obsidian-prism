@@ -41,7 +41,7 @@
             "src/theme/client/runtime/crystal-prism-bar.ts",
             "src/theme/client/runtime/effort-slider.ts"
           ],
-          "mapping": "crystal-prism-bar.ts lines 7–13 and 112 keep the constants and clamp. effort-slider.ts line 16 imports the typed module directly. Neither global registration nor a CommonJS shim is required."
+          "mapping": "The TypeScript module retains the timing constants and clamp. effort-slider.ts imports it directly without a global factory."
         },
         {
           "id": "accent-and-spectra",
@@ -49,12 +49,12 @@
           "endLine": 36,
           "sha256": "95d98f1a230cfc1e6fc3baf3fe2b6a417afe727f911a89af2479eaa170c05224",
           "behavior": "Normalize accent names and map them to six palettes. Each palette has four CSS colors for Canvas and four RGB triples for WebGL. Warm, claude and alabaster share code 1.",
-          "status": "adapted-with-differences",
+          "status": "adapted",
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts",
             "src/theme/client/runtime/effort-slider.ts"
           ],
-          "mapping": "Lines 103–130 keep all six Canvas palettes. The typed resolver accepts warm and alabaster for 1 and falls back to 0 for claude. Lines 294–328 encode the GL palette in the shader. effort-slider.ts lines 1684–1686 map follow on a warm palette to warm."
+          "mapping": "resolveCrystalAccentCode includes claude, alabaster and warm as code 1. FALLBACK_SPECTRA and GL_SPECTRA supply separate six-palette tables. The owner resolves follow on a warm palette."
         },
         {
           "id": "capsule-proximity",
@@ -66,7 +66,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "computeProximityFactor at lines 142–167 uses typed numeric dimensions, the same minimums and the same full, transitional and zero response zones."
+          "mapping": "computeProximityFactor preserves the capsule minimums, radius and transition zones."
         },
         {
           "id": "glint-sampling",
@@ -78,7 +78,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "Lines 88–101 and 169–205 keep the anchor values and wave function. The internal writer returns void. The public helper retains position and scale. Local time is typed and lacks the upstream Number conversion with a zero fallback for NaN."
+          "mapping": "Both typed glint paths clamp negative time and use zero for NaN. fillGlintIntensities writes four values in place. The exported evaluator includes position and scale."
         },
         {
           "id": "shader-compilation",
@@ -90,7 +90,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "compileCrystalProgram at lines 877–911 tracks both shaders, handles a null allocation and returns null on failure. Its finally block attempts each deletion even when creating or linking the program fails."
+          "mapping": "compileCrystalProgram handles null allocations and releases both shaders independently on failure or success."
         },
         {
           "id": "vertex-and-fragment-inputs",
@@ -98,11 +98,11 @@
           "endLine": 121,
           "sha256": "2018be6f32b2225ccdadc63fc94425248c7f3b8e683f242c63a6cde6fad85f43",
           "behavior": "A GLSL ES 3 vertex pass maps attribute zero to clip space and UVs. The fragment pass declares geometry, motion, pointer, glints, wake, accent, ambient and four spectrum uniforms.",
-          "status": "adapted-with-differences",
+          "status": "retained",
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "Lines 207–234 retain the vertex source and fragment inputs through u_ambient. The local fragment shader has no u_sp0 through u_sp3 uniforms."
+          "mapping": "VS_SRC and FS_SRC match the pinned shader strings byte for byte, including the four u_sp uniforms."
         },
         {
           "id": "voronoi-nearest-and-edge",
@@ -110,11 +110,11 @@
           "endLine": 170,
           "sha256": "6be1362fc49036f1918911765ca0f8b2101cd4f82046b92d83377864ec471e8a",
           "behavior": "hash22 jitters cell centers and hash21 supplies scalar noise. fVor searches a 3×3 grid for the nearest site and its eight neighbors for the nearest bisector, skipping the center and scaling by inverse square root.",
-          "status": "adapted-with-differences",
+          "status": "retained",
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "Lines 235–280 keep the hashes and first search. facetVoronoi loops over a 5×5 second neighborhood, tests squared distance and uses normalize. This changes the candidate set and amount of shader work."
+          "mapping": "FS_SRC retains fVor with a 3×3 nearest-site search and eight neighbors for edge distance."
         },
         {
           "id": "capsule-and-lock-distance",
@@ -122,11 +122,11 @@
           "endLine": 183,
           "sha256": "389443d5ea93cf9c76ceffd5eb4d0ff5a48027eecf694f089d99199d2edf9244",
           "behavior": "Signed distance to a rounded box defines the capsule and lock body. The shackle and keyhole join the body in an antialiased stroke mask.",
-          "status": "adapted",
+          "status": "retained",
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "sdCapsuleBox and etchedLockMask at lines 281–292 retain the body offsets, radius 2.25 shackle, radius 0.75 keyhole and minimum distance blend."
+          "mapping": "FS_SRC retains the capsule, lock body, shackle and keyhole distance functions."
         },
         {
           "id": "spectrum-and-ice-ramp",
@@ -134,11 +134,11 @@
           "endLine": 203,
           "sha256": "dc32f5234bdc3d27bf5f154712f84da5849e5d294f48dab77ec422b2bd4b8f49",
           "behavior": "cSp blends four supplied stops with three clamped mixes. iRmp maps luminance to dark or light steel, ice and white with transitions at 0.42 and 0.85.",
-          "status": "adapted-with-differences",
+          "status": "retained",
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "Lines 294–339 use cauchySpectrum branches for accent and interval selection, with a direct two-endpoint monochrome mix. iceRamp retains the luminance stops and 1.2 ceiling."
+          "mapping": "cSp mixes the four uploaded stops. iRmp retains the theme-dependent luminance transitions."
         },
         {
           "id": "coverage-and-facet-grid",
@@ -146,11 +146,11 @@
           "endLine": 236,
           "sha256": "5e1f81665b3b24c02b64f9c0d830315c7caab23023638ebf282c015d4d41e9bf",
           "behavior": "Center CSS coordinates, apply a DPR-dependent inset smoothstep mask, discard negligible coverage and project the anisotropic sheared Voronoi edge distance and normal back to pixels. Generate three cell seeds.",
-          "status": "adapted-with-differences",
+          "status": "retained",
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "Lines 341–370 use clamp(0.5 - sdf * dpr, 0, 1) for coverage. The early transparent return, 0.66 height scale, 2.2 aspect, 0.38 shear and seed offsets remain."
+          "mapping": "The shader uses the inset smoothstep coverage mask with edgeAa = max(0.65, 0.95 / dpr) and retains the sheared grid and seeds."
         },
         {
           "id": "refraction-and-key-light",
@@ -158,11 +158,11 @@
           "endLine": 268,
           "sha256": "0152b1f7230e7bb923ebc0db4e568a2668561851cb5dbb94cbef8cc5cc575a62",
           "behavior": "Perturb the rod normal by facet, refract at index 1.54 and combine crown, pavilion, internal reflection, ambient tint and a power-38 highlight.",
-          "status": "adapted-with-differences",
+          "status": "retained",
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "Lines 372–404 normalize the key and half vectors in GLSL and retain the refraction and ice ramp. Dark and light specular gains rise from 0.42 and 0.28 to 0.55 and 0.35."
+          "mapping": "The fragment source retains the refraction and power-38 highlight with the beta.10 key light and gains."
         },
         {
           "id": "internal-bands-and-ridges",
@@ -170,11 +170,11 @@
           "endLine": 298,
           "sha256": "8985c3c821feacf8ad2fde62abb4ce546127cb979fa4d7c166b875d7c2fd7cc6",
           "behavior": "Three ambient bands at 0.27, 0.555 and 0.775 depend on refraction and accent. Hashed edge gain, Fresnel weighting and a DPR-aware width separate bright ridges from dark seams.",
-          "status": "adapted-with-differences",
+          "status": "retained",
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "Lines 406–433 retain the three centers. The bright band denominator changes from 1.2 to 0.45. Ridge AA uses 0.6/dpr instead of max(0.75, 1.15/dpr), with dark and light gains 1.55 and 1.10 instead of 0.92 and 0.68."
+          "mapping": "The three bands, ridge weights and max(0.75, 1.15 / dpr) edge width match the pinned shader."
         },
         {
           "id": "pointer-dispersion",
@@ -182,11 +182,11 @@
           "endLine": 319,
           "sha256": "28aeea53445688ad7800fa7b31dd8de83e241a70ab64b17f0dc6a1b56910bf54",
           "behavior": "Above 0.004 proximity, an elliptical light follows the pointer. Facet highlights and a spectral fringe depend on the light vector and edge distance. Monochrome attenuates the tint and fringe.",
-          "status": "adapted-with-differences",
+          "status": "retained",
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "Lines 435–458 keep the 84 px minimum spot radius, exponents 26 and 9, fringe interval and monochrome factors. The fragment evaluates cauchySpectrum locally and inherits the changed ridge width."
+          "mapping": "Pointer light and fringe use the uploaded spectrum and retain the monochrome attenuation and edge gating."
         },
         {
           "id": "shader-glints-and-wake",
@@ -194,11 +194,11 @@
           "endLine": 343,
           "sha256": "28cbb2afff8510272a7f7746a7a0a17d77fea957e191f39fbafceb8310d515cc",
           "behavior": "Four ambient-scaled glints above 0.01 produce rotated white crosses and colored tips outside monochrome. A wake above 0.001 adds a slanted two-width sweep.",
-          "status": "adapted",
+          "status": "retained",
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "Lines 460–485 retain the anchor inversion, rotation, intensity gates, tip suppression and sweep denominators 60 and 1.6. Tip color uses the local palette function."
+          "mapping": "The four glints, monochrome tip gate and two-width wake sweep are present in the matching fragment source."
         },
         {
           "id": "glass-rim",
@@ -206,11 +206,11 @@
           "endLine": 358,
           "sha256": "10703a2527bbe958beafccd209874f2570195e94d3d2b36425b17a7812246b36",
           "behavior": "Shade the outer wall and confine the bright rim to the 1–3 px interior to avoid the coverage fringe. Light mode adds a thin gray contour.",
-          "status": "adapted-with-differences",
+          "status": "retained",
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "Lines 487–499 let dark rim light reach the outside edge and fade over 0.9–1.9 px. Light mode has separate highlight and contour gates. Both differ from the inset upstream rim."
+          "mapping": "The shader keeps the inset bright rim and the thin light-mode contour separate from the coverage fringe."
         },
         {
           "id": "slider-groove",
@@ -218,12 +218,12 @@
           "endLine": 399,
           "sha256": "ea08122c824f1f31db06a022811922d3f50087df4aa0ea3a4d1af8491c43432d",
           "behavior": "Decode fill from u_reduce minus 2 or 4, soften the split over ±0.012 and freeze liquid time in reduced mode. Two waves, facet wires, knob shadow and bevel shade the empty groove.",
-          "status": "adapted-with-differences",
+          "status": "retained",
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts",
             "src/theme/client/runtime/effort-slider.ts"
           ],
-          "mapping": "Lines 501–539 keep the encoding, 0.65 time multiplier, wave weights and theme branches. The wire width follows the local AA calculation. effort-slider.ts lines 1203–1208 and 1688–1689 enable this split for multiple choices."
+          "mapping": "FS_SRC retains the fill encoding, waves and wire widths. The effort owner supplies slider mode for multiple choices."
         },
         {
           "id": "slider-active-gloss",
@@ -231,11 +231,11 @@
           "endLine": 414,
           "sha256": "076f9bb784e578f4c63a0de4d43aff6f2d4fc64c1f50f4ae6051421d2404c110",
           "behavior": "The active fill gains top and bottom reflections, a lit ridge, accent and a highlight near the split before blending against the groove.",
-          "status": "adapted-with-differences",
+          "status": "retained",
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "Lines 540–554 retain the fill boost and seam. The sharp top reflection moves from 0.62 to 0.65, narrows from 0.085 to 0.036 and increases its weight from 0.22 to 0.38. The bottom and ridge gains also increase."
+          "mapping": "The active fill uses the pinned gloss widths, ridge gains and split highlight."
         },
         {
           "id": "tone-lock-and-output",
@@ -243,11 +243,11 @@
           "endLine": 430,
           "sha256": "5f134adee88adc4af47f405057f0223ada40824c98fe3aab7dd7c2859f145b48",
           "behavior": "Compress positive color, engrave a shadow and proximity-sensitive lock 15.5 px from the right in non-slider mode, add coordinate noise and output premultiplied color.",
-          "status": "adapted",
+          "status": "retained",
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "Lines 556–573 preserve compression, lock bounds, two masks, 2/255 noise scale and alpha multiplication. The earlier coverage function still affects the final edge."
+          "mapping": "The shader retains compression, etched lock, noise and premultiplied alpha output."
         },
         {
           "id": "canvas-lock",
@@ -259,7 +259,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "drawLaserEtchedLock at lines 575–616 retains the 15.5 px inset, 0.6 by 0.8 shadow offset, 1.25 and 1.05 strokes and theme-specific boost. Line 1398 limits drawing to the locked bar."
+          "mapping": "drawLaserEtchedLock keeps the paired strokes and offset. renderFrame calls it separately for a locked 2D bar."
         },
         {
           "id": "gradient-cache-and-base",
@@ -267,11 +267,11 @@
           "endLine": 495,
           "sha256": "1b460a3aa60822ae9fcda699679ed6337cb0543631c659ede37eb91db9b4c6a1",
           "behavior": "A WeakMap stores gradients by context, slot and key. Clip to a rounded track and reuse a vertical base gradient keyed by height and theme.",
-          "status": "partial",
+          "status": "adapted",
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "drawFallback2D at lines 618–652 clips the capsule and uses the same light and dark stops. Each draw constructs the gradient. There is no equivalent of the per-context cGrad cache."
+          "mapping": "cachedGradient holds one entry per context and role in a WeakMap. drawFallback2D keys the clipped base by CSS height and theme."
         },
         {
           "id": "canvas-facet-mesh",
@@ -283,7 +283,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "Lines 654–724 retain the sinusoidal geometry, lower-half shading, proximity gate and edge list. Four-point tuples and idx & 3 select from the fixed four-color palette."
+          "mapping": "drawFallback2D retains the sinusoidal mesh, lower shading and gated spot. Typed tuples select the four palette colors."
         },
         {
           "id": "canvas-edges-and-bands",
@@ -291,11 +291,11 @@
           "endLine": 592,
           "sha256": "a31d205df797a4f4f60f6128c3a293004057fa762803604edf701d64bb463033",
           "behavior": "Use light direction and a sinusoidal selector to choose bright or dim seams. Add two ambient diagonal strokes with monochrome or palette colors, then restore alpha.",
-          "status": "adapted-with-differences",
+          "status": "adapted",
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "Lines 726–759 preserve the 0.42 threshold and both bands. Bright edges change from 1.0 to 0.9 px and alpha from 0.22 + 0.34 times the selector product to 0.35 + 0.5 times that product."
+          "mapping": "Bright edges use width 1 and alpha 0.22 + 0.34 times facingLight and selection. The dim edges and bands retain their separate strokes."
         },
         {
           "id": "canvas-spot-and-sweep",
@@ -303,11 +303,11 @@
           "endLine": 613,
           "sha256": "9d58c8f792b197c79aaf40d37daae05fd63291f06c5d43c5d41c3261750c0f36",
           "behavior": "Draw a 70 px radial spot and a 32 px wake gradient. When translate is available, shift cached origin gradients and apply global alpha. Otherwise build gradients at the current positions.",
-          "status": "partial",
+          "status": "adapted",
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "Lines 761–777 implement the position-specific branch for every active spot and sweep. Radius, width and opacity factors remain. No translation or gradient reuse occurs."
+          "mapping": "drawLight translates cached spot and sweep gradients with global alpha. Contexts without translate take the position-specific path."
         },
         {
           "id": "canvas-stars",
@@ -319,7 +319,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "Lines 779–802 keep the threshold, stroke endpoints, theme multipliers and colors from opposite ends of the palette."
+          "mapping": "The fallback retains the star threshold, endpoints and opposite palette colors."
         },
         {
           "id": "canvas-slider-split",
@@ -327,11 +327,11 @@
           "endLine": 653,
           "sha256": "b7a5d65cf6266327c13f2cf7e58460d18212b7407baac1404b38393232269ca5",
           "behavior": "Clamp the ratio and cover the empty region to the right of the split. Apply cached gloss to the left only past one pixel. A negative ratio bypasses both layers.",
-          "status": "adapted-with-differences",
+          "status": "adapted",
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "Lines 804–830 keep both split conditions and empty groove stops. Gradients are rebuilt and peak gloss rises from 0.28 to 0.42 in dark mode and from 0.24 to 0.34 in light mode."
+          "mapping": "The groove and gloss use separate cache slots keyed by height and theme. Gloss peaks at 0.28 in dark and 0.24 in light."
         },
         {
           "id": "canvas-inset-outline",
@@ -339,11 +339,11 @@
           "endLine": 663,
           "sha256": "91b06e9371903bbfdfe64623a020d7a815a2949aea4411763d1e5923fc778e7b",
           "behavior": "Inset the 0.8 px outline by 1.25 px, clamp the radius to at least one pixel and restore the unclipped state.",
-          "status": "adapted-with-differences",
+          "status": "adapted",
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "Lines 832–839 inset by 0.4 px and use radius minus 0.4. Dark and light alphas rise from 0.20 and 0.65 to 0.32 and 0.88. The stroke reaches the clip boundary."
+          "mapping": "The fallback strokes a 0.8 px outline inset by 1.25 px with dark and light alphas 0.20 and 0.65."
         },
         {
           "id": "mount-and-frame-state",
@@ -356,7 +356,7 @@
             "src/theme/client/runtime/crystal-prism-bar.ts",
             "src/theme/client/runtime/effort-slider.ts"
           ],
-          "mapping": "Lines 922–969 expect an HTMLCanvasElement. They preserve the sentinel coordinates and 0.25 s starting phase, add a terminal disposal flag and save the original display style and priority. The controller creates a canvas only for crystal material at effort-slider.ts lines 1289–1295."
+          "mapping": "mountCrystalPrismBar expects a native canvas and tracks terminal disposal and the original display priority. The effort controller creates it only for crystal material."
         },
         {
           "id": "size-and-layout-observation",
@@ -367,9 +367,11 @@
           "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts",
-            "src/theme/client/runtime/effort-slider.ts"
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/window-visibility.ts",
+            "src/theme/shared/window-visibility.ts"
           ],
-          "mapping": "Lines 970–996 and 1075–1096 observe the current primary or sibling canvas. Zero initial rect dimensions fall back to backing dimensions. The upstream pane and split observer set is absent. effort-slider.ts lines 758–760 and 803 handle window resize."
+          "mapping": "The observer follows the visible surface and surrounding layout. A parent-only notification remeasures the canvas. A usable size change on a connected, unsuspended surface calls renderFrame(0), even if the owner has stopped stepping. Hidden backing pixels do not seed CSS dimensions."
         },
         {
           "id": "program-buffer-and-uniforms",
@@ -377,11 +379,11 @@
           "endLine": 757,
           "sha256": "cfe04e9e53ffc96bbe188a9e6933aa845efaf00c11801d1df94f43291fe52fce",
           "behavior": "Link both shaders and release them. On link failure, delete the program and throw. Bind a four-vertex strip at location zero and cache locations including four spectrum stops.",
-          "status": "adapted-with-differences",
+          "status": "adapted",
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "Lines 841–911 and 1004–1045 retain strip layout and return null on setup failure. A null buffer releases the program. A later exception releases both objects independently. The uniform table ends at ambient."
+          "mapping": "GL setup resolves u_sp0 through u_sp3 along with the other uniforms. Allocation failures release program and buffer independently."
         },
         {
           "id": "performance-mode-and-context-choice",
@@ -391,9 +393,10 @@
           "behavior": "Prefer the ripple worker performance mode, then the root setting, defaulting to balanced. Quality requests antialiasing. Performance requests low power. Unless forced to 2D, try WebGL2 first and then 2D on the same canvas.",
           "status": "adapted-with-differences",
           "nativeFiles": [
-            "src/theme/client/runtime/crystal-prism-bar.ts"
+            "src/theme/client/runtime/crystal-prism-bar.ts",
+            "src/theme/client/runtime/performance-caps.ts"
           ],
-          "mapping": "Lines 1047–1084, 1109–1131 and 1165–1170 request high-performance WebGL2 with antialiasing unconditionally on GL attempts. Direct 2D can fall back to a sibling. Failure to acquire any renderer disposes the mount. No worker or root performance mode is read."
+          "mapping": "Mount and restoration read the effective document mode. Only quality requests antialiasing. Performance requests low power. Native fallback can use the original canvas or a sibling. There is no worker path."
         },
         {
           "id": "context-loss-and-restoration",
@@ -406,7 +409,7 @@
             "src/theme/client/runtime/crystal-prism-bar.ts",
             "src/theme/client/runtime/effort-slider.ts"
           ],
-          "mapping": "Lines 1099–1131 and 1172–1173 install listeners after a successful mount and guard forced 2D. Loss clears GL and tries 2D. Failed restoration keeps the fallback. Successful restoration removes the sibling. effort-slider.ts lines 1692–1696 trigger a fresh draw on both events."
+          "mapping": "Loss switches to 2D when available. Failed restoration retains the fallback. Successful restoration remeasures the primary and removes the sibling. The effort owner requests a redraw on both events."
         },
         {
           "id": "pointer-origin-and-invalidation",
@@ -414,12 +417,12 @@
           "endLine": 816,
           "sha256": "287039cea1d7a969749948ef2653b0416051a01186e3d6cf1e8215ba65706d8f",
           "behavior": "Clamp prism strength and reuse cached left and top coordinates for 350 ms. Invalid pointers and narrow rectangles clear the local point. The composer geometry event forces a new measurement and invalidates the frame.",
-          "status": "adapted-with-differences",
+          "status": "adapted",
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts",
             "src/theme/client/runtime/effort-slider.ts"
           ],
-          "mapping": "Lines 1175–1202 measure the visible primary or sibling on every valid pointer update. The owner window supplies the geometry event. Strength clamping moves to lines 1235–1237. effort-slider.ts lines 1505–1520 forward movement and clear on leave or cancellation."
+          "mapping": "syncPointerFromRect reuses the visible origin for 0.35 s of stepped time. Geometry events invalidate it and resample a valid pointer. Resize entries also invalidate the origin."
         },
         {
           "id": "time-and-geometry-gates",
@@ -432,7 +435,7 @@
             "src/theme/client/runtime/crystal-prism-bar.ts",
             "src/theme/client/runtime/effort-slider.ts"
           ],
-          "mapping": "Lines 1204–1220 reject disposed or rendererless handles, keep the size gate and refresh after 500 ms. effort-slider.ts lines 1713–1714 and 1731–1742 limit elapsed input to 50 ms."
+          "mapping": "step clamps elapsed time. renderFrame rejects disposed, unavailable and undersized surfaces. Without ResizeObserver it measures on each frame. The owner caps elapsed input at 50 ms."
         },
         {
           "id": "frame-inputs-and-settling",
@@ -445,7 +448,7 @@
             "src/theme/client/runtime/crystal-prism-bar.ts",
             "src/theme/client/runtime/effort-slider.ts"
           ],
-          "mapping": "Lines 1221–1242 recheck disposal after getState and retain the ratio, timer and rounding rules. effort-slider.ts lines 1678–1691 supply strength 1, current motion position, theme and ambient settings."
+          "mapping": "renderFrame checks disposal after getState and preserves fill settling, strength, palette and rounding. The controller supplies the current knob position, theme and ambient."
         },
         {
           "id": "proximity-envelope",
@@ -457,7 +460,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "Lines 1244–1256 preserve the target gate, asymmetric time constants and snap threshold. Clearing the pointer releases the light over subsequent steps unless motion or ambient disables it."
+          "mapping": "The target and proximity envelope retain the asymmetric time constants, snap threshold and motion gates."
         },
         {
           "id": "pixel-density-budget",
@@ -468,9 +471,10 @@
           "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts",
-            "src/client.tsx"
+            "src/client.tsx",
+            "src/theme/client/runtime/performance-caps.ts"
           ],
-          "mapping": "Lines 1258–1260 use a fixed 2.5 ceiling on window.devicePixelRatio in both backends. Rounding and minimum size remain. The target FPS setting in src/client.tsx line 457 controls frame admission independently."
+          "mapping": "Both backends take the minimum of device DPR, the local mode cap and 1.5. Performance and eco cap at 1. Balanced and quality cap at 1.5. Frame admission remains separate."
         },
         {
           "id": "ambient-and-wake-envelope",
@@ -483,7 +487,7 @@
             "src/theme/client/runtime/crystal-prism-bar.ts",
             "src/theme/client/runtime/effort-slider.ts"
           ],
-          "mapping": "Lines 1262–1289 keep cancellation, quadratic easing, exponent 0.6 and the maximum of each glint and its boost. The effort owner calls wake only when motion is enabled at lines 1705–1708."
+          "mapping": "The wake envelope retains cancellation, easing and glint boost. The owner gates wake on motion."
         },
         {
           "id": "dirty-frame-selection",
@@ -495,7 +499,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "Lines 1291–1340 retain the thresholds, final clearing draws and skip counter. Size checks and backing writes use the current drawing canvas, including the visible sibling during fallback."
+          "mapping": "renderFrame retains glint and liquid thresholds, final clearing draws and skip counting. Size checks and backing writes follow the active surface."
         },
         {
           "id": "gl-frame-submission",
@@ -503,11 +507,11 @@
           "endLine": 941,
           "sha256": "5e1d9f490b6ccb771c62036d737cd3d038927a72bca8f9eb24d6b6e7b852aa07",
           "behavior": "Clear the viewport, center and flip pointer Y, encode lock and reduced motion in u_reduce, send glint positions and intensities, wake, accent and ambient, optionally upload four spectrum triples and draw a triangle strip.",
-          "status": "adapted-with-differences",
+          "status": "adapted",
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "Lines 1342–1378 guard lost contexts and preserve the 0 or 1 lock flags and 2 or 4 plus fill encoding. The shader selects colors from u_accent, so the uniform3f uploads are absent."
+          "mapping": "The GL path guards context loss, encodes lock and fill in u_reduce and uploads four GL_SPECTRA triples when uniform3f is available before drawing the strip."
         },
         {
           "id": "canvas-frame-submission",
@@ -519,7 +523,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "Lines 1379–1399 pass the same local point, glint buffer, wake, palette, ambient and fill to drawFallback2D. The separate lock is drawn after the clip has been restored."
+          "mapping": "The 2D path transforms and clears the visible canvas, draws fallback layers and adds a separate lock outside the clip when requested."
         },
         {
           "id": "last-paint-snapshot",
@@ -531,7 +535,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "Lines 1401–1423 commit the snapshot after rendering. Early returns for unavailable surfaces or clean frames leave drawCount unchanged."
+          "mapping": "Only a completed draw commits dimensions, flags, effect snapshots, accumulators and drawCount."
         },
         {
           "id": "idle-and-hot-signals",
@@ -545,7 +549,7 @@
             "src/theme/client/runtime/effort-slider.ts",
             "src/theme/client/runtime/frame-clock.ts"
           ],
-          "mapping": "Lines 76–86 and 1425–1438 expose isIdle and treat a disposed or rendererless handle as idle. The separate isMotionHot API is absent. effort-slider.ts lines 1719–1745 continue a shared frame subscription while the knob or crystal is active."
+          "mapping": "The handle exports both isIdle and isMotionHot. Disposed, rendererless or observed undersized surfaces can sleep. The shared frame owner still uses knob activity and isIdle."
         },
         {
           "id": "handle-motion-and-pointer",
@@ -558,7 +562,7 @@
             "src/theme/client/runtime/crystal-prism-bar.ts",
             "src/theme/client/runtime/effort-slider.ts"
           ],
-          "mapping": "Lines 1196–1202 and 1439–1466 retain these operations and ignore calls after disposal. The controller explicitly invalidates the surface and handles once-only static draws at effort-slider.ts lines 1705–1717."
+          "mapping": "The typed handle retains motion, pointer and invalidation operations with terminal guards. The effort owner requests static draws when needed."
         },
         {
           "id": "debug-snapshot",
@@ -570,7 +574,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "Lines 1467–1489 report the same diagnostics and suppress active glints and zeroCopy after disposal. Live activeGlints counts the baseline waveform without the wake boost or ambient multiplier. It cannot verify rendered brightness."
+          "mapping": "The debug snapshot suppresses active glints and zeroCopy after disposal. Its live count samples the baseline waveform without wake boost or ambient scaling."
         },
         {
           "id": "terminal-disposal",
@@ -583,7 +587,7 @@
             "src/theme/client/runtime/crystal-prism-bar.ts",
             "src/theme/client/runtime/effort-slider.ts"
           ],
-          "mapping": "Lines 862–875 and 1133–1163 guard repeated disposal, isolate cleanup failures, remove the sibling, restore display priority and release backing sizes. The step and input guards prevent later work. effort-slider.ts lines 970–971 and 1674–1675 dispose the outgoing handle."
+          "mapping": "Disposal detaches listeners and observation, releases GL resources and backing, removes the sibling and restores display priority. The effort controller disposes outgoing handles."
         },
         {
           "id": "public-exports",
@@ -597,7 +601,7 @@
             "src/theme/client/runtime/effort-slider.ts",
             "src/theme/client/runtime/effort-menu-bridge.ts"
           ],
-          "mapping": "The TypeScript module exports all five at lines 8, 122, 142, 194 and 922, plus typed contracts and GLINT_ANCHORS. effort-slider.ts imports the mount and handle directly. The separate menu bridge at lines 248–269 creates a DOM fill and knob without this renderer."
+          "mapping": "The module exports the five helpers, GLINT_ANCHORS and typed contracts. The effort controller imports the mount directly. The separate menu bridge uses a DOM fill and knob."
         }
       ]
     }
@@ -605,10 +609,10 @@
   "localSources": [
     {
       "file": "src/theme/client/runtime/crystal-prism-bar.ts",
-      "role": "TypeScript optics, Canvas and WebGL2 backends and handle lifetime",
-      "bytes": 52074,
-      "lines": 1492,
-      "sha256": "85041d8ac9ca9d2b92ffd37a01314c326e59b86811b919d9a203f471bf2c2af4"
+      "role": "Typed beta.10 shaders, cached Canvas gradients, visible surface geometry, fallback and handle lifetime",
+      "bytes": 55415,
+      "lines": 1552,
+      "sha256": "cd621cb8e68b1ed09d3ad9afc9ed882a665c1ccb6717ea7d1c2c1ee7c8744f4a"
     },
     {
       "file": "src/theme/client/runtime/effort-slider.ts",
@@ -651,6 +655,27 @@
       "bytes": 5298,
       "lines": 137,
       "sha256": "03365e7dd970e1905bf655e5c01ac7012b1aa9c34c77a0f869f233d54fc3839a"
+    },
+    {
+      "file": "src/theme/client/runtime/performance-caps.ts",
+      "role": "Effective document mode and DPR ceiling for both crystal backends",
+      "bytes": 2232,
+      "lines": 41,
+      "sha256": "df1a725bfc4bd3f026b88238ad492c5f50bba3a99b159fae67d864dbd7f732cd"
+    },
+    {
+      "file": "src/theme/client/runtime/window-visibility.ts",
+      "role": "Native occlusion state and shared motion suspension re-export",
+      "bytes": 3217,
+      "lines": 70,
+      "sha256": "1d9449f3bfa48662e6fea19948b7bd232b3e103a0c5ac96ca6f8540d984a3857"
+    },
+    {
+      "file": "src/theme/shared/window-visibility.ts",
+      "role": "Hidden and occluded checks for resize-driven paints",
+      "bytes": 2203,
+      "lines": 40,
+      "sha256": "d4a82512a858e095a9046eec22180ca7713c0e6457fcd533cf3612d3a596a121"
     }
   ],
   "activeNativePath": {
@@ -685,7 +710,7 @@
     },
     {
       "id": "render-budget",
-      "severity": "performance-difference",
+      "severity": "render-budget",
       "upstreamSegments": [
         "performance-mode-and-context-choice",
         "pixel-density-budget",
@@ -695,16 +720,17 @@
       "nativeFiles": [
         "src/theme/client/runtime/crystal-prism-bar.ts",
         "src/theme/client/runtime/effort-slider.ts",
-        "src/theme/client/runtime/frame-clock.ts"
+        "src/theme/client/runtime/frame-clock.ts",
+        "src/theme/client/runtime/performance-caps.ts"
       ],
-      "behavior": "The local GL request enables antialiasing and asks for high performance across modes. The second search spans 25 iterations, and the shader selects its own palette.",
-      "runtimeImpact": "At device DPR 2 a 220 by 28 CSS track requests 440 by 56 locally, versus 220 by 28 in upstream performance mode or 330 by 42 otherwise. Frame admission limits the frequency of work independently of backing size.",
+      "behavior": "The vertex and fragment strings match the pinned sources byte for byte. GL receives four spectrum stops. Effective mode controls context hints at acquisition and density on each draw.",
+      "runtimeImpact": "At device DPR 2, a 220 × 28 CSS track requests 220 × 28 in performance mode and 330 × 42 in balanced or quality on either backend. The frame clock independently controls step frequency.",
       "status": "adapted-with-differences",
       "newInstallationResultInferred": false
     },
     {
       "id": "fallback-draw-cost",
-      "severity": "performance-difference",
+      "severity": "fallback-draw-cost",
       "upstreamSegments": [
         "gradient-cache-and-base",
         "canvas-spot-and-sweep",
@@ -714,14 +740,14 @@
       "nativeFiles": [
         "src/theme/client/runtime/crystal-prism-bar.ts"
       ],
-      "behavior": "Each local fallback draw recreates gradients. Both sources keep liquid flow active below 0.985 fill with motion and ambient enabled, even on 2D.",
-      "runtimeImpact": "A stationary partial fill can continue drawing after pointer release. The 2D groove uses static stops and lacks the shader time input. The extra allocations have no measured cost in this review.",
-      "status": "partial",
+      "behavior": "The fallback caches the base, groove and gloss by height and theme and translates cached spot and sweep gradients when supported.",
+      "runtimeImpact": "Partial fill below 0.985 can still sustain draws with motion and ambient enabled. The 2D groove uses static stops. Actual draw cost remains unmeasured.",
+      "status": "adapted",
       "newInstallationResultInferred": false
     },
     {
       "id": "pointer-layout-reads",
-      "severity": "performance-difference",
+      "severity": "geometry-invalidation",
       "upstreamSegments": [
         "pointer-origin-and-invalidation",
         "time-and-geometry-gates",
@@ -729,10 +755,12 @@
       ],
       "nativeFiles": [
         "src/theme/client/runtime/crystal-prism-bar.ts",
-        "src/theme/client/runtime/effort-slider.ts"
+        "src/theme/client/runtime/effort-slider.ts",
+        "src/theme/client/runtime/window-visibility.ts",
+        "src/theme/shared/window-visibility.ts"
       ],
-      "behavior": "The owner forwards enabled pointer moves before deciding whether a frame is due. The renderer reads a fresh visible rectangle for each valid update.",
-      "runtimeImpact": "A cap on step calls does not bound layout reads. A stationary point can take 500 ms of stepped time to refresh outside explicit invalidation, compared with 350 ms upstream.",
+      "behavior": "The renderer reuses the visible origin for 350 ms of stepped time and invalidates it on layout or composer geometry changes. The observer follows the active canvas.",
+      "runtimeImpact": "A size change can repaint a sleeping connected surface at zero elapsed time unless hidden or occluded. Without ResizeObserver, steps still measure the surface.",
       "status": "adapted-with-differences",
       "newInstallationResultInferred": false
     },
@@ -767,8 +795,8 @@
         "src/theme/client/runtime/effort-slider.ts",
         "src/theme/client/runtime/frame-clock.ts"
       ],
-      "behavior": "The native handle has no separate isMotionHot method. The shared frame owner checks knob animation and isIdle, which samples current glints.",
-      "runtimeImpact": "After a quiet full or locked track unsubscribes, elapsed time advances only on another step. Future glint peaks alone cannot restart this subscription. The upstream core also relies on an external caller for stepping.",
+      "behavior": "The renderer exposes isMotionHot independently of isIdle. The effort controller continues frames for knob motion or a non-idle handle.",
+      "runtimeImpact": "A glint can keep the handle non-idle without hot motion. A future peak alone does not resume a retired subscription.",
       "status": "adapted-with-differences",
       "newInstallationResultInferred": false
     }
@@ -780,30 +808,25 @@
       "appropriateTest": "Compare fixed-size dark and light frames in WebGL2 and forced 2D at matched time and DPR. Include the locked bar and fills 0, 0.5 and 1. Sample the outer two pixels, highlight and split separately."
     },
     {
-      "id": "layout-and-gradient-cost",
-      "gap": "The pointer burst test counts admitted steps. It does not count rectangle reads or gradients constructed per draw.",
-      "appropriateTest": "Count getBoundingClientRect during the same burst before and after geometry invalidation. Count gradient creation over repeated forced 2D draws at constant height and theme, then change each key."
-    },
-    {
-      "id": "idle-or-resize",
-      "gap": "The glint sweep assertion in model-glyphs-crystal.client.spec.ts line 766 accepts either idle or non-idle. The resize tests send window events. A parent-only resize of a sleeping track may update cached dimensions without requesting a paint.",
-      "appropriateTest": "Check both glint states with deterministic steps. Then let the owner stop, resize only the parent, deliver a ResizeObserver entry for the visible canvas and check backing size and draw count before any pointer or window event."
+      "id": "live-layout-and-recovery",
+      "gap": "Observer, pointer and gradient tests use controlled geometry and synthetic contexts. Live scheduling, recovery and cost remain unmeasured.",
+      "appropriateTest": "Observe a sleeping track during parent-only resize, occlusion, density change and restoration. Compare origin reads and allocations for stable and changing geometry."
     }
   ],
   "dedicatedTests": [
     {
       "file": "tests/model-glyphs-crystal.client.spec.ts",
-      "bytes": 38359,
-      "lines": 868,
-      "sha256": "eb9b8f414d0998234445857ff9c101248e29df953d5e282df0c66bb6da974b7d",
-      "relation": "Lines 22–270 exercise visible fallback dimensions, partial GL setup failures, restore retries and terminal cleanup. Lines 560–868 check palette names, proximity, glint sample counts and one reduced intensity, run mock GL and 2D draws and exercise both ends of the fill range. The mock driver cannot verify GLSL or pixel output."
+      "bytes": 45014,
+      "lines": 995,
+      "sha256": "dda7151a47f06fae25bcb5254b845737833f2514a1280aed42acab5fa31349fc",
+      "relation": "Checks shader digests, spectrum uploads, context hints and density, gradient reuse, origin reads and deterministic idle and hot states. Also exercises partial setup, loss, restore, lifetime and both renderers with mocked contexts."
     },
     {
       "file": "tests/effort-crystal-interaction.client.spec.ts",
-      "bytes": 44356,
-      "lines": 900,
-      "sha256": "1a295b708a0c8490065381219c1e9e248b2887956e0c44094dd883bd1408e652",
-      "relation": "Lines 8–11 and 73–119 configure a real EffortSliderController over a mocked 2D context. Lines 137–366 exercise Auto and adjustable ownership changes. Lines 459–484 check frame admission and shared scheduling. Lines 669–898 cover density, context events, suspension, proximity, wake, reduced motion and retired callbacks. The synthetic context events check owner redraws."
+      "bytes": 48235,
+      "lines": 973,
+      "sha256": "78f88992a70972482c8dcf31c1499ef96428c9b572f94a297e5f3be3090caa0e",
+      "relation": "Exercises owner frame admission and knob sharing, parent-only resize of a sleeping track, density, context recovery, suspension, reduced motion, wake and retired callbacks."
     },
     {
       "file": "tests/effort-runtime-review.client.spec.ts",
@@ -811,6 +834,13 @@
       "lines": 450,
       "sha256": "dbbf37cef6774b4689d5b62759e28ab6da3de0437054ea58f976341f489db080",
       "relation": "Lines 377–390 switch the separate menu bridge to crystal and check track identity, accessibility state and the static marker. These assertions do not require a crystal canvas."
+    },
+    {
+      "file": "tests/native-effort-settings.mjs",
+      "relation": "The installed script checks non-flat pixels, CSS resizing and controlled context events without changing native effort. No run is recorded here.",
+      "bytes": 34167,
+      "lines": 582,
+      "sha256": "d49f136082f2f6e35d550b7e87748f4f44ea85504c63782c8194c36ad97885fe"
     }
   ],
   "validation": {
@@ -819,13 +849,14 @@
     "upstreamBlobVerified": true,
     "sourceLinesRead": 1039,
     "segmentsVerified": 46,
-    "localSourcesHashed": 7,
+    "localSourcesHashed": 10,
     "testsRun": false,
     "nativeRun": false,
     "installedRerun": false,
     "buildRun": false,
     "hostStarted": false,
-    "published": false
+    "published": false,
+    "testSourcesHashed": 4
   },
   "reviewedNativeFiles": [
     "src/theme/client/runtime/crystal-prism-bar.ts",
@@ -834,7 +865,10 @@
     "src/theme/client/runtime/engines.ts",
     "src/theme/client/runtime/effort-menu-bridge.ts",
     "src/theme/client/ui/NativeModelOptions.tsx",
-    "src/theme/client/runtime/frame-clock.ts"
+    "src/theme/client/runtime/frame-clock.ts",
+    "src/theme/client/runtime/performance-caps.ts",
+    "src/theme/client/runtime/window-visibility.ts",
+    "src/theme/shared/window-visibility.ts"
   ],
   "auditIntegration": {
     "status": "listed-in-runtime-review-documents",

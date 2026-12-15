@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { createHash } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   createModelGlyphSvgElement,
@@ -14,6 +15,7 @@ import {
 } from '../src/theme/client/runtime/crystal-prism-bar.ts'
 
 afterEach(() => {
+  document.documentElement.removeAttribute('data-ag-cs-perf-mode')
   document.body.innerHTML = ''
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
@@ -56,6 +58,132 @@ describe('crystal renderer lifetime', () => {
     }
   }
 
+  it('submits the pinned beta.10 shaders and updates all four spectrum stops independently of the lock and fill', () => {
+    const f = fixture()
+    const state = { accentTone: 'follow', hideLock: false, fillRatio: 0.5, reduceMotion: false }
+    const handle = mountCrystalPrismBar(f.canvas, { getState: () => state })!
+    // Hash the actual shaderSource inputs from blob 801e1fed, without JS delimiters.
+    expect(f.gl.shaderSource.mock.calls.map(([, src]) => createHash('sha256').update(src).digest('hex'))).toEqual([
+      'fec682532edc172f1d7401d7f86bfcf251ab7a4e0d80a4cc4c013192233aa4a7',
+      '393e3bd892a701b16ee5f614fdb08b7b07386805cf3a37a29428c75c5b8e7247',
+    ])
+    for (const [code, tone] of ['follow', 'warm', 'cobalt', 'iris', 'amber', 'mono'].entries()) {
+      state.accentTone = tone
+      expect(handle.step()).toBe(true)
+      expect(f.gl.uniform1f).toHaveBeenCalledWith('u_accent', code)
+      expect(f.gl.uniform3f.mock.calls.slice(-4).map(([name]) => name)).toEqual(['u_sp0', 'u_sp1', 'u_sp2', 'u_sp3'])
+    }
+    expect(f.gl.uniform3f.mock.calls.slice(-4)).toEqual([
+      ['u_sp0', 0.76, 0.8, 0.865], ['u_sp1', 0.8317, 0.8617, 0.9133],
+      ['u_sp2', 0.9033, 0.9233, 0.9617], ['u_sp3', 0.975, 0.985, 1.01],
+    ])
+    expect(f.gl.uniform1f).toHaveBeenCalledWith('u_reduce', 0)
+    state.hideLock = true
+    handle.step()
+    expect(f.gl.uniform1f).toHaveBeenCalledWith('u_reduce', 2.5)
+    state.reduceMotion = true
+    handle.step()
+    expect(f.gl.uniform1f).toHaveBeenCalledWith('u_reduce', 4.5)
+    handle.dispose()
+  })
+
+  it.each([
+    ['performance', false, 'low-power', 220, 28],
+    ['balanced', false, 'default', 330, 42],
+    ['quality', true, 'default', 330, 42],
+  ] as const)('uses the %s context and crystal density limit on both surfaces', (mode, antialias, powerPreference, w, h) => {
+    document.documentElement.dataset.agCsPerfMode = mode
+    vi.stubGlobal('devicePixelRatio', 3)
+    const f = fixture()
+    const handle = mountCrystalPrismBar(f.canvas)!
+    expect(f.getContext).toHaveBeenCalledWith('webgl2', expect.objectContaining({ antialias, powerPreference, preserveDrawingBuffer: false }))
+    handle.step()
+    expect(f.gl.viewport).toHaveBeenCalledWith(0, 0, w, h)
+    f.canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }))
+    handle.step()
+    const sibling = f.parent.querySelector<HTMLCanvasElement>('canvas[data-orch-crystal-fallback]')!
+    expect([sibling.width, sibling.height]).toEqual([w, h])
+    document.documentElement.dataset.agCsPerfMode = 'performance'
+    f.restore()
+    handle.step()
+    expect(f.getContext).toHaveBeenLastCalledWith('webgl2', expect.objectContaining({ antialias: false, powerPreference: 'low-power' }))
+    expect(f.gl.viewport).toHaveBeenLastCalledWith(0, 0, 220, 28)
+    handle.dispose()
+  })
+
+  it('reuses the translated spot and sweep, rebuilding only the vertical gradients on theme or height changes', () => {
+    const f = fixture()
+    const translate = vi.fn()
+    Object.assign(f.context, { translate })
+    f.getContext.mockImplementation(((kind: string) => kind === '2d' ? f.context : null) as never)
+    const state = { hideLock: true, fillRatio: 0.5, isDark: true }
+    const handle = mountCrystalPrismBar(f.canvas, { getState: () => state, force2D: true })!
+    handle.setPointerClient(60, 14)
+    handle.wake()
+    handle.step(0.05)
+    expect(f.context.createLinearGradient).toHaveBeenCalledWith(-16, 0, 16, 0)
+    expect(f.context.createRadialGradient).toHaveBeenCalledWith(0, 0, 0, 0, 0, 70)
+    expect(f.context.roundRect).toHaveBeenLastCalledWith(1.25, 1.25, 217.5, 25.5, 12.75)
+    expect(f.context.strokeStyle).toBe('rgba(225, 235, 250, 0.20)')
+    expect(f.context.createLinearGradient.mock.results.at(-1)?.value.addColorStop).toHaveBeenCalledWith(0.22, 'rgba(255,255,255,.28)')
+    handle.setPointerClient(90, 10)
+    handle.step(0.05)
+    expect(translate).toHaveBeenCalledWith(90, 10)
+    expect(f.context.fillRect).toHaveBeenCalledWith(-90, -10, 220, 28)
+    f.resize(f.canvas, 240, 28)
+    expect(f.context.fillRect).toHaveBeenCalledWith(120, 0, 120, 28)
+    expect(f.context.createLinearGradient).toHaveBeenCalledTimes(4)
+    state.isDark = false
+    handle.step(0.05)
+    expect(f.context.createLinearGradient).toHaveBeenCalledTimes(7)
+    expect(f.context.createLinearGradient.mock.results.at(-1)?.value.addColorStop).toHaveBeenCalledWith(0.22, 'rgba(255,255,255,.24)')
+    expect(f.context.strokeStyle).toBe('rgba(112, 122, 138, 0.65)')
+    f.resize(f.canvas, 240, 32)
+    expect(f.context.createLinearGradient).toHaveBeenCalledTimes(10)
+    expect(f.context.createRadialGradient).toHaveBeenCalledTimes(1)
+    handle.dispose()
+  })
+
+  it('reuses the pointer origin across bursts, then remeasures on geometry invalidation and after 350ms', () => {
+    const f = fixture()
+    const handle = mountCrystalPrismBar(f.canvas)!
+    for (let x = 0; x <= 110; x++) handle.setPointerClient(x, 14)
+    handle.step(0.05)
+    expect(f.rect).toHaveBeenCalledTimes(1)
+    expect(f.gl.uniform2f).toHaveBeenCalledWith('u_pointer', 0, 0)
+    f.rect.mockReturnValue(new DOMRect(20, 4, 220, 28))
+    window.dispatchEvent(new Event('ag-prism-composer-geom-dirty'))
+    for (let i = 0; i < 6; i++) handle.step(0.05)
+    expect(f.rect).toHaveBeenCalledTimes(2)
+    expect(f.gl.uniform2f).toHaveBeenCalledWith('u_pointer', -20, 4)
+    handle.step(0.06)
+    expect(f.rect).toHaveBeenCalledTimes(3)
+    f.rect.mockReturnValue(new DOMRect(30, 4, 220, 28))
+    f.resize(f.parent, 600, 400)
+    handle.step()
+    expect(f.gl.uniform2f).toHaveBeenCalledWith('u_pointer', -30, 4)
+    expect(handle.getDebugState().width).toBe(220)
+    handle.dispose()
+  })
+
+  it('distinguishes glint-only frames, clearing, hot motion and a quiet full track at fixed times', () => {
+    const f = fixture()
+    const handle = mountCrystalPrismBar(f.canvas, { getState: f.getState })!
+    for (let i = 0; i < 14; i++) handle.step(0.05) // 0.25 + 0.70 = 0.95 s
+    expect(handle.isIdle()).toBe(false)
+    expect(handle.isMotionHot()).toBe(false)
+    expect(handle.step(0.05)).toBe(true) // 1.00 s: last visible glint is cleared
+    expect(handle.isIdle()).toBe(true)
+    expect(handle.step(0.05)).toBe(false)
+    for (let i = 0; i < 4; i++) handle.step(0.05) // 1.25 s: another peak begins
+    expect(handle.isIdle()).toBe(false)
+    expect(handle.isMotionHot()).toBe(false)
+    handle.wake()
+    expect(handle.isMotionHot()).toBe(true)
+    handle.dispose()
+    expect(handle.isMotionHot()).toBe(false)
+  })
+
   it('sizes and tracks the visible sibling after context loss instead of the hidden primary', () => {
     const f = fixture()
     const handle = mountCrystalPrismBar(f.canvas, { getState: f.getState })!
@@ -66,7 +194,10 @@ describe('crystal renderer lifetime', () => {
       x: 40, y: 10, left: 40, top: 10, right: 360, bottom: 40, width: 320, height: 30, toJSON: () => ({}),
     })
     f.resize(sibling, 320, 30)
+    expect([sibling.width, sibling.height]).toEqual([320, 30])
+    const draws = handle.getDebugState().drawCount
     f.resize(f.canvas, 0, 0)
+    expect(handle.getDebugState().drawCount).toBe(draws)
     handle.setPointerClient(200, 25)
     expect(handle.step()).toBe(true)
     expect([sibling.width, sibling.height]).toEqual([320, 30])
@@ -352,13 +483,14 @@ function createMockGl(failProgram = false) {
     bufferData: vi.fn(),
     enableVertexAttribArray: vi.fn(),
     vertexAttribPointer: vi.fn(),
-    getUniformLocation: vi.fn(() => ({})),
+    getUniformLocation: vi.fn((_program: unknown, name: string) => name),
     viewport: vi.fn(),
     clearColor: vi.fn(),
     clear: vi.fn(),
     useProgram: vi.fn(),
     uniform1f: vi.fn(),
     uniform2f: vi.fn(),
+    uniform3f: vi.fn(),
     uniform4f: vi.fn(),
     drawArrays: vi.fn(),
     getExtension: vi.fn(() => ({ loseContext: vi.fn() })),
@@ -568,6 +700,7 @@ describe('Feature #18 crystal-prism-bar (WebGL2 + Sibling-2D fallback)', () => {
     expect(resolveCrystalAccentCode('cobalt')).toBe(2)
     expect(resolveCrystalAccentCode('alabaster')).toBe(1)
     expect(resolveCrystalAccentCode('warm')).toBe(1)
+    expect(resolveCrystalAccentCode(' Claude ')).toBe(1)
     expect(resolveCrystalAccentCode('follow')).toBe(0)
 
     expect(computeProximityFactor(-9999, 0, 200, 28)).toBe(0)
@@ -584,6 +717,7 @@ describe('Feature #18 crystal-prism-bar (WebGL2 + Sibling-2D fallback)', () => {
     expect(reducedGlints[1]!.intensity).toBe(0.42)
     const zeroGlints = evaluateDeterministicGlints(0, false)
     expect(zeroGlints).toHaveLength(4)
+    expect(evaluateDeterministicGlints(Number.NaN)).toEqual(zeroGlints)
     const liveGlints = evaluateDeterministicGlints(1.5, false)
     expect(liveGlints).toHaveLength(4)
   })
@@ -721,7 +855,7 @@ describe('Feature #18 crystal-prism-bar (WebGL2 + Sibling-2D fallback)', () => {
     const origRo = globalThis.ResizeObserver
     const origDpr = window.devicePixelRatio
     try {
-      // 1. No ResizeObserver + devicePixelRatio=0 + zero-rect fallback to canvas.width/height + step(0)
+      // 1. No ResizeObserver: ignore stale backing pixels until the CSS box is visible.
       Object.defineProperty(globalThis, 'ResizeObserver', { configurable: true, value: undefined })
       Object.defineProperty(window, 'devicePixelRatio', { configurable: true, value: 0 })
 
@@ -736,6 +870,8 @@ describe('Feature #18 crystal-prism-bar (WebGL2 + Sibling-2D fallback)', () => {
       const h2d = mountCrystalPrismBar(c2d, { force2D: true, getState: () => st2d })!
       expect(h2d.getDebugState().rendererMode).toBe('2d')
       expect(h2d.isIdle()).toBe(false) // !hasDrawnFrame
+      expect(h2d.step()).toBe(false)
+      expect(mock2d.clearRect).not.toHaveBeenCalled()
 
       // Sync pointer while ResizeObserver is undefined and rect has width >= 10, then 0
       h2d.setPointerClient(40, 12)
@@ -754,16 +890,7 @@ describe('Feature #18 crystal-prism-bar (WebGL2 + Sibling-2D fallback)', () => {
 
       st2d = { isDark: false, hideLock: true, fillRatio: 1, ambientIntensity: 1, reduceMotion: false, accentTone: 'amber' }
       for (let i = 0; i < 40; i += 1) h2d.step(0.05)
-      // Sweep time until non-reduced glints are both active (isIdle false) and quiet (isIdle true)
-      let sawNonIdleGlint = false
-      let sawIdleGlint = false
-      for (let i = 0; i < 80 && !(sawNonIdleGlint && sawIdleGlint); i += 1) {
-        h2d.invalidate()
-        h2d.step(0.08)
-        if (h2d.isIdle()) sawIdleGlint = true
-        else sawNonIdleGlint = true
-      }
-      expect(sawNonIdleGlint || sawIdleGlint).toBe(true)
+      expect(h2d.isMotionHot()).toBe(false)
 
       // Wake cancelled by reduceMotion mid-wake, plus setReduceMotion(false)
       h2d.wake()

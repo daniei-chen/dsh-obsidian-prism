@@ -1,5 +1,14 @@
 # Upstream adaptation and settings status
 
+**v0.0.32.** [Installed results (rc2 and rc2b)](upstream-evidence/native-v0.0.32.json) · [Reproduction](development.md).
+
+- **Home Studio.** The rc2b rerun verified keyboard navigation of date ranges and the heatmap. Escape closes the tooltip without moving focus. Without a quota provider, Inspect opens Quotas with no refresh button or meters. Real session usage survived a page reload with the native list ready; loading from cache remains unverified.
+- **Settings search.** Arrow keys wrap through results and Enter focuses the matching control. Component tests cover waiting for IME composition to finish before filtering or handling shortcuts.
+- **Effort crystal.** Resizing preserved the canvas and effort selection. Controlled WebGL context loss switched rendering to 2D; recovery restored the original WebGL2 canvas.
+- **Caret.** In Chromium the custom caret hides during IME composition, returns after commit and tracks the insertion point in scrolled multiline drafts.
+- **Horizon and rim.** The horizon still reaches the bottom edge as the composer grows. The highlight follows the pointer along the card’s top edge.
+- **Workshop.** The local gallery played video and restored scene covers, presets and framing. Focused tests cover finding replacement media within the same artwork. This run did not exercise live Wallpaper Engine capture.
+
 **v0.0.31.** [Installed results](upstream-evidence/native-v0.0.31.json) · [Reproduction](development.md).
 
 In normal Harness 0.3.0-rc.2 conversations only the scrolling transcript fades behind the composer. The input and companions remain outside the mask, so the live horizon reaches the bottom edge. A still frame stays visible in subtle mode and repaints after a covered resize. Separate overlay, embedded-agent and review layouts retain native behavior.

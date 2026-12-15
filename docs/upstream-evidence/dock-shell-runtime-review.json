@@ -1,0 +1,699 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "reviewDate": "2026-12-15",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "author": "RMvdesi",
+    "version": "1.0.9-beta.10",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit"
+  },
+  "hashConvention": "The file digest covers all raw Git blob bytes including the final LF. Each segment covers inclusive one-based UTF-8 lines joined with LF without adding a terminal LF.",
+  "reviewCoverage": {
+    "fullSourceRead": true,
+    "reviewedLines": 224,
+    "segments": 49,
+    "continuous": true,
+    "disjoint": true,
+    "remainingSourceLines": 0
+  },
+  "sourceFiles": [
+    {
+      "file": "vendor/prism-dock/dock-shell.js",
+      "gitBlob": "aa9e5e0b3d2a643a7eea959f159ded9e0dd835a7",
+      "bytes": 34276,
+      "lines": 224,
+      "sha256": "de9abc8f8ed7cb20395a33609c083da0ff53d35c07477ba3cd21bd6cd4ebc6c1",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 10,
+          "sha256": "cc45898079834338e3e216f3e6c04988846a3debf80d40f088d946c37e7f498f",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "behavior": "The factory publishes __agPrismDock on the root, a separate window and CommonJS, then captures browser objects and helper aliases.",
+          "mapping": "src/client.tsx registers the prism settings.section contribution with Harness. Its renderer imports PrismSettingsSection directly. No Dock singleton or CommonJS export is required."
+        },
+        {
+          "startLine": 11,
+          "endLine": 15,
+          "sha256": "005415030a699fb6358d5f1c36a7cd9e569f14694e2cdb1932d786166b7dc807",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/schema.ts"
+          ],
+          "behavior": "TABS fixes the order appearance, wallpaper, workspace, mascot, ai, system. Only wallpaper, mascot and ai can be hidden. SKM lists keys to skip when collecting changes. The remaining constants name state, attributes and scroll options.",
+          "mapping": "SETTINGS_TABS and show use Appearance, Workspace, Thought, Modules, Beta, Config and All. Workspace contains mascot controls and Beta includes wallpaper. All can mount all six sections. The native modified filter uses rendered settings and explicit destinations, without SKM or a core-tab fallback."
+        },
+        {
+          "startLine": 16,
+          "endLine": 18,
+          "sha256": "a752aded9f0f25a699ef16bdb5b861b8dda7b469b403faaaa24bf409bf365120",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "behavior": "The fallback stylesheet hides closed surfaces. Trigger CSS modifies the titlebar toolbar, button, auxiliary split and right slot to accommodate a variable Dock width.",
+          "mapping": "Harness lays out the settings window. PrismSettings.module.css styles the section and its responsive tabs inside that window. This path injects no Dock toolbar or width reservation."
+        },
+        {
+          "startLine": 19,
+          "endLine": 22,
+          "sha256": "a4a02440320ff79cca001561c548dd06890938da9567c963e9077a89ffe5e9b5",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/schema.ts",
+            "src/settings.ts",
+            "src/client.tsx"
+          ],
+          "behavior": "Global lookup falls back to require for the host trigger and store. An embedded fallback supplies defaults, feature flags and aliases when the store lacks DEFAULT_CONFIG.",
+          "mapping": "NativePrismSettings normalizes the Harness form with DEFAULT_PRISM_SETTINGS. Compared with this fallback, local palette is host, homeLayout classic, placeholderStyle host and strictInputFocus off. The fallback alone cannot establish the effective defaults of a loaded Dock store."
+        },
+        {
+          "startLine": 23,
+          "endLine": 30,
+          "sha256": "6cb28c924452e5c681941a715e5bd440f87d480aa31160c10b7fb7bbac37e008",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "behavior": "Type, attribute, class and timer helpers support the shell. isWpOn checks wallpaper and live markers. gBdg requires Dock bridges and reg shares module and slot registries across globals.",
+          "mapping": "React owns the section tree and effects. The wallpaper status observer in PrismSettingsSection watches data-ag-prism-wallpaper on the document root. Harness supplies slots and callbacks without a shared Dock module registry or the additional data-ag-wp-live test here."
+        },
+        {
+          "startLine": 31,
+          "endLine": 31,
+          "sha256": "1c7f24ed7b334c503779eb2cdcfe74cabcea32bc32776ac3e67a9f12a603dd1b",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/native-sidebar.ts",
+            "src/native-guide.tsx",
+            "src/client.tsx"
+          ],
+          "behavior": "hSet accepts arrays or comma-separated values and keeps only the three optional tab IDs.",
+          "mapping": "The native hiddenDockTabs setting belongs to sidebar guide visibility. parseHiddenDockTabs accepts JSON arrays of native identities. Legacy CSV and invalid data yield no hidden identities and block per-entry edits. They do not hide Prism settings tabs."
+        },
+        {
+          "startLine": 32,
+          "endLine": 32,
+          "sha256": "dcdeca040837c6e5988a83ee6b06a69383e21b1ac1dd1731a5d3b024e867fdf3",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/schema.ts",
+            "src/settings.ts"
+          ],
+          "behavior": "nPt migrates claude to warm, fills missing language aliases, copies layout and placeholder names forward and converts ripple, composer and sidebar booleans to or from on/off aliases.",
+          "mapping": "normalizePrismSettings also migrates the palette. It and expandAliasPatch synchronize all six pairs, including the reverse homeMode and promptStyle paths. NativePrismSettings.patch expands aliases before form mutation."
+        },
+        {
+          "startLine": 33,
+          "endLine": 33,
+          "sha256": "0ed0728824184bcf393a39ead068f185b78b420f79fb0653884b0299a25b3e7a",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "behavior": "inEdit tests the composed origin, event target and active shadow element for native inputs or contenteditable.",
+          "mapping": "The section key handler checks containment and editable ancestors. It also excludes textbox, slider, menu and listbox roles. The search input has its own result navigation handler."
+        },
+        {
+          "startLine": 34,
+          "endLine": 40,
+          "sha256": "9504185d93f79f6771cde4b246859139f502b8fc1564923a2fc1c2707d9770c4",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/settings.ts",
+            "src/theme/client/runtime/settings-mutation-lane.ts",
+            "src/theme/client/runtime/service-settings-revisions.ts"
+          ],
+          "behavior": "createDockShell resolves its document and bridge, initializes instance flags and advances the window write epoch. aFl publishes settled epochs only after pending settings and Dock calls drain.",
+          "mapping": "Harness supplies the settings form. For Prism service operations the plugin creates a mutation lane and PrismServiceSettingsRevisions shared across section mounts. Neither path publishes Dock window epochs."
+        },
+        {
+          "startLine": 41,
+          "endLine": 46,
+          "sha256": "a4376d60b76f5a1963f9a4d093d6d43000a32264eae8fab0fc5ef15279b413d2",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/settings.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "behavior": "getTh lazily mounts the Dock theme toggle. Shell maps hold cleanups, guards, requests and per-key epochs. Store defaults and incoming config seed separate working and confirmed values.",
+          "mapping": "The session header has a separate NativeThemeToggle contribution. The section reads normalized settings from its store, keeps drafts and request state in React and receives theme actions through props."
+        },
+        {
+          "startLine": 47,
+          "endLine": 49,
+          "sha256": "d1675dd3ddcc5e2d97606aa591998233638cbcbc7116eaa74c9041a9935b7e0d",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "behavior": "Shell state starts closed with pin, layout, language, hidden tabs and config. svM records the last tab, each subtab and scroll position, and the current query.",
+          "mapping": "The section starts on Appearance or Beta for a wallpaper return. Query, modifiedOnly and tab live in the mounted component. There is no per-tab scroll map, subtab history or persisted Dock pin."
+        },
+        {
+          "startLine": 50,
+          "endLine": 55,
+          "sha256": "cb9072393eecc7797ace1151c46a95289613e1c5046a2e396eaba08a8c936bea",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "behavior": "Element and icon helpers build translated labels and empty states. Option readers accept alternate subtab and field names. pickRet remembers an external focus anchor.",
+          "mapping": "React renders localized labels, icons and a no-results status. Search uses setting keys and named targets within sectionRef. The section has no general Dock open options or external focus stack."
+        },
+        {
+          "startLine": 56,
+          "endLine": 58,
+          "sha256": "40a35ea16cecff2f8423325b2bd571669210b1746a7d9a97c4c97d374b1ec1bf",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/settings.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/settings-mutation-lane.ts",
+            "src/theme/client/runtime/service-settings-revisions.ts"
+          ],
+          "behavior": "sH forwards changes to theme and visual hooks. cD classifies forced and ordinary writes, tracks replies, synchronizes width and invalidates DLC state. cW numbers wallpaper saves separately.",
+          "mapping": "Form subscriptions refresh Prism settings and environment. Service edits use injected ordering and revisions. Import and reset use native callbacks, with a snapshot and unchanged-settings check before reset. No Dock width or DLC control is exposed here."
+        },
+        {
+          "startLine": 59,
+          "endLine": 62,
+          "sha256": "68812da2574c124cd82c5e697aed99e3ccebb617c5f545f57a181748c4f0b5c6",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "behavior": "The bridge receives common UI state, manages toasts, human errors and modals, and accepts removable tab cleanup callbacks.",
+          "mapping": "PrismSettingsSection uses inline status and alert elements, component-owned dialogs and effect cleanup. The mascot theater handles its own cancel and close events. Harness owns the settings window."
+        },
+        {
+          "startLine": 63,
+          "endLine": 66,
+          "sha256": "52c5349f7a8c6f47ba4005720ccddd123b873af978f5ec29c969ede59b7774a7",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "behavior": "Per-tab dirty guards can block navigation. The prompt offers stay and discard, plus save and leave when guards provide saves. Each save must succeed before departure.",
+          "mapping": "requestProfile checks profileDirty for auxiliary service destinations. The local prompt offers stay and discard, plus saveAndLeave for non-management destinations. A pending ticket guards navigation. This does not intercept every tab switch, search or Harness close."
+        },
+        {
+          "startLine": 67,
+          "endLine": 67,
+          "sha256": "4ff42e09b0368b42f913f44d882c28af5ca53b5eec649125d784bd890a0bf365",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "behavior": "clrQ cancels the debounced query, resets the keyboard index, clears the remembered and visible input and hides Clear.",
+          "mapping": "commitQuery clears the draft and active result. The Clear button commits an empty query, refocuses the input and leaves modifiedOnly intact. There is no search debounce timer."
+        },
+        {
+          "startLine": 68,
+          "endLine": 70,
+          "sha256": "3bae14677f4c1229c47fd4494e67a0f5657f0c77af64c61fa98f3653eeb3a3a9",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/settings.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/schema.ts"
+          ],
+          "behavior": "sS guards store synchronization against reentry. aCfg normalizes changes, skips internal or superseded keys, tracks authoritative values and updates pin state. gMod delegates modified-field collection.",
+          "mapping": "sync and syncActions publish normalized form snapshots to the store. searchMatches compares indexed values with DEFAULT_PRISM_SETTINGS using Object.is. Special destinations use separate predicates such as a non-system theme. No shell pin state participates."
+        },
+        {
+          "startLine": 71,
+          "endLine": 73,
+          "sha256": "cd37f629505d00965f5f7372b4083a89038f16751988b2fb4ae6af48614082d6",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "behavior": "Tab cleanup cancels field retry, disposes wallpaper property slots, drains cleanups and ghost timers and clears ghost classes. sAT restores the last core tab for an invalid or hidden selection.",
+          "mapping": "Tab and locale changes disconnect the search observer and remove hidden and focus markers. Other effects release their own resources. The fixed settings tablist is independent of sidebar visibility, so no hidden-module fallback runs."
+        },
+        {
+          "startLine": 74,
+          "endLine": 78,
+          "sha256": "8848bbb12772ab4883dbe8420b20b1a2c2a5ec648454c79c219e9e3562dfdb9f",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/client.tsx"
+          ],
+          "behavior": "Pointer and focus events delay the positioned rail tooltip by 120 ms. The shell abstracts animation frames and installs or updates an owned trigger stylesheet.",
+          "mapping": "The tab buttons display their translated labels. CSS handles wrapping or horizontal overflow. No floating Dock tooltip or document-level trigger style is needed for the native section."
+        },
+        {
+          "startLine": 79,
+          "endLine": 81,
+          "sha256": "eb343555436a763f12df88caaefc344ed6c5a16fbbbc4878ab72d74ddbb83378",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/runtime/wallpaper-theme-pause.ts"
+          ],
+          "behavior": "R passes shell internals to createDockHostTrigger. The inline fallback chooses a pinned pane or overlay portal, inserts a toolbar trigger and can disable wallpaper when switching to light. css selects global, injected or fallback text.",
+          "mapping": "The native theme service accepts system, light and dark from Appearance. NativeThemeTransition also serves the session header. WallpaperThemePause checks live wallpaper and pauseOnLightTheme on light commits and can offer a revision-checked restore. The native settings slot needs no portal or Dock stylesheet."
+        },
+        {
+          "startLine": 82,
+          "endLine": 82,
+          "sha256": "e5d9615572692abc42a66d7eba34c81ee72a646179d2cf2df41fccc051803140",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/shared/i18n.ts"
+          ],
+          "behavior": "uH refreshes translated titles, icons, search labels, the clear button, modified count and hidden or selected rail entries. Search or modified mode suppresses rail selection.",
+          "mapping": "The labelled search input and pressed modified-only toggle sit above a tablist. All remains selected during results. The filter has no count badge and remains available with zero changes."
+        },
+        {
+          "startLine": 83,
+          "endLine": 84,
+          "sha256": "a834aff7c3a083ec57917a2c1b2e5483a1c5ff57e4b440f41dc5d999c4989d8d",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/native-sidebar.ts",
+            "src/native-guide.tsx"
+          ],
+          "behavior": "rSl sorts matching slots, skips duplicate IDs and appends populated wrappers. reenable requests module-enable, repairs hidden tabs if needed, reports the result and force-selects the module.",
+          "mapping": "The section composes known React components. NativeGuide can recover hidden guide entries through form edits. It does not load a Dock extension into a section or re-enable a settings module."
+        },
+        {
+          "startLine": 85,
+          "endLine": 86,
+          "sha256": "d60096ec15414324f8ceaae85190e5335435aa3be7da1da1fcba0a548957b2c7",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "behavior": "syncKb marks one card and scrolls it to the nearest edge. dS resets kbIdx and delegates search rendering. dM delegates modified rendering.",
+          "mapping": "resultKey combines the setting key and optional target. selectedIndex resolves that identity against current matches. aria-activedescendant references the active result button, styled by data-prism-search-active. A layout effect scrolls it with block nearest while focus stays in the input."
+        },
+        {
+          "startLine": 87,
+          "endLine": 89,
+          "sha256": "63cedadacdff23874e421af7e679c3fee763e57ae857e156a84c221e36bedcf7",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "behavior": "Field lookup can report a blocked parent. fRty retries once after 80 ms while the same tab remains open. lH consumes the pending highlight.",
+          "mapping": "focusSearchedField closes the mascot stage for mascot fields, checks containment and skips disabled explicit targets. It reveals and centers the row, respects effective motion and tries an enabled control. A single 1600 ms marker replaces the previous highlight. There is no timed lookup retry or blocked-parent toast."
+        },
+        {
+          "startLine": 90,
+          "endLine": 91,
+          "sha256": "c18ee1f91decdc4377470ff2b78a4ee7ccdf705277af1f1867c7d86713a11ed6",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/appearance-search.ts",
+            "src/theme/client/runtime/appearance-groups.ts",
+            "src/theme/client/ui/CustomCssSettings.tsx",
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/client/ui/MascotRoster.tsx"
+          ],
+          "behavior": "draw clears the previous tab and prioritizes a trimmed query, then modified view, then the module and extension slots. It handles missing or failing renderers, highlighting and optional scroll restoration. dPr avoids redrawing dirty tabs.",
+          "mapping": "All indexes mounted controls and appearance destinations, including native typography. A scoped MutationObserver refreshes metadata on relevant structure, label and attribute changes. Ordinary fields must match every term across key, label and aliases. Scheme checks apply to text queries. Row visibility markers preserve matching ancestors, group switches and the mounted CSS editor while filtering."
+        },
+        {
+          "startLine": 92,
+          "endLine": 93,
+          "sha256": "6c5cdc61d62b0714b9cdf6ee40aa7d8748c04d57726ed7f51abffa98d1399e6e",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/settings.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/service-settings-revisions.ts"
+          ],
+          "behavior": "stlP reconciles only keys still owned by a request epoch. It uses returned config, confirmed values or prior values, refreshes corrected UI and reports failures. finId clears pending entries and forwards unrecognized responses to the previous resolver.",
+          "mapping": "NativePrismSettings.patch reports a refused form edit. persistSetting catches synchronous errors and rejected promises. Only the latest feedback can update an active section. Service revision checks are separate from form feedback. No global response resolver is installed."
+        },
+        {
+          "startLine": 94,
+          "endLine": 96,
+          "sha256": "579f211033b8e810291ffb4164a2d71c8ac8a8b7e5cc1cacc32bdd1ed97934ec",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/runtime/settings-mutation-lane.ts",
+            "src/theme/client/runtime/service-settings-revisions.ts"
+          ],
+          "behavior": "Availability and in-flight checks gate get-state requests. Wallpaper hydration additionally requires a visible wallpaper tab, a store and a wallpaper call hook.",
+          "mapping": "On tab or serviceRevision changes, runSettingsOperation starts get-config reads for Thought, Suggester and wallpaper. Effects track cancellation, revisions and drafts. The general settings form supplies its own snapshot. Sidebar guide visibility does not gate these reads."
+        },
+        {
+          "startLine": 97,
+          "endLine": 104,
+          "sha256": "87f63e485464020ff3fbfc48884c309a85194cba28a6844cb2744ede5154030a",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/settings.ts",
+            "src/theme/shared/schema.ts",
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "behavior": "pCf normalizes a patch, records previous values and pending epochs, applies local changes and optionally syncs or redraws. Persistence depends on options and current or previously seen transport.",
+          "mapping": "The native patch checks form readiness and writability and submits alias-expanded set operations together. The plugin subscribes to form changes. A rejected edit surfaces an error through the section instead of silently persisting a local copy."
+        },
+        {
+          "startLine": 105,
+          "endLine": 109,
+          "sha256": "a0bc1972caa561f127f801674ca68e7b7ff79880265aa1c71751611ce3074fc0",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/settings.ts",
+            "src/client.tsx",
+            "src/theme/client/runtime/settings-mutation-lane.ts"
+          ],
+          "behavior": "The settings hook gets a request ID, a 15-second timeout and either a key/value or patch-batch payload. Old requests can be evicted. The alternatives use config-patch or settle offline.",
+          "mapping": "Harness form.mutate owns ordinary write acceptance. The plugin mutation lane serializes service work across mounts and continues after failures. Neither implements the Dock pending-ID table, timeout or transport fallback."
+        },
+        {
+          "startLine": 110,
+          "endLine": 116,
+          "sha256": "d33013ea0fccb75e242696920c76b560130abca9ae4bed5bdd3f768ff633151d",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "behavior": "rSc restores a saved scroll offset and retries on a frame and after 180 ms. swT validates the tab, remembers subtabs, usually clears search and modified mode, and handles dirty tabs or same-tab focus.",
+          "mapping": "Ordinary setTab calls preserve query and filter state but hide results outside All. Focusing search can reactivate All. Explicit links to Thought clear both filters. The native section has no subtab scroll restoration or universal leave guard."
+        },
+        {
+          "startLine": 117,
+          "endLine": 118,
+          "sha256": "4feb88a642da15d28ebdc22e65e4fa4773c6d0864febb0911c0609a844d00b98",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "behavior": "refresh updates config, chrome, width and optional hydration. shuttle.open can guard departure, retain a return anchor, open a specific tab or subtab and pulse a field on the next frame.",
+          "mapping": "Store subscriptions and component effects handle refresh. openWallpaperStudio requests the prism section through sidebar.settings with a four-second timeout. wallpaperReturn selects Beta and focuses the connected HUD button in a frame. This route does not accept arbitrary tab or field IDs."
+        },
+        {
+          "startLine": 119,
+          "endLine": 120,
+          "sha256": "4424bbc3b07661c05335e30e86ffc90ad9dfc6f9dae6351516f5bafffd33bcd0",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "behavior": "ctx exposes shell state and services to modules, including bridge calls, modals, resets, ghost sliders, dirty checks and subtab memory. Helpers coordinate peek, redraw and user close.",
+          "mapping": "The client injects specific settings, theme, service, update and media actions into PrismSettingsSection. Field reset and navigation use local handlers. Harness supplies the optional close callback. There is no public Dock context for extensions."
+        },
+        {
+          "startLine": 121,
+          "endLine": 130,
+          "sha256": "bdb5ee63c8e7ba68009c424c8a2bdaa2bd638bafab5d3ba5dc66f1105daecb83",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/runtime/wallpaper-controller.ts"
+          ],
+          "behavior": "bUi creates the host, open shadow root or fallback, styles, scrim and title. Header buttons toggle theme and pin, peek while pressed and request guarded close. A scrim click closes an unpinned Dock without restoring focus.",
+          "mapping": "Harness mounts the section in its settings surface. Appearance exposes theme choices and the section header offers an enable control. There is no second shadow host, scrim, pin or press-to-hide settings button. Wallpaper peek belongs to the wallpaper controller."
+        },
+        {
+          "startLine": 131,
+          "endLine": 132,
+          "sha256": "9069543df7c1d4ab95712e66206eeb520312133778af0e5b8151fdf6375bebb5",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "behavior": "applyQ updates the query, memory and clear button before redrawing. schedQ delays input by 60 ms except when a nonempty query must first pass the dirty guard.",
+          "mapping": "commitQuery clears searchDraft and activeResult, records the value immediately and selects All only for non-whitespace text. Ordinary input and composition end use this path without the Dock timeout or dirty prompt."
+        },
+        {
+          "startLine": 133,
+          "endLine": 133,
+          "sha256": "61211282d5412ea6b44156667748f2ea3c5500a8d64011f5e8db661c1e49f5b3",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "behavior": "Focus can trigger a dirty check. qComp defers input until compositionend. isComposing and keyCode 229 bypass keydown. With a trimmed query and cards, ArrowDown and ArrowUp wrap. Enter runs the selected or first card through its callback or click.",
+          "mapping": "The controlled input shows searchDraft during IME composition and keeps the committed results unchanged. Starting composition clears selection. Search keydown ignores composing.current, nativeEvent.isComposing, keyCode 229, handled events and Ctrl, Alt, Meta or Shift. With active matches, arrows wrap even in modified-only mode. Enter focuses the selected or first destination without changing its value. Blur clears selection."
+        },
+        {
+          "startLine": 134,
+          "endLine": 137,
+          "sha256": "b46348f1ac849e3a864026827e0025063a808c7a1fb422575b3dd7ebe04da06a",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/schema.ts",
+            "src/theme/shared/i18n.ts"
+          ],
+          "behavior": "Clear resets the query and refocuses search. Entering modified mode can prompt for dirty state. The header wraps both controls with the search field and actions.",
+          "mapping": "Clear is hidden while a draft is displayed and retains modifiedOnly. Toggling the filter resets the active result and switches to All. The filter intersects text matches. Only modified results without a synthetic target get a reset button, which writes that field default via setField."
+        },
+        {
+          "startLine": 138,
+          "endLine": 146,
+          "sha256": "96219cb14949bff0791478d6b68ee24ad6aa233689b8f99129e3cf112337f9e7",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/client.tsx"
+          ],
+          "behavior": "The Dock builds a tabpanel, icon rail and tooltip, adds a shortcut to system/modules, binds resize and mounts modal and live toast layers beside the complementary aside.",
+          "mapping": "The labelled tablist points to one named panel. Roving tabIndex, wrapping ArrowLeft and ArrowRight, Home and End cover all seven tabs. Modules has a direct tab. Responsive CSS and inline feedback replace the resize rail and shared toast layer."
+        },
+        {
+          "startLine": 147,
+          "endLine": 151,
+          "sha256": "22fc984857a5215d0a9928535574462a92cf0040a96c0ee46769bd2dd47226da",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "src/theme/shared/wallpaper-optics.ts"
+          ],
+          "behavior": "Window keydown ignores dead or composing events and keyCode 229. Alt+Shift+P can toggle a closed Dock. Escape while open closes the modal first or requests guarded dismissal.",
+          "mapping": "Harness owns settings dismissal. The section has local Escape handling for the profile prompt and dialog cancellation for the theater. Alt+Shift+P is the configurable default for holding wallpaper peek when eligible, with release on keyup. It does not toggle the Prism settings section."
+        },
+        {
+          "startLine": 152,
+          "endLine": 153,
+          "sha256": "496954f3bfe689947435f2247f50008d4ebc64134c1cc0fc3f7ff7a32edc9445",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "behavior": "With the Dock open, no modal or editor and no Ctrl, Meta or Alt, slash focuses and selects search after a dirty check. Digits 1 through 6 require Dock focus and index the visible tabs.",
+          "mapping": "Section keydown handles / and 1–6 only for contained targets. It skips prevented events, Ctrl, Meta, Alt, nativeEvent.isComposing, keyCode 229, editors, textbox, slider, menu and listbox roles, and targets in nested dialogs. Slash focuses and selects the input. Digits select and focus the first six fixed tabs from Appearance through Config."
+        },
+        {
+          "startLine": 154,
+          "endLine": 160,
+          "sha256": "8ba3d517e12ff3328cf9c96ba18cb16d0291d9e546f859171d3df23e6f910be9",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "behavior": "Resize coalesces inset and layout updates in one frame. isEvInDock checks the composed path or target for the host, Dock, modal, toast, toolbar trigger and theme toggle.",
+          "mapping": "Harness manages window geometry. The settings tablist adapts through CSS. React checks section containment for keyboard shortcuts without maintaining a window-wide Dock hit test."
+        },
+        {
+          "startLine": 161,
+          "endLine": 168,
+          "sha256": "e89f46b3f7cf06e9a8c3433db0d398ef254c79ac8f16fc22436f6f20af80d66c",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "behavior": "The shell remembers where pointerdown began. Outside clicks on an open overlay without a modal are consumed only if the gesture also began outside. Close then skips focus restoration.",
+          "mapping": "The native settings section leaves outer click handling to Harness. The mascot theater has its own backdrop target check. It does not consume document clicks to dismiss settings."
+        },
+        {
+          "startLine": 169,
+          "endLine": 174,
+          "sha256": "a1a895957bdf1254feb3679baf1526c6538b322c97ff016b14295a44d847c365",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/settings-window-sync.ts"
+          ],
+          "behavior": "setEv installs or removes window keydown, open, theme, resize and blur handlers and capturing document pointerdown and click listeners.",
+          "mapping": "Search and navigation are scoped to React elements. The plugin subscribes to native theme and form changes and uses its own service invalidation channel. It does not bind ag-prism-open-dock or the shell capture listeners."
+        },
+        {
+          "startLine": 175,
+          "endLine": 183,
+          "sha256": "9567be1e0849679f5c7e5af7948627de51e5dd7a6c1fa4f8343b84634d910a99",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/settings-mutation-lane.ts"
+          ],
+          "behavior": "init resolves a late document, ensures the bridge, chains the settings resolver, publishes the shuttle and subscribes to wallpaper changes. It mounts UI and listeners once and binds host observers.",
+          "mapping": "The client registers settings.section with store and injected actions. React effects observe live wallpaper and the mounted All tree. The plugin owns the mutation lane across remounts. There is no shared Dock resolver or shuttle to install."
+        },
+        {
+          "startLine": 184,
+          "endLine": 193,
+          "sha256": "61210bb63e2b627ea480681d56af205899bdafa9d387a131f586b068787d234b",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "behavior": "open accepts positional or object arguments, cancels pending close and guards dirty navigation. It updates pinned layout, records focus, optionally hydrates and routes to an explicit destination or restores remembered tab, query and scroll.",
+          "mapping": "Harness opens the registered section. A fresh mount starts with an empty query and no modified filter. The wallpaper return selects Beta. Other tab and filter choices live only within that mount. The HUD launcher calls close only after openWallpaperHud succeeds."
+        },
+        {
+          "startLine": 194,
+          "endLine": 200,
+          "sha256": "6a29e54e5cc8e54a1b5e70ece8207e0144473252481686d5f7368efe36b4f663",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "behavior": "close saves navigation state, clears peek, tooltip, modal and tab resources and resets host and trigger attributes. Immediate close, an already closed Dock, absent matchMedia or respected reduced motion skip the 220 ms transition.",
+          "mapping": "Harness owns settings window visibility and animation. Prism uses effectiveMotion for local behavior such as centering a search result. Its effects clean up when their dependencies change or the section unmounts."
+        },
+        {
+          "startLine": 201,
+          "endLine": 205,
+          "sha256": "2b4ea3765ce7b6c05abc1b1b0ba2c957836f5224b7e05038255c3785b0f4b20a",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "behavior": "When allowed, close restores a connected anchor or falls back to a composer editor with a 120 ms strict-input-focus allowance. toggle uses the dirty-checked close path.",
+          "mapping": "The section manages focus within its own controls, including search, the profile prompt and wallpaper return. It leaves outer focus restoration to Harness and does not focus the composer on settings close."
+        },
+        {
+          "startLine": 206,
+          "endLine": 208,
+          "sha256": "f00a7a83b5f8c32aa9d23740def2a68c453afec98b30eab4c49506f7a5824da3",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/settings.ts",
+            "src/theme/shared/schema.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "behavior": "setPinned optionally persists prismDockPinned or updates local state and layout. sync delegates to the host trigger or refreshes the shell. getState copies config and hidden tabs.",
+          "mapping": "The plugin consumes normalized form snapshots and React store selectors. The native schema has no prismDockPinned setting. The section exposes no pin, Dock layout setter or shell state getter."
+        },
+        {
+          "startLine": 209,
+          "endLine": 217,
+          "sha256": "4550e87388763b8e25d90c73f78a75b35c465a61a78d5a033ab60fe96facbf51",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/runtime/settings-mutation-lane.ts",
+            "src/theme/client/runtime/settings-window-sync.ts"
+          ],
+          "behavior": "destroy closes immediately without returning focus, cancels timers and resize work, clears guards and pending requests, restores the old resolver, removes listeners and its own shuttle, disposes RPCs and theme controls and removes the host.",
+          "mapping": "Section cleanup disconnects observers, removes row markers, clears focus timers, aborts scoped queries and retires stale callbacks. Plugin disposal separately aborts the shared mutation lane and releases window synchronization, subscriptions and theme resources. Closing the panel alone does not cancel all queued writes."
+        },
+        {
+          "startLine": 218,
+          "endLine": 224,
+          "sha256": "2f8716399e6ef1678ced7afb2b93b5f2c79af84998704e7cdb55424d34651226",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "behavior": "The shell initializes when a document exists and returns its public API, factory and code hash. The wrapper destroys any previous instance, initializes registries and constructs the replacement.",
+          "mapping": "Harness registers the settings contribution and mounts the React view as needed. Plugin and component lifetimes replace the global destroy-and-recreate sequence. No Dock code hash, factory or shell API is published."
+        }
+      ]
+    }
+  ],
+  "nativeSearchReview": {
+    "file": "src/theme/client/ui/PrismSettingsSection.tsx",
+    "localVersion": "0.0.32",
+    "sha256": "80d8fe0d992679e15b2ff61b28efec303d015db812979d9b0a3d65a0d3a6ff4b",
+    "references": [
+      {
+        "lines": "426–440, 2321–2356",
+        "finding": "The input displays the composition draft separately. Intermediate changes alone do not mount All. Composition end commits the current value. An empty or whitespace-only query does not select All by itself."
+      },
+      {
+        "lines": "676–720, 770–855",
+        "finding": "All builds the field index from mounted data-prism-setting controls with known keys. It reuses row titles, hints and legends and adds appearance aliases and named destinations. Native text size is distinct from Prism panel size. Mascot queries can reach roster entries, Tavern, an available Codex and the disable action when applicable."
+      },
+      {
+        "lines": "730–769, 856–861, 2333–2372",
+        "finding": "Search navigation keeps the active result by key and optional target. No active matches means the input leaves arrow keys and Enter alone. An Enter jump and a reset use separate handlers. A disabled ordinary row can match even when no enabled control can take focus."
+      },
+      {
+        "lines": "2273–2292, 2418–2460",
+        "finding": "The section shortcut handler and the search input have separate IME guards. The tab buttons handle Left, Right, Home and End independently without an explicit composition check. The seventh tab, All, has no numeric shortcut."
+      }
+    ]
+  },
+  "validation": {
+    "method": "Static source comparison and standalone verification with reviewSources, importReviewSegments and coverLines from scripts/audit-upstream-segments.mjs. Git object identity is checked against the pinned tree and the raw blob header and bytes.",
+    "segmentsVerified": 49,
+    "nativePathsVerified": 19,
+    "testSourcesInspected": [
+      "tests/settings-scan-lifecycle.client.spec.tsx",
+      "tests/settings-accessibility.client.spec.tsx",
+      "tests/settings-concurrency.client.spec.tsx",
+      "tests/settings-remount.client.spec.tsx",
+      "tests/native-settings-search.mjs"
+    ],
+    "testsRun": false,
+    "hostStarted": false,
+    "upstreamExecuted": false
+  },
+  "limits": [
+    "Only vendor/prism-dock/dock-shell.js contributes upstream coverage. Delegated renderers, bridge implementations and the host trigger require separate review.",
+    "The native section lives inside Harness settings. Harness retains control of the window, form persistence, profiles, sessions, tools, models and permissions. The Thought profile guard applies to Prism auxiliary services.",
+    "The referenced tests describe existing checks. This review provides no installed acceptance, real IME session or complete runtime parity claim."
+  ]
+}

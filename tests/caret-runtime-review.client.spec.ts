@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 RMvdesi / Obsidian Prism (compared upstream behavior).
 // Added 2026-12-12: native caret geometry, failure and cancellation regressions.
+// Modified 2026-12-15: beta.10 anchor comparisons and layout-read regressions.
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
@@ -251,6 +252,76 @@ describe('caret scheduling lifetime', () => {
     expect(f.host.querySelector('.ag-cs-smooth-caret')).toBeNull()
   })
 
+  it('skips repeated selection reads but refreshes for scroll, layout changes and large jumps', () => {
+    const f = fixture(), range = selection(f.editor.firstChild!, 2)
+    f.host.setAttribute('data-input-scroll', '')
+    const batch = deferredBatch(), value = controller(batch)
+    const scan = vi.spyOn(document, 'querySelectorAll'), style = vi.spyOn(globalThis, 'getComputedStyle')
+    const reads = () => [scan, style, f.host.getBoundingClientRect, f.editor.getBoundingClientRect, range.getClientRects]
+      .map(fn => vi.mocked(fn).mock.calls.length)
+    const frame = () => {
+      document.dispatchEvent(new Event('selectionchange'))
+      batch.reads.shift()!(); batch.writes.shift()?.()
+    }
+    value.attach(); value.syncNow()
+    expect(reads()).toEqual([1, 1, 1, 1, 1])
+    frame(); frame(); frame()
+    expect(reads()).toEqual([1, 1, 1, 1, 1])
+    f.host.scrollTop = 12; frame()
+    expect(f.caret()?.style.transform).toBe('translate3d(75px, 16px, 0)')
+    f.editor.dispatchEvent(new Event('scroll')); frame()
+    expect(reads()).toEqual([3, 3, 3, 3, 3])
+    window.dispatchEvent(new Event('ag-prism-composer-geom-dirty')); frame()
+    expect(reads()).toEqual([4, 4, 4, 4, 4])
+    vi.mocked(f.host.getBoundingClientRect).mockReturnValue(rect(60, 70))
+    vi.mocked(f.editor.getBoundingClientRect).mockReturnValue(rect(60, 70))
+    selection(f.editor.firstChild!, 4, rect(215, 78, 0, 20)); frame()
+    expect(f.caret()?.style.transform).toBe('translate3d(155px, 20px, 0)')
+    expect(reads()).toEqual([5, 5, 5, 5, 4])
+    f.editor.style.fontSize = '16px'; frame()
+    f.editor.dispatchEvent(new InputEvent('input', { bubbles: true })); frame()
+    expect(reads()).toEqual([7, 7, 7, 7, 4])
+    expect(f.caret()?.hasAttribute('data-ag-cs-caret-typing')).toBe(true)
+    vi.advanceTimersByTime(250); frame()
+    expect(reads()).toEqual([8, 8, 8, 8, 4])
+  })
+
+  it('reuses only a committed visible position in the animation-frame fallback', () => {
+    const f = fixture('<span contenteditable="false">ref</span>\u200b')
+    const chip = f.editor.firstElementChild!
+    vi.spyOn(chip, 'getClientRects').mockReturnValue([rect(20, 34, 120, 20)] as never)
+    selection(f.editor.lastChild!, 0, rect(110, 34, 0, 20))
+    const value = controller(); value.attach(); value.syncNow()
+    const frame = () => { document.dispatchEvent(new Event('selectionchange')); vi.advanceTimersByTime(32) }
+    frame()
+    expect(f.editor.getBoundingClientRect).toHaveBeenCalledOnce()
+    const replacement = chip.cloneNode(true) as Element
+    vi.spyOn(replacement, 'getClientRects').mockReturnValue([rect(20, 34, 145, 20)] as never)
+    chip.replaceWith(replacement); frame()
+    expect(f.caret()?.style.transform).toBe('translate3d(146px, 4px, 0)')
+    f.caret()!.remove(); frame()
+    expect(f.caret()?.hidden).toBe(false)
+    f.editor.blur(); frame()
+    expect(f.caret()?.hidden).toBe(true)
+    expect(f.editor.hasAttribute('data-ag-cs-smooth-caret')).toBe(false)
+  })
+
+  it('filters subpixel size noise per target without losing cumulative drift', () => {
+    const f = fixture(); selection(f.editor.firstChild!, 2)
+    const batch = deferredBatch(), receivers = new Map<Element, (entry: ResizeObserverEntry) => void>()
+    const value = new SmoothCaretController(document, { ...batch, observeSize(target, receive) {
+      receivers.set(target, receive); return () => receivers.delete(target)
+    } })
+    controllers.push(value); value.syncNow()
+    const resize = (target: Element, width: number) => receivers.get(target)!({ target, contentRect: rect(20, 30, width) } as ResizeObserverEntry)
+    resize(f.editor, 300); batch.reads.shift()!(); batch.writes.shift()!()
+    resize(f.editor, 300.25); resize(f.editor, 300.49)
+    expect(batch.reads).toHaveLength(0)
+    resize(f.editor, 300.5); batch.reads.shift()!(); batch.writes.shift()!()
+    resize(f.host, 300.5)
+    expect(batch.reads).toHaveLength(1)
+  })
+
   it('survives size-observer failure and keeps native composition input visible even without compositionstart', () => {
     const f = fixture(); selection(f.editor.firstChild!, 2)
     vi.stubGlobal('ResizeObserver', class { constructor() { throw new Error('observer unavailable') } })
@@ -339,12 +410,46 @@ describe('caret geometry adapted from the full pinned controller', () => {
     expect(f.caret()?.style.transform).toBe(`translate3d(0px, ${managed ? 4 : 26}px, 0)`)
   })
 
+  it.each(['replace', 'metrics', 'multiple', 'composition'] as const)('discards an empty br position after %s', change => {
+    const f = fixture('<p><br></p>'), p = f.editor.firstElementChild!, br = p.firstElementChild!
+    vi.spyOn(p, 'getBoundingClientRect').mockReturnValue(rect(0, 34, 300, 22))
+    vi.spyOn(br, 'getBoundingClientRect').mockReturnValue(rect(44, 42, 0, 21))
+    selection(p, 1, rect(0, 0, 0, 0))
+    const value = controller(); value.attach(); value.syncNow()
+    expect(f.caret()?.style.transform).toBe('translate3d(24px, 12px, 0)')
+    document.getSelection()!.removeAllRanges()
+    value.syncNow()
+    expect(f.caret()?.style.height).toBe('21px')
+    if (change === 'replace') p.replaceChildren(document.createElement('br'))
+    if (change === 'metrics') f.editor.style.paddingTop = '10px'
+    if (change === 'multiple') p.append(document.createElement('br'))
+    if (change === 'composition') {
+      f.editor.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }))
+      f.editor.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }))
+    }
+    document.dispatchEvent(new Event('selectionchange')); vi.advanceTimersByTime(32)
+    expect(f.caret()?.style.transform).toBe(`translate3d(0px, ${change === 'metrics' ? 12 : 2}px, 0)`)
+    expect(f.caret()?.style.height).toBe('18px')
+  })
+
+  it('uses the preceding text insertion point before trailing zero widths without modifying the live range', () => {
+    const f = fixture('text\u200b\ufeff<span>\u200b</span>')
+    const anchor = f.editor.lastChild!.firstChild!, range = selection(anchor, 1, rect(0, 0, 0, 0))
+    const probe = range.cloneRange()
+    vi.spyOn(range, 'cloneRange').mockReturnValue(probe)
+    Object.assign(probe, { getClientRects: () => probe.collapsed && probe.startOffset === 4 ? [rect(120, 34, 0, 20)] : [] })
+    controller().syncNow()
+    expect(f.caret()?.style.transform).toBe('translate3d(100px, 4px, 0)')
+    expect(document.getSelection()!.getRangeAt(0)).toBe(range)
+    expect([range.startContainer, range.startOffset]).toEqual([anchor, 1])
+  })
+
   it('corrects a nonzero anchor rectangle inside a chip while respecting new block boundaries', () => {
     const f = fixture('<span contenteditable="false">ref</span>\u200b')
     vi.spyOn(f.editor.firstElementChild!, 'getClientRects').mockReturnValue([rect(20, 34, 120, 20)] as never)
     selection(f.editor.lastChild!, 0, rect(110, 34, 0, 20))
     const value = controller(); value.syncNow()
-    expect(f.caret()?.style.transform).toBe('translate3d(120px, 4px, 0)')
+    expect(f.caret()?.style.transform).toBe('translate3d(121px, 4px, 0)')
     f.editor.innerHTML = '<span contenteditable="false">ref</span><p>next</p>'
     const p = f.editor.lastElementChild!
     vi.spyOn(p, 'getBoundingClientRect').mockReturnValue(rect(20, 56, 300, 22))
@@ -402,7 +507,7 @@ describe.skipIf(!sourcePresent && !required)('exact pinned beta.10 caret compari
     expect(upstream.snapDevicePx(Infinity, 2)).toBe(Infinity)
   })
 
-  it.each(['text', 'empty', 'clip', 'border-scroll', 'chip', 'break'] as const)('compares real upstream and native %s geometry', scenario => {
+  it.each(['text', 'empty', 'clip', 'border-scroll', 'chip', 'anchor', 'block', 'break'] as const)('compares real upstream and native %s geometry', scenario => {
     const f = fixture(scenario === 'empty' ? '<p><br></p>' : scenario === 'chip' ? '<span contenteditable="false">ref</span>' : scenario === 'break' ? '<p>hello<br></p>' : 'hello')
     f.card.setAttribute('data-testid', 'agent-input-box')
     f.editor.style.cssText = 'font-size:14px;line-height:22px;padding:8px 6px'
@@ -418,6 +523,16 @@ describe.skipIf(!sourcePresent && !required)('exact pinned beta.10 caret compari
     if (scenario === 'chip') {
       vi.spyOn(f.editor.firstElementChild!, 'getClientRects').mockReturnValue([rect(20, 34, 120, 20)] as never)
       selection(f.editor, 1, rect(0, 0, 0, 0))
+    }
+    if (scenario === 'anchor') {
+      f.editor.innerHTML = '<span contenteditable="false">ref</span>\u200b'
+      vi.spyOn(f.editor.firstElementChild!, 'getClientRects').mockReturnValue([rect(20, 34, 120, 20)] as never)
+      selection(f.editor.lastChild!, 0, rect(110, 34, 0, 20))
+    }
+    if (scenario === 'block') {
+      f.editor.innerHTML = '<div contenteditable="false">ref</div>'
+      vi.spyOn(f.editor.firstElementChild!, 'getClientRects').mockReturnValue([rect(20, 34, 120, 20)] as never)
+      selection(f.editor, 1, rect(28, 56, 0, 20))
     }
     if (scenario === 'break') {
       const p = f.editor.firstElementChild!, br = p.lastElementChild!
@@ -435,6 +550,47 @@ describe.skipIf(!sourcePresent && !required)('exact pinned beta.10 caret compari
     } finally { original.teardown() }
     controller().syncNow()
     expect({ transform: f.caret()?.style.transform, height: f.caret()?.style.height }).toEqual(expected)
+  })
+
+  it.each([1, 1.5])('matches the pinned empty break after selection loss and a host-relative move at DPR %s', density => {
+    const f = fixture('<p><br></p>')
+    f.card.setAttribute('data-testid', 'agent-input-box')
+    vi.spyOn(window, 'devicePixelRatio', 'get').mockReturnValue(density)
+    const p = f.editor.firstElementChild!, br = p.firstElementChild!
+    vi.spyOn(br, 'getBoundingClientRect').mockReturnValue(rect(44, 42, 0, 21))
+    const sample = (sync: () => void) => {
+      vi.mocked(f.editor.getBoundingClientRect).mockReturnValue(rect())
+      selection(p, 0, rect(0, 0, 0, 0))
+      sync()
+      const first = f.caret()!.style.transform
+      document.getSelection()!.removeAllRanges()
+      vi.mocked(f.editor.getBoundingClientRect).mockReturnValue(rect(28, 36))
+      sync()
+      return [first, f.caret()!.style.transform, f.caret()!.style.height]
+    }
+    const original = upstream.createSmoothCaretController({ isDestroyed: () => false, isEnabled: () => true,
+      setAttrIfChanged: (el: HTMLElement, key: string, value: string) => el.setAttribute(key, value), runGuardedMut: (run: () => void) => run() })
+    let expected: string[]
+    try { expected = sample(() => original.sync(false, true)) } finally { original.teardown() }
+    const value = controller()
+    expect(sample(() => value.syncNow())).toEqual(expected)
+    expect(f.editor.innerHTML).toBe('<p><br></p>')
+    expect(document.getSelection()!.rangeCount).toBe(0)
+  })
+
+  it.each([1, 1.5])('keeps native zero padding rather than inventing the pinned 8px inset at DPR %s', density => {
+    const f = fixture('<p><br></p>')
+    f.card.setAttribute('data-testid', 'agent-input-box')
+    vi.spyOn(window, 'devicePixelRatio', 'get').mockReturnValue(density)
+    document.getSelection()!.removeAllRanges()
+    const original = upstream.createSmoothCaretController({ isDestroyed: () => false, isEnabled: () => true,
+      setAttrIfChanged: (el: HTMLElement, key: string, value: string) => el.setAttribute(key, value), runGuardedMut: (run: () => void) => run() })
+    try {
+      original.sync(false, true)
+      expect(f.caret()?.style.transform).toBe('translate3d(8px, 10px, 0)')
+    } finally { original.teardown() }
+    controller().syncNow()
+    expect(f.caret()?.style.transform).toBe('translate3d(0px, 2px, 0)')
   })
 
   it('verifies a continuous disjoint partition of every pinned line and real mapping paths', () => {

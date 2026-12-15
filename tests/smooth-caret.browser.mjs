@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Modified 2026-12-15: sample overlay visibility through the full blink cycle.
 /** Chromium geometry regressions for native reference chips and trailing whitespace. No model requests. */
 import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -78,15 +80,53 @@ try {
     // Allow the device-grid snap; no marker node or editor content is introduced.
     assert.ok(Math.abs(quote.caretLeft - quote.chipRight) <= 1, `Reference caret precedes its chip at ${density} DPR: ${JSON.stringify(quote)}`)
     await page.screenshot({ path: join(output, `caret-dpr-${density}.png`) })
+    await editor.fill('native text')
+    const visibility = await page.evaluate(async () => {
+      const editor = document.querySelector('[contenteditable=true]'), text = editor.firstChild
+      const caret = document.querySelector('.ag-cs-smooth-caret'), selection = getSelection()
+      const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve))
+      const samples = {}
+      const restore = async () => {
+        editor.focus(); selection.collapse(text, 3)
+        await nextFrame(); await nextFrame()
+        if (!caret.getClientRects().length || getComputedStyle(editor).caretColor !== 'rgba(0, 0, 0, 0)') {
+          throw new Error('Collapsed selection did not restore the smooth caret')
+        }
+      }
+      await restore()
+      for (const state of ['expanded', 'blurred', 'composing']) {
+        if (state === 'expanded') selection.extend(text, 6)
+        if (state === 'blurred') editor.blur()
+        if (state === 'composing') editor.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }))
+        await nextFrame(); await nextFrame()
+        const start = performance.now()
+        samples[state] = 0
+        do {
+          const style = getComputedStyle(caret), native = getComputedStyle(editor)
+          if (caret.getClientRects().length || style.opacity !== '0' || native.caretColor !== native.color) {
+            throw new Error(`${state}: display=${style.display}, opacity=${style.opacity}, caret=${native.caretColor}`)
+          }
+          samples[state]++
+          await nextFrame()
+        } while (performance.now() - start < 1050)
+        if (editor.textContent !== 'native text' || editor.firstChild !== text || (state !== 'blurred'
+          && (selection.anchorNode !== text || selection.anchorOffset !== 3 || selection.focusOffset !== (state === 'expanded' ? 6 : 3)))) {
+          throw new Error(`Native text or selection changed while ${state}`)
+        }
+        if (state === 'composing') editor.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }))
+        await restore()
+      }
+      return samples
+    })
     await page.evaluate(() => {
       window.caretController.destroy()
       window.caretObservation.dispose()
     })
     assert.equal(await page.locator('.ag-cs-smooth-caret').count(), 0)
-    cases.push({ density, spaces, quote })
+    cases.push({ density, spaces, quote, visibility })
     await page.close()
   }
   assert.deepEqual(errors, [])
   await writeFile(join(output, 'caret-browser.json'), JSON.stringify({ cases, errors }, null, 2))
-  console.log(`Chromium caret geometry: ${cases.length} DPI cases passed; no editor mutation or page errors.`)
+  console.log(`Chromium caret geometry and visibility: ${cases.length} DPI cases passed; no editor mutation or page errors.`)
 } finally { await browser.close() }

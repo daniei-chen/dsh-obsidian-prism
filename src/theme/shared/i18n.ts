@@ -17,7 +17,7 @@ export const PRISM_LOCALE_CODES = [
 export type PrismLocaleCode = typeof PRISM_LOCALE_CODES[number]
 
 /** Supported UI string keys for Prism controls and workbench enhancers. */
-export type PrismI18nKey = | 'settingsSearchTitle' | 'settingsSearchPlaceholder' | 'settingsModifiedOnly' | 'settingsNoResults' | 'settingsResetField'
+export type PrismI18nKey = | 'settingsSearchTitle' | 'settingsSearchClear' | 'settingsSearchPlaceholder' | 'settingsModifiedOnly' | 'settingsNoResults' | 'settingsResetField'
   | 'navTitle'
   | 'panelTitle'
   | 'panelSubtitle'
@@ -552,6 +552,7 @@ const ZH_CN: PrismDictionary = {
   panelTitle: 'Prism · 黑曜棱镜控制中心',
   panelSubtitle: '移植自 Obsidian Prism 并为 DeepSeek Harness 深度适配',
   settingsSearchTitle: '搜索设置项',
+  settingsSearchClear: '清除搜索',
   settingsSearchPlaceholder: '搜索名称、功能或设置键',
   settingsModifiedOnly: '仅显示已修改',
   settingsNoResults: '没有匹配的设置项',
@@ -1085,6 +1086,7 @@ const ZH_TW: PrismDictionary = {
   panelTitle: 'Prism · 黑曜稜鏡控制中心',
   panelSubtitle: '移植自 Obsidian Prism 並為 DeepSeek Harness 深度適配',
   settingsSearchTitle: '搜尋設定項',
+  settingsSearchClear: '清除搜尋',
   settingsSearchPlaceholder: '搜尋名稱、功能或設定鍵',
   settingsModifiedOnly: '僅顯示已修改',
   settingsNoResults: '沒有符合的設定項',
@@ -1618,6 +1620,7 @@ const EN: PrismDictionary = {
   panelTitle: 'Prism Control Center',
   panelSubtitle: 'Ported from Obsidian Prism & tailored for DeepSeek Harness',
   settingsSearchTitle: 'Search settings',
+  settingsSearchClear: 'Clear search',
   settingsSearchPlaceholder: 'Search by name, feature, or setting key',
   settingsModifiedOnly: 'Modified only',
   settingsNoResults: 'No matching settings',
@@ -2151,6 +2154,7 @@ const JA: PrismDictionary = {
   panelTitle: 'Prism · 黒曜プリズム設定',
   panelSubtitle: 'Obsidian Prism を DeepSeek Harness 向けに移植・最適化',
   settingsSearchTitle: '設定を検索',
+  settingsSearchClear: '検索をクリア',
   settingsSearchPlaceholder: '名前、機能、設定キーで検索',
   settingsModifiedOnly: '変更した項目のみ',
   settingsNoResults: '一致する設定はありません',
@@ -2684,6 +2688,7 @@ const KO: PrismDictionary = {
   panelTitle: 'Prism 제어 센터',
   panelSubtitle: 'Obsidian Prism 기반 DeepSeek Harness 전용 포팅',
   settingsSearchTitle: '설정 검색',
+  settingsSearchClear: '검색어 지우기',
   settingsSearchPlaceholder: '이름, 기능 또는 설정 키로 검색',
   settingsModifiedOnly: '변경한 항목만',
   settingsNoResults: '일치하는 설정이 없습니다',
@@ -3217,6 +3222,7 @@ const ES: PrismDictionary = {
   panelTitle: 'Centro de Control Prism',
   panelSubtitle: 'Adaptado de Obsidian Prism para DeepSeek Harness',
   settingsSearchTitle: 'Buscar ajustes',
+  settingsSearchClear: 'Borrar búsqueda',
   settingsSearchPlaceholder: 'Busca por nombre, función o clave',
   settingsModifiedOnly: 'Solo modificados',
   settingsNoResults: 'No hay ajustes coincidentes',
@@ -3750,6 +3756,7 @@ const FR: PrismDictionary = {
   panelTitle: 'Centre de Controle Prism',
   panelSubtitle: 'Adapte depuis Obsidian Prism pour DeepSeek Harness',
   settingsSearchTitle: 'Rechercher des réglages',
+  settingsSearchClear: 'Effacer la recherche',
   settingsSearchPlaceholder: 'Rechercher par nom, fonction ou clé',
   settingsModifiedOnly: 'Modifiés uniquement',
   settingsNoResults: 'Aucun réglage correspondant',
@@ -4283,6 +4290,7 @@ const DE: PrismDictionary = {
   panelTitle: 'Prism Kontrollzentrum',
   panelSubtitle: 'Portiert von Obsidian Prism fuer DeepSeek Harness',
   settingsSearchTitle: 'Einstellungen suchen',
+  settingsSearchClear: 'Suche löschen',
   settingsSearchPlaceholder: 'Nach Name, Funktion oder Schlüssel suchen',
   settingsModifiedOnly: 'Nur geänderte',
   settingsNoResults: 'Keine passenden Einstellungen',
@@ -4816,6 +4824,7 @@ const TR: PrismDictionary = {
   panelTitle: 'Prism denetim merkezi',
   panelSubtitle: 'Obsidian Prism temel alınarak DeepSeek Harness için uyarlandı',
   settingsSearchTitle: 'Ayarları ara',
+  settingsSearchClear: 'Aramayı temizle',
   settingsSearchPlaceholder: 'Ad, özellik veya ayar anahtarına göre ara',
   settingsModifiedOnly: 'Yalnızca değiştirilenler',
   settingsNoResults: 'Eşleşen ayar yok',

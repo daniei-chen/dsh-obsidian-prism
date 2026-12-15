@@ -41,7 +41,7 @@
             "src/theme/client/runtime/smooth-caret.ts",
             "src/theme/client/styles/prism-core.css"
           ],
-          "mapping": "smooth-caret.ts 46-53 and 629-642 retain the block and blank patterns and overlay naming. prism-core.css 713-744 styles the native caret suppression and the 2px overlay. The browser fixture at 23-45 uses a Harness composer card.",
+          "mapping": "SmoothCaretController keeps the block and blank patterns and overlay markers used by prism-core.css. The controller owns the overlay within the editor parent.",
           "tests": [
             "tests/smooth-caret.browser.mjs",
             "tests/smooth-caret.client.spec.ts"
@@ -59,7 +59,7 @@
             "src/theme/client/runtime/dom-observation.ts",
             "src/theme/client/runtime/engines.ts"
           ],
-          "mapping": "engines.ts 120-137 passes a document and shared observer to the constructor at smooth-caret.ts 114-117. The class handles read exceptions in measureAll and provides its own no-frame fallback. The basic spec at 228-264 removes RAF and computed style in jsdom.",
+          "mapping": "PrismEngines injects the document and observation service. measureAll handles geometry failures. The controller can also run without a frame scheduler.",
           "tests": [
             "tests/smooth-caret.client.spec.ts",
             "tests/caret-runtime-review.client.spec.ts"
@@ -75,7 +75,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/smooth-caret.ts"
           ],
-          "mapping": "smooth-caret.ts 47-53, 492-500 and 523-540 use matches and native previousSibling. The traversal checks BR separately. isDecorator itself lacks the BR exclusion. The review spec at 93-102 and 320-330 exercises textless decorators and zero-width anchors.",
+          "mapping": "isDecorator excludes BR. The bounded content scan recognizes textless decorators. The inline search uses native previousSibling and stops at block boundaries.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts"
           ]
@@ -90,7 +90,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/smooth-caret.ts"
           ],
-          "mapping": "snapDevicePx at 21-25 preserves positive fractional ratios below one despite the comment. It rejects nonfinite coordinates. The pinned comparison at 397-403 expects zero locally and Infinity upstream for positive infinity.",
+          "mapping": "snapDevicePx supports positive fractional ratios below one. It returns zero for nonfinite coordinates. The optional pinned comparison documents the difference for positive infinity.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts",
             "tests/smooth-caret.client.spec.ts"
@@ -109,7 +109,7 @@
             "src/client.tsx",
             "src/theme/client/theme-tokens.ts"
           ],
-          "mapping": "smooth-caret.ts 57-82 and 123-133 own the lifecycle. client.tsx 394, 411-414 and 442 require the enabled theme, composerRestyle, smoothCaret and effective motion other than off. theme-tokens.ts 367-375 resolves the OS override. Review lines 170-188 test the helper and controller together.",
+          "mapping": "The enabled client requires composerRestyle, smoothCaret and effective motion other than off. The controller owns its timers, observations and paint lifetime.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts",
             "tests/native-motion-foundation.mjs"
@@ -125,7 +125,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/smooth-caret.ts"
           ],
-          "mapping": "watchEditorSize at 202-214 uses the focused editor, parent, nearest input scroll container and composer card. Review lines 232-251 expect three distinct targets without an extra scroller. There is no sweep of sibling panels.",
+          "mapping": "watchEditorSize targets the active editor, its parent, the input scroller and composer card. It does not sweep sibling panes.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts"
           ]
@@ -141,7 +141,7 @@
             "src/theme/client/runtime/smooth-caret.ts",
             "src/theme/client/runtime/dom-observation.ts"
           ],
-          "mapping": "smooth-caret.ts 180-191 and 202-210 release the previous observation set when editor or parent changes and retire paint callbacks. The pooled observer at dom-observation.ts 286-323 handles individual subscriptions. Review lines 232-252 replay a stale callback.",
+          "mapping": "Changing editor or parent retires prior subscriptions. Size and paint epochs reject stale callbacks. The pooled observer supports per-target release.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts"
           ]
@@ -152,12 +152,12 @@
           "endLine": 87,
           "sha256": "65c94718b3337a04e54469dc2a44baee1b16b9d2b69dd09058edcd429704f2c3",
           "behavior": "Ignore a cached box when both size differences are below half a pixel. Otherwise evict target and parent, queue a relevant cache hit and invalidate the whole layout on pane resize.",
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/runtime/smooth-caret.ts",
             "src/theme/client/runtime/dom-observation.ts"
           ],
-          "mapping": "smooth-caret.ts 212-220 schedules every current connected delivery. The pooled listener receives entries but the caret callback ignores sizes. The observer test at 232-252 checks liveness, leaving subpixel suppression and cache hit counts uncovered.",
+          "mapping": "watchEditorSize compares each target with its last accepted readPrismResizeBox result. With the same box source it ignores changes below 0.5 px on both axes. Cumulative drift, a new source or missing dimensions can schedule a refresh.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts"
           ]
@@ -173,7 +173,7 @@
             "src/theme/client/runtime/smooth-caret.ts",
             "src/theme/client/runtime/motion-choreography.ts"
           ],
-          "mapping": "smooth-caret.ts 135-167 schedules from captured document scroll, window resize and ag-prism-composer-geom-dirty. motion-choreography.ts 271-275 emits the custom event. The optics spec at 259-268 spies on scheduling before and after destroy without measuring a box.",
+          "mapping": "Captured document scroll, window resize and ag-prism-composer-geom-dirty force a fresh measurement. motion-choreography.ts emits the custom event. destroy removes the listeners.",
           "tests": [
             "tests/upstream-beta10-optics.client.spec.ts",
             "tests/caret-runtime-review.client.spec.ts"
@@ -190,7 +190,7 @@
             "src/theme/client/runtime/smooth-caret.ts",
             "src/theme/client/runtime/dom-observation.ts"
           ],
-          "mapping": "smooth-caret.ts 202-227 selects pooled or direct observation for a single target set with one callback. Setup failure releases subscriptions and leaves event handling active. Review lines 232-265 cover pooled release and a throwing observer constructor.",
+          "mapping": "The pooled and direct observation paths share per-target filtering. An empty direct delivery requests a refresh. Setup failure releases partial registrations.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts"
           ]
@@ -201,11 +201,11 @@
           "endLine": 136,
           "sha256": "c5b610d5ef33d1b34baf4bf7a34c5bb9db8acdeacd69b32c56312bc729f92fa2",
           "behavior": "Reuse a box for less than 250 ms only when its epoch, scroll and structure keys match and no refresh was requested. Cache positive rectangles with editor heights or host border offsets.",
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/runtime/smooth-caret.ts"
           ],
-          "mapping": "measureAll at 319-350 reads host geometry for every eligible editor on each pass. measureCaretBox at 353-390 reads editor and clip bounds anew. Review lines 291-300 check the read phase for host offsets. They do not count repeated reads.",
+          "mapping": "canSkipSelection reuses a committed visible single-editor result for less than 250 ms with matching selection, structure, styles and scroll. A miss reads fresh bounds. A shared host and scroller use one host rectangle.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts"
           ]
@@ -220,7 +220,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/smooth-caret.ts"
           ],
-          "mapping": "smooth-caret.ts 343 and 492-500 use value length for textarea and a bounded content traversal for editable DOM. The clear transition at review lines 355-363 covers a single paragraph and break. Multiple empty blocks can also qualify locally.",
+          "mapping": "isEmptyBreak follows up to three single-child levels and excludes decorator branches. The separate content scan decides whether a metrics fallback is safe.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts"
           ]
@@ -235,7 +235,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/smooth-caret.ts"
           ],
-          "mapping": "hasContent at 492-500 processes up to 64 nodes before treating remaining work as content. Exactly 64 blank leaf nodes exhaust the stack locally. Review lines 93-102 cover a textless decorator, leaving that boundary untested.",
+          "mapping": "hasContent accumulates child counts, stops at 64 and treats a decorator or nonblank text as content. BR is excluded from decorator detection.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts"
           ]
@@ -251,7 +251,7 @@
             "src/theme/client/runtime/smooth-caret.ts",
             "src/theme/client/runtime/engines.ts"
           ],
-          "mapping": "setEnabled(false) at 123-133 releases size observation, paints and owned DOM. destroy at 153-172 also detaches listeners. Lines 645-669 restore recorded marker values. Review lines 204-217 explicitly keep an unrelated matching node alive.",
+          "mapping": "Disable and destroy release observations, queued work, remembered anchors and owned overlays. destroy also removes listeners. Marker restoration preserves prior values and unrelated nodes.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts",
             "tests/smooth-caret.client.spec.ts",
@@ -264,11 +264,11 @@
           "endLine": 193,
           "sha256": "8e4eae030aef41e44909960cab4ddf2200e967150ea57c1244a74c5287eb2908",
           "behavior": "Separate operations advance metrics, selection or layout generations. Metrics reset editor scan timing and remembered empty offsets. Layout invalidates both rectangles and selections.",
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/runtime/smooth-caret.ts"
           ],
-          "mapping": "smooth-caret.ts 180-191, 202-214 and 288-317 use paintEpoch, sizeEpoch and a selection stamp for stale callbacks. There are no matching public cache controls. Review lines 128-168 exercise cancellation and selection changes.",
+          "mapping": "Paint and size epochs retire callbacks. Explicit schedules invalidate lastPaint. Cancellation also drops emptyAnchor. The controller keeps the selection, geometry and metric checks internal.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts"
           ]
@@ -283,7 +283,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/smooth-caret.ts"
           ],
-          "mapping": "smooth-caret.ts 358-365 reads styles per measurement, preserves explicit zero padding and uses defaults of 16px left, 4px top and 22px line height for missing styles. Review lines 93-98 expect a zero-padding offset of (0,2). The paired empty case at 405-437 supplies nonzero padding.",
+          "mapping": "measureCaretBox preserves explicit zero padding. Missing left and top values default to 16 and 4 px. The paired fixture documents the pinned 8 px fallback for zero padding at DPR 1 and 1.5.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts",
             "tests/smooth-caret.client.spec.ts"
@@ -299,7 +299,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/smooth-caret.ts"
           ],
-          "mapping": "smooth-caret.ts 353-391 uses the nearest data-input-scroll for vertical bounds. Horizontal clipping includes all three client areas and their borders. The basic spec at 143-164 checks outer clipping. Review lines 302-309 check the narrower host.",
+          "mapping": "Horizontal clipping intersects the editor, host and any distinct scroller with borders and right padding. Vertical visibility uses the nearest input scroller.",
           "tests": [
             "tests/smooth-caret.client.spec.ts",
             "tests/caret-runtime-review.client.spec.ts",
@@ -316,7 +316,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/smooth-caret.ts"
           ],
-          "mapping": "validRect and rangeRect at 49-50 and 503-507 accept finite coordinates including the origin, skip invalid fragments and can fall back to the bounding box. No empty anchor is saved. Review lines 311-318 cover two valid fragments.",
+          "mapping": "rangeRect selects the last valid fragment or bounding box. breakBox stores offsets for a solitary placeholder shorter than 36 px in a positive-height editor. The anchor records editor and break identity and a metrics key.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts"
           ]
@@ -331,7 +331,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/smooth-caret.ts"
           ],
-          "mapping": "smooth-caret.ts 440-452 and 509-515 choose the last valid positive-width fragment and use its left edge for RTL. The basic spec at 42-73 distinguishes the reference padding from its text. The browser fixture at 46-79 checks LTR placement.",
+          "mapping": "elementEdge centers a bounded stroke on a positive-width fragment. The insertion edge follows text direction. The browser fixture checks reference padding.",
           "tests": [
             "tests/smooth-caret.client.spec.ts",
             "tests/smooth-caret.browser.mjs",
@@ -348,7 +348,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/smooth-caret.ts"
           ],
-          "mapping": "measureSelectionEdge at 517-541 also bounds the walk at 24 steps. It stops on the first nonblank candidate, so an element with no valid box can end the search. Review lines 320-330 and 342-353 cover an anchor and a new paragraph.",
+          "mapping": "measureSelectionEdge walks up to 24 steps through inline ancestors and preceding siblings. An unmeasurable element can terminate the local search.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts"
           ]
@@ -359,11 +359,11 @@
           "endLine": 275,
           "sha256": "1b1edad96a1411e56ec54240542124b94c93d85080b45a28f8a81df0e387280d",
           "behavior": "For prior text, trim trailing zero-width characters and try a fresh collapsed range at its end. If unavailable, measure the last code unit and take its right edge. A previous element reuses its box.",
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/runtime/smooth-caret.ts"
           ],
-          "mapping": "smooth-caret.ts 517-559 clones the selection and measures a code unit or adjacent node, with direction-aware edges and a 28px text cap. It lacks the collapsed-end probe. Review lines 67-91 exercise failed ranges without comparing the two previous-text probes.",
+          "mapping": "For preceding text, measureSelectionEdge trims zero-width suffixes, collapses a cloned range at the text end and falls back to a code-unit edge without changing the live selection.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts"
           ]
@@ -378,7 +378,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/smooth-caret.ts"
           ],
-          "mapping": "smooth-caret.ts 435-452 rejects an external range even on an empty editor and returns a valid atom edge before reading the range. There is no lower-line veto for a preceding block decorator. The paired chip case at review lines 418-421 uses an inline span.",
+          "mapping": "The controller rejects expanded and external ranges. A chip or prior inline edge has priority. A valid next-line insertion point can override a preceding block decorator.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts",
             "tests/smooth-caret.client.spec.ts",
@@ -395,7 +395,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/smooth-caret.ts"
           ],
-          "mapping": "smooth-caret.ts 454-464 applies its fallback at offset zero or on blank text and aligns exactly to the measured edge in either direction. Review lines 342-347 expect 120px locally. The same LTR geometry yields 121px under the pinned formula at DPR 1.",
+          "mapping": "For a same-line anchor overlapping an element by more than 2 px, the correction adds 1 px in LTR or subtracts 1 px in RTL. The LTR review fixture expects 121 px relative to the host.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts"
           ]
@@ -410,7 +410,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/smooth-caret.ts"
           ],
-          "mapping": "smooth-caret.ts 465-477 uses parent left even at zero or negative values and never records a break offset. Review lines 332-340 check managed and ordinary breaks after text. The pinned comparison at 422-437 uses the ordinary case.",
+          "mapping": "Current and preceding breaks use breakBox. Managed and solitary breaks use their top. Other preceding breaks use their bottom. Nonpositive parent left falls back to the break left.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts"
           ]
@@ -425,7 +425,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/smooth-caret.ts"
           ],
-          "mapping": "smooth-caret.ts 478-485 and 542-559 can additionally probe the previous code unit inside nonblank text at a positive offset. The element fallback requires a valid positive height. Review lines 348-353 check the nested paragraph origin.",
+          "mapping": "The fallback checks a previous element or text edge, including a code unit at a positive text offset. A nested element at offset zero can supply its origin.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts"
           ]
@@ -436,11 +436,11 @@
           "endLine": 319,
           "sha256": "6b43f1d75b1e9abbe80157737c1543894045f466a026b0e6a348e65ad53b1690",
           "behavior": "Suppress a fabricated caret on nonempty content. For empty content, reuse a saved relative box from the current metrics epoch or derive the position from padding and glyph height.",
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/runtime/smooth-caret.ts"
           ],
-          "mapping": "smooth-caret.ts 488-490 always computes fresh metrics for an empty editable without usable range geometry. Review lines 93-102 and 355-363 check fallback and clear. They do not remove selection after first measuring a distinct empty break.",
+          "mapping": "After selection loss a still-empty editor can reuse the measured break relative to its new origin. Replacement, changed metrics, multiple children or composition discard that anchor. Nonempty content without a valid box keeps the native caret.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts",
             "tests/native-motion-foundation.mjs"
@@ -456,7 +456,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/smooth-caret.ts"
           ],
-          "mapping": "smooth-caret.ts 46 and 319-328 query every composer card on each pass. Native textarea support at 393-433 uses a mirror or an estimate based on explicit lines and character count. The basic spec at 82-195 covers both mirror success and failure paths.",
+          "mapping": "A selection cache hit avoids discovery. On a miss measureAll scans matching composer editors. Native textareas use a mirror or an estimate from explicit lines and character count. There is no 1200 ms editor-list cache.",
           "tests": [
             "tests/smooth-caret.client.spec.ts",
             "tests/caret-runtime-review.client.spec.ts"
@@ -472,7 +472,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/smooth-caret.ts"
           ],
-          "mapping": "smooth-caret.ts 84-108, 292-299 and 319-329 record every ineligible editor. Eligibility also excludes hidden or inert ancestors, composing editors, certain nested controls and readonly or disabled textareas. Review lines 104-124 and 155-168 cover IME and stale state.",
+          "mapping": "Eligibility excludes detached, hidden, inert and composing editors, nested controls and disabled or readonly textareas. A measurement pass records inactive editors for cleanup.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts",
             "tests/native-motion-foundation.mjs"
@@ -484,11 +484,11 @@
           "endLine": 369,
           "sha256": "75bbe8b8b34ca6c42b395c992fdf1af91323dc2658cc21fbf2c785ac023122ad",
           "behavior": "Build an epoch and structure signature from range count, collapse state, end offset, node lengths, ancestor counts and a previous sibling summary. Matching node identities and state can skip all further work.",
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/runtime/smooth-caret.ts"
           ],
-          "mapping": "selectionStamp at 301-317 captures both range endpoints or textarea offsets. applyAll at 570-578 rejects a changed selection before writing. This protects a pending paint but does not skip fresh measurements across passes. Review lines 155-168 move or expand the selection between phases.",
+          "mapping": "selectionStamp includes density, focus, DOM structure and style, plus range context or textarea and mirror values. Only an unchanged visible committed result can skip selection-only work. applyAll rechecks selection before writing.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts"
           ]
@@ -503,7 +503,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/smooth-caret.ts"
           ],
-          "mapping": "smooth-caret.ts 330-344 captures the four offsets and the adjusted host origin. It reads bounds before the expanded-selection checks at 395 and 438. Lines 594-612 compare scroll keys at paint. Review lines 267-287 exercise a host scroll.",
+          "mapping": "The measurement captures editor and host scroll offsets and the adjusted host origin. A changed scroll key prevents reuse and suppresses movement transitions.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts",
             "tests/smooth-caret.client.spec.ts"
@@ -515,11 +515,11 @@
           "endLine": 388,
           "sha256": "d061865d2dbcdaca40db5f08aeb01fe109fb4fa7e827b09f457a9f7af1112a86",
           "behavior": "After a cache hit, retry both rectangles on a failed collapsed measurement, an out-of-bounds point or movement over 48px horizontally or 36px vertically. Advance the geometry epoch and rebuild the signature.",
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/runtime/smooth-caret.ts"
           ],
-          "mapping": "smooth-caret.ts 330-350 measures current geometry once and falls back to native rendering on exceptions. No cache hit or jump threshold triggers a second pass. Review lines 67-91 exercise recovery on a later sync.",
+          "mapping": "Changed selection or geometry goes directly to fresh measurement. There is no second pass based on the upstream 48/36 px jump thresholds. Failed reads restore the native caret.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts"
           ]
@@ -534,7 +534,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/smooth-caret.ts"
           ],
-          "mapping": "CaretMeasurement at 34-44 and measureAll at 334-344 carry host-relative origin inputs, an empty flag and a selection stamp. Review lines 291-300 make a second host rectangle read throw during mutation and check the final transform.",
+          "mapping": "CaretMeasurement carries host origin, scroll key, selection stamp, box and empty state from the read phase to the write phase.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts"
           ]
@@ -550,11 +550,12 @@
             "src/theme/client/runtime/smooth-caret.ts",
             "src/theme/client/styles/prism-core.css"
           ],
-          "mapping": "smooth-caret.ts 561-581 and 629-669 create an owned node only for a valid paint. Other cases restore editor markers, clear typing and set visibility to 0 on an existing node. The native script at 63-64 queries the marker. It does not sample computed opacity.",
+          "mapping": "applyAll restores the editor marker, sets hidden on the owned overlay, marks visibility zero and clears its typing pause on an invalid paint. A valid paint clears hidden before positioning.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts",
             "tests/smooth-caret.client.spec.ts",
-            "tests/native-motion-foundation.mjs"
+            "tests/native-motion-foundation.mjs",
+            "tests/smooth-caret.browser.mjs"
           ]
         },
         {
@@ -567,7 +568,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/smooth-caret.ts"
           ],
-          "mapping": "smooth-caret.ts 339-340 and 581-588 precompute the adjusted origin, snap at the document window density and compare translate3d strings. Review lines 291-318 check nonzero host offsets and fractional height.",
+          "mapping": "The read phase adjusts the host origin for border and scroll. applyAll snaps offsets and height at document density and enforces a 15 px minimum.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts",
             "tests/smooth-caret.browser.mjs"
@@ -584,7 +585,7 @@
             "src/theme/client/runtime/smooth-caret.ts",
             "src/theme/client/styles/prism-core.css"
           ],
-          "mapping": "smooth-caret.ts 590-614 resets on any changed scroll key, tracks the restoration frame and checks node ownership. prism-core.css 733 and 1112-1116 give standard movement 55ms and omit transform from subtle transitions. Review lines 267-287 and 355-363 cover snaps and stable writes.",
+          "mapping": "The first visible paint, scroll changes and clearing text suppress transition until a guarded frame restores it. Unchanged transforms and heights are skipped.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts"
           ]
@@ -600,7 +601,7 @@
             "src/theme/client/runtime/smooth-caret.ts",
             "src/theme/client/styles/prism-core.css"
           ],
-          "mapping": "smooth-caret.ts 193-200, 570-576 and 616-625 require prior visibility for movement, clear the previous typing owner and retire its timer on hide. Review lines 190-202, 219-230 and 267-282 check focus transfer and both durations.",
+          "mapping": "Typing pauses blinking for 420 ms. Movement of an already visible caret can pause it for 220 ms after a 60 ms interval. Hiding clears the active pause.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts",
             "tests/smooth-caret.client.spec.ts"
@@ -616,7 +617,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/smooth-caret.ts"
           ],
-          "mapping": "syncNow at 277-286 merges pending typing, cancels queued jobs, measures all editors, updates size observation and applies. Disabled instances return because setEnabled already performs cleanup. Review lines 128-140 replay a superseded write.",
+          "mapping": "syncNow merges pending typing, cancels queued jobs, measures editors, updates size observation and applies immediately. Disable has its own cleanup.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts"
           ]
@@ -631,7 +632,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/smooth-caret.ts"
           ],
-          "mapping": "schedule at 233-255 carries pendingTyping until a valid write. A new request can supersede a measured write. There are no separate refresh or scroll flags. Review lines 219-230 preserve the pause through a selectionchange.",
+          "mapping": "Selection changes call queue directly. Input, explicit refresh and geometry signals call schedule to invalidate reuse. Pending typing prevents a skip and survives a superseded write.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts"
           ]
@@ -647,7 +648,7 @@
             "src/theme/client/runtime/smooth-caret.ts",
             "src/theme/client/runtime/dom-observation.ts"
           ],
-          "mapping": "smooth-caret.ts 238-256 uses a per-instance Symbol and cancellable jobs guarded by paintEpoch. Even an empty result reaches applyAll to retire detached hosts. dom-observation.ts 328-375 runs reads before writes. Review lines 128-153 and 232-252 simulate stale callbacks and detachment.",
+          "mapping": "A keyed measure checks paintEpoch and canSkipSelection before scanning. Its paired mutation rechecks the epoch and reconciles size targets and overlays, including detached hosts.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts",
             "tests/smooth-caret.browser.mjs"
@@ -663,9 +664,10 @@
           "nativeFiles": [
             "src/theme/client/runtime/smooth-caret.ts"
           ],
-          "mapping": "smooth-caret.ts 258-290 falls back to immediate sync without RAF. The class keeps measurement and mutation private. The basic spec at 197-226 and 249-269 covers scheduled input and absent RAF.",
+          "mapping": "The frame fallback and immediate path use the same selection guard. Measurement and mutation remain private. The public API offers schedule and syncNow.",
           "tests": [
-            "tests/smooth-caret.client.spec.ts"
+            "tests/smooth-caret.client.spec.ts",
+            "tests/caret-runtime-review.client.spec.ts"
           ]
         },
         {
@@ -859,7 +861,7 @@
             "src/theme/client/runtime/smooth-caret.ts",
             "src/theme/client/runtime/engines.ts"
           ],
-          "mapping": "smooth-caret.ts 21 and 57 export a function and a class. engines.ts 120-143 owns instances without a shared global caret API. The review spec at 374-389 accesses the upstream CommonJS exports in an optional fixture.",
+          "mapping": "The TypeScript module exports snapDevicePx and SmoothCaretController. PrismEngines owns instances. The optional fixture reads the pinned CommonJS API separately.",
           "tests": [
             "tests/caret-runtime-review.client.spec.ts",
             "tests/smooth-caret.client.spec.ts"
@@ -885,10 +887,10 @@
     },
     {
       "file": "src/theme/client/runtime/smooth-caret.ts",
-      "role": "SmoothCaretController and snapDevicePx. Editor selection, geometry, events, writes and teardown at 1-674.",
-      "bytes": 31545,
-      "lines": 674,
-      "sha256": "7e057db59d2d7de2e445ab65f54c6afce7e30da238e6d33069efd677379c4506"
+      "role": "SmoothCaretController and snapDevicePx. Selection reuse, size filtering, remembered empty breaks, geometry, overlay visibility and teardown.",
+      "bytes": 38184,
+      "lines": 781,
+      "sha256": "63a5071e776f65bad6b26b9143e9617aa7d8e6c9fbb7afdecac935cd998fa17c"
     },
     {
       "file": "src/theme/client/runtime/dom-observation.ts",
@@ -971,9 +973,9 @@
         "src/theme/client/runtime/smooth-caret.ts",
         "src/theme/client/runtime/dom-observation.ts"
       ],
-      "behavior": "The local controller coalesces requests within a frame and compares DOM writes. Each delivered measurement still queries all matching editors and reads fresh bounds for eligible ones.",
-      "runtimeImpact": "Repeated selection events can trigger new layout reads even when the selection is unchanged. The existing MutationObserver assertion counts writes only. Latency and forced reflow remain unmeasured.",
-      "status": "partial",
+      "behavior": "For less than 250 ms a matching selection can reuse one committed, visible editor result. Per-target resize comparisons filter changes below 0.5 px on both axes against the last accepted size.",
+      "runtimeImpact": "A hit avoids the editor scan, computed style and rectangle reads. Explicit refreshes, pending input, scroll and changed selections force fresh work. The controller has no general upstream rectangle cache or jump retry.",
+      "status": "adapted-with-differences",
       "newInstallationResultInferred": false
     },
     {
@@ -987,8 +989,8 @@
       "nativeFiles": [
         "src/theme/client/runtime/smooth-caret.ts"
       ],
-      "behavior": "The native calculation accepts zero padding and aligns a corrected anchor exactly to the preceding edge. It does not retain the last measured empty break position.",
-      "runtimeImpact": "In the review fixture at lines 342-347, the chip ends at 140px and the host starts at 20px. At DPR 1 the pinned correction gives 121px relative to the host and the local assertion expects 120px.",
+      "behavior": "The controller remembers a solitary empty break relative to the editor and corrects overlapping same-line anchors by one pixel beyond the inline edge. A lower-line insertion point can override a preceding block decorator.",
+      "runtimeImpact": "The LTR chip fixture now expects 121 px. Explicit zero padding is preserved, so the fallback position without a remembered break can still differ from the pinned 8 px inset.",
       "status": "adapted-with-differences",
       "newInstallationResultInferred": false
     },
@@ -1012,7 +1014,7 @@
     },
     {
       "id": "hidden-overlay-style",
-      "severity": "presentation-gap",
+      "severity": "overlay-visibility",
       "upstreamSegments": [
         "overlay-creation-and-hiding",
         "typing-and-movement-pause"
@@ -1021,9 +1023,9 @@
         "src/theme/client/runtime/smooth-caret.ts",
         "src/theme/client/styles/prism-core.css"
       ],
-      "behavior": "Hiding sets visibility to 0 and clears typing. The base overlay animates opacity indefinitely. The visibility-zero rule sets normal opacity to zero and leaves the animation enabled.",
-      "runtimeImpact": "Animated opacity can override the zero opacity rule. A hidden marker alone cannot establish visual disappearance during selection or IME. Actual rendering was not sampled.",
-      "status": "partial",
+      "behavior": "A hidden overlay gets the HTML hidden flag as well as the zero visibility marker. The controller clears typing and restores the native editor marker. A valid paint clears hidden.",
+      "runtimeImpact": "The browser script checks layout boxes, computed opacity and native caret color over a blink cycle during selection, blur and composition. No browser result is claimed here.",
+      "status": "native-owned",
       "newInstallationResultInferred": false
     },
     {
@@ -1064,19 +1066,9 @@
   ],
   "openGaps": [
     {
-      "id": "repeated-reads",
-      "gap": "Identical DOM writes are checked, but the cost of repeated steady selection and resize deliveries is unknown.",
-      "appropriateTest": "Count editor queries, computed styles and rectangle reads over successive frames. Include subpixel resize, scroll and a jump over the upstream retry thresholds."
-    },
-    {
-      "id": "empty-break-and-anchor",
-      "gap": "The paired geometry cases omit a remembered empty break, zero padding and a nonzero anchor rect that overlaps a chip.",
-      "appropriateTest": "Compare both controllers on those inputs at DPR 1 and 1.5. Measure an empty break, drop the range, move the editor and compare the next insertion position."
-    },
-    {
-      "id": "visual-hide",
-      "gap": "The selection and IME checks look for the absence of a visible marker. An existing overlay may still animate opacity.",
-      "appropriateTest": "After selecting text, blurring or starting composition, sample computed opacity through a full blink cycle and check the editor caret color. Repeat after restoring focus."
+      "id": "native-layout-and-visibility",
+      "gap": "Read counters and paired geometry fixtures cover steady selection, jumps, empty breaks and anchor correction. Live editor layout, blink visibility and IME behavior remain unverified.",
+      "appropriateTest": "Check a scrolled composer at fractional DPR with selection changes, focus transfers, a replaced placeholder and a real IME commit. Compare native caret visibility and overlay bounds across a blink cycle."
     },
     {
       "id": "typing-bridge",
@@ -1087,10 +1079,10 @@
   "dedicatedTests": [
     {
       "file": "tests/caret-runtime-review.client.spec.ts",
-      "relation": "Native geometry, failure, IME, cancellation and ownership at 66-364. Optional fixture comparisons at 366-438 cover snapping and six geometry cases. Lines 440-460 validate the separate caret-runtime-review.json.",
-      "bytes": 25034,
-      "lines": 461,
-      "sha256": "c6f066bef95040d4735657e0d2842820761faaa93c791a3333fe54480df104fc"
+      "relation": "Checks selection read counts, per-target resize drift, anchor invalidation, previous text and chip edges, IME and lifetime. Optional pinned comparisons cover eight geometry cases, remembered breaks and the zero-padding difference. The partition test targets the separate caret-runtime-review.json.",
+      "bytes": 33993,
+      "lines": 617,
+      "sha256": "32cf09b55be75993edb44dce14f0c870b3eb08c5b0b0b3090bf8ac7e8baec0f9"
     },
     {
       "file": "tests/smooth-caret.client.spec.ts",
@@ -1101,10 +1093,10 @@
     },
     {
       "file": "tests/smooth-caret.browser.mjs",
-      "relation": "Standalone Chromium script at 20-85 checks spaces, a padded chip, editor child count and disposal at DPR 1, 1.25, 1.5 and 2.",
-      "bytes": 6559,
-      "lines": 92,
-      "sha256": "c42ccca64734bce5ac2c6adfc20b56e10fc11b58ab97e524af9c34264ded37ec"
+      "relation": "Standalone Chromium script at DPR 1, 1.25, 1.5 and 2 checks whitespace, chip padding, selection, blur and composition. Samples visibility and native caret color for 1050 ms, then checks restoration and disposal.",
+      "bytes": 8816,
+      "lines": 132,
+      "sha256": "6ce8bb70591e49d5778eb003cbe501b6574d0a627ae40f7dcd70b68f9b313e20"
     },
     {
       "file": "tests/native-motion-foundation.mjs",

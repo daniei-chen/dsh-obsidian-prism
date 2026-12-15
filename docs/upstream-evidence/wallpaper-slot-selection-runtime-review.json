@@ -1,0 +1,364 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-focused-wallpaper-slot-selection-regression",
+  "reviewDate": "2026-12-15",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "repository": "https://github.com/RMvdesi/obsidian-prism",
+    "author": "RMvdesi",
+    "version": "1.0.9-beta.10",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "identityVerification": "Read both files in full. Compared fixture bytes with the pinned Git blobs and recomputed both object IDs. Focused tests verified both SHA-256 values before exercising the upstream factories with local fixture data."
+  },
+  "scope": "Steam selection and slot media resolution, 310 lines across the two named sources. Runtime changes are confined to Workshop entry inspection and media recovery. Other native paths identify existing consumers and ownership boundaries.",
+  "hashConvention": "Whole-file SHA-256 covers the exact Git blob including its final LF. Inclusive one-based segments use UTF-8 lines split on LF, preserving CR, with the last empty token removed. Join each range with LF and add no trailing LF.",
+  "sourceFiles": [
+    {
+      "file": "vendor/wallpaper/steam-selection.mjs",
+      "gitBlob": "6de269ad2f2a1546ef552e6acf4ec0d11f94d848",
+      "sha256": "5ec5608be8e4c8ec16112cee866f89e4059e741248809cd2a4bf111179c172da",
+      "bytes": 9529,
+      "lines": 156,
+      "segments": [
+        {
+          "id": "selection-dependencies-and-supersession",
+          "startLine": 1,
+          "endLine": 13,
+          "sha256": "656d0c6bfda1e6ec304acde2e78ace8535fc0caec09dc9ded40f3f463b98c24e",
+          "behavior": "The factory takes queue, state, environment, renderer and persistence hooks. A superseded switch returns the current dark config.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "WallpaperService owns state and cancellation. Its operations return a settings conflict, a cancellation or the latest config rather than a common superseded response."
+        },
+        {
+          "id": "authorized-selection-and-enable-policy",
+          "startLine": 14,
+          "endLine": 24,
+          "sha256": "4aa2ca726c420b540e20c195fb43e832e757fca886fbc550ab761c73cca0993a",
+          "behavior": "Select dark, retain the current enabled flag when autoEnable is false, resolve an authorized item and reject web projects.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-workshop.ts",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/shared/wallpaper-workshop.ts"
+          ],
+          "mapping": "selectSteam checks root, scan version and item ID before activation. The catalog excludes web and application projects, so they are unavailable rather than selectable errors. Exact lowercase metadata keys take priority. activateLocalWallpaper retains an existing enabled state."
+        },
+        {
+          "id": "scene-properties-and-runner-choice",
+          "startLine": 25,
+          "endLine": 38,
+          "sha256": "bf1c5d9488c37b695e98632a42da2e01c781223484734cc7c270b39855471718",
+          "behavior": "Require the scene DLC, prepare property differences and cache identity, and decide whether WGC can run unless baked output was requested.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-workshop.ts",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-live-scene.ts"
+          ],
+          "mapping": "The native path checks the scene package, saved properties, fingerprint and configured renderer. Scan, project recheck and saved cover lookup agree on trimmed case-insensitive scene types. preferBaked bypasses live launch. The upstream DLC gate and injected WGC readiness probe are absent."
+        },
+        {
+          "id": "deferred-live-selection",
+          "startLine": 39,
+          "endLine": 48,
+          "sha256": "49890382fed6956a15719b28a1050a3603774fdd2fc746b55be4954c93784a61",
+          "behavior": "A disabled target stores a live Steam scene with an optional preview and defers renderer startup.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-live-scene.ts"
+          ],
+          "mapping": "A disabled selection can persist its validated cover and scene ID without starting capture. restoreScene checks the saved selection again when enabled. There is no previewless live entry or deferredUntilSlotActive result."
+        },
+        {
+          "id": "live-start-and-stale-completion",
+          "startLine": 49,
+          "endLine": 63,
+          "sha256": "a704cf5f026944cb176f606375557b15c8e909c4ae778120056ae2793a4469fa",
+          "behavior": "Start WGC with project, size, encoder, saved properties and preview options. Convert exceptions to a failed start and stop a superseded runner.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-live-scene.ts"
+          ],
+          "mapping": "The native bridge owns launch parameters. selectSteam passes the validated project path and saved properties, checks cancellation and item identity and handles rejected starts. A switch can stop the previous selection through stopScene rather than an upstream epoch."
+        },
+        {
+          "id": "live-state-save-and-fallback",
+          "startLine": 64,
+          "endLine": 80,
+          "sha256": "9b2ec00359127aa6c30c81e6c609af271b9b7248f0c2888a8ae6e25a7ab8b2b7",
+          "behavior": "Publish live state and save with keepLiveScene on success. Stop the bridge on failed persistence or retain the failed-start reason for fallback.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-live-scene.ts"
+          ],
+          "mapping": "A warm switch retains the native scene. Cold selection saves the validated cover before starting, then tries a matching recording after a failed start. Commit ordering, failure reporting and rollback differ from the WGC transaction."
+        },
+        {
+          "id": "retire-live-and-apply-cache",
+          "startLine": 81,
+          "endLine": 95,
+          "sha256": "0f099d6b1aee2fff53e40b342843b52d15542f233b5077ac7502476fa6763049",
+          "behavior": "Retire live playback when needed and save a cached baked loop instead of requesting another bake.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-workshop.ts"
+          ],
+          "mapping": "matchingWorkshopRecording checks a fingerprint, properties and duration. readSceneRecording validates an item-specific video under the render cache. Selecting it retains the scene identity. Native stopScene owns cancellation without WE window flags."
+        },
+        {
+          "id": "pending-scene-and-no-preview",
+          "startLine": 96,
+          "endLine": 108,
+          "sha256": "bad0a9d3ac63637668d4c34839540ad98a12ed62087302f0693d473250ca9fb6",
+          "behavior": "Use the preview as a pending scene, or return the existing config with pending bake metadata when there is no preview.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-workshop.ts",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "A valid package and image can remain selected under steamSceneId until recording. A missing package can leave an ordinary cover. Previewless scenes are omitted on scan. Exhausted candidates fail selection before a write, preserving the previous config without pending success."
+        },
+        {
+          "id": "ordinary-video-and-cover-priority",
+          "startLine": 109,
+          "endLine": 121,
+          "sha256": "f183c681fc6994463e6beb78d1956818bda0e6a312f647751258f7c36e49369f",
+          "behavior": "Stop live playback when switching away. Prefer a video for video items, fall back to a cover with coverOnly, and reject a missing playable asset.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-workshop.ts",
+            "src/theme/host/wallpaper-service.ts",
+            "tests/wallpaper-slot-selection.spec.ts"
+          ],
+          "mapping": "inspectWorkshopEntry prefers validated MP4/WebM to image. If a scanned selection fails, resolveWorkshopSlotMedia retries the same project, checking video first for video selections. Thumbnails only accept images. The scan kind remains a snapshot; mediaType and steamArtworkId describe the activated asset."
+        },
+        {
+          "id": "selection-entry-and-write-order",
+          "startLine": 122,
+          "endLine": 137,
+          "sha256": "0e595933cba1ddb8e852a9e5d25da8a25d8e5b0332009a179dda09c283abe40d",
+          "behavior": "Bump the switch epoch, authorize first, detect the environment only for eligible scenes and recheck the epoch before and inside the write queue.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-workshop.ts"
+          ],
+          "mapping": "Root changes discard scans. The native service uses settings revisions, catalog identity and abort signals around asynchronous project and recording work. Workshop reads check cancellation after awaiting metadata. There is no upstream write queue."
+        },
+        {
+          "id": "recent-choice-and-exports",
+          "startLine": 138,
+          "endLine": 156,
+          "sha256": "99baab8890b93915df36faba272472f9817d9812b59d7d213f7aa1396a7ef142",
+          "behavior": "Queue recent selection, reject invalid or absent IDs, resolve the stored path, retain enablement when requested and export both actions.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "tests/wallpaper-slot-selection.spec.ts"
+          ],
+          "mapping": "selectRecent trims the ID, looks up the native recent list, validates the stored path and checks the revision. It restores a Workshop artwork ID only under the current root. Both selections enter through handleAction and use the active native wallpaper."
+        }
+      ]
+    },
+    {
+      "file": "vendor/wallpaper/slot-media-resolver.mjs",
+      "gitBlob": "dc41f38d0d690c8dbba4aa215bf31d6573fb66ed",
+      "sha256": "09a1fef609a25aa9534d968e775d482bcd08b924873300169e1737e5d91953ea",
+      "bytes": 7544,
+      "lines": 154,
+      "segments": [
+        {
+          "id": "resolver-dependencies",
+          "startLine": 1,
+          "endLine": 21,
+          "sha256": "bd2ac186b93d9fa14069ed5bd78a5de40d4fca0fa916773db9d99d05a33d9f6c",
+          "behavior": "Import media, companion, cache and Steam validators and bind the slot, stream, Blob and lifecycle dependencies.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-workshop.ts",
+            "src/theme/host/wallpaper-config-file.ts"
+          ],
+          "mapping": "WallpaperService owns file descriptors, active media, cache and stream actions. The Workshop module receives its validator as a callback. The config adapter projects legacy slots without binding a second mutable slot store."
+        },
+        {
+          "id": "bounded-depth-companions",
+          "startLine": 22,
+          "endLine": 31,
+          "sha256": "c923388d1949a91b3a508dd759bf4ca7d6c665fd27af0191a9eaf8a9695cd899",
+          "behavior": "Attach foreground and depth assets to resolved media and enforce the companion byte cap.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "openCompanion checks sibling .fg.png and .depth.png files, canonical identity, PNG type and an 8 MiB limit. The native route validates the enabled image and opaque ID on request rather than decorating every media record."
+        },
+        {
+          "id": "builtin-local-and-empty-source",
+          "startLine": 32,
+          "endLine": 40,
+          "sha256": "8182949e9b8da2ce366cce5e6514c67efa5bbf6448c5f68590f71fb2103bbea5",
+          "behavior": "Empty, builtin and unknown sources yield no media. A nonempty local source is validated before its companions are resolved.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-config-file.ts",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "The config adapter projects the active source and the service validates local paths. Builtins have no active file. Legacy slot metadata alone cannot grant a Workshop path. Companion reads are separate from local selection."
+        },
+        {
+          "id": "rendered-cache-source",
+          "startLine": 41,
+          "endLine": 46,
+          "sha256": "797a0babf71dfa8807942e739687aa434b9eb4f4b47d85ae316e079bf7e397fc",
+          "behavior": "Validate explicitly baked or rendered-cache videos with a dedicated validator, without attaching companions.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "The native recording path must match the cache location, filename and item identity for recording reuse. readSceneRecording validates the video within that directory. Companion routes only accept image media. Imported baked flags do not authorize files."
+        },
+        {
+          "id": "authorized-workshop-item-boundary",
+          "startLine": 47,
+          "endLine": 59,
+          "sha256": "a295e1431870e69e26724297260c081eb56e6faa1acfcd3e546dd89ae12d3085",
+          "behavior": "Require an authorized root and valid Workshop ID. Resolve the real item directory strictly beneath the root and bind validation to it.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-workshop.ts",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/shared/wallpaper-workshop.ts"
+          ],
+          "mapping": "Scanning and findSteamItem check the canonical root and item directory. inspectWorkshopEntry also requires a numeric ID matching the directory name. Candidate validators receive the item directory. Replacements come from bounded metadata in that directory and must be single-link regular files."
+        },
+        {
+          "id": "scene-and-live-image-recovery",
+          "startLine": 60,
+          "endLine": 78,
+          "sha256": "5dba1ff8394f1dd523640c0b7515cfb7a79f3c320ceb9d7e18005d5f7d242096",
+          "behavior": "Prefer an in-item source image, otherwise consult the authorized preview. A live scene can have no image; a pending scene without one fails.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-workshop.ts",
+            "src/theme/host/wallpaper-service.ts",
+            "tests/wallpaper-slot-selection.spec.ts"
+          ],
+          "mapping": "The entry keeps its scanned image while available. Changed files are revalidated. A missing or rejected image triggers a read of the same project type and a search through the declared preview then conventional image names. The service reopens the result under the item. Missing live previews are not representable in the native catalog."
+        },
+        {
+          "id": "ordinary-workshop-path",
+          "startLine": 79,
+          "endLine": 85,
+          "sha256": "2666b1af448a7bc3b4456a058bede1ff0fdd0e30ce830be3d503040306641d23",
+          "behavior": "Reject a missing ordinary Steam path and validate a supplied path in the item before adding companions.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-workshop.ts",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "The client supplies an ID and catalog version. A payload path cannot override the item. When the scanned asset fails, the native selector may recover another same-item candidate. With none it yields an empty path and selection fails validation before activation."
+        },
+        {
+          "id": "refresh-and-canonicalize-dark",
+          "startLine": 86,
+          "endLine": 101,
+          "sha256": "451c4ccb004cc65c78164b052310787d8c2d106b1a0fc4a8673f6d5cc408a992",
+          "behavior": "Refresh dark media, clear light media, update the canonical source path and baked flags on success or record the first validation error.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-config-file.ts"
+          ],
+          "mapping": "The active wallpaper stores a validated real path. Legacy light metadata is retained but inactive. Native recording selection uses scene identity and media type. A failed new selection preserves the active config rather than clearing a runtime slot."
+        },
+        {
+          "id": "active-media-projection",
+          "startLine": 102,
+          "endLine": 115,
+          "sha256": "19eec4b76ee20298fc72589123147c4ebeedcc0616950e092f3343da01d38122",
+          "behavior": "Publish the active dark media and error, project path and media type, or clear those fields for a builtin.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-config-file.ts"
+          ],
+          "mapping": "The native service exposes its flat current selection and the compatibility layer handles legacy dark projection. There is no separate live slot map or independent media-error callback."
+        },
+        {
+          "id": "blob-target-and-path-match",
+          "startLine": 116,
+          "endLine": 130,
+          "sha256": "f95612f48d76931a2515f45671d8e5673cce3d16271735c698dbd764ce9338d3",
+          "behavior": "Reject disposal, resolve the slot or active target, check the requested path including realpath aliases and reject an empty target.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "tests/wallpaper-slot-selection.spec.ts"
+          ],
+          "mapping": "getMediaBlob compares the expected path to the active path using wallpaperPathKey and rejects a stale path or no media. It uses request cancellation rather than a disposed flag and does not resolve an arbitrary supplied alias or select a second slot."
+        },
+        {
+          "id": "blob-type-and-byte-cap",
+          "startLine": 131,
+          "endLine": 138,
+          "sha256": "e90f5cc09ac1ba1da19536aedf0c2e3c278c9e5020eafc42474c6f21ffd46633",
+          "behavior": "Validate the target, restrict Blob fallback to images and reject input over 8 MiB.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "openWallpaperMedia validates the opened descriptor and the Blob read enforces the same size cap. Native getMediaBlob also allows small videos and returns native error codes. This is outside Workshop candidate resolution."
+        },
+        {
+          "id": "blob-serialization-and-cleanup",
+          "startLine": 139,
+          "endLine": 154,
+          "sha256": "2aca7019b5f488aca498976f8498f0fd3aa164008820b6114b2d4c4b255c3a3b",
+          "behavior": "Share in-flight reads by revision and path, wait for earlier reads, check disposal, clear only the matching entry and export resolver methods.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "Native getMediaBlob checks the request signal and active path while reading and closes the descriptor in finally. It does not serialize all reads or deduplicate equal revision/path requests. The service owns the public actions."
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "environment": "Node 24.19.0, focused Vitest with PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1. Temporary local Workshop trees and test config files, no Host process. Renderer interaction was disabled or mocked.",
+    "checks": [
+      {
+        "file": "tests/wallpaper-slot-selection.spec.ts",
+        "passed": 8,
+        "scope": "Case and key precedence, web exclusion, moved and invalid media, image-only previews, item boundaries, hard links, preserved config, Blob target and recent identity. Direct upstream comparisons cover video versus cover with auto-enable off and pending scene preview lookup on a cache miss."
+      },
+      {
+        "file": "tests/wallpaper-gallery.client.spec.ts",
+        "passed": 7,
+        "scope": "Authorized catalog publication, stale roots and versions, recent media, gallery persistence and undo."
+      },
+      {
+        "file": "tests/wallpaper-scene-bake.spec.ts",
+        "passed": 20,
+        "scope": "Mock renderer, recording cache identity and validation, preferBaked, fallback, recipe migration, cancellation and failed persistence."
+      }
+    ],
+    "types": "Strict no-emit diagnostics for the focused test and its imports were identical with the current Workshop module and its HEAD version substituted in memory. Existing errors remain in wallpaper-config-file.ts:236 and wallpaper-service.ts:163,201,821."
+  },
+  "limitations": [
+    "Full source coverage is not runtime parity. No real Steam library, installed Host, live capture, physical renderer or full build was exercised.",
+    "Catalog kind and preview availability are scan snapshots. File metadata is probed on path access, including catalog enumeration. Unchanged size and mtime skip early content revalidation; final service validation can still reject the path. A rescan discovers newly available entries.",
+    "Recovery applies to Workshop entry reads, not an arbitrary persisted Steam path, recent path or an already playing stream. The native catalog requires a playable file or preview. The upstream previewless live and pending success cases remain distinct.",
+    "The native single active wallpaper, bridge lifetime, small-video Blob support and independent Blob reads remain service-owned. No general slot service or upstream write queue was added."
+  ]
+}

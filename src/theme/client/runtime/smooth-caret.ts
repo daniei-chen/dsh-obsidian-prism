@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Portions adapted from Obsidian Prism smooth-caret.js, Copyright (C) RMvdesi.
 // Modified 2026-12-12: native selection fallbacks, geometry and cancellable lifetime.
-import type { PrismDomObservation } from './dom-observation.ts'
+// Modified 2026-12-15: beta.10 break anchors, visibility and bounded layout reuse.
+import { readPrismResizeBox, type PrismDomObservation } from './dom-observation.ts'
 
 /**
  * FastDOM read/write-separated Smooth Typing Caret engine for DSH `[data-composer-card]`.
@@ -50,6 +51,7 @@ const validRect = (rect: DOMRect | undefined | null): rect is DOMRect => Boolean
   && Number.isFinite(rect.left) && Number.isFinite(rect.top) && Number.isFinite(rect.height) && rect.height > 0)
 const isBlock = (node: Node): boolean => node.nodeType === 1 && BLOCK_RE.test(node.nodeName)
 const isDecorator = (node: Node): boolean => node.nodeType === 1
+  && node.nodeName !== 'BR'
   && (node as Element).matches('[contenteditable="false"], [data-lexical-decorator]')
 type CaretBatch = Pick<PrismDomObservation, 'measure' | 'mutate' | 'observeSize'>
 
@@ -61,6 +63,8 @@ export class SmoothCaretController {
   private readonly prevTransforms = new WeakMap<HTMLElement, string>()
   private readonly prevScroll = new WeakMap<HTMLElement, string | undefined>()
   private readonly prevEmpty = new WeakMap<HTMLElement, boolean | undefined>()
+  private lastPaint?: { measurement: CaretMeasurement; at: number }
+  private emptyAnchor?: { editor: HTMLElement; br: Element; metrics: string; x: number; y: number; height: number }
   private readonly transitionFrames = new Map<HTMLElement, number>()
   private typingTimer: ReturnType<typeof setTimeout> | null = null
   private typingCaret: HTMLElement | undefined
@@ -90,7 +94,11 @@ export class SmoothCaretController {
     } else this.schedule(true)
   }
 
-  private readonly onSelectOrFocus = (): void => {
+  private readonly onSelection = (): void => {
+    this.queue(false)
+  }
+
+  private readonly onGeometryOrFocus = (): void => {
     this.schedule(false)
   }
 
@@ -138,15 +146,15 @@ export class SmoothCaretController {
     if (this.destroyed || this.doc === undefined || this.attached) return
     this.attached = true
     this.doc.addEventListener('input', this.onInput, true)
-    this.doc.addEventListener('selectionchange', this.onSelectOrFocus, true)
-    this.doc.addEventListener('focusin', this.onSelectOrFocus, true)
+    this.doc.addEventListener('selectionchange', this.onSelection, true)
+    this.doc.addEventListener('focusin', this.onGeometryOrFocus, true)
     this.doc.addEventListener('focusout', this.onCompositionOrFocusEnd, true)
     this.doc.addEventListener('compositionstart', this.onCompositionStart, true)
     this.doc.addEventListener('compositionend', this.onCompositionOrFocusEnd, true)
-    this.doc.addEventListener('scroll', this.onSelectOrFocus, true)
-    this.doc.addEventListener('visibilitychange', this.onSelectOrFocus)
-    this.doc.defaultView?.addEventListener('resize', this.onSelectOrFocus)
-    this.doc.defaultView?.addEventListener('ag-prism-composer-geom-dirty', this.onSelectOrFocus)
+    this.doc.addEventListener('scroll', this.onGeometryOrFocus, true)
+    this.doc.addEventListener('visibilitychange', this.onGeometryOrFocus)
+    this.doc.defaultView?.addEventListener('resize', this.onGeometryOrFocus)
+    this.doc.defaultView?.addEventListener('ag-prism-composer-geom-dirty', this.onGeometryOrFocus)
   }
 
   /** Detach event listeners and remove all rendered smooth caret nodes. */
@@ -155,15 +163,15 @@ export class SmoothCaretController {
     /* v8 ignore next -- SSR guard */
     if (this.doc !== undefined) {
       this.doc.removeEventListener('input', this.onInput, true)
-      this.doc.removeEventListener('selectionchange', this.onSelectOrFocus, true)
-      this.doc.removeEventListener('focusin', this.onSelectOrFocus, true)
+      this.doc.removeEventListener('selectionchange', this.onSelection, true)
+      this.doc.removeEventListener('focusin', this.onGeometryOrFocus, true)
       this.doc.removeEventListener('focusout', this.onCompositionOrFocusEnd, true)
       this.doc.removeEventListener('compositionstart', this.onCompositionStart, true)
       this.doc.removeEventListener('compositionend', this.onCompositionOrFocusEnd, true)
-      this.doc.removeEventListener('scroll', this.onSelectOrFocus, true)
-      this.doc.removeEventListener('visibilitychange', this.onSelectOrFocus)
-      this.doc.defaultView?.removeEventListener('resize', this.onSelectOrFocus)
-      this.doc.defaultView?.removeEventListener('ag-prism-composer-geom-dirty', this.onSelectOrFocus)
+      this.doc.removeEventListener('scroll', this.onGeometryOrFocus, true)
+      this.doc.removeEventListener('visibilitychange', this.onGeometryOrFocus)
+      this.doc.defaultView?.removeEventListener('resize', this.onGeometryOrFocus)
+      this.doc.defaultView?.removeEventListener('ag-prism-composer-geom-dirty', this.onGeometryOrFocus)
     }
     this.composingEditor = undefined
     this.watchEditorSize(undefined)
@@ -172,6 +180,8 @@ export class SmoothCaretController {
   }
 
   private cancelPendingPaint(): void {
+    this.lastPaint = undefined
+    this.emptyAnchor = undefined
     this.cancelFrames()
     this.clearTyping()
     this.pendingTyping = false
@@ -209,14 +219,24 @@ export class SmoothCaretController {
     const epoch = ++this.sizeEpoch
     if (editor === undefined) return
     const targets = new Set([editor, editor.parentElement, editor.closest('[data-input-scroll]'), editor.closest('[data-composer-card]')])
-    const onResize = () => {
-      if (this.sizeEpoch === epoch && this.resizeTarget === editor && editor.isConnected) this.schedule(false)
+    const sizes = new Map<Element, { width: number; height: number; source: string }>()
+    const onResize = (target: Element, entry?: ResizeObserverEntry) => {
+      if (this.sizeEpoch !== epoch || this.resizeTarget !== editor || !editor.isConnected) return
+      const size = readPrismResizeBox(entry), previous = sizes.get(target)
+      if (size && previous?.source === size.source && Math.abs(size.width - previous.width) < 0.5
+        && Math.abs(size.height - previous.height) < 0.5) return
+      if (size) sizes.set(target, size)
+      else sizes.delete(target)
+      this.schedule(false)
     }
     try {
       if (this.batch?.observeSize) {
-        for (const target of targets) if (target) this.sizeReleases.push(this.batch.observeSize(target, onResize))
+        for (const target of targets) if (target) this.sizeReleases.push(this.batch.observeSize(target, entry => onResize(target, entry)))
       } else if (typeof ResizeObserver === 'function') {
-        this.resizeObserver = new ResizeObserver(onResize)
+        this.resizeObserver = new ResizeObserver(entries => {
+          if (!entries?.length) onResize(editor)
+          else for (const entry of entries) onResize(entry.target, entry)
+        })
         for (const target of targets) if (target) this.resizeObserver.observe(target)
       }
     } catch {
@@ -231,6 +251,12 @@ export class SmoothCaretController {
    * @param isTyping - Whether triggered by typing input (pauses blink for 420ms).
    */
   schedule(isTyping = false): void {
+    // Explicit refreshes and geometry/input events always win over a coalesced selectionchange.
+    this.lastPaint = undefined
+    this.queue(isTyping)
+  }
+
+  private queue(isTyping: boolean): void {
     /* v8 ignore next -- destroyed/disabled/SSR guard */
     const doc = this.doc
     if (this.destroyed || !this.enabled || doc === undefined) return
@@ -243,6 +269,7 @@ export class SmoothCaretController {
       this.cancelMeasure = batch.measure(this.batchKey, () => {
         if (!this.canPaint(epoch)) return
         this.cancelMeasure = undefined
+        if (this.canSkipSelection(doc)) return
         const measurements = this.measureAll(doc)
         const typing = this.pendingTyping
         this.cancelMutate = batch.mutate(this.batchKey, () => {
@@ -261,13 +288,9 @@ export class SmoothCaretController {
       this.rafId = requestAnimationFrame(() => {
         if (!this.canPaint(epoch)) return
         this.rafId = 0
-        this.syncNow(this.pendingTyping)
-        this.pendingTyping = false
+        if (!this.canSkipSelection(doc)) this.syncNow()
       })
-    } else {
-      this.syncNow(this.pendingTyping)
-      this.pendingTyping = false
-    }
+    } else if (!this.canSkipSelection(doc)) this.syncNow()
   }
 
   /**
@@ -299,14 +322,30 @@ export class SmoothCaretController {
   }
 
   private selectionStamp(editor: HTMLElement, doc: Document): readonly unknown[] {
+    const host = editor.parentElement
+    const context = [doc.defaultView?.devicePixelRatio, doc.activeElement, host?.parentElement,
+      host?.className, host?.getAttribute('style'), editor.className, editor.getAttribute('style'), editor.dir,
+      editor.childNodes.length, editor.firstChild, editor.lastChild]
     if (editor.tagName === 'TEXTAREA') {
       const textarea = editor as HTMLTextAreaElement
-      return [textarea.selectionStart, textarea.selectionEnd]
+      const mirror = host?.querySelector('[data-input-mirror]')
+      return [...context, textarea.selectionStart, textarea.selectionEnd, textarea.value, mirror, mirror?.firstChild?.nodeValue]
     }
     const selection = doc.getSelection()
-    if (!selection?.rangeCount) return []
+    if (!selection?.rangeCount) {
+      // A native editor can replace a nested placeholder without moving the
+      // outer paragraph or creating a selection. Recheck the empty line too.
+      const line = editor.firstChild, child = line?.firstChild
+      return [...context, line?.childNodes.length, child, child?.childNodes.length, child?.firstChild,
+        line?.nodeValue, child?.nodeValue, child?.firstChild?.nodeValue]
+    }
     const range = selection.getRangeAt(0)
-    return [selection.rangeCount, range.startContainer, range.startOffset, range.endContainer, range.endOffset, range.collapsed]
+    const node = range.startContainer, parent = node === editor ? null : node.parentNode
+    const previous = node.nodeType === 1 && range.startOffset > 0 ? node.childNodes[range.startOffset - 1]
+      : node === editor ? null : node.previousSibling ?? (parent && parent !== editor && !isBlock(parent) ? parent.previousSibling : null)
+    return [...context, selection.rangeCount, node, range.startOffset, range.endContainer, range.endOffset, range.collapsed,
+      node.nodeValue, node.childNodes.length, parent, parent?.childNodes.length, parent === editor ? null : parent?.parentNode?.childNodes.length,
+      previous, previous?.nodeValue, previous?.childNodes.length, previous?.firstChild?.nodeValue]
   }
 
   private selectionUnchanged(measurement: CaretMeasurement, doc: Document): boolean {
@@ -316,7 +355,25 @@ export class SmoothCaretController {
     } catch { return false }
   }
 
+  private scrollKey(editor: HTMLElement, host: HTMLElement, left = host.scrollLeft, top = host.scrollTop): string {
+    return `${editor.scrollLeft},${editor.scrollTop},${left},${top}`
+  }
+
+  private canSkipSelection(doc: Document): boolean {
+    if (!this.lastPaint || this.pendingTyping) return false
+    const { measurement, at } = this.lastPaint, age = Date.now() - at
+    const { editor, host } = measurement, caret = this.caretNodes.get(host)
+    return age >= 0 && age < 250 && editor.parentElement === host && this.isEligible(editor, doc)
+      && caret?.parentElement === host && !caret.hidden && caret.getAttribute('data-ag-cs-caret-visible') === '1'
+      && editor.getAttribute('data-ag-cs-smooth-caret') === '1' && this.selectionUnchanged(measurement, doc)
+      && measurement.scrollKey === this.scrollKey(editor, host)
+  }
+
   private measureAll(doc: Document): CaretMeasurement[] {
+    // Only a committed paint may suppress work. A changed selection, including
+    // a large jump, always gets fresh geometry rather than a cached rectangle.
+    this.lastPaint = undefined
+    if (this.emptyAnchor && !this.isEligible(this.emptyAnchor.editor, doc)) this.emptyAnchor = undefined
     const editors = doc.querySelectorAll<HTMLElement>(EDITOR_SELECTOR)
     const results: CaretMeasurement[] = []
     for (const editor of editors) {
@@ -330,15 +387,16 @@ export class SmoothCaretController {
       try {
         const hostRect = host.getBoundingClientRect()
         if (!Number.isFinite(hostRect.left) || !Number.isFinite(hostRect.top)) throw new Error('Unavailable caret host geometry')
-        const box = this.measureCaretBox(editor, doc, hostRect)
+        const hostLeft = host.clientLeft, scrollLeft = host.scrollLeft, scrollTop = host.scrollTop
+        const box = this.measureCaretBox(editor, doc, hostRect, hostLeft)
         results.push({
           editor,
           host,
           focused: true,
           box,
-          hostLeft: hostRect.left + host.clientLeft - host.scrollLeft,
-          hostTop: hostRect.top + host.clientTop - host.scrollTop,
-          scrollKey: `${editor.scrollLeft},${editor.scrollTop},${host.scrollLeft},${host.scrollTop}`,
+          hostLeft: hostRect.left + hostLeft - scrollLeft,
+          hostTop: hostRect.top + host.clientTop - scrollTop,
+          scrollKey: this.scrollKey(editor, host, scrollLeft, scrollTop),
           selectionStamp: this.selectionStamp(editor, doc),
           empty: editor.tagName === 'TEXTAREA' ? (editor as HTMLTextAreaElement).value.length === 0 : !this.hasContent(editor),
         })
@@ -350,11 +408,13 @@ export class SmoothCaretController {
     return results
   }
 
-  private measureCaretBox(editor: HTMLElement, doc: Document, hostRect = editor.parentElement!.getBoundingClientRect()): CaretBox {
+  private measureCaretBox(
+    editor: HTMLElement, doc: Document, hostRect = editor.parentElement!.getBoundingClientRect(), hostBorder = editor.parentElement!.clientLeft,
+  ): CaretBox {
+    const host = editor.parentElement!
     const scrollContainer = editor.closest('[data-input-scroll]') ?? editor
     const edRect = editor.getBoundingClientRect()
-    const boundsRect = scrollContainer === editor ? edRect : scrollContainer.getBoundingClientRect()
-    const host = editor.parentElement!
+    const boundsRect = scrollContainer === editor ? edRect : scrollContainer === host ? hostRect : scrollContainer.getBoundingClientRect()
     const cs = typeof getComputedStyle === 'function' ? getComputedStyle(editor) : null
     const padL = Number.parseFloat(cs?.paddingLeft || '16') || 0
     const padT = Number.parseFloat(cs?.paddingTop || '4') || 0
@@ -363,6 +423,11 @@ export class SmoothCaretController {
     const lineHeight = Number.parseFloat(cs?.lineHeight || '22') || 22
     const glyphHeight = Math.max(16, Math.min(24, Math.round(fontSize * 1.28)))
     const emptyTop = padT + Math.max(0, Math.round((Math.min(28, lineHeight) - glyphHeight) / 2))
+    const metrics = `${fontSize}:${lineHeight}:${padL}:${padT}:${padR}:${cs?.direction}`
+    const anchor = this.emptyAnchor
+    if (anchor && (anchor.editor !== editor || anchor.metrics !== metrics || !this.isEmptyBreak(editor, anchor.br))) {
+      this.emptyAnchor = undefined
+    }
     const invisible = (): CaretBox => ({ visible: false, left: 0, top: 0, height: lineHeight })
 
     const checkBounds = (box: CaretBox): CaretBox => {
@@ -378,13 +443,16 @@ export class SmoothCaretController {
       // A collapsed Range after trailing spaces may extend beyond the editor's
       // visible inline area. Keep the 2px stroke inside the input at any DPI.
       const clips = [
-        { rect: boundsRect, width: scrollContainer.clientWidth, border: scrollContainer.clientLeft },
         { rect: edRect, width: editor.clientWidth, border: editor.clientLeft },
-        { rect: hostRect, width: host.clientWidth, border: host.clientLeft },
-      ].filter(clip => clip.rect.width > 0)
-      if (clips.length) {
-        const left = Math.max(...clips.map(clip => clip.rect.left + clip.border))
-        const right = Math.min(...clips.map(clip => clip.rect.left + clip.border + (clip.width || clip.rect.width)))
+        { rect: hostRect, width: host.clientWidth, border: hostBorder },
+      ]
+      if (scrollContainer !== editor && scrollContainer !== host) {
+        clips.push({ rect: boundsRect, width: scrollContainer.clientWidth, border: scrollContainer.clientLeft })
+      }
+      const visible = clips.filter(clip => clip.rect.width > 0)
+      if (visible.length) {
+        const left = Math.max(...visible.map(clip => clip.rect.left + clip.border))
+        const right = Math.min(...visible.map(clip => clip.rect.left + clip.border + (clip.width || clip.rect.width)))
         return { ...box, left: Math.max(left, Math.min(box.left, right - padR - 2)) }
       }
       return box
@@ -446,33 +514,42 @@ export class SmoothCaretController {
       // The insertion edge belongs outside the atom's padding.
       const atom = chip && chip !== editor && editor.contains(chip) ? chip
         : previous?.nodeType === 1 && (isDecorator(previous) || !isBlock(previous)) && previous.nodeName !== 'BR' ? previous as Element : null
-      if (atom) {
-        const edge = this.elementEdge(atom, true, rtl, glyphHeight)
-        if (edge) return checkBounds(edge)
-      }
-
+      const atomEdge = atom && this.elementEdge(atom, true, rtl, glyphHeight)
+      const followsBlock = atom && atom === previous && isBlock(atom)
+      if (atomEdge && !followsBlock) return checkBounds(atomEdge)
       const measured = this.rangeRect(range)
+      // A native insertion point on the next line wins over a block decorator.
+      if (atomEdge && (!measured || measured.top < atomEdge.top + atomEdge.height - 2)) return checkBounds(atomEdge)
       if (measured) {
-        if (offset === 0 || node.nodeType === 3 && BLANK_RE.test(node.textContent ?? '')) {
-          const edge = this.measureSelectionEdge(range, rtl, editor, glyphHeight)
+        if (!atom && (offset === 0 || node.nodeType === 3 && BLANK_RE.test(node.nodeValue ?? '')
+          || previous?.nodeType === 3 && BLANK_RE.test(previous.nodeValue ?? ''))) {
+          const edge = this.measureSelectionEdge(range, rtl, editor, glyphHeight, true)
           if (edge && Math.abs(measured.top - edge.top) < Math.max(glyphHeight, edge.height)
             && (rtl ? measured.left > edge.left + 2 : measured.left < edge.left - 2)) {
-            return checkBounds({ visible: true, left: edge.left, top: measured.top, height: measured.height })
+            return checkBounds({ visible: true, left: edge.left + (rtl ? -1 : 1), top: measured.top, height: measured.height })
           }
         }
         return checkBounds({ visible: true, left: measured.left, top: measured.top, height: measured.height })
       }
+      const breakBox = (br: Element, left: number, top: number, height: number): CaretBox => {
+        // Only a solitary placeholder is a reusable empty line. Never carry the
+        // position of a later line into a cleared editor.
+        if (height < 36 && edRect.height > 0 && this.isEmptyBreak(editor, br)) {
+          this.emptyAnchor = { editor, br, metrics, x: left - edRect.left, y: top - edRect.top, height }
+        }
+        return checkBounds({ visible: true, left, top, height })
+      }
       const current = node.nodeName === 'BR' ? node : node.nodeType === 1 ? node.childNodes[offset] : undefined
       if (current?.nodeName === 'BR') {
         const r = (current as Element).getBoundingClientRect()
-        if (validRect(r)) return checkBounds({ visible: true, left: r.left, top: r.top, height: r.height })
+        if (validRect(r)) return breakBox(current as Element, r.left, r.top, r.height)
       }
       if (previous?.nodeName === 'BR') {
         const br = previous as Element, r = br.getBoundingClientRect()
         if (validRect(r)) {
           const managed = br.hasAttribute('data-lexical-managed-linebreak') || node.childNodes.length === 1
-          const parentRect = (node as Element).getBoundingClientRect()
-          return checkBounds({ visible: true, left: parentRect.left, top: managed ? r.top : r.bottom, height: r.height })
+          const parentRect = node === editor ? edRect : (node as Element).getBoundingClientRect()
+          return breakBox(br, parentRect.left > 0 ? parentRect.left : r.left, managed ? r.top : r.bottom, r.height)
         }
       }
       // Empty native anchor text can follow an inline chip. Walk only the
@@ -486,15 +563,31 @@ export class SmoothCaretController {
     }
 
     if (this.hasContent(editor)) return invisible()
+    if (this.emptyAnchor) {
+      const anchor = this.emptyAnchor
+      return checkBounds({ visible: true, left: edRect.left + anchor.x, top: edRect.top + anchor.y, height: anchor.height })
+    }
     return checkBounds({ visible: true, left: edRect.left + padL, top: edRect.top + emptyTop, height: glyphHeight })
   }
 
+  private isEmptyBreak(editor: HTMLElement, br: Element): boolean {
+    let child: Node = editor
+    for (let depth = 0; depth < 3 && child.childNodes.length === 1; depth++) {
+      child = child.firstChild!
+      if (child === br) return true
+      if (isDecorator(child)) break
+    }
+    return false
+  }
+
   private hasContent(editor: HTMLElement): boolean {
-    const stack: Node[] = [...editor.childNodes]
-    for (let seen = 0; stack.length; seen++) {
-      if (seen >= 64) return true
+    const stack: Node[] = [editor]
+    let seen = 0
+    while (stack.length) {
       const node = stack.pop()!
-      if (isDecorator(node) || node.nodeType === 3 && !BLANK_RE.test(node.textContent ?? '')) return true
+      if (node !== editor && (isDecorator(node) || node.nodeType === 3 && !BLANK_RE.test(node.nodeValue ?? ''))) return true
+      seen += node.childNodes.length
+      if (seen >= 64) return true
       stack.push(...node.childNodes)
     }
     return false
@@ -514,15 +607,18 @@ export class SmoothCaretController {
     return { visible: true, left: after !== rtl ? r.right : r.left, top: r.top + (r.height - height) / 2, height }
   }
 
-  private measureSelectionEdge(range: Range, rtl: boolean, editor: HTMLElement, glyphHeight: number): CaretBox | null {
-    if (typeof range.cloneRange !== 'function') return null
-    const fragment = range.cloneRange()
+  private measureSelectionEdge(range: Range, rtl: boolean, editor: HTMLElement, glyphHeight: number, elementOnly = false): CaretBox | null {
     let node = range.startContainer
     let offset = range.startOffset
     let after = offset > 0
-    if (node.nodeType === 3 && (offset === 0 || BLANK_RE.test(node.textContent ?? '')) || node.nodeType === 1 && offset === 0) {
+    const previous = node.nodeType === 1 && offset > 0 ? node.childNodes[offset - 1] : null
+    if (previous?.nodeType === 3 || node.nodeType === 3 && (offset === 0 || BLANK_RE.test(node.textContent ?? '')) || node.nodeType === 1 && offset === 0) {
       let found: Node | undefined
-      for (let steps = 0; node !== editor && steps < 24; steps++) {
+      if (previous) {
+        node = previous
+        if (!BLANK_RE.test(previous.nodeValue ?? '')) found = previous
+      }
+      for (let steps = 0; !found && node !== editor && steps < 24; steps++) {
         if (isBlock(node)) break
         if (node.previousSibling) {
           node = node.previousSibling
@@ -535,13 +631,20 @@ export class SmoothCaretController {
       }
       if (!found) return null
       node = found
+      if (node.nodeType === 1) return this.elementEdge(node as Element, true, rtl, glyphHeight)
       offset = node.nodeType === 3 ? (node.textContent ?? '').replace(/[\u200b\ufeff]+$/, '').length : node.childNodes.length
       after = true
-      if (node.nodeType === 1) return this.elementEdge(node as Element, true, rtl, glyphHeight)
     }
+    if (elementOnly || typeof range.cloneRange !== 'function') return null
+    const fragment = range.cloneRange()
     if (node.nodeType === 3) {
       const length = node.textContent?.length ?? 0
       if (length === 0) return null
+      if (node !== range.startContainer) {
+        fragment.setStart(node, offset); fragment.collapse(true)
+        const end = this.rangeRect(fragment)
+        if (end) return { visible: true, left: end.left, top: end.top, height: Math.min(28, end.height) }
+      }
       fragment.setStart(node, after ? offset - 1 : 0)
       fragment.setEnd(node, after ? offset : 1)
     } else {
@@ -572,6 +675,8 @@ export class SmoothCaretController {
         this.restoreEditor(m.editor)
         const caret = this.caretNodes.get(m.host)
         if (caret !== undefined) {
+          // The opacity blink keyframes override ordinary opacity rules.
+          if (!caret.hidden) caret.hidden = true
           this.setAttr(caret, 'data-ag-cs-caret-visible', '0')
           if (this.typingCaret === caret) this.clearTyping()
         }
@@ -579,6 +684,7 @@ export class SmoothCaretController {
       }
 
       const caret = this.ensureCaretNode(m.host, doc)
+      if (caret.hidden) caret.hidden = false
       const relX = snapDevicePx(m.box.left - m.hostLeft, dpr)
       const relY = snapDevicePx(m.box.top - m.hostTop, dpr)
       const height = Math.max(15, snapDevicePx(m.box.height, dpr))
@@ -612,6 +718,7 @@ export class SmoothCaretController {
       this.prevEmpty.set(caret, m.empty)
       if (caret.style.height !== `${height}px`) caret.style.height = `${height}px`
       this.setAttr(caret, 'data-ag-cs-caret-visible', '1')
+      if (measurements.length === 1) this.lastPaint = { measurement: m, at: Date.now() }
 
       const duration = isTyping ? 420 : wasVisible && moved && Date.now() - this.blinkAt >= 60 ? 220 : 0
       if (duration) {
