@@ -1,0 +1,168 @@
+{
+  "date": "2026-12-15",
+  "version": "0.0.33",
+  "harness": "0.3.0-rc.2",
+  "completeParity": false,
+  "fullCheck": {
+    "files": 237,
+    "tests": 3413,
+    "pinnedFixtureRequired": true,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true
+  },
+  "nativeFunctionalChecks": 191,
+  "nativeGroups": {
+    "search": 7,
+    "caret": 13,
+    "horizon": 11,
+    "effort": 18,
+    "home": 8,
+    "ripple": 14,
+    "sidebar": 18,
+    "mascot": 16,
+    "update": 5,
+    "wallpaper": 55,
+    "enhancerHost": 26
+  },
+  "nativeInstallation": [
+    {
+      "phase": "first",
+      "checks": [
+        "Native Add Plugin installs the complete archive without manual extraction",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    },
+    {
+      "phase": "cold",
+      "checks": [
+        "Cold restart activates the package with no stale path or locale diagnostic",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    }
+  ],
+  "limits": [
+    "Isolated Harness web profiles and headless Chromium. The local model fixture did not receive user prompts. The 26 local Host checks after cold start are counted once in enhancerHost.",
+    "The installed visibility poller consumed controlled coverage values and a desktop marker. Blur was simulated while visible; pointer exit used Chromium mouse input. Draw counts are posts to a real Worker, not GPU frame acknowledgements or physical OS overlap measurements.",
+    "The Worker, WebGL2 draws and restored canvas readback ran in Chromium. Worker readiness and first-frame delivery were gated for observation. Palette inputs and messageerror were controlled. This does not measure physical display cadence.",
+    "Effort crystal fallback and recovery used controlled WebGL context events and real painted pixel readback. The color run covered the four levels offered by the fixture. No claim about hardware loss or unavailable model capabilities.",
+    "The local Workshop library exercised gallery, playback, selected presets and scene covers. Additional property formats and same-work reselection are covered by focused tests. No external scene capture or live Wallpaper Engine control is inferred.",
+    "Screenshots at 2048×1114, 1680×970 and 2560×1392 used the normal conversation layout, controlled long transcript height and real scrolling. Overlay layouts, physical OS coverage and hardware frame rates are outside this check.",
+    "An earlier wallpaper run stopped waiting for playback. A separate probe rejected the clip recorded inside the application page. Both synthetic VP8 clips were then recorded and decoded in a separate Chromium context before exercising the installed Host and renderer. Only the completed suite is counted.",
+    "The installed horizon check removed the canvas and compared composited pixels after automatic reattachment. Two direct WebGL2 losses were triggered via WEBGL_lose_context in a separate performance-mode browser context with OffscreenCanvas disabled. Lost-context timing during route switches and DPR-only changes were tested separately in focused cases, not by causing a GPU reset.",
+    "An initial caret run timed out during preparation of consecutive editable commands with the earlier plan draft visible. The successful run cleared each draft through native keyboard input and awaited release of both draft markers. Non-empty drafts remained protected.",
+    "Entry and manual update reads used GitHub before publication. Channel race responses and Inspector markup were controlled; no system Inspector was present. Installation covered Add Plugin and cold startup, not an in-place upgrade from v0.0.32."
+  ],
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "sourceReview": {
+    "trackedPaths": 750,
+    "bytes": 38928443,
+    "textFiles": 741,
+    "binaryFiles": 9,
+    "textLines": 542477,
+    "reviewedFiles": 127,
+    "partiallyReviewedFiles": 11,
+    "unreviewedFiles": 612,
+    "reviewedSegments": 3141,
+    "reviewedLines": 56659,
+    "unreviewedLines": 485818
+  },
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 52776,
+      "sha256": "d657792815c5a34eadbd7ea0bb0f1c74557e2ca86d4a6dd1bcfae7197a09dae7"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28780,
+      "sha256": "1cdbe094209c34a222d479a986a16117f754c88279d5fc871424f4ad1d176946"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 67160,
+      "sha256": "99e9c45710f33fe7f43cc72bac37a19650b4d721cddbbaf8c0c7d9e7e0c2ee22"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8626,
+      "sha256": "4a739c9c3ba8f4b54ecd92c99243399340c45dc2981c163dc9d8a7d1cd3cf30c"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 278990,
+      "sha256": "dd7be9e9f90ba9ee3887f4da94e4e2304e112685d0fa01b6a130eb02a2556099"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 298961,
+      "sha256": "4cce72d66386b608f640096848d3423c342f967d59a76b64f497647c4d66ddf6"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3415953,
+      "sha256": "32fb51d52658c6a5582489607834808d3a5a73725f7b116ece42b0ffbcf85690"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 47823,
+      "sha256": "1032c1f4fba028f6d38b302a9c805f46c77d509f52b0c7b1f11fb3f93a79ea52"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30727,
+      "sha256": "c9957be5292699ed75e9f19f8c09bd10c50bfeac0b96308338b193f1ae3c73b9"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 287708,
+      "sha256": "297334cfea8717acd821bf4062d36bdbd81c077c9b2dc068f92635f846aca482"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 299912,
+      "sha256": "550359e128df4d4f2b8ab5c4c3f86eeac1d29c2a3636aa5f3d0fc3924b9c95ea"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 352613,
+      "sha256": "be2d751ef1851438bb1ec2331d37ac383537f69b04320b7144fc14549c6241f9"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1761964,
+      "sha256": "957d1a772a06daa206df4ce64b6a5620177cf6e0e884976173d682addd675839"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 302260,
+      "sha256": "82aba277f692675bf87ea01c2c811a42a9882abd6005441f35ad19d891a0a902"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 306451,
+      "sha256": "fd0c22dd1070ee65fdb632253dcceb8365a047dc147838e21af21b32b5d34125"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 886949,
+      "sha256": "e09a0f2e1ccb7b1fa2103a124992a42522dad8a7ad0bf00c41934b1979561126"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 615102,
+      "sha256": "816c9c7e6163385ba8f7b727a1e7ad873b19802ccc4ae0767dd40fabbdd1b59c"
+    }
+  ],
+  "sha256": "452e733840ccfef1ef0f29b757e2e16ab3f6d77ea0e0f5b22ee59d994920d75a",
+  "bytes": 2590719,
+  "files": 30,
+  "nativeFunctionalEvidence": "docs/upstream-evidence/native-v0.0.33.json"
+}

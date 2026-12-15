@@ -113,13 +113,67 @@ try {
   await page.screenshot({ path: join(output, 'settings-search-390.png') })
   evidence.narrow = { width: 390, search: bounds }
   checks.push('search results and controls remain usable in the installed 390px native settings dialog')
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  const dependencies = [
+    ['sidebarCompact', 'sidebarRestyle', '侧边栏棱镜美化'],
+    ['sidebarNavFold', 'sidebarRestyle', '侧边栏棱镜美化'],
+    ['placeholderStyle', 'composerRestyle', '输入框棱镜卡片化'],
+  ]
+  const offButton = parent => dialog.locator(`[data-prism-setting="${parent}"][data-prism-setting-value="false"]`)
+  for (const parent of new Set(dependencies.map(([, parent]) => parent))) {
+    await search.fill(parent)
+    const off = offButton(parent)
+    if (await off.getAttribute('aria-pressed') !== 'true') {
+      const saved = page.waitForResponse(response => response.url().endsWith('/api/settings/mutate') && response.request().postData()?.includes(`"${parent}"`))
+      await off.click()
+      assert.equal((await saved).status(), 200)
+    }
+    await off.and(dialog.locator('[aria-pressed="true"]')).waitFor()
+  }
+  let writes = 0
+  const countWrite = request => { if (new URL(request.url()).pathname === '/api/settings/mutate') writes++ }
+  page.on('request', countWrite)
+  evidence.disabledParents = []
+  try {
+    for (const [child, parent, title] of dependencies) {
+      await search.fill(child)
+      await hits.getByText(child, { exact: true }).waitFor()
+      const selected = dialog.locator(`[data-prism-setting="${child}"][aria-pressed="true"]`)
+      await selected.waitFor()
+      assert.ok(await selected.isDisabled(), child)
+      const value = await selected.getAttribute('data-prism-setting-value')
+      const off = offButton(parent)
+      assert.ok(await off.isVisible(), `${child} reveals ${parent}`)
+      await dialog.getByText(`请先开启“${title}”。`, { exact: true }).waitFor()
+      await search.press('Enter')
+      assert.ok(await off.evaluate(node => node === document.activeElement && !!node.closest('[data-prism-search-focus="1"]')), child)
+      assert.equal(await off.getAttribute('aria-pressed'), 'true', parent)
+      assert.equal(await selected.getAttribute('data-prism-setting-value'), value, child)
+      assert.equal(writes, 0, `${child} must not save settings`)
+      evidence.disabledParents.push({ child, parent, value, focused: true })
+    }
+    await dialog.locator('[data-prism-search-focus="1"]').waitFor({ state: 'detached' })
+    evidence.disabledParentWrites = writes
+    assert.equal(writes, 0, 'no delayed settings writes after Enter')
+  } finally {
+    page.off('request', countWrite)
+  }
+  checks.push('Disabled sidebar and composer results explain the prerequisite and Enter focuses the selected parent without saving')
   assert.deepEqual(errors, [])
 } catch (error) {
   errors.push(error.message)
   await page.screenshot({ path: join(output, 'settings-search-failure.png') }).catch(() => {})
   throw error
 } finally {
-  if (original) { await restore().then(() => { evidence.settingsRestored = true }).catch(error => { errors.push(`Restore: ${error.message}`) }) }
+  if (original) {
+    try {
+      await restore()
+      evidence.settingsRestored = true
+    } catch (error) {
+      errors.push(`Restore: ${error.message}`)
+      process.exitCode = 1
+    }
+  }
   await writeFile(join(output, 'settings-search.json'), JSON.stringify({ checks, errors, evidence }, null, 2))
   await browser.close()
 }

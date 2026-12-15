@@ -21,6 +21,23 @@ const frames = [
 ]
 
 describe('installed beta.10 horizon renderers', () => {
+  it('applies the beta.10 direct GL pixel budget only to conversations and releases it again on shrink', () => {
+    const gl = {
+      createShader: () => ({}), shaderSource() {}, compileShader() {}, getShaderParameter: () => true,
+      createProgram: () => ({}), attachShader() {}, linkProgram() {}, getProgramParameter: () => true,
+      useProgram() {}, getUniformLocation: () => ({}), deleteProgram() {},
+    }
+    for (const conv of [true, false]) {
+      const canvas = { width: 0, height: 0, className: conv ? 'ag-cs-conv-glow' : 'home', getContext: () => gl }
+      const renderer = core.mountBrandHorizonGlow(canvas, { width: 1920, height: 540, dpr: 1.5 })
+      expect(renderer.mode).toBe('webgl2')
+      expect([canvas.width, canvas.height]).toEqual(conv ? [1279, 360] : [2880, 810])
+      renderer.resize(640, 160, 1.5)
+      expect([canvas.width, canvas.height]).toEqual([960, 240])
+      renderer.dispose()
+    }
+  })
+
   it('matches all twelve reference frames on one reused 2D canvas without carrying over a previous palette', () => {
     let pixels = new Uint8ClampedArray()
     const ctx = {

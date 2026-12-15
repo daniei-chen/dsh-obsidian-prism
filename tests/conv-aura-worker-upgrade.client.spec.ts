@@ -9,6 +9,7 @@ interface MountOptions {
   onUpgradeReady?: (probe: { ok: true }) => void
   onFirstFrame?: () => void
   onFallbackDone?: (reason: string) => void
+  onContextLost?: (event: Event) => void
 }
 
 interface Frame {
@@ -82,12 +83,13 @@ afterEach(() => {
   unmount = undefined
   document.body.replaceChildren()
   document.documentElement.removeAttribute(occlusion)
+  document.documentElement.removeAttribute('data-ag-cs-perf-mode')
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   vi.useRealTimers()
 })
 
-function mountConversation(probePassed = false, motion = true) {
+function mountConversation(probePassed = false, motion = true, rejectReplacementFrames = false) {
   vi.useFakeTimers()
   vi.advanceTimersByTime(100)
   const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
@@ -102,6 +104,7 @@ function mountConversation(probePassed = false, motion = true) {
   const mounts: ReturnType<typeof controlledMount>[] = []
   const mountManagedGlow = (options: MountOptions) => {
     const mount = controlledMount(options, probePassed)
+    if (rejectReplacementFrames && mounts.length) mount.paint.mockReturnValue(false)
     mounts.push(mount)
     return mount.glow
   }
@@ -156,6 +159,61 @@ function stageUpgrade({ controller, seat, view, mounts, passProbe } = mountConve
 }
 
 describe('native conversation Worker frame retention', () => {
+  it.each(['quality', 'eco'])('bounds unpainted retries across forced wakes and respects the %s fallback policy', mode => {
+    document.documentElement.setAttribute('data-ag-cs-perf-mode', mode)
+    const { mounts, controller } = mountConversation(false, false, true)
+    for (let loss = 0; loss < 5; loss++) {
+      mounts.at(-1)!.options.onContextLost!(new Event('webglcontextlost', { cancelable: true }))
+      controller.getInstance().wake(true)
+      vi.advanceTimersByTime(100)
+    }
+    expect(mounts.map(m => m.options.prefer2D)).toEqual([false, false, mode === 'quality', mode === 'quality'])
+    expect(visible(mounts.at(-1)!.canvas)).toBe(false)
+  })
+
+  it.each(['performance', 'eco'])('recovers repeated independent WebGL losses without requesting unavailable 2D in %s', mode => {
+    document.documentElement.setAttribute('data-ag-cs-perf-mode', mode)
+    const { mounts } = mountConversation(false, false)
+    for (let loss = 1; loss <= 4; loss++) {
+      const old = mounts[loss - 1]!
+      old.options.onContextLost!(new Event('webglcontextlost', { cancelable: true }))
+      vi.advanceTimersByTime(100)
+      expect(mounts).toHaveLength(loss + 1)
+      const next = mounts[loss]!
+      expect(next.options.prefer2D).toBe(false)
+      expect(next.paint).toHaveReturnedWith(true)
+      expect(visible(next.canvas)).toBe(true)
+      expect(old.canvas.isConnected).toBe(false)
+    }
+  })
+
+  it.each(['same-size', 'loading-gap', 'occluded'])('repairs a lost direct renderer across a %s route change before the retry fires', transition => {
+    const { controller, view, seat, mounts } = mountConversation(false, false)
+    const first = mounts[0]!
+    const { phaseAt } = controller.getInstance()
+    first.options.onContextLost!(new Event('webglcontextlost', { cancelable: true }))
+    expect(visible(first.canvas)).toBe(false)
+    if (transition === 'occluded') document.documentElement.setAttribute(occlusion, '1')
+    view.remove()
+    if (transition === 'loading-gap') controller.sync()
+    seat.append(view.cloneNode())
+    controller.sync()
+    vi.advanceTimersByTime(80)
+    if (transition === 'occluded') {
+      expect(mounts).toHaveLength(1)
+      document.documentElement.removeAttribute(occlusion)
+      controller.sync()
+    }
+    expect(mounts).toHaveLength(2)
+    expect(visible(mounts[1]!.canvas)).toBe(true)
+    expect(mounts[1]!.paint).toHaveReturnedWith(true)
+    expect(first.glow.dispose).toHaveBeenCalledOnce()
+    expect(controller.getInstance().phaseAt).toBe(phaseAt)
+    expect(seat.querySelectorAll('.ag-cs-conv-glow')).toHaveLength(1)
+    vi.advanceTimersByTime(80)
+    expect(mounts).toHaveLength(2)
+  })
+
   it.each([true, false])('recovers a pre-ready frame after an occluded route change (motion %s)', motion => {
     const { controller, view, mounts } = mountConversation(true, motion)
     const [worker] = mounts

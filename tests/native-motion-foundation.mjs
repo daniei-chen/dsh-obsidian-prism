@@ -216,12 +216,22 @@ try {
   const commands = await menu.locator('[data-prism-ctx-action]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-prism-ctx-action')))
   evidence.contextCommands = commands
   assert.ok(commands.includes('plan') && commands.includes('compact'))
+  await page.keyboard.press('Escape')
+  await menu.waitFor({ state: 'detached' })
   for (const command of commands.filter(value => value !== 'copy')) {
-    await editor.fill('')
+    // Each command is a separate user interaction. Clear the previous draft
+    // through the native editor and wait for its owner to release the draft.
+    await editor.focus()
+    await page.keyboard.press('Control+A')
+    await page.keyboard.press('Backspace')
+    await page.waitForFunction(() => document.querySelector('[data-composer-input]')?.textContent.trim() === ''
+      && !document.querySelector('[data-composer-card][data-has-draft="true"], [data-composer-draft="true"]'))
     await openProseMenu()
     await menu.locator(`[data-prism-ctx-action="${command}"]`).click()
-    await page.waitForFunction(command => document.querySelector('[data-composer-input]')?.textContent.startsWith('/' + command), command)
+    await page.waitForFunction(command => document.querySelector('[data-composer-input]')?.textContent.startsWith('/' + command)
+      || document.querySelector('[data-testid="prism-ctx-toast"]'), command)
     const draft = await editor.textContent()
+    assert.ok(draft.startsWith('/' + command), `${command} must reach the editable composer`)
     if (command === 'compact') assert.equal(draft, '/compact')
     else assert.ok(draft.includes('> ' + selected.trim().split(/\r?\n/)[0]), `${command} retains selected quote`)
   }

@@ -502,6 +502,81 @@ describe('real effort crystal pointer wake and lifetime', () => {
     expect(frames.size).toBe(1)
   })
 
+  it('aligns the painted 2D split with each native knob centre, including after resize', () => {
+    const state = effortSnapshot(['off', 'low', 'medium', 'high', 'max'].map(id => ({ id, name: id })))
+    const { track } = mount(false, { reduceMotion: true }, state)
+    const canvas = track.querySelector('canvas')!
+    const rects = vi.mocked(canvas.getContext('2d')!.fillRect)
+    for (const [index, centre] of [14, 62, 110, 158, 206].entries()) {
+      if (index > 0) track.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+      expect(track.getAttribute('aria-valuenow')).toBe(String(index))
+      expect(rects.mock.lastCall?.[2]).toBeCloseTo(centre, 5)
+    }
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(20, 0, 308, 28))
+    window.dispatchEvent(new Event('resize'))
+    expect(rects.mock.lastCall?.[2]).toBeCloseTo(294, 5)
+    expect(frames.size).toBe(0)
+  })
+
+  it('tracks nearby light relative to the moving knob and clears it immediately on leave or suspension', () => {
+    const { track, panel, handle } = mount()
+    const knob = track.querySelector<HTMLElement>('.ces-knob')!
+    const x = () => knob.style.getPropertyValue('--knob-px')
+    pointer(track, 'pointerenter', 200)
+    tick()
+    expect(x()).toBe('-6px')
+    pointer(track, 'pointermove', 149)
+    tick()
+    expect(x()).toBe('-9999px')
+    pointer(track, 'pointermove', 150)
+    tick()
+    expect(x()).toBe('-56px')
+    pointer(track, 'pointerleave')
+    expect(x()).toBe('-9999px')
+    pointer(track, 'pointerenter', 206)
+    tick()
+    expect(x()).toBe('0px')
+    document.documentElement.setAttribute(MOTION_OCCLUDED_ATTRIBUTE, '1')
+    window.dispatchEvent(new Event(MOTION_VISIBILITY_EVENT))
+    expect(x()).toBe('-9999px')
+    expect(frames.size).toBe(0)
+    document.documentElement.removeAttribute(MOTION_OCCLUDED_ATTRIBUTE)
+    window.dispatchEvent(new Event(MOTION_VISIBILITY_EVENT))
+    pointer(track, 'pointerenter', 205)
+    tick()
+    expect(x()).toBe('-1px')
+    const draws = handle.getDebugState().drawCount
+    panel.setAttribute('data-state', 'closed')
+    tick()
+    expect(frames.size).toBe(0)
+    expect(handle.getDebugState().drawCount).toBe(draws)
+    expect(x()).toBe('-9999px')
+  })
+
+  it.each([
+    { down: 206, up: 20, index: '0', offset: '6px', submissions: 1 },
+    { down: 14, up: 200, index: '1', offset: '-6px', submissions: 0 },
+  ])('uses the release point for the rim without a final move at $up', ({ down, up, index, offset, submissions }) => {
+    writeEffortSliderSettings({ motion: 'quick' })
+    const { track, select } = mount()
+    const knob = track.querySelector<HTMLElement>('.ces-knob')!
+    pointer(track, 'pointerdown', down)
+    tick()
+    track.dispatchEvent(new MouseEvent('pointerup', { clientX: up, clientY: 10, bubbles: true }))
+    tick()
+    expect(track.getAttribute('aria-valuenow')).toBe(index)
+    expect(select).toHaveBeenCalledTimes(submissions)
+    expect(knob.style.getPropertyValue('--knob-px')).toBe(offset)
+    expect(knob.style.getPropertyValue('--knob-py')).toBe('-4px')
+  })
+
+  it.each([{ reduceMotion: true }, { ambientIntensity: 0 }])('keeps knob lighting off for %o', overrides => {
+    const { track } = mount(false, overrides)
+    pointer(track, 'pointerenter', 202)
+    settle()
+    expect(track.querySelector<HTMLElement>('.ces-knob')!.style.getPropertyValue('--knob-px')).toBe('')
+  })
+
   it('uses one native frame for concurrent knob and crystal animation', () => {
     const { track } = mount()
     settle()
@@ -732,6 +807,15 @@ describe('real effort crystal pointer wake and lifetime', () => {
     document.dispatchEvent(new Event('visibilitychange'))
     settle()
     expect([canvas.width, canvas.height]).toEqual([380, 32])
+    const draws = handle.getDebugState().drawCount
+    panel.setAttribute('data-state', 'closed')
+    resize(canvas, 420, 32)
+    expect(handle.getDebugState().drawCount).toBe(draws)
+    expect(frames.size).toBe(0)
+    panel.setAttribute('data-state', 'open')
+    emit(snapshot())
+    settle()
+    expect([canvas.width, canvas.height]).toEqual([420, 32])
     expect(select).not.toHaveBeenCalled()
     controller.destroy()
     resize(canvas, 480, 32)
@@ -844,8 +928,8 @@ describe('real effort crystal pointer wake and lifetime', () => {
     for (let count = 0; count < 120; count++) tick()
     expect(track.style.getPropertyValue('--ces-fill')).toBe(knobOffsetOf(0))
     expect(handle.getDebugState().proximityFactor).toBe(0)
-    // Partial-fill liquid motion remains active; returning to the full tier can sleep.
-    expect(frames.size).toBe(1)
+    // In the 2D fallback a stationary split has no animated liquid shader.
+    settle()
     document.dispatchEvent(new CustomEvent('dsh:prism:model-state', { detail: snapshot() }))
     settle()
     expect(track.style.getPropertyValue('--ces-fill')).toBe(knobOffsetOf(1))

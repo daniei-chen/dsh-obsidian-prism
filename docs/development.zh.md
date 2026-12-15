@@ -1,5 +1,24 @@
 # 插件开发
 
+[v0.0.33 安装结果](upstream-evidence/native-v0.0.33.json)列出受控输入和验证范围。打开应用页面前，在独立空白页生成并解码两段 VP8 视频。连续测试右键命令时，用键盘清空上一条草稿，并等待两个原生草稿标记清除。
+
+## v0.0.33 在 Harness 0.3.0-rc.2 上的验收标准
+
+验收 [v0.0.33 的改动](releases/v0.0.33.md)时，沿用下节的隔离环境配置，安装候选包，另设 `v33` 测试目录和输出目录。三项浏览器检查分别运行 `node tests/native-browser-isolated.mjs`，每次附加下文中的一个参数。创意工坊检查单独设置 `PRISM_WALLPAPER_TEST_HOME` 和 `PRISM_WALLPAPER_OUTPUT`，运行 `pnpm run test:native:wallpaper`，使用端口 **5195**。
+
+### 对话底光恢复与设备像素比（DPR）
+
+- **`--horizon`** 只移除正在显示的画布，保持当前会话和窗口尺寸。原画布应自动挂回原父节点，且只有一张。查看 `horizon.json` 中 `evidence.pixels` 的 `reattached`、`scroll-0`、`scroll-50` 和 `scroll-100`。与临时隐藏光晕的对照图相比，左侧、右侧和底边的每个 32×6 像素采样区都应至少有一个 RGB 通道的均值变化 ≥5。
+- 在禁用 OffscreenCanvas 的独立页面使用性能模式，两次分别调用 `WEBGL_lose_context`，检查 `evidence.webglRecovery`。每轮都应收到浏览器生成的上下文丢失事件，更换画布并完成 WebGL2 绘制，且上面三处显隐像素对照均通过。这项测试验证浏览器恢复，不模拟物理显卡故障。
+- **切换会话时恢复底光** 在同尺寸切换、新旧视图之间短暂无内容、窗口被模拟遮挡三种情况下，[模拟直接渲染时 WebGL 上下文丢失](../tests/conv-aura-worker-upgrade.client.spec.ts)。恢复可见后应只有一张已绘制的画布，保留原动画阶段的起始时间，延迟重试不应重复创建画布。[离线 Chromium 测试](../tests/horizon-mask.chromium.spec.ts)中的独立滚动视图应保留输入区原生背景。退出后，底边最后一行像素应恢复光效，滚到底再返回时正文渐隐应回到原位置。
+- **仅改变像素密度** [Worker 测试](../tests/ripple-worker-bridge.client.spec.ts)固定 CSS 尺寸，模拟设备 DPR 从 1 升至 2。`quality` 的有效 DPR 从 1 升至 2，`balanced` 从 0.75 升至 1.25，两者均须调整画布尺寸并重绘保留帧。`performance` 保持 0.5，不应发送额外消息。[WebGL 直接渲染测试](../tests/beta10-horizon.client.spec.ts)在 DPR 1.5 下检查仅对会话生效的像素上限。CSS 尺寸为 1920×540 时，会话画布应为 1279×360，首页为 2880×810。缩至 640×160 CSS 像素后，两者均应为 960×240。
+
+### 水晶滑块、设置搜索与创意工坊
+
+- **`--effort-settings`** 在正常尺寸下、模拟上下文恢复后及拖动预览到端点时，读取当前 WebGL2 程序的 `u_reduce`，计算颜色分界与滑钮中心的距离，误差须 ≤1 CSS 像素。[2D 测试](../tests/effort-crystal-interaction.client.spec.ts)覆盖各档位及尺寸变化。边缘高光应跟随指针，距滑钮中心超过 56 CSS 像素时，即使指针仍在轨道内也应消退。悬停和拖动预览不改变选中档位，松手只提交一次。
+- **`--settings-search`** 关闭 `sidebarRestyle` 后分别搜索 `sidebarCompact` 和 `sidebarNavFold`，关闭 `composerRestyle` 后搜索 `placeholderStyle`。每项结果都应提示需先开启哪个上级设置。按回车应聚焦并高亮上级当前选中的“关闭”按钮，父子项的值均保持不变。高亮消失后 `evidence.disabledParentWrites` 仍须为零。[客户端测试](../tests/settings-scan-lifecycle.client.spec.tsx)检查手动开启上级后焦点回到指定子项，若用户已回到搜索框，则保留搜索框焦点。
+- **创意工坊** 扫描作品 `31001` 后，在选择前临时移走测试文件 `motion.webm`。应加载 `preview.png`，`activeRecentId` 随媒体改变，`steamArtworkId` 保持不变，`steamSceneId` 为空。只有原视频卡片显示 ✓ 和 `aria-pressed="true"`。恢复视频后不重新扫描，再次选择原卡片。[安装版测试](../tests/native-wallpaper.mjs)检查原媒体 ID 和视频播放是否恢复，再将 `videoRestored` 记入 `evidence.workshopCoverFallback`，保存在 `result.json` 中。[切换目录测试](../tests/wallpaper-workshop-identity.client.spec.tsx)还要求保留路径草稿，新授权目录中的同号作品须等用户明确选择后才显示选中。
+
 ## 在 Harness 0.3.0-rc.2 上复测 v0.0.32
 
 在 `.artifacts/` 下准备已停止、可丢弃且包含 `profiles/web` 的测试目录。通过原生插件管理器安装 v0.0.32，已安装的 `lib/*.js` 须与本地构建逐字节一致。使用中文界面，启用 `ui-sidebar-browser`，关闭自动更新，模型供应商只允许 `http://127.0.0.1:5192`。预置两条标题含 `RC8` 的会话（第一条有可选正文、草稿为空）和两个 DeepSeek 模型，当前模型须支持 Low、High 和 Max。只用合成数据，不提交提示词。

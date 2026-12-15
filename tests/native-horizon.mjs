@@ -11,21 +11,30 @@ const url = new URL(process.env.PRISM_PROBE_URL)
 assert.equal(url.origin, 'http://127.0.0.1:5193')
 const output = process.env.PRISM_PROBE_OUTPUT
 const browser = await chromium.launch({ headless: true })
-const context = await browser.newContext({ viewport: { width: 2048, height: 1114 }, reducedMotion: 'no-preference' })
-await context.route('**/api/session/prompt', route => route.abort())
-await context.addInitScript(() => { window.dshDesktop = { protocolVersion: 1 } })
+const contextOptions = { viewport: { width: 2048, height: 1114 }, reducedMotion: 'no-preference', serviceWorkers: 'block' }
+const errors = [], checks = [], evidence = { pixels: {}, blockedPrompts: 0, settingsRestored: false }
 let coveredRatio = 0.79
-await context.route('**/prism-api/window-visibility', route => route.fulfill({
-  json: { available: true, coveredRatio, minimized: false },
-}))
-const page = await context.newPage()
-page.setDefaultTimeout(18000)
-const errors = [], checks = [], evidence = { pixels: {}, settingsRestored: false }
-page.on('pageerror', error => errors.push(error.message))
-const seat = page.locator('[data-composer-seat]:visible').first()
-const input = seat.locator('[data-composer-input][contenteditable=true]').first()
-const glow = page.locator('.ag-cs-conv-aura-host')
-const chats = page.locator('[data-sidebar-root] [data-row-key^="session:"]').filter({ hasText: /RC8/ })
+async function horizonPage(context) {
+  await context.route(target => /\/api\/session\/prompt(?:\/|$)/.test(target.pathname), route => {
+    evidence.blockedPrompts++
+    errors.push('Blocked unexpected session prompt')
+    return route.abort()
+  })
+  await context.addInitScript(() => { window.dshDesktop = { protocolVersion: 1 } })
+  await context.route('**/prism-api/window-visibility', route => route.fulfill({
+    json: { available: true, coveredRatio, minimized: false },
+  }))
+  const page = await context.newPage()
+  page.setDefaultTimeout(18000)
+  page.on('pageerror', error => errors.push(error.message))
+  const seat = page.locator('[data-composer-seat]:visible').first()
+  const input = seat.locator('[data-composer-input][contenteditable=true]').first()
+  const glow = page.locator('.ag-cs-conv-aura-host')
+  const chats = page.locator('[data-sidebar-root] [data-row-key^="session:"]').filter({ hasText: /RC8/ })
+  return { page, seat, input, glow, chats }
+}
+const main = await horizonPage(await browser.newContext(contextOptions))
+const { page, seat, input, glow, chats } = main
 const dialog = page.getByRole('dialog', { name: '设置', exact: true })
 async function config() {
   if (!await dialog.isVisible()) {
@@ -47,7 +56,7 @@ async function apply(settings) {
   await page.waitForFunction(() => document.querySelector('[data-prism-config-status]')?.textContent === '配置已安全校验并导入')
   await dialog.getByRole('button', { name: '关闭', exact: true }).first().click()
 }
-async function pixels(label) {
+async function pixels(label, { page, seat, input, glow } = main, hide = '.ag-cs-conv-aura-host') {
   await input.waitFor({ state: 'visible' })
   await glow.waitFor({ state: 'visible' })
   const { width, height } = page.viewportSize()
@@ -61,7 +70,7 @@ async function pixels(label) {
   const samples = [[left / 2, 48], [(right + clip.width) / 2, 48], [(left + right) / 2, 8]]
   const on = await page.screenshot({ clip, path: join(output, label + '.png') })
   // This temporary style is confined to the negative control screenshot.
-  const control = await page.addStyleTag({ content: '.ag-cs-conv-aura-host { visibility:hidden !important; }' })
+  const control = await page.addStyleTag({ content: `${hide} { visibility:hidden !important; }` })
   let off
   try { off = await page.screenshot({ clip }) } finally { await control.evaluate(el => el.remove()) }
   const delta = await page.evaluate(async ({ shots, samples }) => {
@@ -136,6 +145,110 @@ async function checkRim() {
   }
   checks.push('Visible composer rim fits the native card and painted top-edge pixels follow the mouse from left to right')
 }
+
+function observeDirectGlow() {
+  // Disable the ripple Worker probe and transfer only in the recovery context.
+  // Unrelated Host workers can still run.
+  delete window.OffscreenCanvas
+  delete HTMLCanvasElement.prototype.transferControlToOffscreen
+  const proto = window.WebGL2RenderingContext?.prototype
+  if (!proto) return
+  // Calling getContext on a blank replacement could create a context ourselves.
+  // Track only contexts used by the installed glow renderer for real draws.
+  const frames = new WeakMap(), draw = proto.drawArrays
+  let serial = 0
+  proto.drawArrays = function (...args) {
+    const result = draw.apply(this, args)
+    const canvas = this.canvas
+    if (canvas.matches?.('canvas.ag-cs-conv-glow') && !this.isContextLost()) {
+      if (!frames.has(canvas)) frames.set(canvas, { id: ++serial, gl: this, host: canvas.parentElement, draws: 0 })
+      frames.get(canvas).draws++
+    }
+    return result
+  }
+  window.__horizonFrame = () => {
+    const nodes = document.querySelectorAll('canvas.ag-cs-conv-glow')
+    if (nodes.length !== 1 || document.documentElement.dataset.agCsPerfMode !== 'performance') return null
+    const canvas = nodes[0], frame = frames.get(canvas)
+    if (!frame || frame.host !== canvas.parentElement || !frame.host?.matches('.ag-cs-conv-aura-host') ||
+      !frame.gl.drawingBufferWidth || !frame.gl.drawingBufferHeight || frame.gl.isContextLost() ||
+      !canvas.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return null
+    return frame
+  }
+}
+
+async function checkDirectLoss() {
+  const context = await browser.newContext(contextOptions)
+  const recovery = evidence.webglRecovery = { losses: [] }
+  let probe
+  try {
+    await context.addInitScript(observeDirectGlow)
+    probe = await horizonPage(context)
+    const { page, chats } = probe
+    await page.goto(url.href, { waitUntil: 'domcontentloaded' })
+    await page.locator('[data-sidebar-root]').waitFor()
+    await page.locator('html[data-ag-cs-perf-mode="performance"]').waitFor({ state: 'attached' })
+    recovery.environment = await page.evaluate(() => ({
+      mode: document.documentElement.dataset.agCsPerfMode,
+      transfer: typeof HTMLCanvasElement.prototype.transferControlToOffscreen === 'function',
+      offscreen: typeof window.OffscreenCanvas === 'function',
+      webgl2: typeof window.WebGL2RenderingContext === 'function',
+    }))
+    assert.deepEqual(recovery.environment, { mode: 'performance', transfer: false, offscreen: false, webgl2: true })
+    await page.locator('[data-sidebar-new-session]').first().click()
+    await page.locator('[data-phase="hero"]').waitFor({ state: 'visible' })
+    await revealDemonstrationChats(page)
+    await chats.first().click()
+
+    async function paintedFrame(label, previous = null) {
+      const frame = await page.waitForFunction(old => {
+        const next = window.__horizonFrame()
+        if (!next || next.host.dataset.auraSleep !== '1') return false
+        if (old && (old.gl.canvas.isConnected || next.host !== old.host || next.gl === old.gl || next.id <= old.id)) return false
+        return next
+      }, previous)
+      // Hide only the canvas so a background on the retained host cannot pass.
+      await pixels(label, probe, '.ag-cs-conv-aura-host > canvas.ag-cs-conv-glow')
+      assert.ok(await frame.evaluate(f => f === window.__horizonFrame()), `${label} changed while sampling pixels`)
+      return frame
+    }
+
+    let current = await paintedFrame('webgl-baseline')
+    for (const round of [1, 2]) {
+      const label = `webgl-recovered-${round}`
+      const loss = { round, label }
+      recovery.losses.push(loss)
+      loss.before = await current.evaluate(frame => {
+        if (window.__horizonFrame() !== frame) throw new Error('Glow changed before forced context loss')
+        const { gl, id, draws } = frame
+        const extension = gl.getExtension('WEBGL_lose_context')
+        const before = { id, draws, lossSupported: Boolean(extension), width: gl.drawingBufferWidth, height: gl.drawingBufferHeight }
+        if (!extension) return before
+        gl.canvas.addEventListener('webglcontextlost', event => {
+          frame.loss = { trusted: event.isTrusted, lost: gl.isContextLost() }
+        }, { once: true })
+        extension.loseContext()
+        return before
+      })
+      assert.ok(loss.before.lossSupported, `Direct glow ${round} requires WEBGL_lose_context`)
+      await page.waitForFunction(frame => !!frame.loss, current)
+      loss.event = await current.evaluate(frame => frame.loss)
+      assert.deepEqual(loss.event, { trusted: true, lost: true })
+      const next = await paintedFrame(label, current)
+      loss.after = await next.evaluate(({ id, draws, gl }) => ({ id, draws, width: gl.drawingBufferWidth, height: gl.drawingBufferHeight }))
+      await current.dispose()
+      current = next
+      checks.push(`Performance WebGL2 loss ${round} replaces the lost canvas and repaints both margins and the bottom edge`)
+    }
+    await current.dispose()
+  } catch (error) {
+    await probe?.page.screenshot({ path: join(output, 'webgl-failure.png'), timeout: 3000 }).catch(() => {})
+    throw error
+  } finally {
+    await context.close()
+  }
+}
+
 let original
 try {
   await page.goto(url.href, { waitUntil: 'domcontentloaded' })
@@ -154,6 +267,21 @@ try {
   await page.waitForTimeout(1500)
   await pixels('default')
   checks.push('Home to chat at 2048×1114: both sides of the composer and the bottom edge show the horizon with glyphs off')
+
+  // Simulate a host reconciliation removing just the live canvas. Rely on
+  // the installed observer for recovery; don't cause navigation or resize.
+  const detached = await glow.evaluateHandle(host => {
+    const canvas = [...host.querySelectorAll('.ag-cs-conv-glow')].find(node => getComputedStyle(node).opacity !== '0')
+    const parent = host.parentElement
+    canvas.remove()
+    return { canvas, host, parent }
+  })
+  try {
+    await page.waitForFunction(({ canvas, host, parent }) => canvas.isConnected && canvas.parentElement === host &&
+      host.parentElement === parent && host.querySelectorAll('.ag-cs-conv-glow').length === 1, detached)
+    await pixels('reattached')
+    checks.push('Controlled removal of the live canvas recovers the same painted node without navigation or resize')
+  } finally { await detached.dispose() }
 
   const before = await seat.boundingBox()
   assert.equal((await input.innerText()).trim(), '')
@@ -184,9 +312,11 @@ try {
       evidence.scroll.push(sample)
       assert.ok(sample.max > 1000 && sample.visible && Math.abs(sample.progress - progress) < 0.01, JSON.stringify(sample))
       assert.ok(await input.isVisible() && await page.locator('[data-mascot-stage] canvas').first().isVisible())
+      await pixels(`scroll-${progress * 100}`)
     }
     assert.equal(new Set(evidence.scroll.map(v => v.mask)).size, 3)
     checks.push('Native scroll timeline follows controlled long content at top, middle and end; pets and input stay outside the mask')
+    checks.push('Left, right and bottom horizon patches visibly differ from a hidden-aura control at all three scroll positions')
   } finally {
     await view.evaluate((el, prev) => { el.style.minHeight = prev }, prior)
     await input.click()
@@ -225,6 +355,10 @@ try {
   await apply({ ...options, motionLevel: 'standard', composerRestyle: true, accentTone: 'follow' })
   await page.locator('html[data-ag-cs-motion="standard"]').waitFor({ state: 'attached' })
   await checkRim()
+
+  // Keep a single writer for the shared Host settings, including restoration.
+  await apply({ ...options, motionLevel: 'standard', performanceMode: 'performance' })
+  await checkDirectLoss()
 } catch (error) {
   errors.push(String(error.message).slice(0, 500))
   await page.screenshot({ path: join(output, 'failure.png'), timeout: 3000 }).catch(() => {})

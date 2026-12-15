@@ -122,6 +122,36 @@ describe('wallpaper gallery filters', () => {
     expect(screen.getAllByRole('button', { name: 'Remove from Recent' })).toHaveLength(2)
   })
 
+  it('keeps the scanned Workshop video selected when its cover replaces the missing file', async () => {
+    rpc.mockResolvedValue(catalog)
+    const gallery = mount({
+      steamRoot: root, source: 'local', mediaPath: `${root}/11/loop.webm`, activeRecentId: video.mediaId,
+    })
+    await screen.findByText('Lake')
+    const selected = () => Array.from(document.querySelectorAll<HTMLElement>('[data-prism-wallpaper-gallery-card][aria-pressed="true"]'),
+      node => node.dataset.prismWallpaperGalleryCard)
+    expect(selected()).toEqual(['steam-11'])
+
+    // The scan still describes the video. Unrelated Recent wallpaper Forest also has id 11.
+    const fallback = { mediaPath: `${root}/11/preview.png`, activeRecentId: 'preview', steamArtworkId: video.id }
+    gallery.update(fallback)
+    expect(selected()).toEqual(['steam-11'])
+    gallery.update({ ...fallback, steamArtworkId: '' })
+    expect(selected()).toEqual([])
+    gallery.update({ ...fallback, steamArtworkId: scene.id })
+    expect(selected()).toEqual([])
+    gallery.update({ ...fallback, mediaPath: `${root}/12/cover.png`, activeRecentId: cover.mediaId })
+    expect(selected()).toEqual(['steam-12'])
+    search('Lake')
+    expect(selected()).toEqual([])
+    search('')
+    gallery.update({ ...fallback, steamSceneId: scene.id })
+    expect(selected()).toEqual(['steam-13'])
+    gallery.update({ ...fallback, source: 'builtin' })
+    expect(selected()).toEqual(['builtin-liquid-mica'])
+    expect(rpc).toHaveBeenCalledTimes(1)
+  })
+
   it('filters before pagination, clears the page on source change and keeps the current selection in sync', async () => {
     const clips = Array.from({ length: 50 }, (_, index) => ({ ...video, id: String(100 + index), title: `Clip ${index}` }))
     rpc.mockResolvedValue({ ...catalog, items: [...clips, scene] })

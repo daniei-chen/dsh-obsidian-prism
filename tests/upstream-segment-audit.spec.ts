@@ -105,6 +105,8 @@ const expectedRuntimeReviews = [
   'dock-we-props-parser-runtime-review',
   'wallpaper-slot-selection-runtime-review',
   'dock-shell-runtime-review',
+  'dock-host-trigger-runtime-review',
+  'dock-ui-kit-runtime-review',
 ]
 
 describe('exhaustive pinned upstream segment inventory', () => {

@@ -1,0 +1,967 @@
+{
+  "date": "2026-12-15",
+  "version": "0.0.33",
+  "harness": "0.3.0-rc.2",
+  "completeParity": false,
+  "fullCheck": {
+    "files": 237,
+    "tests": 3413,
+    "pinnedFixtureRequired": true,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true
+  },
+  "nativeFunctionalChecks": 191,
+  "nativeGroups": {
+    "search": 7,
+    "caret": 13,
+    "horizon": 11,
+    "effort": 18,
+    "home": 8,
+    "ripple": 14,
+    "sidebar": 18,
+    "mascot": 16,
+    "update": 5,
+    "wallpaper": 55,
+    "enhancerHost": 26
+  },
+  "nativeInstallation": [
+    {
+      "phase": "first",
+      "checks": [
+        "Native Add Plugin installs the complete archive without manual extraction",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    },
+    {
+      "phase": "cold",
+      "checks": [
+        "Cold restart activates the package with no stale path or locale diagnostic",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    }
+  ],
+  "limits": [
+    "Isolated Harness web profiles and headless Chromium. The local model fixture did not receive user prompts. The 26 local Host checks after cold start are counted once in enhancerHost.",
+    "The installed visibility poller consumed controlled coverage values and a desktop marker. Blur was simulated while visible; pointer exit used Chromium mouse input. Draw counts are posts to a real Worker, not GPU frame acknowledgements or physical OS overlap measurements.",
+    "The Worker, WebGL2 draws and restored canvas readback ran in Chromium. Worker readiness and first-frame delivery were gated for observation. Palette inputs and messageerror were controlled. This does not measure physical display cadence.",
+    "Effort crystal fallback and recovery used controlled WebGL context events and real painted pixel readback. The color run covered the four levels offered by the fixture. No claim about hardware loss or unavailable model capabilities.",
+    "The local Workshop library exercised gallery, playback, selected presets and scene covers. Additional property formats and same-work reselection are covered by focused tests. No external scene capture or live Wallpaper Engine control is inferred.",
+    "Screenshots at 2048×1114, 1680×970 and 2560×1392 used the normal conversation layout, controlled long transcript height and real scrolling. Overlay layouts, physical OS coverage and hardware frame rates are outside this check.",
+    "An earlier wallpaper run stopped waiting for playback. A separate probe rejected the clip recorded inside the application page. Both synthetic VP8 clips were then recorded and decoded in a separate Chromium context before exercising the installed Host and renderer. Only the completed suite is counted.",
+    "The installed horizon check removed the canvas and compared composited pixels after automatic reattachment. Two direct WebGL2 losses were triggered via WEBGL_lose_context in a separate performance-mode browser context with OffscreenCanvas disabled. Lost-context timing during route switches and DPR-only changes were tested separately in focused cases, not by causing a GPU reset.",
+    "An initial caret run timed out during preparation of consecutive editable commands with the earlier plan draft visible. The successful run cleared each draft through native keyboard input and awaited release of both draft markers. Non-empty drafts remained protected.",
+    "Entry and manual update reads used GitHub before publication. Channel race responses and Inspector markup were controlled; no system Inspector was present. Installation covered Add Plugin and cold startup, not an in-place upgrade from v0.0.32."
+  ],
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "sourceReview": {
+    "trackedPaths": 750,
+    "bytes": 38928443,
+    "textFiles": 741,
+    "binaryFiles": 9,
+    "textLines": 542477,
+    "reviewedFiles": 127,
+    "partiallyReviewedFiles": 11,
+    "unreviewedFiles": 612,
+    "reviewedSegments": 3141,
+    "reviewedLines": 56659,
+    "unreviewedLines": 485818
+  },
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 52776,
+      "sha256": "d657792815c5a34eadbd7ea0bb0f1c74557e2ca86d4a6dd1bcfae7197a09dae7"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28780,
+      "sha256": "1cdbe094209c34a222d479a986a16117f754c88279d5fc871424f4ad1d176946"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 67160,
+      "sha256": "99e9c45710f33fe7f43cc72bac37a19650b4d721cddbbaf8c0c7d9e7e0c2ee22"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8626,
+      "sha256": "4a739c9c3ba8f4b54ecd92c99243399340c45dc2981c163dc9d8a7d1cd3cf30c"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 278990,
+      "sha256": "dd7be9e9f90ba9ee3887f4da94e4e2304e112685d0fa01b6a130eb02a2556099"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 298961,
+      "sha256": "4cce72d66386b608f640096848d3423c342f967d59a76b64f497647c4d66ddf6"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3415953,
+      "sha256": "32fb51d52658c6a5582489607834808d3a5a73725f7b116ece42b0ffbcf85690"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 47823,
+      "sha256": "1032c1f4fba028f6d38b302a9c805f46c77d509f52b0c7b1f11fb3f93a79ea52"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30727,
+      "sha256": "c9957be5292699ed75e9f19f8c09bd10c50bfeac0b96308338b193f1ae3c73b9"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 287708,
+      "sha256": "297334cfea8717acd821bf4062d36bdbd81c077c9b2dc068f92635f846aca482"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 299912,
+      "sha256": "550359e128df4d4f2b8ab5c4c3f86eeac1d29c2a3636aa5f3d0fc3924b9c95ea"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 352613,
+      "sha256": "be2d751ef1851438bb1ec2331d37ac383537f69b04320b7144fc14549c6241f9"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1761964,
+      "sha256": "957d1a772a06daa206df4ce64b6a5620177cf6e0e884976173d682addd675839"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 302260,
+      "sha256": "82aba277f692675bf87ea01c2c811a42a9882abd6005441f35ad19d891a0a902"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 306451,
+      "sha256": "fd0c22dd1070ee65fdb632253dcceb8365a047dc147838e21af21b32b5d34125"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 886949,
+      "sha256": "e09a0f2e1ccb7b1fa2103a124992a42522dad8a7ad0bf00c41934b1979561126"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 615102,
+      "sha256": "816c9c7e6163385ba8f7b727a1e7ad873b19802ccc4ae0767dd40fabbdd1b59c"
+    }
+  ],
+  "groups": {
+    "search": [
+      "Scoped slash, wraparound arrow navigation and Clear keep native search focus without selecting a setting",
+      "installed native settings reuse their mounted-control search index across actual query edits",
+      "modified-only search and per-field reset use the real native saved value without rebuilding metadata",
+      "Enter finds the first matching native control and the section-local number shortcut moves focus to Appearance",
+      "selecting a native search result focuses its control and leaving the tab clears its temporary highlight",
+      "search results and controls remain usable in the installed 390px native settings dialog",
+      "Disabled sidebar and composer results explain the prerequisite and Enter focuses the selected parent without saving"
+    ],
+    "caret": [
+      "trusted native model and permission menu clicks retain their actions without a duplicate 0.965 button spring",
+      "trusted send-button press and cancelled release leave native send ownership intact with zero model submissions",
+      "an ordinary account-menu button still gets the analytical press spring and opens the original native menu",
+      "the installed caret tracks a real Lexical trailing-space insertion, hides for a noncollapsed selection and leaves editor text unchanged",
+      "Chromium IME composition hides the custom caret and a real committed insert restores it without intercepting input",
+      "native smooth-caret settings retire owned DOM and restore it on re-enable while retaining the resident draft",
+      "empty and multiline native drafts keep the actual insertion edge within the editor after a real scroll-to-end",
+      "the native editor and custom caret remain usable at 390px with no horizontal overflow",
+      "a Chromium reduced-motion change retires the custom caret and the explicit native override restores it without changing the draft",
+      "trusted transcript context-menu keyboard navigation copies the selected native prose; model controls retain their own context-menu behavior",
+      "every available native context command prepares a quoted editable draft (compact stays bare); nonempty drafts and Escape dismissal are preserved with zero submissions",
+      "trusted native theme switches finish their transition and retain the Harness preference owner",
+      "theme disable removes delegated spring behavior and caret while preserving the original native account action"
+    ],
+    "horizon": [
+      "Home to chat at 2048×1114: both sides of the composer and the bottom edge show the horizon with glyphs off",
+      "Controlled removal of the live canvas recovers the same painted node without navigation or resize",
+      "Native multiline input grows by over 40px without a flat strip",
+      "Native scroll timeline follows controlled long content at top, middle and end; pets and input stay outside the mask",
+      "Left, right and bottom horizon patches visibly differ from a hidden-aura control at all three scroll positions",
+      "Controlled 79→80→20% coverage across chat navigation and resize retains the same canvas and recovers painted bottom pixels",
+      "Subtle motion retains a visibly painted static horizon at 1680×970",
+      "A held frame after resize to 2560×1392 still reaches both margins and the bottom edge",
+      "Visible composer rim fits the native card and painted top-edge pixels follow the mouse from left to right",
+      "Performance WebGL2 loss 1 replaces the lost canvas and repaints both margins and the bottom edge",
+      "Performance WebGL2 loss 2 replaces the lost canvas and repaints both margins and the bottom edge"
+    ],
+    "effort": [
+      "trusted keyboard input opens the localized settings, preserves edited focus, copies actual diagnostics and closes back to the native model slider",
+      "The installed crystal paints varied pixels on the same canvas after a controlled CSS shrink and restoration without selecting an effort",
+      "The installed WebGL2 u_reduce split matches the knob center within 1 CSS pixel at normal size before and after context restoration",
+      "Controlled WebGL context events switch the crystal to a painted 2D sibling and back to the original WebGL2 canvas",
+      "A trusted pointer lights the crystal knob rim at the measured offset and clears it beyond 56px without selecting an effort",
+      "The actual knob follows a fractional drag inside the starting detent without changing the selected effort",
+      "The real WebGL2 split follows the knob to a track endpoint during preview",
+      "a controlled earlier peer and its stale close leave the real native slider focused; the trusted release targets only the live menu",
+      "trusted dragging previews without selecting, release commits once through the native model owner, and controlled blur cancels the next gesture",
+      "a stationary native pointer press opens settings; reset survives reload and all controls fit the 390px model menu",
+      "The same installed star advances after blur at 79% coverage, freezes at 80% and resumes at 20% without a focus event",
+      "Rendered knob positions, fill opacity, stars and lit ticks agree during travel on both sides of High",
+      "The first High–Max–High flight keeps its CSS animation and phase through speed changes; the 22 peak stars have distinct sweep periods",
+      "The installed effort label starts a real rise on tier change and a brief glow on confirmed maximum",
+      "native effort steps and reversal keep the selected option, composer caption, track and slider ink in sync",
+      "The installed caption observer recognizes seven controlled localized labels without changing a native selection",
+      "the installed dark stylesheet distinguishes six controlled effort labels",
+      "Two native model switches close and reopen the menu; the original model shows Low in its inactive row and restores Low in one native request"
+    ],
+    "home": [
+      "Actual desktop Home Studio expands/collapses with matching ARIA, two columns and a named div region outside aside",
+      "Native usage range buttons follow End and wraparound arrow navigation with matching focus and active dates",
+      "Actual contribution grid moves one week by keyboard and Escape closes its bounded date tooltip without losing focus",
+      "Two trusted focused-button Space activations overlap the actual collapse-out delay; final expanded view, ARIA and preference agree with no inline animation residue",
+      "Installed native no-capability state survives Inspect and reload without a refresh control, pool, meter, reset ETA or fictional quota percentage",
+      "Actual 390px panel uses one column, stays inside the viewport and has no internal horizontal overflow",
+      "Actual installed native home source commits matching local and IDB snapshots with at least one existing Host Session independent of this runner's real empty creations/drafts",
+      "Actual committed IDB/local snapshots and rendered native usage survive reload with authoritative ready production; product loading hydration is explicitly unaccepted because no full-tier read was needed/observed"
+    ],
+    "ripple": [
+      "the real native home renders its light and glyph field in OffscreenCanvas WebGL2 workers",
+      "turning the home layout off removes the home layer and stops its Worker draws",
+      "cold chat keeps its painted WebGL2 canvas through Worker ready, then frees the old program and swaps once on a real first frame with controlled delivery",
+      "native chat navigation renders the installed conversation glow in its own worker",
+      "conversation glyphs and bottom glow remain available while the home layout is off",
+      "visible conversation workers continue drawing after controlled blur and trusted pointer exit below the native 80% coverage threshold",
+      "the installed visibility poller pauses real Worker draw posts at controlled 80% coverage and resumes at 20% without focus or pointer input",
+      "red, blue and mono wallpaper inputs change the real conversation Worker uniforms without replacing its canvas",
+      "disabling bottom glow detaches the canvas, terminates the Worker and revokes its URL; restoring it paints one new canvas",
+      "worker construction rejection keeps the native home rendered on ordinary canvases",
+      "switching seeded chats preserves the same painted Worker canvas and holds the previous frame",
+      "a controlled messageerror on a held real Worker replaces its canvas, paints nontransparent fallback pixels, terminates the failed worker and revokes its URL",
+      "disabling Prism terminates the render workers and revokes every observed worker URL",
+      "disabling Prism removes the controlled-messageerror fallback canvas and leaves its draw counter unchanged"
+    ],
+    "sidebar": [
+      "real native collapse/expand creates exactly one owned Animation per stable chat/composer with measured inverse translation and retained grid easing",
+      "native sidebar shortcut animates both stable columns once per direction with editor focus, selection, scroll, draft and canvas identity intact",
+      "two trusted native shortcuts reverse a moving chat and composer without losing focus, selection, scroll position, draft or canvases",
+      "Shift-click commits the native sidebar state without starting a second animation through layout observation",
+      "trusted rapid reversal replaces the two owned effects and settles without retaining obsolete animations or native node replacements",
+      "native sidebar resize pointer ownership cancels FLIP immediately without intercepting capture or assigning widths",
+      "real native conversation width input changes its saved preference and immediately retires FLIP; restoring the stable width uses the same native handle",
+      "trusted native editing retires FLIP, inserts one character and restores the exact draft using Backspace",
+      "trusted Backspace clears invisible draft residue and native Undo restores the cleanup and original deletion separately",
+      "real prefers-reduced-motion changes cancel active effects and yield subsequent toggles to native layout",
+      "explicit off and disable release effects; re-enable creates exactly two fresh owned animations",
+      "390px native drawer/rail owns its behavior with no sidebar FLIP effects or replaced input/canvases",
+      "white native caption sampler and start page, with the near-white sidebar kept separate",
+      "search focus has no blue outer glow or duplicate rectangular inner outline",
+      "start-page search opens the actual native terminal",
+      "guide URL opens a working native browser with compact controls, rather than an Omni preview",
+      "ordinary transcript links follow both native default destinations without an empty URL pane",
+      "visited websites do not create recent history; native tools fit a 390px guide without horizontal overflow"
+    ],
+    "mascot": [
+      "actual native chat navigation retains the same companion stage, four actors and their canvases; hop timing remains covered by the focused transition suite",
+      "the installed visibility poller keeps mascot canvases drawing after blur and pointer exit at 79% coverage, and stops drawing at 80%",
+      "a real new-session hop holds its CSS animation and dive timer while 80% covered, then resumes at 20% on the same actors without skipping either phase",
+      "real new-session navigation unmounts the old editor, plays painted dive-out and pop-in on the same stage/actors/canvases, and releases the temporary viewport overlay",
+      "the seasonal switch removes and restores painted upstream winter layers without replacing the actors",
+      "The same Star Tavern canvas draws after pointer exit and blur at 79%, holds at 80%, then resumes at 20% without focus. Coverage uses the controlled visibility endpoint.",
+      "the beta.10 Star Tavern chunk loads on demand, renders the injected upstream cast, persists a slot edit across native surfaces, fits 390px and releases its canvas on close",
+      "trusted press-and-hold, right click and Alt-click discover petting, donut and coffee with matching Codex instructions",
+      "trusted keyboard interaction earns real XP; the original styled Codex chunk loads only on request and releases the hidden stage canvas",
+      "returning from Codex restores the painted stage; native roster edits persist, and stage Escape flushes Bond while keeping settings open",
+      "After reload the workspace shows the highest bond level and discovered entry count without preloading Codex. Enter opens the saved Codex directly and transfers focus to its toggle.",
+      "Bond discoveries and XP survive a native page reload and the real Codex pet filters fit at 390px",
+      "disable removes the live stage, Codex view and owned styles; re-enable keeps the persisted Bond progress",
+      "Keyboard changes the preset and native selection together. Disable and Undo restore the minis, and the original solo whale option keeps its own lineup.",
+      "Native settings search focuses Codex, Tavern and a roster preset without changing the whale. Space applies the focused preset; all five cards fit 390px.",
+      "A blocked Tavern chunk exposes the five live fallback controls. A persisted custom roster survives retry into the real canvas and updates the lineup after close."
+    ],
+    "update": [
+      "0.3.0-rc.2 Inspector launcher markup is hidden with and without unread count; unrelated menu launcher stays visible",
+      "Opened the installed Prism settings card through the native account menu and waited for its entry check",
+      "Trusted manual check issued the scoped 0.3.0-rc.2 listBundles read and matched the installed package version",
+      "Manual status and install affordance match the channel catalog without installing or submitting prompts",
+      "An installed channel switch completes while the previous manual check is held. Its late HTTP 503 cannot overwrite the new result; switching back refreshes the original channel without installing."
+    ],
+    "wallpaper": [
+      "native Host startup imports BOM-prefixed beta.10 V2 config, migrates the one-time custom light source, and restores its local recipe and framing",
+      "an inactive beta.10 local-ID recipe imports at startup and the real native gallery restores its optics and framing when selected later",
+      "installed native gallery releases an offscreen protected thumbnail and decodes it again on the same image when scrolled back",
+      "manual selection restores a hash-only recipe outside recent history, and reset survives selecting the file again",
+      "authenticated native Host applies the beta.10 nested preset tuple, honors explicit fields and rejects a stale revision",
+      "native Host honors flat exposure precedence and resets the active recipe through its beta.10 builtin alias",
+      "revisioned beta.10 artwork map patches merge partial values, restore from the real gallery and delete through historical aliases",
+      "search clear preserves the favorite filter while the empty-state reset restores all wallpaper sources",
+      "actual native settings select a procedural builtin, favorite it and filter/search the gallery",
+      "saved static vibe reaches the native surface solver and removes the parallax scale",
+      "active wallpaper shows three Chinese override hints and keeps palette, aura style, aura strength and host theme editable",
+      "wallpaper explains home and conversation motion without locking preferences; bottom aura switches off and on at both runtime markers and returns to its saved value",
+      "native performance preferences resize a running procedural canvas at device pixel ratio 2 and make performance mode static",
+      "the upstream procedural atmosphere paints real pixels, detaches in performance mode and releases the layer when selecting a local image",
+      "builtin-to-local path selection persists a real PNG, decodes its queued thumbnail and serves authenticated byte ranges",
+      "the real Host returns the exact configured PNG via the bounded Blob fallback and serves HEAD metadata without a body",
+      "real static Mica textures decode with painted pixels and apply to the native header, sidebar, editor and reading surface",
+      "native blur paints with the original WebGL2 stage and sleeps at idle; unavailable WebGL retains the image, and zero blur deletes every allocated texture",
+      "a delayed real remove response retains Undo while a later favorite is queued, and restores the recent item",
+      "the original split curtain reveals the actual still image without clipping native controls, accepts pointer and keyboard input, and removes the preview without saving",
+      "the native stage follows real pointer motion, clears the shift for peek and reduced motion, and holds Alt+Shift+P outside the editor until the modifier releases",
+      "upstream floating HUD changes real optics, peeks without saving, folds/expands and can re-enable its own wallpaper",
+      "HUD returns to the native settings gallery, focuses the visible wallpaper control and leaves the revision unchanged",
+      "native home plaque swatches and dismissal persist, the HUD restores it, it fits 390px and hides in chats; trusted admire keys release cleanly",
+      "a second real Harness window receives HUD saves and changes its renderer through peer invalidation",
+      "390px gallery/search and HUD stay in the viewport; optics and favorites survive reload without auto-opening the toolbar",
+      "native wallpaper activity switches static, ambient and reactive through Host persistence and preserves the real WebM decoder",
+      "native performance mode pauses the actual WebM decoder and balanced mode resumes the same video element",
+      "real WebM shares Mica/ambient frame sampling and paints environment light; a 360ms native reveal pauses/resumes the same decoder and reduced motion releases the sampler",
+      "a synthetic NotAllowedError remains quiet across DOM/focus and untrusted events; a trusted keyboard gesture resumes real WebM playback once",
+      "the original four-gate static depth paints a plaque-clipped foreground, keeps native controls clear, honors its real HUD switch and releases the canvas on chat navigation",
+      "protected same-name PNG companions give explicit foreground priority, reject an invalid foreground and paint the real 16-bit depth fallback",
+      "the bundled Daylight Blinds AVIF and depth PNG paint through upstream WebGL, preserve a procedural fallback, and release the stage on source change",
+      "the real curator HUD resets only the active artwork recipe and restores the other artwork customization on return",
+      "individual and whole-preset resets use upstream defaults while retaining the selected artwork and the other saved presets",
+      "real settings and gallery restore each artwork fit and dimming while retaining native conversation opacity",
+      "the opt-in Light switch persists a wallpaper pause, offers native restore, and rejects a stale restore after a separate edit",
+      "wallpaper override hints are absent from All while wallpaper is off",
+      "seasonal snow, wallpaper and the native composer rim share one ResizeObserver, and releasing wallpaper leaves snow active",
+      "trusted native wheel input limits snow paint during activity and the same canvas recovers after the scroll window",
+      "snow continues beyond idle and blur, pauses at 80% coverage and resumes below the threshold on the same canvas",
+      "hiding the actual native composer detaches snow and stops painting; restoring it resumes the same canvas",
+      "the original beta.10 snow-coverage sampler paints a caret-local mist/dust canvas at 390px and releases it after its particles fade",
+      "shared viewport observation releases the detached home surface after native chat navigation",
+      "Workshop media and scene shortcuts isolate the corresponding scanned artwork and the directory view restores both",
+      "a missing Workshop video falls back to its cover with only the scanned video card checked, then plays from the restored file without rescanning",
+      "the native Workshop gallery remembers its saved filter and decodes a video with the preset saved under its upstream Steam artwork ID",
+      "an inactive Workshop scene alias refreshes its preset, restores the saved recipe and framing on native gallery selection, and resets the same artwork by its legacy ID",
+      "the real Steam gallery connects a local library, guards its thumbnails, filters and favorites work, video decodes, scene cover renders at 390px, and disconnect closes the catalog",
+      "a real video retry recovers from a failed media response; repeated failure paints a temporary procedural fallback and preserves the saved artwork",
+      "a blocked image stream automatically decodes the selected PNG through the real bounded Host fallback and rejects requests for another artwork",
+      "the beta.10 director replaces a real black startup palette with a decoded color frame in at most three retries on the same decoder",
+      "the native video stage waits for decode, paints the 350ms reveal and retains beta.10 exposure at 95% after reload",
+      "original beta.10 focus/balanced/airy runtime presets apply their optical tuples atomically through Host and survive reload",
+      "independent brand resonance persists through native settings, HUD and reload; all five original tokens drive actual CSS while adaptive spectrum stays independent, and mascot resonance retains its upstream rim attribute without a fabricated render effect"
+    ],
+    "enhancerHost": [
+      "Opening the installed enhancer, loading settings and entering a model send no provider request.",
+      "Manual discovery filters the loopback catalog and preserves typed text. Testing the selected model sends only “Reply with OK.” and does not save the draft.",
+      "The UI saves the fixed profile, independent model and two turns to private Host storage and restores all four controls after reload.",
+      "Disabling the pinned profile blocks all three actions despite an active second account. Undo restores the original binding and controls.",
+      "An earlier preview cannot send a draft after a change to service or context settings.",
+      "Real enhancement sends only the two most recent synthetic exchanges, redacts the draft and context before transmission and redacts the provider reply.",
+      "Cancelling a live request by ID disconnects the held provider response and returns no enhanced text. No session prompt was submitted.",
+      "The clean first window automatically reads the revision saved in the second window and displays its model without a manual reload.",
+      "The first window retains its unsaved model and conflict alert across a peer save. One explicit Save updates the second window and clears the conflict.",
+      "Both windows return to the original enhancer settings without sending a provider request or a session prompt.",
+      "The native off switch disconnects the independent in-flight request and blocks all provider actions even when the payload claims the feature is on.",
+      "Re-enabling keeps the configuration, rejects a pre-disable preview and accepts a fresh diagnostic without restarting the plugin.",
+      "Off-mode diagnostics make no request; the AI diagnostic checks only the selected local catalog and skips machine translation.",
+      "A warm installed translation is reused, explicit refresh obtains a new reply once, and the replacement becomes the next cache hit.",
+      "The installed technical, concise and custom settings produce distinct system instructions at the local provider for identical source text.",
+      "The Thought UI saves only the translation model for the selected profile. Local AI uses translation-only, then fixture-default after clearing. Both endpoint profiles and the independent enhancer configuration stay unchanged.",
+      "Ctrl+S saves only the trimmed custom translation policy and keeps both model drafts unsaved. The loopback AI receives its internal newlines and indentation.",
+      "Reload restores the multiline prompt and discards the unsaved model edits. At 390px the editor and save button fit, and the button restores the previous custom policy without a provider call.",
+      "Four manual AI diagnostics on a 390px installed page distinguish listed, unlisted, empty and HTTP 403 catalogs. Only four local catalog reads occur; no model call or response body is shown.",
+      "Clearing the cache in the native settings refreshes a synthetic translated block on the second installed page exactly once without a settings revision change.",
+      "With a pinned enhancer, disabling its service shows unavailable while translation and suggestions move to the fallback. Undo restores all three service labels and they fit the 390px settings panel.",
+      "At 390px the installed service editor filters a single loopback catalog locally, ignores case and spaces, disables the empty picker and restores its selection without changing or saving the model.",
+      "Save and leave commits the edited primary model before selecting the other service with the acknowledged revision. The target profile remains unchanged.",
+      "Two installed service editors: Ctrl+S in the peer commits first. A stale Save and continue preserves the model draft and original selection. Explicit retry commits the reviewed draft before switching with the new revision.",
+      "A stale suggestion profile and model save both fail without changing the stored revision. Re-enabling the other account preserves all three current bindings and sends no request.",
+      "Losing the last suggestion service leaves a blank selector with model actions disabled. Re-enabling accounts does not resume context, diagnostics or catalog traffic. Explicit selection restores only the selected local catalog."
+    ]
+  },
+  "observations": {
+    "disabledParents": [
+      {
+        "child": "sidebarCompact",
+        "parent": "sidebarRestyle",
+        "value": "false",
+        "focused": true
+      },
+      {
+        "child": "sidebarNavFold",
+        "parent": "sidebarRestyle",
+        "value": "off",
+        "focused": true
+      },
+      {
+        "child": "placeholderStyle",
+        "parent": "composerRestyle",
+        "value": "host",
+        "focused": true
+      }
+    ],
+    "disabledParentWrites": 0,
+    "workshopCoverFallback": {
+      "artworkId": "31001",
+      "mediaIdChanged": true,
+      "checked": true,
+      "sceneUnselected": true,
+      "videoRestored": true
+    },
+    "crystal": {
+      "initialWidth": 286,
+      "before": {
+        "index": "3",
+        "events": 0
+      },
+      "after": {
+        "index": "3",
+        "events": 0
+      },
+      "samples": {
+        "narrow": {
+          "renderer": "webgl2",
+          "width": 246,
+          "height": 28,
+          "cssWidth": 246,
+          "cssHeight": 28,
+          "visible": true,
+          "painted": 6688,
+          "colors": 3427
+        },
+        "originalSize": {
+          "renderer": "webgl2",
+          "width": 286,
+          "height": 28,
+          "cssWidth": 286,
+          "cssHeight": 28,
+          "visible": true,
+          "painted": 7808,
+          "colors": 3988,
+          "split": {
+            "uReduce": 2.9510488510131836,
+            "ratio": 0.9510488510131836,
+            "splitX": 986.4999713897705,
+            "knobX": 986.5,
+            "deltaPx": 0.0000286102294921875
+          }
+        },
+        "contextLost": {
+          "renderer": "2d",
+          "width": 286,
+          "height": 28,
+          "cssWidth": 286,
+          "cssHeight": 28,
+          "visible": true,
+          "painted": 7842,
+          "colors": 2464
+        },
+        "contextRestored": {
+          "renderer": "webgl2",
+          "width": 286,
+          "height": 28,
+          "cssWidth": 286,
+          "cssHeight": 28,
+          "visible": true,
+          "painted": 7808,
+          "colors": 3960,
+          "split": {
+            "uReduce": 2.9510488510131836,
+            "ratio": 0.9510488510131836,
+            "splitX": 986.4999713897705,
+            "knobX": 986.5,
+            "deltaPx": 0.0000286102294921875
+          }
+        }
+      },
+      "contextEvents": "controlled DOM loss and restore",
+      "highlight": {
+        "near": {
+          "dx": -5.5,
+          "dy": -4,
+          "px": -5.5,
+          "py": -4,
+          "background": "radial-gradient(32px at calc(50% - 5.5px) calc(50% - 4px), rgba(255, 255, 255, 0.94), rgb(66, 133, 244) 26%, rgb(155, 114, 203) 52%, rgb(234, 67, 53) 76%, rgb(251, 188, 4) 94%, rgba(0, 0, 0, 0)), linear-gradient(rgba(226, 236, 255, 0.52), rgba(148, 163, 196, 0.24))",
+          "content": "\"\"",
+          "hovered": true
+        },
+        "far": {
+          "dx": -67.5,
+          "dy": 0,
+          "px": -9999,
+          "py": -9999,
+          "background": "radial-gradient(32px at calc(50% - 9999px) calc(50% - 9999px), rgba(255, 255, 255, 0.94), rgb(66, 133, 244) 26%, rgb(155, 114, 203) 52%, rgb(234, 67, 53) 76%, rgb(251, 188, 4) 94%, rgba(0, 0, 0, 0)), linear-gradient(rgba(226, 236, 255, 0.52), rgba(148, 163, 196, 0.24))",
+          "content": "\"\"",
+          "hovered": true
+        }
+      },
+      "dragEndpoint": {
+        "uReduce": 2.0489511489868164,
+        "ratio": 0.048951148986816406,
+        "splitX": 728.5000286102295,
+        "knobX": 728.5,
+        "deltaPx": 0.0000286102294921875
+      }
+    },
+    "effortInk": [
+      {
+        "tier": "off",
+        "ink": "rgb(88, 102, 124)"
+      },
+      {
+        "tier": "low",
+        "ink": "rgb(8, 117, 99)"
+      },
+      {
+        "tier": "high",
+        "ink": "rgb(80, 67, 198)"
+      },
+      {
+        "tier": "max",
+        "ink": "rgb(124, 58, 237)"
+      },
+      {
+        "tier": "high",
+        "ink": "rgb(80, 67, 198)"
+      },
+      {
+        "tier": "low",
+        "ink": "rgb(8, 117, 99)"
+      },
+      {
+        "tier": "off",
+        "ink": "rgb(88, 102, 124)"
+      }
+    ],
+    "searchSettingsRestored": true,
+    "horizon": {
+      "pixels": {
+        "default": [
+          82,
+          92,
+          89
+        ],
+        "reattached": [
+          84,
+          71,
+          96
+        ],
+        "multiline": [
+          86,
+          56,
+          101
+        ],
+        "scroll-0": [
+          86,
+          58,
+          101
+        ],
+        "scroll-50": [
+          73,
+          57,
+          107
+        ],
+        "scroll-100": [
+          56,
+          59,
+          112
+        ],
+        "resumed": [
+          45,
+          58,
+          124
+        ],
+        "subtle": [
+          45,
+          58,
+          124
+        ],
+        "wide": [
+          71,
+          75,
+          128
+        ],
+        "webgl-baseline": [
+          80,
+          97,
+          87
+        ],
+        "webgl-recovered-1": [
+          82,
+          57,
+          107
+        ],
+        "webgl-recovered-2": [
+          81,
+          56,
+          106
+        ]
+      },
+      "blockedPrompts": 0,
+      "settingsRestored": true,
+      "harness": "0.3.0-rc.2",
+      "seatHeights": [
+        123,
+        231
+      ],
+      "scroll": [
+        {
+          "top": 0,
+          "max": 2664,
+          "mask": "0px 0%",
+          "progress": 0,
+          "visible": true
+        },
+        {
+          "top": 1332,
+          "max": 2664,
+          "mask": "0px calc(50% + 115.5px)",
+          "progress": 0.5,
+          "visible": true
+        },
+        {
+          "top": 2664,
+          "max": 2664,
+          "mask": "0px calc(100% + 231px)",
+          "progress": 1,
+          "visible": true
+        }
+      ],
+      "rim": {
+        "left": {
+          "pointer": {
+            "x": 1142.9,
+            "y": 1281
+          },
+          "colored": {
+            "left": 797,
+            "right": 0
+          },
+          "width": 914,
+          "height": 101,
+          "cssWidth": 910,
+          "cssHeight": 97,
+          "dx": 1,
+          "dy": 1,
+          "cardWidth": 912,
+          "cardHeight": 99,
+          "dpr": 1
+        },
+        "right": {
+          "pointer": {
+            "x": 1690.1,
+            "y": 1281
+          },
+          "colored": {
+            "left": 0,
+            "right": 797
+          },
+          "width": 914,
+          "height": 101,
+          "cssWidth": 910,
+          "cssHeight": 97,
+          "dx": 1,
+          "dy": 1,
+          "cardWidth": 912,
+          "cardHeight": 99,
+          "dpr": 1
+        }
+      },
+      "webglRecovery": {
+        "losses": [
+          {
+            "round": 1,
+            "label": "webgl-recovered-1",
+            "before": {
+              "id": 1,
+              "draws": 23,
+              "lossSupported": true,
+              "width": 884,
+              "height": 178
+            },
+            "event": {
+              "trusted": true,
+              "lost": true
+            },
+            "after": {
+              "id": 2,
+              "draws": 1,
+              "width": 884,
+              "height": 178
+            }
+          },
+          {
+            "round": 2,
+            "label": "webgl-recovered-2",
+            "before": {
+              "id": 2,
+              "draws": 1,
+              "lossSupported": true,
+              "width": 884,
+              "height": 178
+            },
+            "event": {
+              "trusted": true,
+              "lost": true
+            },
+            "after": {
+              "id": 3,
+              "draws": 1,
+              "width": 884,
+              "height": 178
+            }
+          }
+        ],
+        "environment": {
+          "mode": "performance",
+          "transfer": false,
+          "offscreen": false,
+          "webgl2": true
+        }
+      }
+    },
+    "horizonPixelMetric": "Maximum absolute channel difference of the mean RGB with aura visible versus hidden, for the left, right and bottom patches respectively.",
+    "drawPosts": {
+      "belowBefore": 1,
+      "belowAfter": 9,
+      "blurBefore": 9,
+      "blurAfter": 44,
+      "leaveBefore": 45,
+      "leaveAfter": 53,
+      "coveredBefore": 53,
+      "coveredStart": 66,
+      "coveredAfter": 66,
+      "resumed": 67,
+      "resumedAfter": 74
+    },
+    "controlledCoverage": [
+      0.79,
+      0.8,
+      0.2
+    ],
+    "wallpaperPalette": {
+      "red": {
+        "baseA": [
+          0.86,
+          0,
+          0
+        ],
+        "prismB": [
+          1,
+          0,
+          0
+        ],
+        "modes": [
+          1,
+          1,
+          4,
+          0
+        ],
+        "conv": true,
+        "spec": 0
+      },
+      "blue": {
+        "baseA": [
+          0,
+          0,
+          0.86
+        ],
+        "prismB": [
+          0,
+          0,
+          1
+        ],
+        "modes": [
+          1,
+          1,
+          4,
+          0
+        ],
+        "conv": true,
+        "spec": 0
+      },
+      "mono": {
+        "baseA": [
+          0.62,
+          0.659,
+          0.725
+        ],
+        "prismB": [
+          0.847,
+          0.878,
+          0.929
+        ],
+        "modes": [
+          1,
+          1,
+          4,
+          0
+        ],
+        "conv": true,
+        "spec": 5
+      },
+      "restored": {
+        "baseA": [
+          0.86,
+          0,
+          0
+        ],
+        "prismB": [
+          1,
+          0,
+          0
+        ],
+        "modes": [
+          1,
+          1,
+          4,
+          0
+        ],
+        "conv": true,
+        "spec": 0
+      },
+      "retired": {
+        "id": 3,
+        "draws": 81,
+        "sleeps": 1,
+        "clears": 0,
+        "releases": 0,
+        "terminated": true,
+        "hidden": false,
+        "focused": true,
+        "winBlur": null,
+        "occluded": null
+      }
+    },
+    "coldHandoff": {
+      "probes": 1,
+      "draws": 6,
+      "freed": 1,
+      "candidateCount": 1,
+      "before": {
+        "direct": true,
+        "candidate": false,
+        "directConnected": true,
+        "count": 1,
+        "draws": 3,
+        "freed": 0
+      },
+      "ready": {
+        "direct": true,
+        "candidate": false,
+        "directConnected": true,
+        "count": 2,
+        "draws": 6,
+        "freed": 0
+      },
+      "received": {
+        "direct": true,
+        "candidate": false,
+        "directConnected": true,
+        "count": 2,
+        "draws": 6,
+        "freed": 0
+      },
+      "held": {
+        "direct": true,
+        "candidate": false,
+        "directConnected": true,
+        "count": 2,
+        "draws": 6,
+        "freed": 0
+      },
+      "swapped": {
+        "direct": false,
+        "candidate": true,
+        "directConnected": false,
+        "count": 1,
+        "draws": 6,
+        "freed": 1
+      }
+    },
+    "heldRoute": {
+      "beforeRoute": {
+        "id": 4,
+        "draws": 45,
+        "sleeps": 0,
+        "clears": 0,
+        "releases": 0,
+        "terminated": false,
+        "hidden": false,
+        "focused": true,
+        "winBlur": null,
+        "occluded": null
+      },
+      "heldRoute": {
+        "id": 4,
+        "draws": 46,
+        "sleeps": 1,
+        "clears": 0,
+        "releases": 0,
+        "terminated": false,
+        "hidden": false,
+        "focused": true,
+        "winBlur": null,
+        "occluded": null
+      },
+      "heldAfter": {
+        "id": 4,
+        "draws": 46,
+        "sleeps": 1,
+        "clears": 0,
+        "releases": 0,
+        "terminated": false,
+        "hidden": false,
+        "focused": true,
+        "winBlur": null,
+        "occluded": null
+      }
+    },
+    "fallbackPaint": {
+      "id": 8,
+      "className": "ag-cs-conv-glow",
+      "context": "webgl2",
+      "draws": 1,
+      "readbacks": 1,
+      "nonTransparent": true,
+      "readbackError": null,
+      "width": 1160,
+      "height": 320,
+      "connected": true
+    },
+    "cleaned": true,
+    "settingsRestored": true,
+    "catalogs": [
+      {
+        "phase": "entry",
+        "source": "github",
+        "httpStatus": 200,
+        "sha256": "f9315f2dbde4a0a4977df4c5e150a60c443480f907f8c95b814f325befec1302"
+      },
+      {
+        "phase": "manual",
+        "source": "github",
+        "httpStatus": 200,
+        "sha256": "f9315f2dbde4a0a4977df4c5e150a60c443480f907f8c95b814f325befec1302"
+      }
+    ],
+    "inspector": {
+      "nativePresent": false,
+      "nativeHidden": null,
+      "chinese": true,
+      "english": true,
+      "otherVisible": true
+    },
+    "listBundles": {
+      "args": {
+        "options": {
+          "names": [
+            "dsh-obsidian-prism"
+          ]
+        }
+      },
+      "httpStatus": 200,
+      "name": "dsh-obsidian-prism",
+      "installed": true,
+      "version": "0.0.33"
+    },
+    "blockedPrompts": 0
+  }
+}

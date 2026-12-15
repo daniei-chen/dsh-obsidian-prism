@@ -2023,7 +2023,16 @@ void main() {
     const ren = pickRen(canvas, opts, () => createBrandHorizonGLRenderer(canvas), () => createBrandHorizon2DRenderer(canvas));
     let cssW = M.max(0, Number(opts.width ?? canvas.clientWidth ?? 0)), cssH = M.max(0, Number(opts.height ?? canvas.clientHeight ?? 0));
     const maxDpr = extRen ? 2 : 1.75;
-    let dpr = M.max(0.5, M.min(maxDpr, Number(opts.dpr || 1)));
+    // beta.10 ripple-core.js:2027–2039. Bound direct conversation WebGL
+    // backing stores without changing the size of Home or Worker surfaces.
+    const isConvGlow = opts.conv !== undefined ? !!opts.conv : /\bag-cs-conv-glow\b/.test(String(canvas.className || ''));
+    const capGlowDpr = (nw, nh, rawD) => {
+      const nd = M.max(0.5, M.min(maxDpr, Number(rawD || 1)));
+      if (extRen || !isConvGlow || ren?.mode !== 'webgl2' || nw <= 0 || nh <= 0) return nd;
+      const area = nw * nd * nh * nd;
+      return area <= 460800 ? nd : M.max(0.5, M.floor(nd * M.sqrt(460800 / area) * 1000) / 1000);
+    };
+    let dpr = capGlowDpr(cssW, cssH, opts.dpr);
     const bAura = {
       reach: clampFinite(opts.reach, DEFAULT_HORIZON_AURA.reach, 0.05, 1),
       prism: clampFinite(opts.prism, DEFAULT_HORIZON_AURA.prism, 0, 1),
@@ -2044,7 +2053,7 @@ void main() {
     if (!extRen && canvas.addEventListener) { canvas.addEventListener('webglcontextlost', onCL); canvas.addEventListener('webglcontextrestored', onCR); }
     function syncSize(w, h, ndIn) {
       const nw = M.max(0, M.round(Number(w || 0))), nh = M.max(0, M.round(Number(h || 0)));
-      const nd = M.max(0.5, M.min(maxDpr, Number(ndIn || dpr || 1)));
+      const nd = capGlowDpr(nw, nh, ndIn || dpr);
       if (extRen) {
         if (extRen.resize(nw, nh, nd)) { cssW = nw; cssH = nh; dpr = nd; clrZ = false; stale = true; }
         return;

@@ -13,25 +13,25 @@
 | 原生控制 | 当前供应商的模型、推理等级、项目访问模式，以及原有的文件、终端和浏览器工具。 |
 | 清晰的统计 | 速度、缓存和上下文各有独立卡片，使用真实会话采样；缺少容量时明确说明。 |
 
-## 安装 v0.0.32
+## 安装 v0.0.33
 
-如果 Harness 0.3.0-rc.2 已停用旧主题，请从下方发布页下载 `dsh-obsidian-prism-0.0.32.tgz`，用 `SHA256SUMS.txt` 核对后，通过原生「插件 → 添加插件」选择完整安装包，再启用 Prism 主题。无需先清空设置。
+如果 Harness 0.3.0-rc.2 已停用旧主题，请从下方发布页下载 `dsh-obsidian-prism-0.0.33.tgz`，用 `SHA256SUMS.txt` 核对后，通过原生「插件 → 添加插件」选择完整安装包，再启用 Prism 主题。无需先清空设置。
 
-请从[发布页](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.32)获取安装包和校验文件。
+请从[发布页](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.33)获取安装包和校验文件。
 
 旧版主题如提示 `pluginManager/listBundles expected 1 argument(s), got 0`，请用 Harness 自带的「添加插件」安装下面的 `.tgz` 一次。新版中已修复检查更新。
 
 在 **插件 → 添加插件** 中选择完整 `.tgz` 或粘贴下方地址，再启用 **Prism 主题**。集成目标为 Harness `0.3.0-rc.2`。保留现有配置与会话，是否重启由 Harness 提示。
 
 ```text
-https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.32/dsh-obsidian-prism-0.0.32.tgz
+https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.33/dsh-obsidian-prism-0.0.33.tgz
 ```
 
 ```powershell
-dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.32.tgz"
+dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.33.tgz"
 ```
 
-Web 版使用 `web` profile。[版本说明与适配范围](releases/v0.0.32.md#integration-status) · [SHA-256](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.32/SHA256SUMS.txt)
+Web 版使用 `web` profile。[版本说明与适配范围](releases/v0.0.33.md#integration-status) · [SHA-256](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.33/SHA256SUMS.txt)
 
 侧栏 FLIP 只在宽屏、单会话、固定内容宽度且资源栏关闭时接管逐元素位移；其他布局继续由 Harness 管理。`completeParity:false`，逐段迁移仍在推进。
 
@@ -43,25 +43,32 @@ Web 版使用 `web` profile。[版本说明与适配范围](releases/v0.0.32.md#
 例如报错指向 `Desktop\prism-install\package\package` 时，需要检查实际依赖来源；目录名本身不是损坏证据。
 请安装包含入口、图标、延迟模块与语言文件的完整发行包，并使用同一发行版的
 `SHA256SUMS.txt` 核对 SHA-256。[历史 v0.0.19 安装态功能回执](upstream-evidence/native-v0.0.19.json)
-仅验证该版本构建中具名通过的行为，不构成 v0.0.32 验收。
+仅验证该版本构建中具名通过的行为，不构成 v0.0.33 验收。
 
 1. 保留当前 profile、会话、设置及其他插件，在 **插件 → 添加插件** 中直接粘贴下方 `.tgz` 地址。
 2. 安装完成后启用 **Prism 主题**。如果启动失败或仍显示旧路径，**完全退出 Harness（包括托盘进程）再重新打开**；只刷新网页不能保证清除宿主模块缓存。
-3. 安装 v0.0.32 后，确认插件页显示 **Prism 主题 / 0.0.32**，原来的缺文件诊断消失。不要继续从不完整的解压目录加载。
+3. 安装 v0.0.33 后，确认插件页显示 **Prism 主题 / 0.0.33**，原来的缺文件诊断消失。不要继续从不完整的解压目录加载。
 
 ```text
-https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.32/dsh-obsidian-prism-0.0.32.tgz
+https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.33/dsh-obsidian-prism-0.0.33.tgz
 ```
 
 也可通过 Harness 自带的 CLI 修复同一桌面 profile 的依赖来源：
 
 ```powershell
-dsh plugin --profile desktop add "https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.32/dsh-obsidian-prism-0.0.32.tgz"
+dsh plugin --profile desktop add "https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.33/dsh-obsidian-prism-0.0.33.tgz"
 ```
 
 随后完整重启。以上恢复流程在 v0.0.9 已覆盖全新安装、缺少文件的本地目录覆盖修复和冷重启，
 当时的 24 个文件与对应公开包逐字节一致。第三方机器为何最初指向那个目录，仍需其 profile 依赖清单和安装日志确认。
 反馈时提供 Harness 版本、安装步骤、报错全文及原生安装日志即可；不要提供 API Key 或整个凭证文件。
+
+## 使用 v0.0.33 的新功能
+
+- **对话底光。** 保持底部光晕开启即可。画布脱离页面，或切换会话时 WebGL 上下文丢失，光晕都会自动恢复。
+- **推理等级。** 打开模型菜单，将指针移近水晶滑钮即可看到边缘高光。拖动预览档位时，颜色分界跟随滑钮中心，在轨道两端也保持对齐。
+- **设置搜索。** 搜索「紧凑侧边栏行高」或「折叠多余导航项」。如果「侧边栏棱镜美化」已关闭，按回车即可定位到这个开关。开启后再次选择搜索结果，即可调整子项。「输入框占位文案风格」需要先开启「输入框棱镜卡片化」，操作相同。
+- **创意工坊。** 扫描后视频文件不可用时，若图库改用原作品的封面，该作品仍保持选中，无需重新选择。
 
 ## 使用 v0.0.32 的新功能
 

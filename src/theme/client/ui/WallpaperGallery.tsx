@@ -63,6 +63,7 @@ export function WallpaperGallery({
   steamRoot,
   steamFilter,
   steamSceneId,
+  steamArtworkId,
   onScenePropertiesSaved,
   onBakeScene,
   onResumeScene,
@@ -86,6 +87,7 @@ export function WallpaperGallery({
   steamRoot: string
   steamFilter: WallpaperWorkshopFilter
   steamSceneId?: string
+  steamArtworkId?: string
   onScenePropertiesSaved?: (revision: string) => void
   onBakeScene?: (id: string) => Promise<void>
   onResumeScene?: (id: string) => Promise<void>
@@ -163,6 +165,15 @@ export function WallpaperGallery({
   const recentCards = showLocal ? library.recent.filter(item =>
     matches('recent', item.id, recentTitle(item), item.path)) : []
   const currentCatalog = steamRoot && catalog?.root === steamRoot ? catalog : undefined
+  const selectedWorkshopItem = useMemo(() => {
+    if (source !== 'local' || !currentCatalog) return
+    const { items } = currentCatalog
+    if (steamSceneId) return items.find(item => item.kind === 'scene' && item.id === steamSceneId)
+    const media = activeRecentId && items.find(item => item.mediaId === activeRecentId)
+    if (media) return media
+    // A video can fall back to its cover after the scan, changing only the media ID.
+    if (steamArtworkId) return items.find(item => item.kind !== 'scene' && item.id === steamArtworkId)
+  }, [source, currentCatalog, steamSceneId, activeRecentId, steamArtworkId])
   const workshopCards = currentCatalog?.items.filter(item => matchesWorkshopSource(item.kind, filter, steamFilter)
     && matches('steam', item.id, item.title, item.tags.join(' '))) ?? []
   const workshopPage = workshopCards.slice(0, workshopLimit)
@@ -307,7 +318,7 @@ export function WallpaperGallery({
             const preview = item.hasPreview
               ? buildPrismApiUrl('/prism-api/wallpaper/media/steam/' + currentCatalog.version + '/' + item.id, true)
               : ''
-            const selected = source === 'local' && (activeRecentId === item.mediaId || steamSceneId === item.id)
+            const selected = item === selectedWorkshopItem
             return <div key={item.id} className={css.wallpaperGalleryItem} data-prism-workshop-kind={item.kind}>
               {cardButton(selected, item.title, () => onSelectSteam({
                 id: item.id, root: currentCatalog.root, version: currentCatalog.version,

@@ -54,7 +54,11 @@ export interface CrystalPrismStateInput {
 export interface CrystalPrismOptions {
   reduceMotion?: boolean | undefined
   force2D?: boolean | undefined
-  getState?: (() => CrystalPrismStateInput) | undefined
+  /** CSS width from the active drawing surface, independent of the backing DPR. */
+  getState?: ((width: number) => CrystalPrismStateInput) | undefined
+  /** Keep the latest surface size even when the owner defers a resize paint. */
+  canPaintOnResize?: () => boolean
+  onKnobPointer?: (x: number, y: number) => void
 }
 
 /** Diagnostic snapshot returned by {@link CrystalPrismHandle.getDebugState}. */
@@ -1034,7 +1038,9 @@ export function mountCrystalPrismBar(
       }
       // The owner may already have retired its frame subscription. Paint this
       // surface once without advancing the glints, wake or fill-settle clock.
-      if (surface.isConnected && !isPrismMotionSuspended(canvas.ownerDocument)) renderFrame(0)
+      if (surface.isConnected && !isPrismMotionSuspended(canvas.ownerDocument) && options.canPaintOnResize?.() !== false) {
+        renderFrame(0)
+      }
     })
     try {
       resizeObserver.observe(canvas)
@@ -1267,7 +1273,9 @@ export function mountCrystalPrismBar(
       syncPointerFromRect()
     }
 
-    const st = getState()
+    const cssW = Math.round(cachedW * 10) / 10
+    const cssH = Math.round(cachedH * 10) / 10
+    const st = getState(cssW)
     if (disposed) return false
     if (st.reduceMotion !== undefined) {
       reduceMotion = st.reduceMotion
@@ -1276,7 +1284,11 @@ export function mountCrystalPrismBar(
     const hideLock = Boolean(st.hideLock)
     const fillRatio = hideLock ? clamp(st.fillRatio ?? 1, 0, 1) : -1
     const fillChanged = Math.abs(fillRatio - lastDrawFillRatio) > 0.0008
-    if (fillChanged && hasDrawnFrame) {
+    // Resizing changes the normalized 14px inset even for a stationary knob.
+    // Only a moving split on the same surface needs a settling interval.
+    if (reduceMotion || cssW !== lastDrawW) {
+      fillSettleSec = 0
+    } else if (fillChanged && hasDrawnFrame) {
       fillSettleSec = 0.24
     } else if (fillSettleSec > 0) {
       fillSettleSec = Math.max(0, fillSettleSec - dt)
@@ -1285,10 +1297,16 @@ export function mountCrystalPrismBar(
     const strengthRaw = clamp(st.prismStrength ?? 1, 0, 1)
     const prismStrengthVal = clamp(strengthRaw * ambientVal, 0, 1)
     const accentCode = resolveCrystalAccentCode(st.accentTone ?? st.spectrum ?? 'default')
-    const cssW = Math.round(cachedW * 10) / 10
-    const cssH = Math.round(cachedH * 10) / 10
     lastCssW = cssW
     lastCssH = cssH
+
+    // Reuse the surface origin and current moving split. No per-frame knob layout reads.
+    if (options.onKnobPointer && hideLock) {
+      const x = pointerLocalX - fillRatio * cssW
+      const y = pointerLocalY - cssH / 2
+      if (!reduceMotion && ambientVal > 0.001 && x * x + y * y <= 56 * 56) options.onKnobPointer(x, y)
+      else options.onKnobPointer(-9999, -9999)
+    }
 
     targetProximity =
       !reduceMotion && ambientVal > 0.001 && pointerLocalX > -2000
@@ -1348,7 +1366,9 @@ export function mountCrystalPrismBar(
     glintAccumSec += dt
     liquidAccumSec += dt
     const proximityActive = currentProximity > 0.001
-    const liquidFlowActive = hideLock && !reduceMotion && ambientVal > 0.001 && fillRatio >= 0 && fillRatio < 0.985
+    // Only the shader animates its liquid boundary with u_time. The 2D
+    // fallback paints a static split and can sleep once the glints settle.
+    const liquidFlowActive = glState !== null && !contextLost && hideLock && !glintMotionOff && fillRatio >= 0 && fillRatio < 0.985
     const liquidDirty = liquidFlowActive && liquidAccumSec >= 0.036
     const glintVisible = !glintMotionOff && maxGlint > 0.015
     const glintDirty =
@@ -1519,6 +1539,8 @@ export function mountCrystalPrismBar(
       pointerClientX = Number.isFinite(clientX) ? clientX : -9999
       pointerClientY = Number.isFinite(clientY) ? clientY : -9999
       syncPointerFromRect()
+      // Suspension cancels the next frame, so clear the CSS highlight now.
+      if (pointerLocalX < -2000 || pointerLocalY < -2000) options.onKnobPointer?.(-9999, -9999)
     },
     wake() {
       if (disposed || reduceMotion) return

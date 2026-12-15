@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, readFile, readdir, realpath, writeFile, unlink } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, realpath, rename, writeFile, unlink } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { chromium } from 'playwright'
 import { deflateSync } from 'node:zlib'
@@ -180,7 +180,23 @@ async function recordFixtureVideo(page, darkIntro = 0) {
       await new Promise(resolveFrame => setTimeout(resolveFrame, 140))
     }
     recorder.stop(); await stopped; stream.getTracks().forEach(track => track.stop())
-    return btoa(String.fromCharCode(...new Uint8Array(await new Blob(chunks).arrayBuffer())))
+    const blob = new Blob(chunks, { type: 'video/webm' })
+    // Verify the generated VP8 input separately from the installed plugin's
+    // stream, so a broken recording cannot masquerade as a playback failure.
+    const probe = document.createElement('video')
+    const url = URL.createObjectURL(blob)
+    try {
+      probe.muted = true
+      probe.src = url
+      await probe.play()
+      if (probe.videoWidth !== 320 || probe.videoHeight !== 180) throw new Error('Invalid recorded frame dimensions')
+    } finally {
+      probe.pause()
+      probe.removeAttribute('src')
+      probe.load()
+      URL.revokeObjectURL(url)
+    }
+    return btoa(String.fromCharCode(...new Uint8Array(await blob.arrayBuffer())))
   }, darkIntro)
 }
 
@@ -235,6 +251,12 @@ try {
   await writeFile(configPath, '\uFEFF' + JSON.stringify(upstreamConfig))
   const url = await startHost()
   browser = await chromium.launch({ headless: true })
+  // Record in a blank context before the Harness page starts any animation
+  // or installs canvas instrumentation. Both clips must independently decode.
+  const recorderPage = await browser.newPage()
+  const movie = await recordFixtureVideo(recorderPage)
+  const darkMovie = await recordFixtureVideo(recorderPage, 3)
+  await recorderPage.close()
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } })
   await context.route('**/api/session/prompt', route => route.abort())
   let coveredRatio = 0
@@ -1048,11 +1070,20 @@ try {
   checks.push('390px gallery/search and HUD stay in the viewport; optics and favorites survive reload without auto-opening the toolbar')
 
   await page.setViewportSize({ width: 1440, height: 1000 })
-  const movie = await recordFixtureVideo(page)
   const videoPath = join(mediaDirectory, 'Gallery loop.webm')
   await writeFile(videoPath, Buffer.from(movie, 'base64'))
   await page.evaluate(() => {
     window.__prismWallpaperReadbacks = { ambient: 0, mica: 0 }
+    window.__prismVideoEvents = []
+    const traceVideo = event => {
+      const video = event.target
+      if (!(video instanceof HTMLVideoElement) || !video.closest('#ag-prism-wallpaper-root')) return
+      window.__prismVideoEvents.push([event.type, video.readyState, video.networkState, video.paused, video.error?.code])
+      if (window.__prismVideoEvents.length > 30) window.__prismVideoEvents.shift()
+    }
+    for (const name of ['loadstart', 'loadedmetadata', 'play', 'playing', 'pause', 'error', 'stalled']) {
+      document.addEventListener(name, traceVideo, true)
+    }
     const original = CanvasRenderingContext2D.prototype.getImageData
     CanvasRenderingContext2D.prototype.getImageData = function(...args) {
       if (this.canvas.width === 16 && this.canvas.height === 9) window.__prismWallpaperReadbacks.ambient++
@@ -1683,6 +1714,8 @@ try {
   }
   const workshopRoot = join(mediaDirectory, 'steamapps', 'workshop', 'content', '431960')
   const videoWorkshopFolder = join(workshopRoot, '31001')
+  const workshopVideoPath = join(videoWorkshopFolder, 'motion.webm')
+  const workshopCoverPath = join(videoWorkshopFolder, 'preview.png')
   const sceneWorkshopFolder = join(workshopRoot, '31002')
   const webWorkshopFolder = join(workshopRoot, '31003')
   const escapedWorkshopFolder = join(workshopRoot, '31004')
@@ -1692,8 +1725,8 @@ try {
     writeFile(join(videoWorkshopFolder, 'project.json'), JSON.stringify({
       type: 'video', title: 'Workshop lagoon', file: 'motion.webm', tags: ['ocean-light'],
     })),
-    writeFile(join(videoWorkshopFolder, 'motion.webm'), Buffer.from(movie, 'base64')),
-    writeFile(join(videoWorkshopFolder, 'preview.png'), Buffer.from(image, 'base64')),
+    writeFile(workshopVideoPath, Buffer.from(movie, 'base64'), { flag: 'wx' }),
+    writeFile(workshopCoverPath, Buffer.from(image, 'base64'), { flag: 'wx' }),
     writeFile(join(sceneWorkshopFolder, 'project.json'), JSON.stringify({
       type: 'scene', title: 'Workshop still', file: 'scene.pkg', preview: 'cover.png',
     })),
@@ -1761,8 +1794,31 @@ try {
   assert.equal(await workshopScene.isVisible(), true)
   await steamFilter.click()
   const beforeVideo = await rpc('get-config')
+  // Keep the scanned video card mounted. Hide only this run's clip before its first playback.
+  const scannedVideo = scanned.items.find(item => item.id === '31001')
+  assert.ok(scannedVideo.mediaId)
+  assert.equal(await workshopVideo.getAttribute('aria-pressed'), 'false')
+  const parkedVideo = join(videoWorkshopFolder, 'motion.webm.offline')
+  await rename(workshopVideoPath, parkedVideo)
+  try {
+    const selectedCover = await save('select-steam', () => workshopVideo.click())
+    assert.equal(selectedCover.mediaType, 'image')
+    assert.equal(selectedCover.mediaPath, await realpath(workshopCoverPath))
+    assert.equal(selectedCover.steamArtworkId, scannedVideo.id)
+    assert.equal(selectedCover.steamSceneId, '')
+    assert.ok(selectedCover.activeRecentId)
+    assert.notEqual(selectedCover.activeRecentId, scannedVideo.mediaId)
+    await page.waitForFunction(() => document.querySelector('#ag-prism-wallpaper-root img.ag-prism-wallpaper-media')?.naturalWidth === 960)
+    await workshopVideo.getByText('✓', { exact: true }).waitFor()
+    assert.equal(await workshopVideo.getAttribute('aria-pressed'), 'true')
+    assert.equal(await workshopScene.getAttribute('aria-pressed'), 'false')
+  } finally {
+    await rename(parkedVideo, workshopVideoPath)
+  }
   const selectedVideo = await save('select-steam', () => workshopVideo.click())
   assert.equal(selectedVideo.mediaType, 'video')
+  assert.equal(selectedVideo.mediaPath, await realpath(workshopVideoPath))
+  assert.equal(selectedVideo.activeRecentId, scannedVideo.mediaId)
   assert.equal(selectedVideo.library.recent[0].name, 'Workshop lagoon')
   assert.equal(selectedVideo.steamArtworkId, '31001')
   assert.equal(selectedVideo.steamSceneId, '')
@@ -1771,6 +1827,8 @@ try {
   assert.equal(selectedVideo.convOverlay, beforeVideo.convOverlay)
   const videoPreset = selectedVideo.mediaPresets['steam:31001']
   assert.deepEqual([videoPreset.opacity, videoPreset.exposure, videoPreset.convOverlay], [0.42, 0.69, 0.39])
+  await page.waitForFunction(path => document.querySelector('input[placeholder="本地图片或视频路径"]')?.value === path
+    && document.querySelector('[data-prism-wallpaper-gallery-card="steam-31001"]')?.getAttribute('aria-pressed') === 'true', selectedVideo.mediaPath)
   const sceneKey = 'steam:31002', sceneAlias = 'steam-scene:12345678901234567890'
   const seededScene = await rpc('set-config', { expectedRevision: selectedVideo.revision,
     slots: { light: { source: { kind: 'steam', steamId: '31002', mediaType: 'scene', sceneId: sceneAlias.slice(12) } } },
@@ -1782,12 +1840,13 @@ try {
   assert.equal(seededScene.mediaRecipes[sceneKey].updatedAt, 4)
   assert.ok(seededScene.mediaPresets[sceneKey].updatedAt > 4)
   assert.ok(!Object.hasOwn(seededScene.mediaPresets, sceneAlias))
-  await page.waitForFunction(() => document.querySelector('[data-prism-wallpaper-gallery-card="steam-31001"]')?.getAttribute('aria-pressed') === 'true')
   await workshopSettings.getByRole('button', { name: '关闭', exact: true }).first().click()
   await page.waitForFunction(() => {
     const video = document.querySelector('#ag-prism-wallpaper-root video')
     return video?.readyState >= 2 && !video.paused && video.videoWidth === 320
   })
+  evidence.workshopCoverFallback = { artworkId: scannedVideo.id, mediaIdChanged: true, checked: true, sceneUnselected: true, videoRestored: true }
+  checks.push('a missing Workshop video falls back to its cover with only the scanned video card checked, then plays from the restored file without rescanning')
   evidence.workshopVideoIdentity = { selectedFromGallery: true, artworkId: selectedVideo.steamArtworkId,
     exposure: selectedVideo.opacity, fit: selectedVideo.fit,
     savedPreset: { opacity: videoPreset.opacity, exposure: videoPreset.exposure, convOverlay: videoPreset.convOverlay },
@@ -1902,7 +1961,7 @@ try {
   checks.push('a blocked image stream automatically decodes the selected PNG through the real bounded Host fallback and rejects requests for another artwork')
 
   const darkIntroPath = join(mediaDirectory, 'Dark intro.webm')
-  await writeFile(darkIntroPath, Buffer.from(await recordFixtureVideo(page, 3), 'base64'))
+  await writeFile(darkIntroPath, Buffer.from(darkMovie, 'base64'))
   await page.evaluate(() => {
     const trace = window.__prismVideoPaletteTrace = { samples: [], decoders: new Set() }
     const drawing = new WeakMap()
@@ -2144,6 +2203,12 @@ try {
       native: document.documentElement.getAttribute('data-ag-prism-native'),
       wallpaper: document.querySelector('#ag-prism-wallpaper-root')?.outerHTML.slice(0, 2500),
       living: document.querySelector('#ag-prism-wallpaper-root')?.getAttribute('data-prism-wallpaper-living'),
+      video: {
+        events: window.__prismVideoEvents, visibility: document.visibilityState,
+        paused: document.querySelector('#ag-prism-wallpaper-root')?.dataset.paused,
+        fallback: document.querySelector('#ag-prism-wallpaper-root')?.dataset.prismWallpaperMediaFallback,
+        html: Object.fromEntries(['data-ag-cs-motion', 'data-ag-cs-perf-mode', 'data-prism-motion-occluded', 'data-prism-theme-transition', 'data-ag-prism-wallpaper-hole'].map(key => [key, document.documentElement.getAttribute(key)])),
+      },
       rows: document.querySelectorAll('[data-row-key^="session:"]').length,
       projects: document.querySelectorAll('[data-sidebar-workspaces]').length,
       slots: [...document.querySelectorAll('[data-slot]')].map(element => element.getAttribute('data-slot')).slice(0, 80),

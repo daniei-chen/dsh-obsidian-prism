@@ -411,3 +411,11 @@ crystal-prism-core.js shaders and canvas drawing, home-studio-panel.js,
 dock-we-props-parser.js, steam-selection.mjs and slot-media-resolver.mjs.
 Native settings, model identities, editor selection and media authorization
 remain under Harness control. Existing component notices continue to apply.
+
+The v0.0.33 adaptations use RMvdesi / Obsidian Prism 1.0.9-beta.10,
+commit 6a8919dd41ee5db907692d79cbf7094f18787456 (GPL-3.0-only):
+conv-aura.js and ripple-core.js resolution and GL backing-store controls,
+orch-crystal-panel.js and style.css knob geometry and pointer light,
+dock-shell.js and dock-host-trigger.js dependent search navigation.
+Prism retains the Harness conversation seat, native model selection and
+Workshop media authorization. Existing component notices continue to apply.

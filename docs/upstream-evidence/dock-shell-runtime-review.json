@@ -326,7 +326,7 @@
             "src/theme/client/ui/PrismSettings.module.css"
           ],
           "behavior": "Field lookup can report a blocked parent. fRty retries once after 80 ms while the same tab remains open. lH consumes the pending highlight.",
-          "mapping": "focusSearchedField closes the mascot stage for mascot fields, checks containment and skips disabled explicit targets. It reveals and centers the row, respects effective motion and tries an enabled control. A single 1600 ms marker replaces the previous highlight. There is no timed lookup retry or blocked-parent toast."
+          "mapping": "For disabled sidebar and composer children, focusSearchedField reveals the parent, shows localized inline guidance and focuses its selected button. When the child becomes available, focus follows it only if the parent row still holds focus and the child still matches. This works independently of the 1600 ms highlight. Explicit disabled targets are skipped. There is no timed lookup retry or toast."
         },
         {
           "startLine": 90,
@@ -343,7 +343,7 @@
             "src/theme/client/ui/MascotRoster.tsx"
           ],
           "behavior": "draw clears the previous tab and prioritizes a trimmed query, then modified view, then the module and extension slots. It handles missing or failing renderers, highlighting and optional scroll restoration. dPr avoids redrawing dirty tabs.",
-          "mapping": "All indexes mounted controls and appearance destinations, including native typography. A scoped MutationObserver refreshes metadata on relevant structure, label and attribute changes. Ordinary fields must match every term across key, label and aliases. Scheme checks apply to text queries. Row visibility markers preserve matching ancestors, group switches and the mounted CSS editor while filtering."
+          "mapping": "All indexes mounted controls and appearance destinations, including native typography. A scoped MutationObserver refreshes metadata on relevant structure, label and attribute changes. Search uses the active Prism locale for display text and locale-independent casing for IDs and English aliases, including native typography and mascot keywords. Scheme checks apply to text queries. Filtering keeps matching ancestors, required parent switches and the mounted CSS editor visible."
         },
         {
           "startLine": 92,
@@ -653,31 +653,87 @@
       ]
     }
   ],
+  "localSources": [
+    {
+      "file": "src/theme/client/ui/PrismSettingsSection.tsx",
+      "role": "Mounted search index, localized labels and English aliases, keyboard navigation and focus after enabling a parent",
+      "bytes": 249137,
+      "lines": 4816,
+      "sha256": "f133271de5a7e3b9c8f07b33bac47019c6a69f41aa626282da8c9e1621a3f9dd"
+    },
+    {
+      "file": "src/theme/client/ui/appearance-search.ts",
+      "role": "Appearance aliases and color scheme filtering",
+      "bytes": 1934,
+      "lines": 50,
+      "sha256": "fe5870a69f02610e7d9f5dffa336e97aab21539f850706e55d84d7b24c342736"
+    },
+    {
+      "file": "src/theme/client/ui/PrismSettings.module.css",
+      "role": "Search result selection, row visibility and focus markers",
+      "bytes": 24085,
+      "lines": 1137,
+      "sha256": "44b29016feb1205e08073a34b036236d1f433d8427c5fd308ce6c1b34af84532"
+    },
+    {
+      "file": "src/theme/shared/i18n.ts",
+      "role": "Parent titles and settingsSearchNeedParent guidance in nine locales",
+      "bytes": 258689,
+      "lines": 5423,
+      "sha256": "b3cc1323757c07164eaff4fb0dfbabe0982601392f523b6bd741c2e10cda706c"
+    },
+    {
+      "file": "tests/settings-scan-lifecycle.client.spec.tsx",
+      "role": "Mounted component checks for focus after unlock, Turkish labels, setting keys, English aliases and index reuse",
+      "bytes": 20764,
+      "lines": 409,
+      "sha256": "7d935c807e178e0a19528b8b367183a0603d252e000389143dc0f9fe84282913"
+    },
+    {
+      "file": "tests/native-settings-search.mjs",
+      "role": "Installed search checks including parent focus, mutation requests and configuration restoration",
+      "bytes": 10042,
+      "lines": 179,
+      "sha256": "083c7e9c46d36ba3324779846980037ce6452d9b55ffe7243903f558233ac56f"
+    }
+  ],
   "nativeSearchReview": {
     "file": "src/theme/client/ui/PrismSettingsSection.tsx",
-    "localVersion": "0.0.32",
-    "sha256": "80d8fe0d992679e15b2ff61b28efec303d015db812979d9b0a3d65a0d3a6ff4b",
+    "localVersion": "0.0.33",
+    "sha256": "f133271de5a7e3b9c8f07b33bac47019c6a69f41aa626282da8c9e1621a3f9dd",
     "references": [
       {
-        "lines": "426–440, 2321–2356",
+        "lines": "434–446, 2363–2397",
         "finding": "The input displays the composition draft separately. Intermediate changes alone do not mount All. Composition end commits the current value. An empty or whitespace-only query does not select All by itself."
       },
       {
-        "lines": "676–720, 770–855",
+        "lines": "684–735, 792–866, 878–887",
         "finding": "All builds the field index from mounted data-prism-setting controls with known keys. It reuses row titles, hints and legends and adds appearance aliases and named destinations. Native text size is distinct from Prism panel size. Mascot queries can reach roster entries, Tavern, an available Codex and the disable action when applicable."
       },
       {
-        "lines": "730–769, 856–861, 2333–2372",
-        "finding": "Search navigation keeps the active result by key and optional target. No active matches means the input leaves arrow keys and Enter alone. An Enter jump and a reset use separate handlers. A disabled ordinary row can match even when no enabled control can take focus."
+        "lines": "685–733",
+        "finding": "Every term must match. Labels and localized hints use toLocaleLowerCase(locale), so GİRİŞ matches Giriş in Turkish on an English system. Setting keys, target IDs, appearance keywords and English hints for uiFont, terminalFont and nativeContentSize use toLowerCase(). Search checks mascot terms both ways because they can combine translated text and English aliases. In the Turkish UI, SIDEBARCOMPACT finds sidebarCompact, INTERFACE finds uiFont and STAR PIXEL finds tavern."
       },
       {
-        "lines": "2273–2292, 2418–2460",
+        "lines": "745–753, 767–791, 888–893, 2377–2413",
+        "finding": "The active result retains its key and optional target. With no matches, the input leaves arrow keys and Enter alone. Enter and result clicks move focus without writing a setting. Reset acts on the matching field even when navigation leads to its parent."
+      },
+      {
+        "lines": "157–164, 696–702, 763–785, 878–887, 3263–3366",
+        "finding": "sidebarCompact and sidebarNavFold depend on sidebarRestyle. placeholderStyle depends on composerRestyle. When a parent is off, search keeps both rows visible and the child disabled. The parent buttons reference a localized status message via aria-describedby. Navigation highlights the parent row and focuses its selected Off button."
+      },
+      {
+        "lines": "469–471, 775–791, 867–887",
+        "finding": "pendingSearchFocus remembers the chosen child even after the highlight expires. Before hiding the parent, the layout effect checks that focus remains in its row and the child still matches. Enabling the parent then focuses the selected child control. A change of tab, locale, query or modified-only filter cancels the pending move."
+      },
+      {
+        "lines": "2316–2334, 2377–2389, 2459–2493",
         "finding": "The section shortcut handler and the search input have separate IME guards. The tab buttons handle Left, Right, Home and End independently without an explicit composition check. The seventh tab, All, has no numeric shortcut."
       }
     ]
   },
   "validation": {
-    "method": "Static source comparison and standalone verification with reviewSources, importReviewSegments and coverLines from scripts/audit-upstream-segments.mjs. Git object identity is checked against the pinned tree and the raw blob header and bytes.",
+    "method": "Static source comparison and standalone verification with reviewSources, importReviewSegments and coverLines from scripts/audit-upstream-segments.mjs. Git object identity is checked against the pinned tree and the raw blob header and bytes. The v0.0.33 review compares the source and tests with the recorded RC2 search result. Execution flags describe this review only.",
     "segmentsVerified": 49,
     "nativePathsVerified": 19,
     "testSourcesInspected": [
@@ -691,9 +747,38 @@
     "hostStarted": false,
     "upstreamExecuted": false
   },
+  "installedValidation": {
+    "status": "passed",
+    "releaseEvidence": "docs/upstream-evidence/native-v0.0.33.json",
+    "group": "search",
+    "result": ".artifacts/v0033-native-20261215-rc2-search/result.json",
+    "resultSha256": "cceac8023475c67f48bbd27f3271d9fbde92d72addaa6f591aec69aa980eec03",
+    "checks": 7,
+    "errors": [],
+    "search": {
+      "initialScans": 1,
+      "afterValueAndQueryEdits": 1,
+      "realSavedReset": true,
+      "focusedControl": true,
+      "markerClearedOnTabChange": true
+    },
+    "narrow": {
+      "width": 390,
+      "search": { "x": 93, "y": 133, "width": 272, "height": 34 }
+    },
+    "disabledParents": [
+      { "child": "sidebarCompact", "parent": "sidebarRestyle", "value": "false", "focused": true },
+      { "child": "sidebarNavFold", "parent": "sidebarRestyle", "value": "off", "focused": true },
+      { "child": "placeholderStyle", "parent": "composerRestyle", "value": "host", "focused": true }
+    ],
+    "disabledParentWrites": 0,
+    "settingsRestored": true,
+    "scope": "The probe checked Chinese guidance and Enter focus on each selected Off button. It counted /api/settings/mutate requests from the end of parent setup through expiry of the final highlight. Setup, the earlier saved reset and final configuration restoration fall outside that window."
+  },
   "limits": [
     "Only vendor/prism-dock/dock-shell.js contributes upstream coverage. Delegated renderers, bridge implementations and the host trigger require separate review.",
     "The native section lives inside Harness settings. Harness retains control of the window, form persistence, profiles, sessions, tools, models and permissions. The Thought profile guard applies to Prism auxiliary services.",
-    "The referenced tests describe existing checks. This review provides no installed acceptance, real IME session or complete runtime parity claim."
+    "All 19 tests passed in a separate focused run of tests/settings-scan-lifecycle.client.spec.tsx. Lines 111–173 cover focus after enabling a parent, selection after highlight expiry and leaving focus in the search box. Lines 175–194 check Turkish labels, setting keys and English aliases on a simulated English system with a single index scan.",
+    "The seven installed search checks covered Chinese parent guidance and Enter focus. They did not exercise the Turkish UI, focus after enabling a parent or a real IME session."
   ]
 }

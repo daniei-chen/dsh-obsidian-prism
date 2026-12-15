@@ -111,6 +111,25 @@ describe('crystal renderer lifetime', () => {
     handle.dispose()
   })
 
+  it('keeps the actual WebGL liquid split moving even at the inset maximum, but sleeps when motion is off', () => {
+    const f = fixture()
+    const state = { hideLock: true, reduceMotion: false, ambientIntensity: 1 }
+    const handle = mountCrystalPrismBar(f.canvas, { getState: width => ({ ...state, fillRatio: (width - 14) / width }) })!
+    for (let i = 0; i < 30; i++) handle.step(0.05)
+    expect(f.gl.uniform1f).toHaveBeenCalledWith('u_reduce', 2 + 206 / 220)
+    expect(handle.isIdle()).toBe(false)
+    expect(handle.isMotionHot()).toBe(true)
+    expect(handle.getDebugState().drawCount).toBeGreaterThanOrEqual(29)
+    state.reduceMotion = true
+    handle.step(0.05)
+    expect(handle.isIdle()).toBe(true)
+    state.reduceMotion = false
+    state.ambientIntensity = 0
+    handle.step(0.05)
+    expect(handle.isIdle()).toBe(true)
+    handle.dispose()
+  })
+
   it('reuses the translated spot and sweep, rebuilding only the vertical gradients on theme or height changes', () => {
     const f = fixture()
     const translate = vi.fn()
@@ -182,6 +201,23 @@ describe('crystal renderer lifetime', () => {
     expect(handle.isMotionHot()).toBe(true)
     handle.dispose()
     expect(handle.isMotionHot()).toBe(false)
+  })
+
+  it('caches a resize without drawing until the owner allows painting again', () => {
+    const f = fixture()
+    let open = true
+    const handle = mountCrystalPrismBar(f.canvas, { getState: f.getState, canPaintOnResize: () => open })!
+    handle.step()
+    open = false
+    f.resize(f.canvas, 310, 28)
+    expect(f.getState).toHaveBeenCalledTimes(1)
+    expect(f.gl.drawArrays).toHaveBeenCalledTimes(1)
+    open = true
+    expect(handle.step()).toBe(true)
+    expect(handle.getDebugState().width).toBe(310)
+    f.resize(f.canvas, 340, 28)
+    expect(handle.getDebugState().width).toBe(340)
+    handle.dispose()
   })
 
   it('sizes and tracks the visible sibling after context loss instead of the hidden primary', () => {
@@ -886,7 +922,9 @@ describe('Feature #18 crystal-prism-bar (WebGL2 + Sibling-2D fallback)', () => {
       st2d = { isDark: false, hideLock: true, fillRatio: 0, ambientIntensity: 1, reduceMotion: false, accentTone: 'amber' }
       h2d.setPointerClient(-9999, -9999)
       for (let i = 0; i < 40; i += 1) h2d.step(0.05)
-      expect(h2d.isIdle()).toBe(false) // wasLiquidFlow true (fillRatio < 0.985)
+      expect(h2d.isMotionHot()).toBe(false) // the 2D split has no liquid shader
+      for (let i = 0; i < 200 && !h2d.isIdle(); i++) h2d.step(0.05)
+      expect(h2d.isIdle()).toBe(true)
 
       st2d = { isDark: false, hideLock: true, fillRatio: 1, ambientIntensity: 1, reduceMotion: false, accentTone: 'amber' }
       for (let i = 0; i < 40; i += 1) h2d.step(0.05)

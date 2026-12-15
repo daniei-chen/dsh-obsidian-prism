@@ -154,10 +154,17 @@ const SNAPSHOT_COPY: Record<PrismLocaleCode, readonly string[]> = {
   tr: ['Ayar anlık görüntüleri', 'Anlık görüntü oluştur', 'Anlık görüntü seç', 'Mevcut ayarlarla karşılaştır', 'Önizle', 'Geri yükle', 'Henüz anlık görüntü yok', 'Değişiklik yok', 'Geri yüklensin mi? Önce mevcut ayarlar kaydedilecek.'],
 }
 
-interface SearchableSetting { key: keyof PrismSettings; label: string; modified: boolean; target?: string }
+type SearchParent = 'sidebarRestyle' | 'composerRestyle'
+interface SearchableSetting { key: keyof PrismSettings; label: string; modified: boolean; target?: string; blockedBy?: SearchParent }
+// Obsidian Prism beta.10 dock-shell.js:87, dock-host-trigger.js:145–150 (GPL-3.0-only).
+// Keep the child as the result and reset target, but navigate to its blocking switch.
+function blockedSearchParent(key: keyof PrismSettings, settings: PrismSettings): SearchParent | undefined {
+  if (!settings.sidebarRestyle && (key === 'sidebarCompact' || key === 'sidebarNavFold')) return 'sidebarRestyle'
+  if (!settings.composerRestyle && key === 'placeholderStyle') return 'composerRestyle'
+}
 const resultKey = (field: SearchableSetting): string => field.target ? `${field.key}:${field.target}` : field.key
 interface SettingsSearchTree {
-  fields: Array<Omit<SearchableSetting, 'modified'>>
+  fields: Array<Omit<SearchableSetting, 'modified' | 'blockedBy'>>
   rows: Map<HTMLElement, Set<string>>
   fieldRows: Map<keyof PrismSettings, HTMLElement>
   destinations: Set<string>
@@ -461,6 +468,7 @@ export function PrismSettingsSection({
   }, [wallpaperReturn, tab])
   const searchFocusTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const searchFocusRow = useRef<HTMLElement | null>(null)
+  const pendingSearchFocus = useRef<{ child: keyof PrismSettings; parent: SearchParent } | null>(null)
   const tabGroupId = useId()
   const tabButtons = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({})
   const [jsonBuffer, setJsonBuffer] = useState('')
@@ -675,14 +683,22 @@ export function PrismSettingsSection({
   }, [wallpaperUndo])
   const searchActive = tab === 'all' && (settingsQuery.trim() !== '' || modifiedOnly)
   const searchMatches = useMemo<SearchableSetting[]>(() => {
-    const terms = settingsQuery.trim().toLocaleLowerCase().split(/\s+/u).filter(Boolean)
+    // Turkish UI text distinguishes I from İ. Setting IDs and aliases use invariant casing.
+    const terms = settingsQuery.trim().split(/\s+/u).filter(Boolean).map(term => ({
+      id: term.toLowerCase(), text: term.toLocaleLowerCase(locale),
+    }))
+    const matchesTerms = (ids: string, label: string): boolean => {
+      if (!terms.length) return true
+      const keys = ids.toLowerCase()
+      const text = label.toLocaleLowerCase(locale)
+      return terms.every(term => keys.includes(term.id) || text.includes(term.text))
+    }
     const matches: SearchableSetting[] = (searchTree?.fields ?? []).map(field => ({
-      ...field, modified: !Object.is(settings[field.key], DEFAULT_PRISM_SETTINGS[field.key]),
+      ...field, blockedBy: blockedSearchParent(field.key, settings), modified: !Object.is(settings[field.key], DEFAULT_PRISM_SETTINGS[field.key]),
     })).filter(field => {
       if (modifiedOnly && !field.modified) return false
       if (terms.length && !searchableInScheme(field.key, colorScheme === 'light')) return false
-      const searchable = [field.key, field.label, appearanceKeywords(field.key)].join(' ').toLocaleLowerCase()
-      return terms.every(term => searchable.includes(term))
+      return matchesTerms(`${field.key} ${appearanceKeywords(field.key)}`, field.label)
     })
     if (searchActive && searchTree) {
       const targets = [
@@ -699,8 +715,8 @@ export function PrismSettingsSection({
       ] as const
       for (const [target, label, hint, key, modified] of targets) {
         if (modifiedOnly && !modified || !searchTree.destinations.has(target)) continue
-        const text = `${target} ${label} ${hint} ${appearanceKeywords(target)}`.toLocaleLowerCase()
-        if (terms.every(term => text.includes(term))) matches.push({key, label, target, modified})
+        const aliases = target === 'uiFont' || target === 'terminalFont' || target === 'nativeContentSize'
+        if (matchesTerms(`${target} ${appearanceKeywords(target)} ${aliases ? hint : ''}`, aliases ? label : `${label} ${hint}`)) matches.push({key, label, target, modified})
       }
     }
     const changed = settings.mascot !== DEFAULT_PRISM_SETTINGS.mascot
@@ -712,8 +728,7 @@ export function PrismSettingsSection({
       ...(settings.mascot === 'off' ? [] : [{ target:'disable', label:mascotRosterCopy(locale).disable, terms:'disable hide' }]),
     ]
     for (const item of related) {
-      const text = `mascot ${item.target} ${item.label} ${item.terms}`.toLocaleLowerCase()
-      if (terms.every(term => text.includes(term))) matches.push({key:'mascot', label:item.label, target:item.target, modified:changed})
+      if (matchesTerms(`mascot ${item.target} ${item.terms}`, `${item.label} ${item.terms}`)) matches.push({key:'mascot', label:item.label, target:item.target, modified:changed})
     }
     return matches
   }, [searchTree, settings, settingsQuery, searchActive, modifiedOnly, locale, loadMascotCodex, nativeThemePreference, colorScheme,
@@ -745,12 +760,19 @@ export function PrismSettingsSection({
     }
     return null
   }
-  const focusSearchedField = (key: keyof PrismSettings, target?: string): void => {
+  const parentHint = (parent: SearchParent) => searchActive && searchMatches.some(field => field.blockedBy === parent)
+    ? t('settingsSearchNeedParent').replace('{parent}', t(`${parent}Title`)) : undefined
+  const sidebarHint = parentHint('sidebarRestyle')
+  const composerHint = parentHint('composerRestyle')
+  const focusSearchedField = (field: SearchableSetting): void => {
+    const key = field.blockedBy ?? field.key
+    const target = field.target
     const root = sectionRef.current
     if (key === 'mascot' || key === 'mascotHabitat') castingStageRef.current?.close()
     const control = target ? root?.querySelector<HTMLElement>(`[data-roster-target="${target}"],[data-appearance-target="${target}"]`) : null
     const row = target ? control : searchTree?.fieldRows.get(key)
     if (!root || !row || !root.contains(row) || control?.matches(':disabled')) return
+    pendingSearchFocus.current = field.blockedBy ? { child: field.key, parent: field.blockedBy } : null
     clearTimeout(searchFocusTimer.current)
     searchFocusRow.current?.removeAttribute('data-prism-search-focus')
     searchFocusRow.current = row
@@ -842,10 +864,20 @@ export function PrismSettingsSection({
       for (const row of tree?.rows.keys() ?? []) row.removeAttribute('data-prism-search-hidden')
     }
   }, [tab, locale])
+  useLayoutEffect(() => () => { pendingSearchFocus.current = null }, [tab, locale, settingsQuery, modifiedOnly])
   useLayoutEffect(() => {
     if (!searchTree || tab !== 'all') return
+    // Check focus before filtering hides the parent. The user may have left the row while saving.
+    const pending = pendingSearchFocus.current
+    if (pending) {
+      const parent = searchTree.fieldRows.get(pending.parent)
+      const child = searchMatches.find(field => field.key === pending.child)
+      if (!child || !parent?.contains(parent.ownerDocument.activeElement)) pendingSearchFocus.current = null
+      else if (!child.blockedBy) focusSearchedField(child)
+    }
     const matches = new Set(searchMatches.map(field => field.key === 'mascot' ? field.key : field.target ?? field.key))
     // Keep group switches visible when a search reveals a child in a disabled group.
+    for (const field of searchMatches) if (field.blockedBy) matches.add(field.blockedBy)
     if (matches.has('userBubbleStyle') || matches.has('permissionIconTone')) matches.add('visualAccents')
     if (['uiFont', 'uiFontCustom', 'terminalFont', 'terminalFontCustom', 'customCss', 'nativeContentSize'].some(key => matches.has(key))) matches.add('customAssets')
     for (const [row, keys] of searchTree.rows) {
@@ -1575,24 +1607,34 @@ export function PrismSettingsSection({
   const applyWallpaperRpcState = (res: WallpaperRpcState, snapshot?: BetaSnapshot): void => {
     setWallpaperConfigUnreadable(res.configLoadError === 'config-unreadable')
     const confirmed = { ...operations.current.confirmedWallpaper }
-    for (const key of [...WALLPAPER_OPTICS_KEYS, 'enabled', 'mediaPath', 'path', 'mediaType', 'opacity', 'blurPx', 'dimOverlay', 'convOverlay', 'fit', 'pauseOnBlur', 'steamRoot', 'steamFilter', 'activeRecentId', 'steamSceneId', 'steamArtworkId'] as const) {
-      const field = key === 'path' || key === 'mediaType' || key === 'activeRecentId'
-        || key === 'steamSceneId' || key === 'steamArtworkId' ? 'mediaPath' : key
+    for (const key of [...WALLPAPER_OPTICS_KEYS, 'enabled', 'mediaPath', 'path', 'mediaType', 'opacity', 'blurPx', 'dimOverlay', 'convOverlay', 'fit', 'pauseOnBlur', 'steamFilter', 'activeRecentId'] as const) {
+      const field = key === 'path' || key === 'mediaType' || key === 'activeRecentId' ? 'mediaPath' : key
       if (res[key] !== undefined && isFreshBetaField('wallpaper', field, snapshot)) Object.assign(confirmed, { [key]: res[key] })
+    }
+    // Artwork and scene IDs belong to the confirmed Workshop folder, even with an unsaved path draft.
+    if (typeof res.steamRoot === 'string' && canApplyBetaField('wallpaper', 'steamRoot', snapshot)) {
+      const rootChanged = res.steamRoot !== confirmed.steamRoot
+      if (rootChanged || typeof res.steamArtworkId === 'string') {
+        confirmed.steamArtworkId = res.steamArtworkId
+        setSteamArtworkId(res.steamArtworkId)
+      }
+      if (rootChanged || res.steamSceneId !== undefined) {
+        confirmed.steamSceneId = res.steamSceneId
+        setSteamSceneId(res.steamSceneId ?? undefined)
+      }
+      confirmed.steamRoot = res.steamRoot
+      setSteamRoot(res.steamRoot)
     }
     operations.current.confirmedWallpaper = confirmed
     const acceptedOptics = Object.fromEntries(WALLPAPER_OPTICS_KEYS.filter(key => res[key] !== undefined && canApplyBetaField('wallpaper', key, snapshot)).map(key => [key, res[key]]))
     setWallpaperOptics(previous => normalizeWallpaperOptics(acceptedOptics, previous))
     if (typeof res.enabled === 'boolean' && canApplyBetaField('wallpaper', 'enabled', snapshot)) setWallpaperEnabled(res.enabled)
     const path = res.mediaPath ?? res.path
-    if ((typeof path === 'string' || res.steamSceneId !== undefined || res.steamArtworkId !== undefined || typeof res.activeRecentId === 'string')
+    if ((typeof path === 'string' || typeof res.activeRecentId === 'string')
       && canApplyBetaField('wallpaper', 'mediaPath', snapshot)) {
       if (typeof path === 'string') setWallpaperPath(path)
-      if (res.steamSceneId !== undefined) setSteamSceneId(res.steamSceneId ?? undefined)
-      if (typeof res.steamArtworkId === 'string') setSteamArtworkId(res.steamArtworkId)
       if (typeof res.activeRecentId === 'string') setWallpaperActiveRecentId(res.activeRecentId)
     }
-    if (typeof res.steamRoot === 'string' && canApplyBetaField('wallpaper', 'steamRoot', snapshot)) setSteamRoot(res.steamRoot)
     const workshopFilter = readWallpaperWorkshopFilter(res.steamFilter)
     if (workshopFilter && canApplyBetaField('wallpaper', 'steamFilter', snapshot)) setSteamFilter(workshopFilter)
     if (typeof res.opacity === 'number' && Number.isFinite(res.opacity) && canApplyBetaField('wallpaper', 'opacity', snapshot)) setWallpaperOpacity(res.opacity)
@@ -2342,8 +2384,7 @@ export function PrismSettingsSection({
                   setActiveResult(resultKey(searchMatches[next]!))
                 } else if (event.key === 'Enter') {
                   event.preventDefault()
-                  const field = searchMatches[Math.max(0, selectedIndex)]!
-                  focusSearchedField(field.key, field.target)
+                  focusSearchedField(searchMatches[Math.max(0, selectedIndex)]!)
                 }
               }} />
             {!!settingsQuery && searchDraft === undefined && <button type="button" className={css.searchClear} data-prism-search-clear=""
@@ -2360,7 +2401,7 @@ export function PrismSettingsSection({
             {searchMatches.map((field, index) => <li key={resultKey(field)} className={css.searchResultRow}>
               <button type="button" className={css.searchResultSelect} data-prism-search-target={field.target}
                 id={`${tabGroupId}-match-${index}`} data-prism-search-active={index === selectedIndex || undefined}
-                onClick={() => { setTab('all'); focusSearchedField(field.key, field.target) }}>
+                onClick={() => { setTab('all'); focusSearchedField(field) }}>
                 <span>{field.label}</span><code>{field.target ? (field.key === 'mascot' ? `mascot:${field.target}` : field.target) : field.key}</code>
               </button>
               {field.modified && !field.target && <button type="button" className={css.actionBtn} data-prism-field-reset={field.key}
@@ -3221,6 +3262,7 @@ export function PrismSettingsSection({
 
             <div className={css.row}>
               <span className={css.rowTitle}>{t('sidebarRestyleTitle')}</span>
+              {sidebarHint && <small id={`${tabGroupId}-sidebar-hint`} role="status">{sidebarHint}</small>}
               <div className={css.segmented}>
                 {([true, false] as const).map(val => (
                   <button
@@ -3228,6 +3270,7 @@ export function PrismSettingsSection({
                     type="button"
                     className={clsx(css.segBtn, settings.sidebarRestyle === val && css.segBtnActive)}
                     aria-pressed={settings.sidebarRestyle === val}
+                    aria-describedby={sidebarHint ? `${tabGroupId}-sidebar-hint` : undefined}
                     data-prism-setting="sidebarRestyle" data-prism-setting-value={String(val)}
 
                     onClick={() => { setField('sidebarRestyle', val) }}
@@ -3280,6 +3323,7 @@ export function PrismSettingsSection({
 
             <div className={css.row}>
               <span className={css.rowTitle}>{t('composerRestyleTitle')}</span>
+              {composerHint && <small id={`${tabGroupId}-composer-hint`} role="status">{composerHint}</small>}
               <div className={css.segmented}>
                 {([true, false] as const).map(val => (
                   <button
@@ -3287,6 +3331,7 @@ export function PrismSettingsSection({
                     type="button"
                     className={clsx(css.segBtn, settings.composerRestyle === val && css.segBtnActive)}
                     aria-pressed={settings.composerRestyle === val}
+                    aria-describedby={composerHint ? `${tabGroupId}-composer-hint` : undefined}
                     data-prism-setting="composerRestyle" data-prism-setting-value={String(val)}
 
                     onClick={() => { setField('composerRestyle', val) }}
@@ -4433,6 +4478,7 @@ export function PrismSettingsSection({
                 steamRoot={steamRoot}
                 steamFilter={steamFilter}
                 steamSceneId={steamSceneId}
+                steamArtworkId={steamArtworkId}
                 onScenePropertiesSaved={revision => operations.current.revisions.commit('wallpaper', revision)}
                 onBakeScene={id => mutateWallpaper('bake-scene', { id })}
                 onResumeScene={id => mutateWallpaper('switch-scene-mode', { id, mode: 'live-wgc' })}

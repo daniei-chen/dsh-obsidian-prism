@@ -1,5 +1,12 @@
 # Upstream adaptation and settings status
 
+**v0.0.33.** [Scope of changes](releases/v0.0.33.md) for DeepSeek Harness 0.3.0-rc.2, with Obsidian Prism 1.0.9-beta.10 as the reference. Review of other modules continues.
+
+- **Conversation glow.** A detached glow canvas reattaches automatically. Switching chats during WebGL context loss no longer interrupts recovery. Performance and eco modes keep recovering through WebGL. Recovery stops after three failed attempts and a successful draw resets the counter. The glow adjusts its rendering resolution to the device pixel ratio (DPR) and performance mode without changing its CSS size. Direct WebGL2 rendering uses a 460,800-pixel budget for conversation glow only, with a minimum rendering scale of 0.5.
+- **Effort crystal.** The color boundary stays centered on the knob at every level, during a drag and after resizing. The rim highlight follows a nearby pointer and clears when it leaves.
+- **Settings search.** When a parent switch is off, selecting **Compact Sidebar Rows** or **Fold Extra Sidebar Items** focuses **Sidebar Prism Restyle**. **Composer Placeholder Style** leads to **Faceted Composer Card**. Search leaves settings unchanged. Uppercase English aliases remain searchable in a Turkish UI. If you enable the switch while focus stays on its row, focus moves to the original result.
+- **Workshop video covers.** If a video becomes unavailable after scanning, the original card stays selected when the gallery falls back to the same artwork’s cover. Video and scene IDs belong to the confirmed folder. Switching folders preserves an unapplied path draft without selecting a card with the same ID in the new folder. [Installed checks](upstream-evidence/native-v0.0.33.json) verified cover selection and restored playback without rescanning. Cross-folder identity was tested separately in the client.
+
 **v0.0.32.** [Installed results (rc2 and rc2b)](upstream-evidence/native-v0.0.32.json) · [Reproduction](development.md).
 
 - **Home Studio.** The rc2b rerun verified keyboard navigation of date ranges and the heatmap. Escape closes the tooltip without moving focus. Without a quota provider, Inspect opens Quotas with no refresh button or meters. Real session usage survived a page reload with the native list ready; loading from cache remains unverified.

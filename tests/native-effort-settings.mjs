@@ -19,6 +19,19 @@ await page.addInitScript(() => {
   window.__effortKeyTrace = []
   window.__effortSelections = []
   window.__effortClick = { events: [], snapshots: 0 }
+  window.__effortCrystalSplit = (control, gl) => {
+    // Restoration creates a new program. Read the uniform from the active one.
+    const program = gl.getParameter(gl.CURRENT_PROGRAM)
+    const location = program && gl.getUniformLocation(program, 'u_reduce')
+    if (!location) throw new Error('Missing u_reduce on the installed crystal program')
+    const uReduce = gl.getUniform(program, location)
+    const ratio = uReduce - (uReduce > 3.5 ? 4 : 2)
+    const surface = gl.canvas.getBoundingClientRect()
+    const knob = control.querySelector('.ces-knob').getBoundingClientRect()
+    const splitX = surface.left + ratio * surface.width
+    const knobX = knob.left + knob.width / 2
+    return { uReduce, ratio, splitX, knobX, deltaPx: Math.abs(splitX - knobX) }
+  }
   document.addEventListener('dsh:prism:model-state', () => { window.__effortClick.snapshots++ })
   for (const type of ['pointerdown', 'pointerup', 'click']) document.addEventListener(type, ev => {
     if (ev.target?.closest?.('[data-ces-setting="quick"]')) {
@@ -89,6 +102,50 @@ async function openSlider() {
   return track
 }
 
+function assertCrystalSplit(phase, split) {
+  assert.ok(split.ratio >= 0 && split.ratio <= 1, `${phase}: invalid slider u_reduce ${split.uReduce}`)
+  assert.ok(split.deltaPx <= 1, `${phase}: WebGL split ${split.splitX} differs from knob center ${split.knobX} by ${split.deltaPx}px`)
+}
+
+async function verifyKnobHighlight(track, report) {
+  const bounds = await track.boundingBox()
+  const knob = await track.locator('.ces-knob').boundingBox()
+  const cx = knob.x + knob.width / 2, cy = knob.y + knob.height / 2
+  const inward = cx < bounds.x + bounds.width / 2 ? 1 : -1
+  const sample = async (dx, dy, near) => {
+    const x = Math.round(cx + inward * dx), y = Math.round(cy + dy)
+    await page.mouse.move(x, y)
+    return track.evaluate(async (control, { x, y, near }) => {
+      const knob = control.querySelector('.ces-knob')
+      const rect = knob.getBoundingClientRect()
+      const dx = x - rect.left - rect.width / 2, dy = y - rect.top - rect.height / 2
+      const deadline = performance.now() + 1500
+      // Pointer events can be coalesced until the next admitted animation frame.
+      let px, py
+      do {
+        await new Promise(requestAnimationFrame)
+        const style = getComputedStyle(knob)
+        px = parseFloat(style.getPropertyValue('--knob-px'))
+        py = parseFloat(style.getPropertyValue('--knob-py'))
+        if (near ? Math.hypot(px - dx, py - dy) <= 1 : px === -9999 && py === -9999) break
+      } while (performance.now() < deadline)
+      const rim = getComputedStyle(knob, '::after')
+      return { dx, dy, px, py, background: rim.backgroundImage, content: rim.content, hovered: control.matches(':hover') }
+    }, { x, y, near })
+  }
+  const highlight = report.highlight = {}
+  const near = highlight.near = await sample(6, -4, true)
+  assert.ok(near.hovered && Math.hypot(near.px - near.dx, near.py - near.dy) <= 1, 'Crystal highlight must follow the pointer relative to the knob center')
+  assert.notEqual(near.content, 'none')
+  assert.match(near.background, /radial-gradient\(/)
+  const far = highlight.far = await sample(68, 0, false)
+  assert.ok(far.hovered && far.px === -9999 && far.py === -9999, 'Moving beyond 56px inside the track must clear the knob highlight')
+  assert.notEqual(near.background, far.background, 'The visible knob gradient must respond to the pointer offsets')
+  assert.equal(await track.getAttribute('aria-valuenow'), report.before.index)
+  assert.equal(await page.evaluate(() => window.__effortSelections.length), report.before.events)
+  checks.push('A trusted pointer lights the crystal knob rim at the measured offset and clears it beyond 56px without selecting an effort')
+}
+
 async function verifyCrystal(track) {
   const report = evidence.crystal = await track.evaluate(async control => {
     const primary = control.querySelector('canvas[data-orch-crystal-canvas]')
@@ -140,6 +197,8 @@ async function verifyCrystal(track) {
       }
       samples.originalSize = await sample(canvas)
       if (gl) {
+        // Only the canvas shrinks in the narrow probe. The knob stays on the full track.
+        samples.originalSize.split = window.__effortCrystalSplit(control, gl)
         try {
           primary.dispatchEvent(new Event('webglcontextlost', { cancelable: true }))
           const sibling = fallback()
@@ -149,6 +208,7 @@ async function verifyCrystal(track) {
           primary.dispatchEvent(new Event('webglcontextrestored'))
         }
         samples.contextRestored = await sample(primary)
+        samples.contextRestored.split = window.__effortCrystalSplit(control, gl)
         if (fallback()) throw new Error('Crystal fallback remained after restoration')
       }
     } finally {
@@ -169,8 +229,11 @@ async function verifyCrystal(track) {
   if (report.samples.originalSize.renderer === 'webgl2') {
     assert.equal(report.samples.contextLost.renderer, '2d')
     assert.equal(report.samples.contextRestored.renderer, 'webgl2')
+    for (const phase of ['originalSize', 'contextRestored']) assertCrystalSplit(phase, report.samples[phase].split)
+    checks.push('The installed WebGL2 u_reduce split matches the knob center within 1 CSS pixel at normal size before and after context restoration')
     checks.push('Controlled WebGL context events switch the crystal to a painted 2D sibling and back to the original WebGL2 canvas')
   }
+  await verifyKnobHighlight(track, report)
 }
 
 try {
@@ -179,7 +242,7 @@ try {
   await dialog.locator('[data-prism-export]').click()
   original = JSON.parse(await dialog.locator('textarea').inputValue()).settings
   await importSettings({ ...original, enabled: true, language: 'zh-CN', effortSliderModule: 'on',
-    effortSliderMaterial: 'crystal', strictInputFocus: 'off', autoUpdate: 'off' })
+    effortSliderMaterial: 'crystal', motionLevel: 'ultra', ambientIntensity: '100', strictInputFocus: 'off', autoUpdate: 'off' })
   await page.locator('[data-sidebar-new-session]').first().click()
   const track = await openSlider()
   await track.focus()
@@ -254,6 +317,22 @@ try {
   evidence.withinDetent = { requested: dragX(between), observed: preview.center, index: preview.index }
   checks.push('The actual knob follows a fractional drag inside the starting detent without changing the selected effort')
   await page.mouse.move(dragX(destination), dragBounds.y + dragBounds.height / 2, { steps: 5 })
+  if (evidence.crystal.samples.originalSize.renderer === 'webgl2') {
+    // The starting detent can be the midpoint, where a missing knob inset is invisible.
+    const split = evidence.crystal.dragEndpoint = await track.evaluate(async control => {
+      const gl = control.querySelector('canvas[data-orch-crystal-canvas]').getContext('webgl2')
+      const deadline = performance.now() + 1500
+      let split
+      do {
+        await new Promise(requestAnimationFrame)
+        split = window.__effortCrystalSplit(control, gl)
+      } while (split.deltaPx > 1 && performance.now() < deadline)
+      return split
+    })
+    assert.ok(Math.abs(split.knobX - dragX(destination)) < 2, 'The preview must reach the endpoint before release')
+    assertCrystalSplit('dragEndpoint', split)
+    checks.push('The real WebGL2 split follows the knob to a track endpoint during preview')
+  }
   assert.equal(await page.evaluate(() => window.__effortSelections.length), 0, 'Dragging is preview only')
   await page.mouse.up()
   await page.waitForFunction(() => window.__effortSelections.length === 1)

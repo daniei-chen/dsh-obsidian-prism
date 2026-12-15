@@ -223,7 +223,7 @@
             "src/theme/client/runtime/crystal-prism-bar.ts",
             "src/theme/client/runtime/effort-slider.ts"
           ],
-          "mapping": "FS_SRC retains the fill encoding, waves and wire widths. The effort owner supplies slider mode for multiple choices."
+          "mapping": "FS_SRC keeps the waves, wire widths and ±0.012 blend. The input is the moving knob center divided by surface width, including its 14 px end insets. The maximum detent need not encode 1."
         },
         {
           "id": "slider-active-gloss",
@@ -235,7 +235,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "The active fill uses the pinned gloss widths, ridge gains and split highlight."
+          "mapping": "The pinned shader shades the active ridge and the track near the split. The pointer highlight on the knob itself is a separate CSS rim."
         },
         {
           "id": "tone-lock-and-output",
@@ -329,9 +329,10 @@
           "behavior": "Clamp the ratio and cover the empty region to the right of the split. Apply cached gloss to the left only past one pixel. A negative ratio bypasses both layers.",
           "status": "adapted",
           "nativeFiles": [
-            "src/theme/client/runtime/crystal-prism-bar.ts"
+            "src/theme/client/runtime/crystal-prism-bar.ts",
+            "src/theme/client/runtime/effort-slider.ts"
           ],
-          "mapping": "The groove and gloss use separate cache slots keyed by height and theme. Gloss peaks at 0.28 in dark and 0.24 in light."
+          "mapping": "drawFallback2D paints a static groove to the right of fillRatio × cssW and gloss to the left when the split exceeds 1 px. Cached gloss peaks at 0.28 in dark and 0.24 in light. Both backends use the same inset ratio."
         },
         {
           "id": "canvas-inset-outline",
@@ -371,7 +372,7 @@
             "src/theme/client/runtime/window-visibility.ts",
             "src/theme/shared/window-visibility.ts"
           ],
-          "mapping": "The observer follows the visible surface and surrounding layout. A parent-only notification remeasures the canvas. A usable size change on a connected, unsuspended surface calls renderFrame(0), even if the owner has stopped stepping. Hidden backing pixels do not seed CSS dimensions."
+          "mapping": "crystal-prism-bar.ts:1019–1044 caches the active surface size and invalidates the pointer origin. A parent-only notification can remeasure the canvas. A usable size change calls renderFrame(0) only if the surface is connected, motion is unsuspended and the owner permits drawing. effort-slider.ts:1685 supplies canPaintOnResize through isOpenPanel(sec)."
         },
         {
           "id": "program-buffer-and-uniforms",
@@ -448,7 +449,7 @@
             "src/theme/client/runtime/crystal-prism-bar.ts",
             "src/theme/client/runtime/effort-slider.ts"
           ],
-          "mapping": "renderFrame checks disposal after getState and preserves fill settling, strength, palette and rounding. The controller supplies the current knob position, theme and ambient."
+          "mapping": "renderFrame rounds CSS dimensions to tenths and calls getState(cssW). For multiple choices effort-slider.ts returns (14 + (cssW - 28) × clamp01(motionState.x)) / cssW; a locked track uses -1. A change above 0.0008 on an already painted, same-width surface starts 240 ms of settling. Reduced motion or a width change clears the timer."
         },
         {
           "id": "proximity-envelope",
@@ -458,9 +459,11 @@
           "behavior": "Scale the capsule response by effective strength. Apply exponential attack or release, snapping within 0.001. Reduced motion or ambient at or below 0.001 immediately clears proximity.",
           "status": "adapted",
           "nativeFiles": [
-            "src/theme/client/runtime/crystal-prism-bar.ts"
+            "src/theme/client/runtime/crystal-prism-bar.ts",
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/styles/prism-core.css"
           ],
-          "mapping": "The target and proximity envelope retain the asymmetric time constants, snap threshold and motion gates."
+          "mapping": "The 105 px capsule response keeps its own attack and release. A separate onKnobPointer callback uses the moving split and half-height as its origin, with a 56 px radius and no extra knob layout read."
         },
         {
           "id": "pixel-density-budget",
@@ -499,7 +502,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "renderFrame retains glint and liquid thresholds, final clearing draws and skip counting. Size checks and backing writes follow the active surface."
+          "mapping": "Unlike the backend-independent test at line 902, only a live WebGL2 slider with motion enabled, ambient > 0.001 and 0 ≤ fillRatio < 0.985 requests liquid redraws after 36 ms. The static 2D split does not. Both retain glint thresholds, final clearing draws and clean skips."
         },
         {
           "id": "gl-frame-submission",
@@ -511,7 +514,7 @@
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "The GL path guards context loss, encodes lock and fill in u_reduce and uploads four GL_SPECTRA triples when uniform3f is available before drawing the strip."
+          "mapping": "With live GL, u_reduce is 2 + fillRatio for motion or 4 + fillRatio for reduced motion, and 0 or 1 for a lock. The shader freezes liquid time in the 4-series. The renderer uploads four GL_SPECTRA stops when uniform3f exists and draws a triangle strip."
         },
         {
           "id": "canvas-frame-submission",
@@ -549,7 +552,7 @@
             "src/theme/client/runtime/effort-slider.ts",
             "src/theme/client/runtime/frame-clock.ts"
           ],
-          "mapping": "The handle exports both isIdle and isMotionHot. Disposed, rendererless or observed undersized surfaces can sleep. The shared frame owner still uses knob activity and isIdle."
+          "mapping": "Only GL can set wasLiquidFlow. A partial 2D track can sleep after first paint, settling, proximity, wake and glints subside. Disposed, rendererless or observed undersized surfaces can sleep. The owner keeps frames for knob motion or !isIdle(), independently of isMotionHot()."
         },
         {
           "id": "handle-motion-and-pointer",
@@ -560,9 +563,10 @@
           "status": "retained-with-owned-lifetime",
           "nativeFiles": [
             "src/theme/client/runtime/crystal-prism-bar.ts",
-            "src/theme/client/runtime/effort-slider.ts"
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/styles/prism-core.css"
           ],
-          "mapping": "The typed handle retains motion, pointer and invalidation operations with terminal guards. The effort owner requests static draws when needed."
+          "mapping": "With motion enabled, effort-slider.ts:1611–1625 forwards both coordinates from the active pointer on release to setPointerClient before committing a new level or restoring the current one. crystal-prism-bar.ts:1537–1544 clears invalid offsets immediately, including when suspension cancels the next frame."
         },
         {
           "id": "debug-snapshot",
@@ -609,17 +613,17 @@
   "localSources": [
     {
       "file": "src/theme/client/runtime/crystal-prism-bar.ts",
-      "role": "Typed beta.10 shaders, cached Canvas gradients, visible surface geometry, fallback and handle lifetime",
-      "bytes": 55415,
-      "lines": 1552,
-      "sha256": "cd621cb8e68b1ed09d3ad9afc9ed882a665c1ccb6717ea7d1c2c1ee7c8744f4a"
+      "role": "Typed beta.10 shaders, width-aware split and knob offsets, WebGL2 liquid flow, static 2D fallback and owner control of resize paints",
+      "bytes": 56688,
+      "lines": 1574,
+      "sha256": "b755cd3cbbb90387f4b4f583ca1e0449c3fd00c564084c17b0b701280eeac7b7"
     },
     {
       "file": "src/theme/client/runtime/effort-slider.ts",
-      "role": "Effort track creation, state, input, shared frames and release",
-      "bytes": 74908,
-      "lines": 1747,
-      "sha256": "5e7732dadf5ce58728ee7accd49d77e92333710332134c79198a5789b13f1c61"
+      "role": "Effort track, inset knob position, rim offsets through pointer release, panel visibility checks, context redraw and shared frames",
+      "bytes": 75834,
+      "lines": 1763,
+      "sha256": "53d4b4c8dd594aa2d7db89905b186e1b799a0f7ee95748b9f8381833d44f6d2e"
     },
     {
       "file": "src/client.tsx",
@@ -676,6 +680,13 @@
       "bytes": 2203,
       "lines": 40,
       "sha256": "d4a82512a858e095a9046eec22180ca7713c0e6457fcd533cf3612d3a596a121"
+    },
+    {
+      "file": "src/theme/client/styles/prism-core.css",
+      "role": "Crystal knob ::after mask and radial gradient driven by center-relative pointer offsets",
+      "bytes": 82711,
+      "lines": 2646,
+      "sha256": "d5ed62735ec7939ed7898a4561b69feb69e0168770301fa1801da487ec22dde8"
     }
   ],
   "activeNativePath": {
@@ -684,7 +695,8 @@
     "controller": "src/theme/client/runtime/effort-slider.ts",
     "renderer": "src/theme/client/runtime/crystal-prism-bar.ts",
     "frameClock": "src/theme/client/runtime/frame-clock.ts",
-    "description": "src/client.tsx lines 457–459 configure and attach the effort owner through PrismEngines. NativeModelOptions.tsx lines 113–134 publish model state. An eligible open effort panel with crystal material mounts the canvas. The controller supplies pointer, fill, theme and frame timing. The separate official menu bridge uses DOM elements."
+    "description": "src/client.tsx:457–459 configures and attaches the effort owner through PrismEngines. NativeModelOptions.tsx:113–134 publishes model state. In an open crystal panel the controller supplies fractional motion, pointer, theme and timing; the renderer passes the visible CSS width back to getState. The separate official menu bridge uses DOM elements.",
+    "knobStyle": "src/theme/client/styles/prism-core.css"
   },
   "findings": [
     {
@@ -705,6 +717,42 @@
       ],
       "behavior": "The client configures EffortSliderController with material, theme, ambient intensity, reduced motion and target FPS. The model panel publishes the effort snapshot. Only the crystal track creates a canvas. Multiple choices enable fill while a single choice retains the lock.",
       "runtimeImpact": "The separate EffortMenuBridge gives its DOM row a material attribute and appends a fill and knob. Selecting crystal there supplies no evidence of a WebGL or Canvas draw.",
+      "status": "adapted-with-differences",
+      "newInstallationResultInferred": false
+    },
+    {
+      "id": "knob-center-split",
+      "severity": "geometry-integration",
+      "upstreamSegments": [
+        "slider-groove",
+        "canvas-slider-split",
+        "frame-inputs-and-settling",
+        "gl-frame-submission"
+      ],
+      "nativeFiles": [
+        "src/theme/client/runtime/effort-slider.ts",
+        "src/theme/client/runtime/crystal-prism-bar.ts"
+      ],
+      "behavior": "The pinned src/runtime/orch-crystal-panel.js:97–110 reads track fill, knob or ARIA geometry. Instead, effort-slider.ts:1424–1460 and 1695–1705 shares the fractional motion position with the DOM knob and computes the split from the measured canvas width. crystal-prism-bar.ts:1276–1295 resets settling on width changes.",
+      "runtimeImpact": "When the track and canvas share a box, both GL and 2D place the split 14 CSS px inside either endpoint and follow previews between detents. Only the selected index snaps. Shrinking the canvas alone changes its coordinate system relative to the knob.",
+      "status": "adapted-with-differences",
+      "newInstallationResultInferred": false
+    },
+    {
+      "id": "knob-rim-highlight",
+      "severity": "pointer-geometry",
+      "upstreamSegments": [
+        "pointer-origin-and-invalidation",
+        "proximity-envelope",
+        "handle-motion-and-pointer"
+      ],
+      "nativeFiles": [
+        "src/theme/client/runtime/crystal-prism-bar.ts",
+        "src/theme/client/runtime/effort-slider.ts",
+        "src/theme/client/styles/prism-core.css"
+      ],
+      "behavior": "The upstream panel at lines 114–125 measures a knob rectangle. crystal-prism-bar.ts:1303–1309 instead subtracts (splitX, cssH / 2) from the local pointer. With motion enabled and ambient > 0.001 it accepts distances ≤ 56 CSS px. effort-slider.ts:1686–1694 rounds offsets to tenths and skips identical writes.",
+      "runtimeImpact": "If the last pointermove is missing, finishDrag uses both pointerup coordinates for the rim on the next paint. Changing levels still submits once and returning to the current level submits nothing. prism-core.css:2092–2103 positions the masked 32 px radial gradient with --knob-px and --knob-py. Leave, cancellation and suspension clear both offsets to -9999px immediately.",
       "status": "adapted-with-differences",
       "newInstallationResultInferred": false
     },
@@ -741,8 +789,8 @@
         "src/theme/client/runtime/crystal-prism-bar.ts"
       ],
       "behavior": "The fallback caches the base, groove and gloss by height and theme and translates cached spot and sweep gradients when supported.",
-      "runtimeImpact": "Partial fill below 0.985 can still sustain draws with motion and ambient enabled. The 2D groove uses static stops. Actual draw cost remains unmeasured.",
-      "status": "adapted",
+      "runtimeImpact": "crystal-prism-bar.ts:1369–1376 restricts the 36 ms liquid trigger to live WebGL2. The 2D groove stays static at partial fill and can sleep once wake, proximity, settling and glints subside.",
+      "status": "adapted-with-differences",
       "newInstallationResultInferred": false
     },
     {
@@ -759,8 +807,8 @@
         "src/theme/client/runtime/window-visibility.ts",
         "src/theme/shared/window-visibility.ts"
       ],
-      "behavior": "The renderer reuses the visible origin for 350 ms of stepped time and invalidates it on layout or composer geometry changes. The observer follows the active canvas.",
-      "runtimeImpact": "A size change can repaint a sleeping connected surface at zero elapsed time unless hidden or occluded. Without ResizeObserver, steps still measure the surface.",
+      "behavior": "crystal-prism-bar.ts:1241–1258 reuses the visible origin for 350 ms of stepped time and invalidates it on geometry changes. ResizeObserver caches new dimensions before checking whether the owner allows a paint at lines 1019–1044.",
+      "runtimeImpact": "effort-slider.ts:237–243, 1685, 1720–1721 and 1741–1746 apply the same open-panel check to resize paints, direct redraws and animation frames. A closed but connected panel can resize without reading frame state, drawing or scheduling a frame. The next owner paint after reopening uses the cached size. An open sleeping track can still repaint at zero elapsed time.",
       "status": "adapted-with-differences",
       "newInstallationResultInferred": false
     },
@@ -786,6 +834,8 @@
       "id": "frame-subscription",
       "severity": "scheduling-difference",
       "upstreamSegments": [
+        "dirty-frame-selection",
+        "last-paint-snapshot",
         "idle-and-hot-signals",
         "handle-motion-and-pointer",
         "debug-snapshot"
@@ -796,7 +846,7 @@
         "src/theme/client/runtime/frame-clock.ts"
       ],
       "behavior": "The renderer exposes isMotionHot independently of isIdle. The effort controller continues frames for knob motion or a non-idle handle.",
-      "runtimeImpact": "A glint can keep the handle non-idle without hot motion. A future peak alone does not resume a retired subscription.",
+      "runtimeImpact": "An animated GL slider with ambient > 0.001 can stay hot even at maximum: 206/220 is below 0.985. Reduced motion or ambient ≤ 0.001 disables liquid scheduling. Glints alone can keep the handle non-idle without making it hot; a future peak cannot restart a retired subscription.",
       "status": "adapted-with-differences",
       "newInstallationResultInferred": false
     }
@@ -804,29 +854,29 @@
   "openGaps": [
     {
       "id": "optical-output",
-      "gap": "The renderer tests use mock GL and 2D contexts. They cannot establish shader compilation on a GPU, matching contour coverage, ridge brightness, lock contrast or gloss.",
+      "gap": "The installed probe reads GL uniforms, counts non-flat pixels and inspects computed rim styles. It does not locate a rendered boundary pixel, compare knob brightness, or establish matching contours, lock contrast or gloss across renderers.",
       "appropriateTest": "Compare fixed-size dark and light frames in WebGL2 and forced 2D at matched time and DPR. Include the locked bar and fills 0, 0.5 and 1. Sample the outer two pixels, highlight and split separately."
     },
     {
       "id": "live-layout-and-recovery",
-      "gap": "Observer, pointer and gradient tests use controlled geometry and synthetic contexts. Live scheduling, recovery and cost remain unmeasured.",
+      "gap": "The installed canvas resize and controlled DOM context events do not cover hardware loss, a failed driver restore, high-DPR changes or sustained frame cadence. The 2D sleep and GL motion assertions use mocked contexts.",
       "appropriateTest": "Observe a sleeping track during parent-only resize, occlusion, density change and restoration. Compare origin reads and allocations for stable and changing geometry."
     }
   ],
   "dedicatedTests": [
     {
       "file": "tests/model-glyphs-crystal.client.spec.ts",
-      "bytes": 45014,
-      "lines": 995,
-      "sha256": "dda7151a47f06fae25bcb5254b845737833f2514a1280aed42acab5fa31349fc",
-      "relation": "Checks shader digests, spectrum uploads, context hints and density, gradient reuse, origin reads and deterministic idle and hot states. Also exercises partial setup, loss, restore, lifetime and both renderers with mocked contexts."
+      "bytes": 46604,
+      "lines": 1033,
+      "sha256": "bc8a46f5f54daf1a5cffa6fad0fa96a4922fc7623e138b68edd647f1aad63bdb",
+      "relation": "Mock WebGL2 tests at lines 61–87 and 114–131 cover shader digests, uniforms and liquid motion at the inset maximum. Lines 206–221 verify that a blocked resize skips the state read and draw, that the next step uses the cached width and that later resizes paint again."
     },
     {
       "file": "tests/effort-crystal-interaction.client.spec.ts",
-      "bytes": 48235,
-      "lines": 973,
-      "sha256": "78f88992a70972482c8dcf31c1499ef96428c9b572f94a297e5f3be3090caa0e",
-      "relation": "Exercises owner frame admission and knob sharing, parent-only resize of a sleeping track, density, context recovery, suspension, reduced motion, wake and retired callbacks."
+      "bytes": 51964,
+      "lines": 1057,
+      "sha256": "dcbc58de31ba1f937050b929e004e56f63d42365798b3da9c429746f28795950",
+      "relation": "Mock 2D tests at lines 505–554 and 573–578 cover split alignment, rim distance, clearing and motion settings. Lines 556–571 check both rim offsets and submission counts on release without a final move. Lines 771–824 cover sleeping resizes, closed panels and reopening with reduced motion on and off. Lines 826–874 and 939–955 cover density, context changes and hover release."
     },
     {
       "file": "tests/effort-runtime-review.client.spec.ts",
@@ -837,26 +887,40 @@
     },
     {
       "file": "tests/native-effort-settings.mjs",
-      "relation": "The installed script checks non-flat pixels, CSS resizing and controlled context events without changing native effort. No run is recorded here.",
-      "bytes": 34167,
-      "lines": 582,
-      "sha256": "d49f136082f2f6e35d550b7e87748f4f44ea85504c63782c8194c36ad97885fe"
+      "relation": "Installed probe: lines 22–33 and 105–236 check active-program u_reduce, trusted pointer offsets, computed rim, varied pixels, canvas-only resize and controlled context events. Lines 303–356 distinguish fractional knob travel, endpoint GL alignment, one release and controlled cancellation.",
+      "bytes": 39069,
+      "lines": 661,
+      "sha256": "837c174ed98d703e340ecd4c51d5d8a087bcb9e71b7679e46477bb0dd57ddac3"
     }
   ],
   "validation": {
     "status": "source-review-and-evidence-identity-verified",
-    "method": "Offline verification of the Git object, raw file and range hashes, coverage, mapped paths and local snapshots. Used reviewSources, importReviewSegments and coverLines directly with separate checks for contiguous ranges and native mappings.",
+    "method": "The pinned Git blob and its segment checks establish upstream coverage. Local SHA-256 values identify the reviewed working-tree files. The focused run below was completed with the two fixes before this documentation update. Installed observations come from the release receipt.",
     "upstreamBlobVerified": true,
     "sourceLinesRead": 1039,
     "segmentsVerified": 46,
-    "localSourcesHashed": 10,
-    "testsRun": false,
+    "localSourcesHashed": 11,
+    "testsRun": true,
     "nativeRun": false,
     "installedRerun": false,
     "buildRun": false,
     "hostStarted": false,
     "published": false,
-    "testSourcesHashed": 4
+    "testSourcesHashed": 4,
+    "installedResultReviewed": true,
+    "shaderSourceSha256": {
+      "VS_SRC": "fec682532edc172f1d7401d7f86bfcf251ab7a4e0d80a4cc4c013192233aa4a7",
+      "FS_SRC": "393e3bd892a701b16ee5f614fdb08b7b07386805cf3a37a29428c75c5b8e7247"
+    },
+    "focusedRegression": {
+      "command": "pnpm test tests/effort-crystal-interaction.client.spec.ts tests/model-glyphs-crystal.client.spec.ts",
+      "scope": "Vitest with jsdom, controlled frames, a simulated ResizeObserver and mocked 2D and WebGL2 contexts.",
+      "beforeFix": "Five cases failed. Two missed the final rim offsets, two drew on resize after panel closure with reduced motion on and off, and one read frame state during a blocked resize.",
+      "status": "passed",
+      "filesPassed": 2,
+      "testsPassed": 109,
+      "testsFailed": 0
+    }
   },
   "reviewedNativeFiles": [
     "src/theme/client/runtime/crystal-prism-bar.ts",
@@ -868,19 +932,28 @@
     "src/theme/client/runtime/frame-clock.ts",
     "src/theme/client/runtime/performance-caps.ts",
     "src/theme/client/runtime/window-visibility.ts",
-    "src/theme/shared/window-visibility.ts"
+    "src/theme/shared/window-visibility.ts",
+    "src/theme/client/styles/prism-core.css"
   ],
   "auditIntegration": {
     "status": "listed-in-runtime-review-documents",
     "reason": "The segment inventory verifies the pinned blob and each continuous range through scripts/audit-upstream-segments.mjs."
   },
   "limits": [
-    "Source inspection cannot establish pixel equivalence, performance on a real GPU or installed acceptance.",
+    "The release receipt defines installed coverage. The missing pointermove and closed-panel resize cases were verified in the focused tests. No matched upstream frames, real GPU reset, sustained frame timings or complete parity are claimed.",
     "Local source and test hashes identify the snapshots reviewed. The upstream blob alone defines the line coverage."
   ],
-  "changedNativeFiles": [],
+  "changedNativeFiles": [
+    "src/theme/client/runtime/effort-slider.ts",
+    "src/theme/client/runtime/crystal-prism-bar.ts",
+    "src/theme/client/styles/prism-core.css"
+  ],
   "installedValidation": {
-    "status": "not-run",
-    "scope": "No Host launch, installation or installed acceptance in this review."
+    "receipt": "docs/upstream-evidence/native-v0.0.33.json",
+    "sections": [
+      "groups.effort",
+      "observations.crystal"
+    ],
+    "scope": "Use the release receipt for installed effort checks and crystal observations. No new installed run was performed for these fixes."
   }
 }

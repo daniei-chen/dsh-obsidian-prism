@@ -79,6 +79,8 @@ export const RUNTIME_REVIEW_DOCUMENTS = [
   'dock-we-props-parser-runtime-review',
   'wallpaper-slot-selection-runtime-review',
   'dock-shell-runtime-review',
+  'dock-host-trigger-runtime-review',
+  'dock-ui-kit-runtime-review',
 ]
 // This is an explicit evidence allowlist, independent of channel/requirement status.
 export const REVIEW_DOCUMENTS = [

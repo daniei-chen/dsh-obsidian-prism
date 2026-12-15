@@ -2042,9 +2042,9 @@ html[data-ag-cs-style] [data-model-option] [data-model-indicator] {
 .ag-cs-orch-canvas,
 .ag-cs-orch-track canvas {
   position: absolute;
-  inset: 1px;
-  width: calc(100% - 2px);
-  height: calc(100% - 2px);
+  inset: 0;
+  width: 100%;
+  height: 100%;
   border-radius: 999px;
   display: block;
   pointer-events: none;
@@ -2086,6 +2086,20 @@ html[data-ag-cs-style] [data-model-option] [data-model-indicator] {
     0 0 0 1px rgba(10, 14, 24, 0.58),
     inset 0 1px 0 rgba(255, 255, 255, 0.26);
   pointer-events: none;
+}
+
+/* Obsidian Prism beta.10 style.css:474. Pointer offsets are relative to the knob center. */
+.ces-ag-effort-row[data-effort-material="crystal"] .ces-knob::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.6px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(32px circle at calc(50% + var(--knob-px, -9999px)) calc(50% + var(--knob-py, -9999px)),
+    #fffffff0, var(--ag-prism-cobalt) 26%, var(--ag-prism-iris) 52%, var(--ag-prism-coral) 76%, var(--ag-prism-amber) 94%, transparent),
+    linear-gradient(#e2ecff85, #94a3c43d);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
 
 .ces-stars {

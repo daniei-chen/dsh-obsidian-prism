@@ -1616,6 +1616,8 @@ export class EffortSliderController {
         const mode = motionMode()
         const finalIdx = mode === 'fast' ? detentTargetIndex(controls.curIdx, position, count)
           : mode === 'quick' ? indexFromPct(position, count) : releaseIndexFor(position, lastSpeed, idleSec, count)
+        // The release can arrive without a final move. Both branches below repaint the knob.
+        if (!this.config.reduceMotion) this.crystalHandle?.setPointerClient(e.clientX, e.clientY)
         controls.cancelDrag()
         if (controls.info.efforts[finalIdx]?.id !== this.modelState?.effectiveEffort) controls.commitIndex(finalIdx)
         else this.syncDom()
@@ -1675,9 +1677,22 @@ export class EffortSliderController {
     this.crystalHandle = null
     if (restoreTrackFocus) track.focus({ preventScroll: true })
     if (cv === null) return
+    // beta.10 orch-crystal-panel.js:97–125. Use the same 14px inset as
+    // knobOffsetOf, including fractional positions during drags and reversals.
+    let lastX = -9999, lastY = -9999
     this.crystalHandle = mountCrystalPrismBar(cv, {
       reduceMotion: this.config.reduceMotion,
-      getState: () => ({
+      canPaintOnResize: () => isOpenPanel(sec),
+      onKnobPointer: (x, y) => {
+        if (!knob) return
+        const px = Math.round(x * 10) / 10, py = Math.round(y * 10) / 10
+        if (lastX === px && lastY === py) return
+        lastX = px
+        lastY = py
+        knob.style.setProperty('--knob-px', `${px}px`)
+        knob.style.setProperty('--knob-py', `${py}px`)
+      },
+      getState: width => ({
         isDark: this.config.isDark,
         prismStrength: 1,
         ambientIntensity: this.config.ambientIntensity,
@@ -1686,7 +1701,7 @@ export class EffortSliderController {
           : this.config.accentTone,
         reduceMotion: this.config.reduceMotion,
         hideLock,
-        fillRatio: hideLock ? this.motionState.x : -1,
+        fillRatio: hideLock ? (KNOB_RADIUS + (width - KNOB_RADIUS * 2) * clamp01(this.motionState.x)) / width : -1,
       }),
     })
     // The renderer changes its drawing surface first; an idle owner must then paint it.
@@ -1703,7 +1718,7 @@ export class EffortSliderController {
   }
 
   private renderCrystal(wake = false, redrawSurface = false): void {
-    if (this.destroyed || isPrismMotionSuspended(this.doc) || this.mountedSection?.isConnected !== true) return
+    if (this.destroyed || isPrismMotionSuspended(this.doc) || !this.mountedSection || !isOpenPanel(this.mountedSection)) return
     if (wake && !this.config.reduceMotion) this.crystalHandle?.wake()
     this.crystalHandle?.invalidate()
     // Pointer bursts share the next admitted frame. Surface changes and reduced motion still paint once immediately.
@@ -1724,8 +1739,9 @@ export class EffortSliderController {
       clock: this.frameClock,
       targetFps: () => this.config.targetFps,
       onFrame: (elapsed) => {
-        if (this.destroyed || isPrismMotionSuspended(this.doc) || this.mountedSection?.isConnected !== true) {
+        if (this.destroyed || isPrismMotionSuspended(this.doc) || !this.mountedSection || !isOpenPanel(this.mountedSection)) {
           this.knobAnimation = undefined
+          this.crystalHandle?.setPointerClient(-9999, -9999)
           return false
         }
         const dt = Math.min(0.05, elapsed)

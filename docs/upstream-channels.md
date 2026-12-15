@@ -1,5 +1,9 @@
 # beta.10 上游通道覆盖审计
 
+**v0.0.33。** [安装验证](upstream-evidence/native-v0.0.33.json)覆盖原画布重挂、长对话滚动、性能模式连续两次 WebGL2 中断后的画布替换和三处像素对比，以及水晶滑块、设置搜索和创意工坊视频回退。测试在 Chromium 内主动触发中断。切换会话时同步丢失上下文、节能模式与仅设备像素比变化由回归测试覆盖。
+
+新增[设置入口](upstream-evidence/dock-host-trigger-runtime-review.json)与[控件库](upstream-evidence/dock-ui-kit-runtime-review.json)两份源码审查，共 412 行、96 段。固定上游 750 个路径中已完整审查 127 个、部分审查 11 个、612 个待审，累计 3,141 段、56,659 行。路径包含工具和文档，审查进度不代表功能完成率。
+
 **v0.0.32。** [安装实测](upstream-evidence/native-v0.0.32.json)覆盖设置搜索、原生输入法与光标、输入框边光、首页用量、模型菜单和本地壁纸。新增[设置外壳](upstream-evidence/dock-shell-runtime-review.json)、[作品属性](upstream-evidence/dock-we-props-parser-runtime-review.json)、[媒体选取](upstream-evidence/wallpaper-slot-selection-runtime-review.json)的逐段审查。固定上游 750 个路径中已完整审查 125 个、部分审查 11 个、其余 614 个待审，合计 3,045 段、56,247 行。路径包括工具和文档，不能折算成功能完成率。
 
 **v0.0.31。** [rc.2 安装检查](upstream-evidence/native-v0.0.31.json)覆盖普通对话底边像素、输入框增高、滚动和静态画面恢复。[光晕审查](upstream-evidence/conv-aura-runtime-review.json)记录特殊视图边界。新增[水晶渲染器](upstream-evidence/crystal-prism-core-runtime-review.json)、[首页面板](upstream-evidence/home-studio-panel-runtime-review.json)和[边缘画布](upstream-evidence/prism-rim-canvas-runtime-review.json)的源码审查。[光标复核](upstream-evidence/smooth-caret-runtime-review.json)与已有审查重叠，不重复计数。750 个路径中，121 个文件完整审查、11 个部分审查、618 个未审查。路径包含工具与文档。

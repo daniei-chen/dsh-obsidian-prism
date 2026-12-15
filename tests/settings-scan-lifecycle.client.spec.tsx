@@ -108,6 +108,91 @@ describe('mounted settings search scans and panel lifetime', () => {
     expect(scans()).toBe(1)
   })
 
+  it.each([
+    ['sidebarCompact', 'sidebarRestyle', 'en'],
+    ['sidebarNavFold', 'sidebarRestyle', 'en'],
+    ['placeholderStyle', 'composerRestyle', 'zh-CN'],
+  ] as const)('focuses the parent of disabled %s and returns to the child when enabled', async (child, parent, locale) => {
+    const f = panel({ [parent]: false })
+    f.instance.actions.syncEnvironment(locale, 'dark')
+    const scans = watchScans()
+    render(<PrismSettingsSection {...f.props} />)
+    const input = screen.getByRole('searchbox', { name: translatePrism(locale, 'settingsSearchTitle') })
+    input.focus()
+    await search(child)
+    expect(row(child).dataset.prismSearchHidden).toBe('false')
+    expect(row(parent).dataset.prismSearchHidden).toBe('false')
+    const hint = translatePrism(locale, 'settingsSearchNeedParent').replace('{parent}', translatePrism(locale, `${parent}Title`))
+    const off = within(row(parent)).getByRole('button', { pressed: true, description: hint })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(document.activeElement).toBe(off)
+    expect(row(parent).dataset.prismSearchFocus).toBe('1')
+    expect(row(child).querySelector('button:enabled')).toBeNull()
+    expect(f.props.setField).not.toHaveBeenCalled()
+
+    const on = within(row(parent)).getByRole('button', { pressed: false })
+    on.focus()
+    fireEvent.click(on)
+    expect(screen.queryByText(hint)).toBeNull()
+    expect(row(parent).dataset.prismSearchHidden).toBe('true')
+    expect(document.activeElement).toBe(within(row(child)).getByRole('button', { pressed: true }))
+    expect(row(child).dataset.prismSearchFocus).toBe('1')
+    expect(f.props.setField).toHaveBeenCalledTimes(1)
+    expect(f.props.setField).toHaveBeenCalledWith(parent, true)
+    expect(scans()).toBe(1)
+  })
+
+  it('remembers which sidebar result to focus after the parent highlight expires', async () => {
+    const f = panel({ sidebarRestyle: false })
+    render(<PrismSettingsSection {...f.props} />)
+    await search('sidebar')
+    expect(result('sidebarCompact')).toBeTruthy()
+    vi.useFakeTimers()
+    fireEvent.click(result('sidebarNavFold'))
+    act(() => { vi.advanceTimersByTime(1600) })
+    expect(row('sidebarRestyle').hasAttribute('data-prism-search-focus')).toBe(false)
+    expect(row('sidebarRestyle').contains(document.activeElement)).toBe(true)
+    act(() => { f.update({ sidebarRestyle: true }) })
+    expect(row('sidebarNavFold').contains(document.activeElement)).toBe(true)
+    expect(f.props.setField).not.toHaveBeenCalled()
+  })
+
+  it('keeps focus in the search box if the user left the parent before an unlock', async () => {
+    const f = panel({ sidebarRestyle: false })
+    render(<PrismSettingsSection {...f.props} />)
+    await search('sidebarNavFold')
+    fireEvent.click(result('sidebarNavFold'))
+    expect(row('sidebarRestyle').contains(document.activeElement)).toBe(true)
+    const input = screen.getByRole('searchbox', { name: t('settingsSearchTitle') })
+    input.focus()
+    await act(async () => { f.update({ sidebarRestyle: true }) })
+    expect(document.activeElement).toBe(input)
+    fireEvent.click(result('sidebarNavFold'))
+    expect(row('sidebarNavFold').contains(document.activeElement)).toBe(true)
+    expect(f.props.setField).not.toHaveBeenCalled()
+  })
+
+  it('matches Turkish labels on an English system and keeps setting keys and English aliases case-insensitive', async () => {
+    const lower = String.prototype.toLocaleLowerCase
+    vi.spyOn(String.prototype, 'toLocaleLowerCase').mockImplementation(function (this: string, locales = 'en-US') {
+      return lower.call(this, locales)
+    })
+    const f = panel()
+    f.instance.actions.syncEnvironment('tr', 'dark')
+    const scans = watchScans()
+    render(<PrismSettingsSection {...f.props} nativeAppearance={{}} nativeTypography={{ setFamily: vi.fn(), setSize: vi.fn() }} />)
+    await search('GİRİŞ')
+    expect(result('composerRestyle').textContent).toContain(translatePrism('tr', 'composerRestyleTitle'))
+    expect(result('placeholderStyle').textContent).toContain(translatePrism('tr', 'placeholderStyleTitle'))
+    await search('SIDEBARCOMPACT')
+    expect(result('sidebarCompact')).toBeTruthy()
+    await search('INTERFACE')
+    expect(document.querySelector('[data-prism-search-target="uiFont"]')?.textContent).toContain(translatePrism('tr', 'uiFontTitle'))
+    await search('STAR PIXEL')
+    expect(document.querySelector('[data-prism-search-target="tavern"]')?.textContent).toContain(translatePrism('tr', 'mascotTavernOpen'))
+    expect(scans()).toBe(1)
+  })
+
   it('keeps native editing keys and the modified filter when clearing a search; scopes tab shortcuts', async () => {
     const f = panel({ palette: 'warm' })
     render(<PrismSettingsSection {...f.props} />)

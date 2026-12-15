@@ -30,6 +30,11 @@ describe.skipIf(!executablePath)('native conversation horizon', () => {
         [data-slot="conversation.session"] > div { flex: none }
         [data-slot="conversation.view"] { height: 1800px; background: red }
         [data-composer-seat] { position: sticky; bottom: 0; flex: none; margin-top: auto; background: white }
+        /* rc.2 independent views own their scroll range and put the seat over the viewport. */
+        [data-conversation-scroll]:has([data-conversation-composer-overlay]) { position: relative }
+        [data-conversation-scroll]:has([data-conversation-composer-overlay]) > [data-composer-seat] { position: absolute; inset-inline: 0 }
+        [data-slot="conversation.view"]:has(> [data-conversation-composer-overlay]) { height: var(--dsh-conversation-viewport-height) }
+        [data-slot="conversation.view"] > [data-conversation-composer-overlay] { height: 100%; overflow-y: auto }
         [data-composer-card] { width: 240px; margin: auto }
         textarea { display: block; width: 100%; height: 76px; border: 0; padding: 0; background: lime }
       </style>
@@ -75,7 +80,7 @@ describe.skipIf(!executablePath)('native conversation horizon', () => {
       ctx.drawImage(image, 0, 0)
       const rgb = (x: number, y: number) => [...ctx.getImageData(x, y, 1, 1).data.slice(0, 3)]
       return { seatTop, top: rgb(32, 4), above: rgb(32, seatTop - 4), fade: rgb(32, seatTop + 18),
-        beneath: rgb(32, seatTop + 48), input: rgb(200, seatTop + 48) }
+        beneath: rgb(32, seatTop + 48), bottom: rgb(32, image.height - 1), input: rgb(200, seatTop + 48) }
     }, { png, seatTop: position.seatTop })
   }
 
@@ -111,6 +116,34 @@ describe.skipIf(!executablePath)('native conversation horizon', () => {
       return [getComputedStyle(view.parentElement!).maskImage, getComputedStyle(seat).backgroundColor]
     })
     expect(styles).toEqual(['none', 'rgb(255, 255, 255)'])
+  })
+
+  it('restores the bottom pixels and scroll-linked fade after leaving an independent overlay view', async () => {
+    const before = await sample(540)
+    expect(before).toMatchObject({ seatTop: 504, top: red, above: red, beneath: blue, bottom: blue, input: green })
+    expect(before.fade[0]).toBeGreaterThan(90)
+    expect(before.fade[2]).toBeGreaterThan(90)
+
+    const view = page.locator('[data-slot="conversation.view"]')
+    const scroll = await view.evaluate(view => {
+      const overlay = document.createElement('div')
+      overlay.setAttribute('data-conversation-composer-overlay', '')
+      const content = document.createElement('div')
+      content.style.height = '1800px'
+      overlay.append(content)
+      view.append(overlay)
+      overlay.scrollTop = 360
+      return { inner: overlay.scrollTop, outer: view.closest('[data-conversation-scroll]')!.scrollTop }
+    })
+    expect(scroll).toEqual({ inner: 360, outer: 0 })
+    const white = [255, 255, 255]
+    expect(await sample(0)).toMatchObject({ seatTop: 504, above: red, beneath: white, bottom: white, input: green })
+
+    await view.locator('[data-conversation-composer-overlay]').evaluate(overlay => overlay.remove())
+    expect(await sample(0)).toEqual(before)
+    // At the end there is no transcript under the seat. Scrolling back must restore the blend.
+    expect(await sample(1296)).toEqual({ ...before, fade: blue })
+    expect(await sample(540)).toEqual(before)
   })
 
   it('leaves the first and last rows intact without a scroll range', async () => {

@@ -75,6 +75,63 @@ async function setup(kind: 'home' | 'conversation', failInit = false, performanc
 }
 
 describe('native wave/aurora worker bridge', () => {
+  it.each([['quality', 1, 2], ['balanced', 0.75, 1.25], ['performance', 0.5, 0.5]] as const)(
+    'sizes the conversation worker for %s and repaints a held frame on a density-only change', async (mode, initial, scaled) => {
+      document.documentElement.setAttribute('data-ag-cs-perf-mode', mode)
+      vi.stubGlobal('devicePixelRatio', 1)
+      const e = await setup('conversation')
+      const worker = e.workers.find(w => w.messages[0]?.mode === 'glow')!
+      worker.emit({ type: 'ready' })
+      worker.emit({ type: 'first-frame' })
+      const view = e.seat.querySelector('[data-conversation-content]')!
+      view.replaceWith(view.cloneNode())
+      e.bridge.sync()
+      expect(e.state().routeHeld).toBe(true)
+      expect(e.state().dpr).toBe(initial)
+      worker.messages.length = 0
+      vi.stubGlobal('devicePixelRatio', 2)
+      window.dispatchEvent(new Event('resize'))
+      expect(e.state().dpr).toBe(scaled)
+      if (initial !== scaled) {
+        expect(worker.messages).toContainEqual(expect.objectContaining({ type: 'resize', pw: 280 * scaled, ph: 48 * scaled }))
+        expect(worker.messages).toContainEqual(expect.objectContaining({ type: 'draw', still: true }))
+      } else expect(worker.messages).toHaveLength(0)
+      e.bridge.unmount()
+      worker.messages.length = 0
+      vi.stubGlobal('devicePixelRatio', 1)
+      window.dispatchEvent(new Event('resize'))
+      expect(worker.messages).toHaveLength(0)
+    })
+
+  it('reattaches the transferred conversation canvas without freezing a running view or duplicating its worker', async () => {
+    const e = await setup('conversation')
+    const worker = e.workers.find(w => w.messages[0]?.mode === 'glow')!
+    worker.emit({ type: 'ready' })
+    worker.emit({ type: 'first-frame' })
+    const { host, canvas, phaseAt } = e.state()
+    expect(e.transferred.has(canvas)).toBe(true)
+    canvas.remove()
+    e.bridge.sync()
+    expect(canvas.parentElement).toBe(host)
+    expect(e.state().routeHeld).toBe(false)
+    const other = e.seat.appendChild(document.createElement('div'))
+    other.appendChild(host)
+    other.appendChild(canvas)
+    e.bridge.sync()
+    expect(host.parentElement).toBe(e.seat)
+    expect(host.querySelectorAll('.ag-cs-conv-glow')).toHaveLength(1)
+    expect(host.firstElementChild).toBe(canvas)
+    expect(e.state().phaseAt).toBe(phaseAt)
+    expect(e.owner.getActiveWorkerCount()).toBe(1)
+    expect(worker.terminate).not.toHaveBeenCalled()
+    canvas.remove()
+    worker.emit({ type: 'contextlost' })
+    expect(e.canvas()).not.toBe(canvas)
+    expect(e.canvas().parentElement).toBe(host)
+    expect(e.state().glow.mode).toBe('2d')
+    expect(worker.terminate).toHaveBeenCalledOnce()
+  })
+
   it.each(['home', 'conversation'] as const)('replaces the %s canvas once on context loss and keeps its successor visible', async kind => {
     const e = await setup(kind)
     const before = e.canvas()

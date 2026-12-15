@@ -18,6 +18,7 @@ export type PrismLocaleCode = typeof PRISM_LOCALE_CODES[number]
 
 /** Supported UI string keys for Prism controls and workbench enhancers. */
 export type PrismI18nKey = | 'settingsSearchTitle' | 'settingsSearchClear' | 'settingsSearchPlaceholder' | 'settingsModifiedOnly' | 'settingsNoResults' | 'settingsResetField'
+  | 'settingsSearchNeedParent'
   | 'navTitle'
   | 'panelTitle'
   | 'panelSubtitle'
@@ -556,6 +557,7 @@ const ZH_CN: PrismDictionary = {
   settingsSearchPlaceholder: '搜索名称、功能或设置键',
   settingsModifiedOnly: '仅显示已修改',
   settingsNoResults: '没有匹配的设置项',
+  settingsSearchNeedParent: '请先开启“{parent}”。',
   settingsResetField: '恢复默认值',
   quickTitle: 'Prism 光学主题套件',
   quickDesc: '启用或切换 Prism 配色、材质表面与排版增强',
@@ -1090,6 +1092,7 @@ const ZH_TW: PrismDictionary = {
   settingsSearchPlaceholder: '搜尋名稱、功能或設定鍵',
   settingsModifiedOnly: '僅顯示已修改',
   settingsNoResults: '沒有符合的設定項',
+  settingsSearchNeedParent: '請先開啟「{parent}」。',
   settingsResetField: '還原預設值',
   quickTitle: 'Prism 光學主題套件',
   quickDesc: '啟用或切換 Prism 配色、材質表面與排版增強',
@@ -1624,6 +1627,7 @@ const EN: PrismDictionary = {
   settingsSearchPlaceholder: 'Search by name, feature, or setting key',
   settingsModifiedOnly: 'Modified only',
   settingsNoResults: 'No matching settings',
+  settingsSearchNeedParent: 'Turn on “{parent}” first.',
   settingsResetField: 'Restore default',
   quickTitle: 'Prism Optical Theme Suite',
   quickDesc: 'Enable or switch Prism palettes, surfaces, and typography refinements',
@@ -2158,6 +2162,7 @@ const JA: PrismDictionary = {
   settingsSearchPlaceholder: '名前、機能、設定キーで検索',
   settingsModifiedOnly: '変更した項目のみ',
   settingsNoResults: '一致する設定はありません',
+  settingsSearchNeedParent: '先に「{parent}」をオンにしてください。',
   settingsResetField: '既定値に戻す',
   quickTitle: 'Prism 光学テーマスイート',
   quickDesc: 'Prism の配色・サーフェス質感・タイポグラフィを切り替え',
@@ -2692,6 +2697,7 @@ const KO: PrismDictionary = {
   settingsSearchPlaceholder: '이름, 기능 또는 설정 키로 검색',
   settingsModifiedOnly: '변경한 항목만',
   settingsNoResults: '일치하는 설정이 없습니다',
+  settingsSearchNeedParent: '먼저 ‘{parent}’ 설정을 켜세요.',
   settingsResetField: '기본값으로 복원',
   quickTitle: 'Prism 옵티컬 테마 스위트',
   quickDesc: 'Prism 색상 팔레트, 표면 질감 및 타이포그래피 전환',
@@ -3226,6 +3232,7 @@ const ES: PrismDictionary = {
   settingsSearchPlaceholder: 'Busca por nombre, función o clave',
   settingsModifiedOnly: 'Solo modificados',
   settingsNoResults: 'No hay ajustes coincidentes',
+  settingsSearchNeedParent: 'Activa primero «{parent}».',
   settingsResetField: 'Restablecer valor',
   quickTitle: 'Suite Optica Prism',
   quickDesc: 'Activa o cambia paletas, superficies y tipografia Prism',
@@ -3760,6 +3767,7 @@ const FR: PrismDictionary = {
   settingsSearchPlaceholder: 'Rechercher par nom, fonction ou clé',
   settingsModifiedOnly: 'Modifiés uniquement',
   settingsNoResults: 'Aucun réglage correspondant',
+  settingsSearchNeedParent: 'Activez d’abord « {parent} ».',
   settingsResetField: 'Rétablir la valeur par défaut',
   quickTitle: 'Suite Optique Prism',
   quickDesc: 'Activer ou changer les palettes, surfaces et typographies Prism',
@@ -4294,6 +4302,7 @@ const DE: PrismDictionary = {
   settingsSearchPlaceholder: 'Nach Name, Funktion oder Schlüssel suchen',
   settingsModifiedOnly: 'Nur geänderte',
   settingsNoResults: 'Keine passenden Einstellungen',
+  settingsSearchNeedParent: 'Aktiviere zuerst „{parent}“.',
   settingsResetField: 'Standardwert wiederherstellen',
   quickTitle: 'Prism Optische Theme-Suite',
   quickDesc: 'Prism-Farbpaletten, Oberflaechen und Typografie umschalten',
@@ -4828,6 +4837,7 @@ const TR: PrismDictionary = {
   settingsSearchPlaceholder: 'Ad, özellik veya ayar anahtarına göre ara',
   settingsModifiedOnly: 'Yalnızca değiştirilenler',
   settingsNoResults: 'Eşleşen ayar yok',
+  settingsSearchNeedParent: 'Önce “{parent}” ayarını açın.',
   settingsResetField: 'Varsayılana döndür',
   quickTitle: 'Prism optik tema paketi',
   quickDesc: 'Prism renk paletlerini, yüzeylerini ve tipografi ayarlarını etkinleştirin veya değiştirin.',

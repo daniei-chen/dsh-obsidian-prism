@@ -1,0 +1,409 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/prism-dock/dock-ui-kit.js",
+      "bytes": 16484,
+      "lines": 141,
+      "sha256": "1aeaf4d1b183af6111f4145af7821a5d6b33f8ac43a35bac2ac857fd905936c8",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 2,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The Dock publishes a DOM kit on globals and CommonJS. Harness registers PrismSettingsSection in the settings.section slot at client.tsx L573-625.",
+          "sha256": "eb814f2e7f1bdaf0b14bfd8a3ae274baa9d1230e8420902d1e2cf73af422a71e"
+        },
+        {
+          "startLine": 3,
+          "endLine": 6,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/store.ts"
+          ],
+          "mapping": "The kit checks object and function types and resolves a document, store and bridges from context or globals. React renders the section with injected callbacks and useStore snapshots.",
+          "sha256": "fb62b73f4782aaa48d4a23a618ba9ba4eea624bec8b9409d280dcb8f87e18686"
+        },
+        {
+          "startLine": 7,
+          "endLine": 7,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "tests/i18n.client.spec.ts"
+          ],
+          "mapping": "tx tries the bridge, a context translator and fallback text or key. translatePrism indexes the selected dictionary directly. The locale tests compare key sets across nine languages.",
+          "sha256": "57f9159383f28378a76bdec60923c04f97408a60b6ee644a0363e81f3b1df7cc"
+        },
+        {
+          "startLine": 8,
+          "endLine": 8,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-scan-lifecycle.client.spec.tsx"
+          ],
+          "mapping": "clr delegates to clearNode or clears children directly. React removes conditional content. The scan lifecycle tests check observer and highlight cleanup on tab changes and unmount.",
+          "sha256": "f91fdd2b5c197ff3ea2a902448f06ce094f6aaaf6007920e9aaee3ecd09297aa"
+        },
+        {
+          "startLine": 9,
+          "endLine": 17,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/NativeTypographySettings.tsx"
+          ],
+          "mapping": "mk creates a node through x.el or the document, sets class and textContent, and reflects hidden, disabled, title and type. Settings JSX supplies text children and explicit element props.",
+          "sha256": "521db3ba4679d4692acc1737fe30c578307583a201094750fa9f51282060340a"
+        },
+        {
+          "startLine": 18,
+          "endLine": 30,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "tests/native-appearance.client.spec.tsx"
+          ],
+          "mapping": "mk applies styles, listeners, form state, arbitrary attributes and properties, then appends child nodes. JSX uses preview style objects, event props and controlled values. The font tests change both family and size.",
+          "sha256": "4ee4c2c6590375748e9135e59608361db3f70d8c1ec3a6da4103b23a6eeeecf3"
+        },
+        {
+          "startLine": 31,
+          "endLine": 31,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "tests/native-appearance.client.spec.tsx"
+          ],
+          "mapping": "normO accepts pairs or objects, stringifies values and falls back to the value for missing labels. Theme buttons map typed pairs and font options use preset keys with explicit labels.",
+          "sha256": "33531aa7aa73fba89209d7b7422d14393dd7e8fd8b8202a9b28f71d7037b23ce"
+        },
+        {
+          "startLine": 32,
+          "endLine": 37,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "shouldStackSegment stacks three or more choices, a label of width 8+, total width 12+, or six or more UTF-16 units including non-ASCII. Non-ASCII units count twice for width. Harness wraps rows and choices and stacks rows at a container width of 480px or less.",
+          "sha256": "094e3098683d0919bb2eee5344e367bef55ad566d37965008b140f5f56e89aa8"
+        },
+        {
+          "startLine": 38,
+          "endLine": 39,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/schema.ts",
+            "tests/settings-accessibility.client.spec.tsx"
+          ],
+          "mapping": "eqV prefers bridge equality. Its fallback recognizes boolean aliases and allows a 1e-6 difference for finite numeric comparisons involving a number. Harness normalizes values in the schema and compares ordinary search fields with Object.is at L697.",
+          "sha256": "5fa619cf7dac1471ecd64270279c73c6e58fe0de1c1fc6576db3bc410e1e88ec"
+        },
+        {
+          "startLine": 40,
+          "endLine": 43,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/schema.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/schema.client.spec.ts"
+          ],
+          "mapping": "For matching non-wp. keys at configVersion >= 2, fresh overrides precede explicit and store defaults. Harness uses DEFAULT_PRISM_SETTINGS. Home ripple and glow default on, mascot to whale and hiddenDockTabs to an empty string. The Dock fallback disables both effects and the mascot and hides three tabs.",
+          "sha256": "2d3c23ab5c3454142b0e353dd3840e42374db07400a2eb3fe445f1b0b7365bd7"
+        },
+        {
+          "startLine": 44,
+          "endLine": 48,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-accessibility.client.spec.tsx",
+            "tests/wallpaper-recipes.spec.ts"
+          ],
+          "mapping": "rSt checks explicit modified, supplied value, non-wallpaper context config, then store.isModified with slotKey. Harness filters modified search fields against schema defaults and compares wallpaper fields separately against WALLPAPER_FIELD_DEFAULTS.",
+          "sha256": "75a71c96af9f8066146a9fcd505f793c0ab0c7751d11956b4e046579853b907e"
+        },
+        {
+          "startLine": 49,
+          "endLine": 52,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "tests/settings-accessibility.client.spec.tsx",
+            "tests/mascot-settings.client.spec.tsx",
+            "tests/native-wallpaper.mjs"
+          ],
+          "mapping": "The modified-only reset glyph routes to onReset, theme mode, a config patch or the store. Harness offers labeled resets for changed search results without a target and separate wallpaper resets with expectedMediaKey. Theme selection calls setHostTheme. There is no common inline reset for every keyed row.",
+          "sha256": "0e0338139878a2786d0f8a1b641e6308a00fae157d6faa5f101a55865c625aa5"
+        },
+        {
+          "startLine": 53,
+          "endLine": 60,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/appearance-search.client.spec.tsx"
+          ],
+          "mapping": "lblBlk groups title, optional reset, description and override hint. Harness renders rowTitle and rowHint with field-specific wallpaper and motion notices. Appearance tests check that hinted controls remain editable.",
+          "sha256": "62ffb675f5df3ecd02771ce299585b116d03f9fc217e246a061eaaa78a7324af"
+        },
+        {
+          "startLine": 61,
+          "endLine": 61,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-scan-lifecycle.client.spec.tsx"
+          ],
+          "mapping": "wrapRow attaches control, key, field ID and caller attributes. Harness indexes data-prism-setting controls under their owning rows and refreshes the index when mounted identities change.",
+          "sha256": "b8e02ecd3676928b51c417984ae867a3f192fcfbb011f3d766fef79fb423ac0f"
+        },
+        {
+          "startLine": 62,
+          "endLine": 68,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "section builds an optional heading, metadata, notice and children in a normal or featured group. The Beta tab uses dedicated cards, including a suggester title with cache count and a conditional conflict alert at L4299-4306.",
+          "sha256": "b9c01ac829f6ac5e47e142a9e2f3336fe0ff33ba32f880383c15a80ce7fed789"
+        },
+        {
+          "startLine": 69,
+          "endLine": 74,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css",
+            "tests/native-typography.mjs"
+          ],
+          "mapping": "The Dock switch stops propagation, checks disabled state and updates aria-checked and is-on before calling onChange. Harness derives aria-checked and styling from state. Appearance group switches disable while a change is pending. The typography check follows the visualAccents switch through a save.",
+          "sha256": "bc2c215efbf624596b3143832776a368289691ac655440fd66a041afec6e866d"
+        },
+        {
+          "startLine": 75,
+          "endLine": 79,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/MascotRoster.tsx"
+          ],
+          "mapping": "segmentRow defaults to stacked unless overridden or autoStack is requested. It synchronizes active markers and pressed or checked state across buttons. Harness uses responsive CSS, pressed theme buttons and a separate mascot radio group.",
+          "sha256": "f41727d9a6a496a399144a43b8c75565eb2826cd0f3a4a8b6708986b3cd23f1f"
+        },
+        {
+          "startLine": 80,
+          "endLine": 87,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-accessibility.client.spec.tsx",
+            "tests/native-suggester-settings.mjs"
+          ],
+          "mapping": "Dock buttons guard disabled clicks and optionally skip repeats, then update selection before notifying the caller. Palette buttons call setField directly. Suggester TTL buttons skip the current value at L4389. Accessibility tests check pressed states after store synchronization.",
+          "sha256": "4e09f3ab2bf91d7f911e7d81bdd57604506560f335be6e11a71735e8d1cbecbe"
+        },
+        {
+          "startLine": 88,
+          "endLine": 90,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "sliderRow creates a labeled range with a formatter and fallback bounds 0-100, step 1. Wallpaper opacity uses a wrapping label, two decimals, minimum 0.05, MAX_WALLPAPER_EXPOSURE and step 0.01.",
+          "sha256": "182859db7df003adc97e201fb4b38ade3120fbf8a2db01ba0364b53021ad2bb2"
+        },
+        {
+          "startLine": 91,
+          "endLine": 92,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "The Dock updates the readout on both events, calling onInput during input and onCommit on change. At L4594-4598 the React onChange updates opacity and calls mutateWallpaper together. Tests cover ordered writes and later drafts, leaving preview-only dragging unverified.",
+          "sha256": "0cf5d1d9c8f8b20ff12ab85dc11dd1d3e6dacc3f44e3e8c8d5a3fb92581a3f89"
+        },
+        {
+          "startLine": 93,
+          "endLine": 96,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "The Dock places the value beside the label and optionally forwards ghost slider commits. Harness pairs the range with renderWallpaperReset. Its opacity control has no bindGhostSlider hook.",
+          "sha256": "60ef910f1c866f9e559570b3d8fb2c0a93e1d21af108b83baa65bf986aa87b2b"
+        },
+        {
+          "startLine": 97,
+          "endLine": 103,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "tests/native-appearance.client.spec.tsx"
+          ],
+          "mapping": "selectRow sets selected options and the current string value, guards disabled changes and optionally stacks. React controls the select value. NativeTypographySettings disables pending family edits and converts size to a number. Tests cover rollback and retry.",
+          "sha256": "3abe0495cf57e559affd032bd421e9423dac6e103746bae6a20f538e540a2c6c"
+        },
+        {
+          "startLine": 104,
+          "endLine": 107,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-accessibility.client.spec.tsx"
+          ],
+          "mapping": "actionRow suppresses the field reset and forwards the click event and button. Config groups Export, Download and Reset as separate actions. Accessibility tests check failure messages for download and reset.",
+          "sha256": "b8d607399e3f2e83d94f38be70b705fc67e93f4092c1cd4d1e1a20691cdfaefd"
+        },
+        {
+          "startLine": 108,
+          "endLine": 114,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-accessibility.client.spec.tsx"
+          ],
+          "mapping": "createSubTabs accepts either argument order, ignores active clicks and exposes setActive. Harness owns tab state and aria-selected, links tabs to a named panel and supports roving focus, wrapping arrows, Home and End. It exposes no subtab setter on the DOM.",
+          "sha256": "02eec6dcc2b6ed5db8ef4048b01681dc59c77a0441b2569d3e59da1d8d536e22"
+        },
+        {
+          "startLine": 115,
+          "endLine": 119,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "createHumanErrorCard accepts context or error first, resolves action and dismissal callbacks and formats through the bridge or fallback fields with a default retry ID. Harness diagnosticView maps specific failures to localized hints. Tests distinguish 403, 429 and missing-model guidance.",
+          "sha256": "08a75594b18cd2a2a1231634e1017090a4e8f7b2c646368c83657230d434161c"
+        },
+        {
+          "startLine": 120,
+          "endLine": 123,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-accessibility.client.spec.tsx"
+          ],
+          "mapping": "The Dock shows what, optional why and action text, plus a labeled close button that removes the card and invokes onDismiss. The settings save alert persists across tab changes and clears on a successful later edit. It lacks a dismiss button.",
+          "sha256": "8202bcca69e68a027851b94aff3f0e4631ff180fbe55482ec43b52d0fc68c7c4"
+        },
+        {
+          "startLine": 124,
+          "endLine": 129,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/FontSaveControl.tsx",
+            "tests/native-appearance.client.spec.tsx"
+          ],
+          "mapping": "The alert carries an error code. Its optional action calls the supplied handler or dispatches one of eight allowed IDs through the bridge. FontSaveControl provides local Retry and conflict choices. Harness settings lack the shared coded action dispatcher.",
+          "sha256": "7e40d94de8edcda179a03e5470ac8ea56d88d5e0dab06cb011822a3ad749a6f8"
+        },
+        {
+          "startLine": 130,
+          "endLine": 136,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/mascot-settings.client.spec.tsx"
+          ],
+          "mapping": "loadErrCard forwards only retry and assigns optional test IDs to the card and retry or first button. The Tavern alert has a dedicated retry button that advances the load attempt. The mascot test changes the fallback roster before retrying.",
+          "sha256": "9974da5e547956ffaebf6074e9d6a14d2b2e1522d62b3513665d0b2f86b65f4d"
+        },
+        {
+          "startLine": 137,
+          "endLine": 137,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "el accepts children in several argument positions and delegates to mk. JSX expresses text, attributes and nested controls directly.",
+          "sha256": "193d9e84ee69aa9272925d7de801f4221320bd842743aa9480a29cc283d7f044"
+        },
+        {
+          "startLine": 138,
+          "endLine": 138,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "tests/mascot-settings.client.spec.tsx"
+          ],
+          "mapping": "seg parses translated option pairs into a reset-free radio group that ignores repeated choices. MascotRoster uses checked radio cards, skips the active preset and adds arrow navigation. Ordinary palette segments use aria-pressed.",
+          "sha256": "ea5a32815b73abf016bbe96cee2c2dc586b4705f96eaa5f22b6cc2ef2dbd13dc"
+        },
+        {
+          "startLine": 139,
+          "endLine": 139,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/native-typography.mjs"
+          ],
+          "mapping": "sw creates a translated switch without reset and adds data-dock-action after rendering. Harness binds the seasonal switch directly to setField and identifies appearance switches by data-appearance-target.",
+          "sha256": "9b036ddc09c059e816449cdcb3c7f87facbfa22c7a68f265bcf986dbfde5a1bb"
+        },
+        {
+          "startLine": 140,
+          "endLine": 141,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The factory freezes its public helpers. Harness exposes the registered React section through the settings slot and publishes no Dock UI kit object.",
+          "sha256": "1da3a4293e06b70f3097d1b1552dfa175c2b8ab0ec359bdb8bedd21b203c240a"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/i18n.client.spec.ts",
+    "tests/settings-scan-lifecycle.client.spec.tsx",
+    "tests/native-appearance.client.spec.tsx",
+    "tests/settings-accessibility.client.spec.tsx",
+    "tests/schema.client.spec.ts",
+    "tests/wallpaper-recipes.spec.ts",
+    "tests/mascot-settings.client.spec.tsx",
+    "tests/native-wallpaper.mjs",
+    "tests/appearance-search.client.spec.tsx",
+    "tests/settings-concurrency.client.spec.tsx",
+    "tests/native-typography.mjs",
+    "tests/native-suggester-settings.mjs"
+  ],
+  "limits": [
+    "Only dock-ui-kit.js contributes hashes. References to the store, bridges and callers describe the interfaces used here.",
+    "Validation paths identify related test source. No test suite, browser or Host ran for this review."
+  ],
+  "installedValidation": {
+    "status": "not-run",
+    "scope": "Source comparison only. No installed acceptance is claimed.",
+    "remaining": [
+      "Check that dragging wallpaper opacity previews intermediate values and commits only the final value once."
+    ]
+  }
+}

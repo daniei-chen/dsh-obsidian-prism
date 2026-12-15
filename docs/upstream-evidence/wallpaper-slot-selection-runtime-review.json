@@ -12,7 +12,7 @@
     "fixtureRoot": ".artifacts/upstream-prism-audit",
     "identityVerification": "Read both files in full. Compared fixture bytes with the pinned Git blobs and recomputed both object IDs. Focused tests verified both SHA-256 values before exercising the upstream factories with local fixture data."
   },
-  "scope": "Steam selection and slot media resolution, 310 lines across the two named sources. Runtime changes are confined to Workshop entry inspection and media recovery. Other native paths identify existing consumers and ownership boundaries.",
+  "scope": "Steam selection and slot media resolution, 310 lines across the two named sources. The native mapping covers Workshop entry inspection, media recovery and gallery selection when the authorized folder changes.",
   "hashConvention": "Whole-file SHA-256 covers the exact Git blob including its final LF. Inclusive one-based segments use UTF-8 lines split on LF, preserving CR, with the last empty token removed. Join each range with LF and add no trailing LF.",
   "sourceFiles": [
     {
@@ -137,9 +137,11 @@
           "nativeFiles": [
             "src/theme/host/wallpaper-workshop.ts",
             "src/theme/host/wallpaper-service.ts",
-            "tests/wallpaper-slot-selection.spec.ts"
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "tests/wallpaper-slot-selection.spec.ts",
+            "tests/native-wallpaper.mjs"
           ],
-          "mapping": "inspectWorkshopEntry prefers validated MP4/WebM to image. If a scanned selection fails, resolveWorkshopSlotMedia retries the same project, checking video first for video selections. Thumbnails only accept images. The scan kind remains a snapshot; mediaType and steamArtworkId describe the activated asset."
+          "mapping": "inspectWorkshopEntry prefers validated MP4/WebM to image. If a scanned selection fails, resolveWorkshopSlotMedia retries the same project, checking video first for video selections. Thumbnails only accept images. The catalog keeps the scanned kind. When a cover changes activeRecentId and no catalog media ID matches, WallpaperGallery uses steamArtworkId to keep the original video card checked. This fallback excludes scene cards."
         },
         {
           "id": "selection-entry-and-write-order",
@@ -152,7 +154,7 @@
             "src/theme/host/wallpaper-service.ts",
             "src/theme/host/wallpaper-workshop.ts"
           ],
-          "mapping": "Root changes discard scans. The native service uses settings revisions, catalog identity and abort signals around asynchronous project and recording work. Workshop reads check cancellation after awaiting metadata. There is no upstream write queue."
+          "mapping": "Changing the authorized root discards the scan and clears steamArtworkId and steamSceneId while retaining the local media path. The native service uses settings revisions, catalog identity and abort signals around asynchronous project and recording work. Workshop reads check cancellation after awaiting metadata. There is no upstream write queue."
         },
         {
           "id": "recent-choice-and-exports",
@@ -290,9 +292,12 @@
           "status": "native-owned",
           "nativeFiles": [
             "src/theme/host/wallpaper-service.ts",
-            "src/theme/host/wallpaper-config-file.ts"
+            "src/theme/host/wallpaper-config-file.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "tests/wallpaper-workshop-identity.client.spec.tsx"
           ],
-          "mapping": "The native service exposes its flat current selection and the compatibility layer handles legacy dark projection. There is no separate live slot map or independent media-error callback."
+          "mapping": "The native service exposes its flat current selection and the compatibility layer handles legacy dark projection. In PrismSettingsSection, applyWallpaperRpcState updates steamArtworkId and steamSceneId with the confirmed steamRoot even when the user has an unapplied mediaPath draft. WallpaperGallery matches a scene ID only against scenes in the current catalog. Clearing the old ID removes the scene properties control and prevents a same-ID scene in the new folder from inheriting the checkmark. There is no separate live slot map or independent media-error callback."
         },
         {
           "id": "blob-target-and-path-match",
@@ -335,7 +340,7 @@
     }
   ],
   "verification": {
-    "environment": "Node 24.19.0, focused Vitest with PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1. Temporary local Workshop trees and test config files, no Host process. Renderer interaction was disabled or mocked.",
+    "environment": "The first three focused Vitest suites used Node 24.19.0 with PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1, temporary local Workshop trees and test config files. Renderer interaction was disabled or mocked. The separate folder change regression used jsdom and mocked RPC responses. None of these checks started a Host process.",
     "checks": [
       {
         "file": "tests/wallpaper-slot-selection.spec.ts",
@@ -351,14 +356,38 @@
         "file": "tests/wallpaper-scene-bake.spec.ts",
         "passed": 20,
         "scope": "Mock renderer, recording cache identity and validation, preferBaked, fallback, recipe migration, cancellation and failed persistence."
+      },
+      {
+        "file": "tests/wallpaper-workshop-identity.client.spec.tsx",
+        "command": "pnpm test tests/wallpaper-workshop-identity.client.spec.tsx",
+        "passed": 2,
+        "scope": "Video and scene cases use item 11 in folders A and B. A stays selected while authorization is pending. After B is confirmed and scanned, the path draft survives, B's card has no checkmark and aria-pressed is false. Scene properties disappear until explicit selection in B. The scene case reproduced the stale checkmark before the fix. Both cases passed after the fix."
       }
     ],
     "types": "Strict no-emit diagnostics for the focused test and its imports were identical with the current Workshop module and its HEAD version substituted in memory. Existing errors remain in wallpaper-config-file.ts:236 and wallpaper-service.ts:163,201,821."
   },
   "limitations": [
-    "Full source coverage is not runtime parity. No real Steam library, installed Host, live capture, physical renderer or full build was exercised.",
+    "Only the focused component tests exercised same-ID folder changes with an unapplied path draft. The installed check used synthetic files in one folder and did not exercise folder changes, draft preservation or scene properties across folders. It did not control Steam or capture a live scene.",
     "Catalog kind and preview availability are scan snapshots. File metadata is probed on path access, including catalog enumeration. Unchanged size and mtime skip early content revalidation; final service validation can still reject the path. A rescan discovers newly available entries.",
     "Recovery applies to Workshop entry reads, not an arbitrary persisted Steam path, recent path or an already playing stream. The native catalog requires a playable file or preview. The upstream previewless live and pending success cases remain distinct.",
     "The native single active wallpaper, bridge lifetime, small-video Blob support and independent Blob reads remain service-owned. No general slot service or upstream write queue was added."
-  ]
+  ],
+  "installedValidation": {
+    "status": "scoped",
+    "version": "0.0.33",
+    "evidence": "docs/upstream-evidence/native-v0.0.33.json",
+    "files": [
+      "src/theme/client/ui/WallpaperGallery.tsx",
+      "src/theme/client/ui/PrismSettingsSection.tsx",
+      "tests/native-wallpaper.mjs"
+    ],
+    "observations": {
+      "artworkId": "31001",
+      "mediaIdChanged": true,
+      "checked": true,
+      "sceneUnselected": true,
+      "videoRestored": true
+    },
+    "scope": "The installed check covers the video-to-cover fallback for artwork 31001 in one folder. When the scanned video became unavailable, the cover loaded with a different media ID. The original Workshop video card stayed checked and the scene card stayed unchecked."
+  }
 }
