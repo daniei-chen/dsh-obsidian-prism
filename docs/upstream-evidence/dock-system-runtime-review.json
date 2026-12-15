@@ -1,0 +1,1272 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/prism-dock/dock-tab-system-modules.js",
+      "bytes": 14522,
+      "lines": 160,
+      "sha256": "20472a3580c9e83b895673905b8a9f9ab0f800330c61cde8293cbfbe901fb686",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 6,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/host/wallpaper-live-scene.ts",
+            "tests/schema.client.spec.ts",
+            "tests/native-periodic.client.spec.ts"
+          ],
+          "mapping": "The closure identifies wallpaper, mascot and AI as primary modules and labels the periodic picker and two downloadable packs. Harness exposes feature settings, a deferred periodic picker and a separately configured scene host. The renderer migration and picker tests cover modes and model selection, not a pack registry.",
+          "sha256": "9202487a53a782c046ae58d95a91d47b4abbc3753391404149b041cf497f28b5"
+        },
+        {
+          "startLine": 7,
+          "endLine": 8,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "tests/native-host-perf.client.spec.ts"
+          ],
+          "mapping": "Dock selects an explicit impact badge or infers GPU, light or medium cost from tags. Native runtime controls expose performance choices. The host performance tests exercise actual observers and cleanup, with no per-module impact classification or badge.",
+          "sha256": "a0fac3edb73eb2a777366dbee325d44eb104cdb2c1b2ae6b34a8e87912a571a0"
+        },
+        {
+          "startLine": 9,
+          "endLine": 10,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/shared/i18n.ts",
+            "tests/i18n.client.spec.ts"
+          ],
+          "mapping": "Dock reads injected or global bridges, UI kit and translation fallbacks. The native settings component uses imported translations and the Harness locale subscription. The locale tests check the nine key sets and tag normalization.",
+          "sha256": "0400dede641d13ae806fc5bb418c1bb87350178460abee4d48dd54cbe28d9a4d"
+        },
+        {
+          "startLine": 11,
+          "endLine": 13,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "tests/native-adaptation-loading.client.spec.ts"
+          ],
+          "mapping": "The WeakMap stores catalog responses per owner. Its fingerprint includes visibility, language, modules, installed entries and available packs. Native optional feature loading has cancellation and retry tests but no equivalent catalog snapshot or fingerprint.",
+          "sha256": "6ee597c7c9e3507ce656aba57da2e8b54af7245d71fed95b86acbf1d77778c77"
+        },
+        {
+          "startLine": 14,
+          "endLine": 19,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-accessibility.client.spec.tsx"
+          ],
+          "mapping": "The renderer resolves the owner document, guards missing nodes and builds labeled sections with UI kit or DOM fallbacks. Harness registers a React settings section in client.tsx L573-625. The settings tests inspect labeled tabs and a named panel.",
+          "sha256": "d583930a74d7a1b84777142fe183132dd08d8cb8e3f31c9c4d9667eabcf8d0e7"
+        },
+        {
+          "startLine": 20,
+          "endLine": 22,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/settings.ts",
+            "src/host.ts",
+            "tests/settings-accessibility.client.spec.tsx"
+          ],
+          "mapping": "Dock buttons dispatch commands through callD or callDock and delegate human-readable errors with retry. Harness uses form mutations and service routes with section alerts. The accessibility tests cover synchronous refusal and stale feedback, not a general Dock command adapter.",
+          "sha256": "0f64347bc5062d2037df161fdddfe274061b01a99834c520bd25c0aabbfecd5e"
+        },
+        {
+          "startLine": 23,
+          "endLine": 29,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "tests/native-adaptation-loading.client.spec.ts"
+          ],
+          "mapping": "Dock invalidates earlier renders and inactive subtabs, tracks pending focus and uses the state or container as cache key. Downloadable content defaults visible. Native settings track the active tab and locale. The native feature loader can cancel stale work but has no downloadable-content view state.",
+          "sha256": "3abbdfe1b583b69463e1b88d815474e104214e07b5018a606c8788b2bd1eb202"
+        },
+        {
+          "startLine": 30,
+          "endLine": 30,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-accessibility.client.spec.tsx",
+            "tests/native-settings-search.mjs"
+          ],
+          "mapping": "Dock centers the result, optionally focuses a child and removes a guarded pulse after 1800 ms with tab cleanup. The native search focus handler respects motion preferences, focuses an enabled control and clears its marker after 1600 ms. The native search scenario checks focus and cleanup on tab changes.",
+          "sha256": "f116e885ca51c5ea2bf3b4b6c86e81c912dd5c05637b5c5d9913d96a4f7e818b"
+        },
+        {
+          "startLine": 31,
+          "endLine": 31,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/native-release.ts",
+            "tests/settings-accessibility.client.spec.tsx",
+            "tests/native-release.spec.ts"
+          ],
+          "mapping": "A dismissible error card supports retry, uninstall retry, focus on the offline ZIP field and delegated recovery. Native alerts and package update retries cover separate failures. Neither gives the user pack recovery actions or an offline import target.",
+          "sha256": "c9d0aca2acf3050833c4f982c9a7938e5c98807a094e850e2bbd6a9093bc2ff5"
+        },
+        {
+          "startLine": 32,
+          "endLine": 34,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/settings.ts",
+            "tests/settings-accessibility.client.spec.tsx",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "On success Dock toasts, refreshes config and reloads the tree. While a request runs it disables the button, toggles optional progress and ignores stale completions. Native settings serialize writes and guard feedback as exercised by concurrency and accessibility tests. There is no pack operation progress state.",
+          "sha256": "918dd2faf379511fd070f67ede86a606d57736dc2b175ef4940b1d6803058f6d"
+        },
+        {
+          "startLine": 35,
+          "endLine": 37,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/native-guide.tsx",
+            "src/theme/shared/native-sidebar.ts",
+            "src/theme/shared/schema.ts",
+            "tests/schema.client.spec.ts",
+            "tests/native-guide.client.spec.tsx"
+          ],
+          "mapping": "The showDownloadableContent switch patches without a full render, repaints cached data and reloads. Dock marks the tree with hiddenDockTabs. Native hiddenDockTabs stores exact guide entry identities. Guide tests cover remount, recovery, incompatible comma IDs and refused writes. Hiding an entry cannot filter downloadable packs.",
+          "sha256": "3af8199323b16782aded0a0ebc8767a4d26543986a92237bbbb7a0b15724243f"
+        },
+        {
+          "startLine": 38,
+          "endLine": 43,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/host.ts",
+            "src/settings.ts",
+            "tests/settings-accessibility.client.spec.tsx"
+          ],
+          "mapping": "Dock trims a ZIP path, warns on empty input, invokes dlc-import-zip, then clears the field and reloads or shows an error. The native file picker reads settings JSON with size and read error tests. No offline pack installer accepts this path.",
+          "sha256": "9919db0307d137118d4442cc8d5840e21eff0a09db4e9ebdfd84e3cbc97e0f3b"
+        },
+        {
+          "startLine": 44,
+          "endLine": 49,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/native-guide.tsx",
+            "tests/native-guide.client.spec.tsx"
+          ],
+          "mapping": "Dock mounts separate visibility, tree and offline import sections, including a stable ZIP focus ID. The native Modules tab in PrismSettingsSection groups feature choices. The guide manages sidebar entries separately. Neither surface mounts these three cards.",
+          "sha256": "7db1d9363e0662940f6827999e3f5599c881012da4bc06134d76a1b3f7273e54"
+        },
+        {
+          "startLine": 50,
+          "endLine": 53,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/schema.ts",
+            "src/client.tsx",
+            "src/theme/host/wallpaper-live-scene.ts",
+            "tests/schema.client.spec.ts",
+            "tests/native-periodic.client.spec.ts",
+            "tests/wallpaper-scene-bridge.spec.ts"
+          ],
+          "mapping": "Dock derives installed, corrupt, sleeping and enabled state, falls back to keyboard3d for P3D, and treats legacy, noncanonical, updateable or WSE 1.0.0 packs as repair candidates. Native settings retain off, standard and keyboard3d. Scene capability checks concern configured executables. Neither represents a pack receipt.",
+          "sha256": "3a214d931ed05884814cb099fe9484b1b378d95fa34f5cfe52d6d1deee05b2c8"
+        },
+        {
+          "startLine": 54,
+          "endLine": 58,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/native-release.ts",
+            "tests/native-release.spec.ts"
+          ],
+          "mapping": "Dock displays version, size and description with ordered corrupt, sleeping, inactive, installed or missing badges, an error slot and indeterminate progress. Native release feedback describes the Prism plugin package. Its tests cover plugin state and restart requirements only.",
+          "sha256": "4a561d3fd24fb5aae38e0b56ca7868562f96e747bebf199b0aaa0908e1303376"
+        },
+        {
+          "startLine": 59,
+          "endLine": 64,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-live-scene.ts",
+            "src/host.ts",
+            "tests/wallpaper-scene-bridge.spec.ts",
+            "tests/wallpaper-scene-bake.spec.ts"
+          ],
+          "mapping": "Dock can install or retry by pack ID. For WSE without a URL and with local bridge support it requests a local bridge and forces a local receipt on repair. Other repairs force remote retrieval. WallpaperLiveSceneHost L61-96 checks a configured Windows bridge and digest. Capture and recording tests do not install or repair it.",
+          "sha256": "487ef0bdc4769577a526a546ef4487babf18a0128ae73724bb91b2010dd838db"
+        },
+        {
+          "startLine": 65,
+          "endLine": 69,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-live-scene.ts",
+            "src/native-release.ts",
+            "tests/wallpaper-scene-bridge.spec.ts",
+            "tests/native-release.spec.ts"
+          ],
+          "mapping": "Dock offers Install when absent and Repair instead of the enable toggle for a corrupt installation. Native scene readiness and replacement of the whole plugin have separate tests. A user cannot repair a corrupt individual pack here.",
+          "sha256": "796a3f77a8027fcecb315a1569c4933261fae6da180cd47d93442cce2e0c6cc3"
+        },
+        {
+          "startLine": 70,
+          "endLine": 73,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/host/wallpaper-live-scene.ts",
+            "tests/schema.client.spec.ts",
+            "tests/native-periodic.client.spec.ts"
+          ],
+          "mapping": "Dock enables sleeping or inactive packs, disables active packs, reports automatic parent activation and offers legacy repair. The picker can switch to 3D directly through periodicModelPicker. Its mode and session tests give no coverage for parent activation, sleep or legacy repair.",
+          "sha256": "3b501d5bf546f9ec304cb5e19177210e9ebe3cd37e9d35525af060435075bb59"
+        },
+        {
+          "startLine": 74,
+          "endLine": 78,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/host.ts",
+            "src/native-release.ts",
+            "tests/native-release.spec.ts"
+          ],
+          "mapping": "Uninstall sends both ID fields after a danger dialog when available, includes size in the label, marks force removal for corruption and reports locked files. The native release service handles plugin updates. It exposes no individual DLC removal, confirmation or locked-file recovery.",
+          "sha256": "b2f4043e84e638d36a279774a18fb8d6da82540dd4114e3c9c5c2d7b00d4fe28"
+        },
+        {
+          "startLine": 79,
+          "endLine": 81,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/wallpaper-live-scene.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "Dock stamps each pack row with pack, field and parent IDs plus sleeping and corruption flags. Native control identities refer to settings or scene selections. They cannot address a child pack by parent and state.",
+          "sha256": "f6acd36fc298ac8e3235896e84dc45cde9132f4e741372daf7ed5903a6de1993"
+        },
+        {
+          "startLine": 82,
+          "endLine": 85,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/settings.ts",
+            "src/theme/shared/schema.ts",
+            "tests/settings-accessibility.client.spec.tsx"
+          ],
+          "mapping": "Dock creates a labeled module switch, reads aria-checked and disables it during a change. Harness renders fixed feature choices with aria-pressed and data-prism-setting, including telemetry, effort and the picker. Accessibility tests check selected state, without covering a catalog switch.",
+          "sha256": "1a4b3cabb7712aaf118e1866d0d600fab6acd6ecc369d716d0ee335b23464cba"
+        },
+        {
+          "startLine": 86,
+          "endLine": 90,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/native-guide.tsx",
+            "tests/native-guide.client.spec.tsx",
+            "tests/native-adaptation-loading.client.spec.ts"
+          ],
+          "mapping": "Disabling delegates to disableModuleWithUndo, requests System as fallback tab and reloads after disable or undo. The native loader tears down disabled features and the guide can restore hidden entries. Neither offers one-step module undo or a fallback System tab.",
+          "sha256": "5a15f882685fd64cfe81005b2bed594257e0b0beea742a2713e59de12373f4de"
+        },
+        {
+          "startLine": 91,
+          "endLine": 92,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/settings.ts",
+            "src/client.tsx",
+            "tests/settings-accessibility.client.spec.tsx",
+            "tests/native-adaptation-loading.client.spec.ts"
+          ],
+          "mapping": "The module-enable response sets checked state, triggers feedback and reloads the catalog on success. Native feature controls mutate the writable form and consume published settings. Refusal and deferred activation are tested separately. No catalog ID is sent.",
+          "sha256": "8fca14a85dd219da3b6eff0938fd9ac8a8da54b29f698ba1659b1acd1c2865fe"
+        },
+        {
+          "startLine": 93,
+          "endLine": 99,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "Dock merges attached pack overrides with catalog sizes, keeps installed children when discovery is off and groups children with impact or zero-cost badges. Native feature sections provide no attachment merge, discovery filter, cost tag or child tree.",
+          "sha256": "de3e7b628ac1420c17f3ae4c3ccb60d53d0d801a4132f44fb6f737fae84ea16d"
+        },
+        {
+          "startLine": 100,
+          "endLine": 104,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-accessibility.client.spec.tsx",
+            "tests/native-settings-search.mjs"
+          ],
+          "mapping": "Dock strips unsupported focus ID characters, looks for a pack or module and consumes pending state only after a pulse. The native All tab resolves mounted settings and focuses a control. Search tests check the marker and focus, without module or pack ID routing.",
+          "sha256": "3d50f64cead432034e9c13fb231c730661737829d43c08c4ed48221e68c51578"
+        },
+        {
+          "startLine": 105,
+          "endLine": 115,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/host.ts",
+            "src/native-release.ts",
+            "tests/native-release.spec.ts"
+          ],
+          "mapping": "The renderer deduplicates installed entries before catalog entries, selects the three primary modules and merges attachments of other modules with parent and size fallbacks. Harness exposes fixed controls and a single plugin release flow. Release request deduplication does not reconcile DLC inventories.",
+          "sha256": "d2bdd8ed610a29ae8446ce5521285e25604cdd0273ed599759c5e804b3821889"
+        },
+        {
+          "startLine": 116,
+          "endLine": 122,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/native-guide.tsx",
+            "src/theme/shared/native-sidebar.ts",
+            "tests/native-guide.client.spec.tsx"
+          ],
+          "mapping": "Dock excludes primary attachments and lithos-demo from extras, preserves installed packs, handles an empty inventory and focuses after grouping. Guide tests concern provider identities, hiding and recovery. There are no native standalone and extras lists to filter or focus.",
+          "sha256": "93fe0105cfb05def58d8a1dfe1d2578d43897d8ebac81124a96762396131d54a"
+        },
+        {
+          "startLine": 123,
+          "endLine": 129,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "tests/native-adaptation-loading.client.spec.ts"
+          ],
+          "mapping": "Dock paints valid cached modules immediately and records their current fingerprint, otherwise shows a loading row. Harness mounts settings from form state and loads feature code as needed. The deferred loading test has no cached module list or placeholder tree.",
+          "sha256": "e55a6afe5a02dc6c850e9fdee1d37133f2e1457826799c3f39fb9dfccca8a741"
+        },
+        {
+          "startLine": 130,
+          "endLine": 133,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/host.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/native-adaptation-loading.client.spec.ts"
+          ],
+          "mapping": "Dock requests modules-catalog and dlc-state in parallel, distinguishes an offline catalog from empty pack data and drops obsolete load sequences. Native cancellation guards optional code loads. Neither paired catalog route exists in the inspected host wiring.",
+          "sha256": "0c4d79fa522823fbd41da58af1446ba7ade90f95101eb420b28aa82f5e6deaca"
+        },
+        {
+          "startLine": 134,
+          "endLine": 140,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/native-release.ts",
+            "tests/native-adaptation-loading.client.spec.ts",
+            "tests/native-release.spec.ts"
+          ],
+          "mapping": "A failed or malformed catalog keeps prior rows or offers an initial retry card. Native deferred payload retry and release discovery failures have tests for their own resources. Neither exercises catalog retry or preserves previously installed pack rows.",
+          "sha256": "6616a4d0ea40b4f1e1c17bd79cbdc238d327605ac1ba56e088afc3b0c7a6cbbf"
+        },
+        {
+          "startLine": 141,
+          "endLine": 150,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/shared/i18n.ts",
+            "tests/i18n.client.spec.ts"
+          ],
+          "mapping": "Dock caches valid replies, clears and repaints on a changed fingerprint and otherwise reapplies focus alone. Rendering starts with a load. Harness rerenders localized controls from settings. Locale normalization tests do not exercise an incremental DLC repaint.",
+          "sha256": "8907b067bcf1b6a40a9ba2f17b648e5b621611c2449567fc91796550d0251d4d"
+        },
+        {
+          "startLine": 151,
+          "endLine": 155,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/native-guide.tsx",
+            "tests/settings-accessibility.client.spec.tsx",
+            "tests/native-settings-search.mjs"
+          ],
+          "mapping": "Dock indexes five Modules destinations for the module tree, downloadable visibility, offline ZIP, 3D keyboard and scene engine. All-tab search indexes mounted settings and supported actions. Its search scenarios cover controls, modified values and focus. There are no equivalent DLC destinations.",
+          "sha256": "0cc5b44db96f76495a7480ad907d467bcc9815eb5818f47d001d23394af4ec8a"
+        },
+        {
+          "startLine": 156,
+          "endLine": 160,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The frozen renderModules and getModulesSearchItems API is published on the global, optional window and CommonJS exports. Harness registers the React section through client.tsx and does not consume that global module API.",
+          "sha256": "431839dc130058b715768030ad72ced3fadd187fd8e15404806e368a67b07588"
+        }
+      ]
+    },
+    {
+      "file": "vendor/prism-dock/dock-tab-system.js",
+      "bytes": 28351,
+      "lines": 243,
+      "sha256": "0c37f25995b9e69b20ac9efaa87b5d70c45b0d2a3351e73d4739c5dc5d31666b",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 4,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/schema.ts",
+            "src/theme/shared/i18n.ts",
+            "tests/i18n.client.spec.ts"
+          ],
+          "mapping": "Dock defines error and serialization helpers and offers Auto plus nine language codes. PRISM_LANGUAGES in schema.ts L91-93 has the same order. The selector displays codes for explicit choices. Locale tests check the nine dictionaries and regional aliases.",
+          "sha256": "0f11047d7b849f4085234df345579b69bfedfb2cd7a690f206077fec99de71df"
+        },
+        {
+          "startLine": 5,
+          "endLine": 10,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "tests/i18n.client.spec.ts"
+          ],
+          "mapping": "Dock resolves bridges, translates with fallbacks, clears and creates DOM nodes and locates global or CommonJS System modules. Harness uses imported translations, a React component tree and client registration. The locale suite checks dictionary keys rather than the Dock fallback chain.",
+          "sha256": "2d700cb755e94cc2cdd6608da765a07b3fab87bd18dd8d6038fbceb3e9cfedf0"
+        },
+        {
+          "startLine": 11,
+          "endLine": 16,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/settings.ts",
+            "src/host.ts",
+            "tests/settings-accessibility.client.spec.tsx"
+          ],
+          "mapping": "General clears its pane, selects config from context and wraps Dock and repository calls with offline and human error handling. Native settings read the Harness form. Other actions use separate host services. Section alerts cover refused persistence without an equivalent callDock or callRepo dispatcher.",
+          "sha256": "3dab7d181f65b4fd1f1996b98959d2318751aef91b0f2db9e33a944d63f9c916"
+        },
+        {
+          "startLine": 17,
+          "endLine": 23,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-accessibility.client.spec.tsx",
+            "tests/config-snapshot-service.spec.ts",
+            "tests/native-config-reset.mjs"
+          ],
+          "mapping": "Dock builds cards, buttons, selects, toast and modal helpers and truncates timestamps to seconds. Native JSX supplies inline feedback, controls and localized snapshot times. Accessibility and snapshot scenarios exercise controls and preview, without matching Dock markup or time formatting.",
+          "sha256": "30fde70e7d086442f4099376cc47d91de451087612f5dafe99eda976732ba581"
+        },
+        {
+          "startLine": 24,
+          "endLine": 24,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/settings.ts",
+            "tests/settings-accessibility.client.spec.tsx"
+          ],
+          "mapping": "The setter tries the bridge, patchConfig and individual setter aliases before a direct config fallback. NativePrismSettings.patch L26-32 expands aliases, checks readiness and writability and rejects a failed mutation. The section tests verify visible write errors.",
+          "sha256": "ed04b0f02166bac9e8000a8379ce20f4b01e59d35e657fcd0d69095ecb8f8b61"
+        },
+        {
+          "startLine": 25,
+          "endLine": 26,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/settings.ts",
+            "tests/settings-accessibility.client.spec.tsx",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "Dock disables a running action, accepts an opened-settings fallback and refreshes config after a confirmed write with warnings for rejected keys. Native settings order asynchronous writes and reject stale feedback. There is no equivalent navigation result or per-key rejection count in the form response.",
+          "sha256": "8245ec23c1901c286aaad07e5289a50ce90062fff8a3fa8941ebc81782a947be"
+        },
+        {
+          "startLine": 27,
+          "endLine": 28,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/schema.ts",
+            "tests/settings-accessibility.client.spec.tsx",
+            "tests/native-settings-search.mjs"
+          ],
+          "mapping": "Dock builds radio segments and switches with defaults, reset handlers and same-value suppression on segments. Harness uses aria-pressed choices and permits individual field reset through modified settings search. Tests exercise selected state, filtering, reset and focus.",
+          "sha256": "d7c4376dbb2b04003d2deaa09775fb5840e6acdb702db0e54d91e64add592469"
+        },
+        {
+          "startLine": 29,
+          "endLine": 30,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/native-appearance.ts"
+          ],
+          "mapping": "The native shortcut helper maps navigation failure to a settings-only fallback toast. Harness hosts the Prism section inside its own settings dialog. The Prism UI has no matching pair of bridge navigation actions or fallback toast.",
+          "sha256": "290a525a87ed17ef9b1e99e4252db657f45690b489ca8210685d68248c62d6ea"
+        },
+        {
+          "startLine": 31,
+          "endLine": 33,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/runtime/host-i18n.ts",
+            "tests/i18n.client.spec.ts",
+            "tests/host-i18n.client.spec.ts"
+          ],
+          "mapping": "Dock resolves Auto from the host or navigator and allows host localization for effective zh-CN or tr. Native Prism labels use resolvePrismLocale with the active Harness locale. HostI18nRuntime L510-523 separately checks host, document and navigator hints, accepting zh and tr families. Both locale paths have focused tests.",
+          "sha256": "396358ef97301dc05e34c0e6c1610f4c1d8141d0c51affef0f9022e0a4d8c7c2"
+        },
+        {
+          "startLine": 34,
+          "endLine": 36,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/settings.ts",
+            "src/client.tsx",
+            "tests/i18n.client.spec.ts",
+            "tests/settings-accessibility.client.spec.tsx"
+          ],
+          "mapping": "Dock saves language and redraws General after the reply unless stale. The native language selector writes the selected PRISM_LANGUAGES value. Settings and locale subscriptions drive native rerendering. Locale normalization and form failure tests cover the component parts.",
+          "sha256": "86ff95d02ec44ccad8b4bda7cfd0a265c598cb9ce2b726664a787c5815ebea1c"
+        },
+        {
+          "startLine": 37,
+          "endLine": 40,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "tests/m3c-host-services.client.spec.ts",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "Dock shows a mode badge, marks edits dirty and accepts auto, direct or custom plus a URL. The Thought editor offers those modes, only showing the URL for custom. Host service tests exercise mode selection. This covers Thought traffic without establishing a general proxy for every service.",
+          "sha256": "89d025e4cdafd3924853e7a53240112084f1b1c4b09a498f57c948cd24acc18a"
+        },
+        {
+          "startLine": 41,
+          "endLine": 41,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "tests/m3c-host-services.client.spec.ts"
+          ],
+          "mapping": "Dock proxy-save posts trimmed customProxyUrl, disables Save and accepts a normalized reply into the badge and fields. Native Thought saves proxyMode and proxyUrl with the service draft, omits an unchanged masked value and validates on the host. Service tests L968-974 check masked round trips.",
+          "sha256": "79b76d43a648011bc16d9e5fb48923563c5b6ad773fda02b2eaa7dbdef1ab547"
+        },
+        {
+          "startLine": 42,
+          "endLine": 43,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "Dock ignores late proxy-get responses when stale, on another subtab, dirty, saving or focused in either field. Native Thought get-config hydration checks cancellation, hydration eligibility, revisions and draft dirtiness. Concurrency tests cover edited service drafts. Focus alone on an unedited proxy field has no equivalent guard demonstrated here.",
+          "sha256": "1c49cd641a83f86f01782ca16daed42faff6fc8006d7357387d4ef8ad5f4794f"
+        },
+        {
+          "startLine": 44,
+          "endLine": 45,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/schema.ts",
+            "src/settings.ts",
+            "src/host.ts",
+            "tests/schema.client.spec.ts",
+            "tests/settings-accessibility.client.spec.tsx"
+          ],
+          "mapping": "Dock defaults autoArchiveOnExit to false, writes via config or storage-auto-exit and resets the switch. Harness omits this preference. Schema tests L264-272 discard it in mixed imports and reject it alone. The settings fixture also checks that the old archive switch is absent.",
+          "sha256": "3891e614040667e999710a969150cdde2c47e1e7b8a4f2757874fe10ad0dd517"
+        },
+        {
+          "startLine": 46,
+          "endLine": 47,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/schema.ts",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/host.ts",
+            "src/theme/host/native-storage.ts",
+            "tests/schema.client.spec.ts",
+            "tests/native-storage.client.spec.tsx"
+          ],
+          "mapping": "Dock defaults storageGuard to on and resets it to on. Harness defaults it off and offers an explicit Workspace choice. host.ts L72-74 requires enabled and on for a session metadata sample. Schema and panel tests cover opt-in and suppression when disabled.",
+          "sha256": "35dc1fe8db3d522a3ac7a5719b8b67c5429128b8ac76a49e09db3bad0461c31e"
+        },
+        {
+          "startLine": 48,
+          "endLine": 52,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/host/native-storage.ts",
+            "src/host.ts",
+            "tests/native-storage-route.spec.ts"
+          ],
+          "mapping": "Archive Now requires a modal, calls archive-and-restart with confirmation and checks scheduling and watcher requirements. NativeStoragePersistence L17-26 exposes only list and optional stat. The route tests reject mutation requests. The storage panel cannot schedule an archive or restart.",
+          "sha256": "82f9af535d0df0233889e18579fe4164dc43c9b88f162ce064d30d2cc1b344c6"
+        },
+        {
+          "startLine": 53,
+          "endLine": 58,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/host/native-storage.ts",
+            "src/host.ts",
+            "tests/native-storage-route.spec.ts",
+            "tests/native-storage.client.spec.tsx"
+          ],
+          "mapping": "Dock distinguishes missing or unclaimed watcher, busy host and spawn errors, opens details for those failures and displays the reason. Native storage reports unavailable or failed metadata reads and can retain the last sample. The route and panel tests cover read failures only. There is no archive watcher handoff.",
+          "sha256": "0116e5dd7bb8e4b82cbbd33cb871d1cbcc907ab0c7bd842b6ea7e73821953d6c"
+        },
+        {
+          "startLine": 59,
+          "endLine": 60,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/host/native-storage.ts",
+            "src/host.ts",
+            "tests/native-storage-route.spec.ts"
+          ],
+          "mapping": "Dock opens the archive directory, reports its path on success and normalizes folder errors. Harness has no archive folder action. The native storage route tests require bounded read errors without backend paths.",
+          "sha256": "3ed8679a57bc4d29b3eb3f995ed039b9ecfd4a4ee4f657cb2f3ebcfb0e226395"
+        },
+        {
+          "startLine": 61,
+          "endLine": 65,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/host/native-storage.ts",
+            "tests/native-storage.client.spec.tsx",
+            "tests/native-storage.spec.ts"
+          ],
+          "mapping": "Dock formats MB or GB and prepares a health badge plus a hidden last-archive failure status. The native panel formats session sizes and shows loading, unavailable, partial and retained readings. Panel and service tests distinguish zero from unknown. There is no archive result status.",
+          "sha256": "282cf58a614ebbfefdeb84adbe0d9e17b90df70007a0d8fdc643290dccf4f388"
+        },
+        {
+          "startLine": 66,
+          "endLine": 71,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/host/native-storage.ts",
+            "tests/native-storage.client.spec.tsx",
+            "tests/native-storage.spec.ts"
+          ],
+          "mapping": "Dock summarizes total size, main count, subagent count and size, optional language server memory and a warning flag. NativeStorageSettings L159-187 shows known bytes, maximum session size, known and unknown counts, truncation and threshold warnings. Tests cover unknown totals and overflow. The sample lacks task classes and process memory.",
+          "sha256": "686908949fefc38647413e0b0e33eec5e54570e7f13e7bca6597652850115503"
+        },
+        {
+          "startLine": 72,
+          "endLine": 83,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/host/native-storage.ts",
+            "tests/native-storage.spec.ts",
+            "tests/native-storage-route.spec.ts"
+          ],
+          "mapping": "The last failed archive shows time, error and up to three blocking process names with optional PIDs and disappears on recovery. Native storage reads only session metadata and projects aggregate sizes. Route failures and sampled times supply no archive history or blocking process list.",
+          "sha256": "e3cfc92a999fc6b0a424388e3e3313b74e4b5c4b20304ab87a4c89bb3b2f4c7b"
+        },
+        {
+          "startLine": 84,
+          "endLine": 92,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/host.ts",
+            "src/theme/host/native-storage.ts",
+            "tests/native-storage.client.spec.tsx",
+            "tests/native-storage.spec.ts",
+            "tests/native-storage-route.spec.ts"
+          ],
+          "mapping": "Dock calls storage-health on render and with force on refresh, suppressing stale replies. The native panel requires opt-in and visibility, uses GET /prism-api/storage with refresh=1 for manual reads, aborts hidden reads and retains the last success. Tests cover no polling, coalescing, cancellation and disconnected readers.",
+          "sha256": "aa3a3ec0f82c96c6d7d895a43a8d077c3cca4061edd77569e1d0d92c7f70334f"
+        },
+        {
+          "startLine": 93,
+          "endLine": 102,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/host/native-storage.ts",
+            "src/host.ts",
+            "tests/native-host-perf.client.spec.ts"
+          ],
+          "mapping": "Dock offers GOMEMLIMIT presets of 2GiB by default, 2500MiB, 3GiB and 4GiB with an applied or unset badge. Native hostPerf concerns rendering and animation work. Its tests cover observation, visibility and teardown. There is no language server memory selector or status.",
+          "sha256": "b3f8d1eadc8d8deaf911a89300b0140918bc546656cb78e2237300f7ba033cc0"
+        },
+        {
+          "startLine": 103,
+          "endLine": 107,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/host/native-storage.ts",
+            "src/host.ts",
+            "tests/native-storage-route.spec.ts"
+          ],
+          "mapping": "Dock obtains gomemlimit-status and exposes set and clear with busy buttons and stale checks. The native session metadata API exposes no such process preference or mutations. The storage route tests cover its read-only boundary.",
+          "sha256": "48cc05eb7109ebfa1b0adf2afe0aca14f5340e6b3efed59fa58a3f2acb9daf3f"
+        },
+        {
+          "startLine": 108,
+          "endLine": 111,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/native-storage.ts",
+            "src/theme/host/config-snapshot-service.ts"
+          ],
+          "mapping": "Dock creates an archive restore dialog with a hidden batch selector and loading hint. Harness offers a separate Prism settings snapshot selector. Neither storage metadata nor the config snapshot service lists session archive batches.",
+          "sha256": "d0099b5a7ee192ca49d3297963b0182bb5a5cda9cf35ce8e8cd84203a8cd2c1a"
+        },
+        {
+          "startLine": 112,
+          "endLine": 120,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/host/native-storage.ts",
+            "src/host.ts",
+            "tests/native-storage-route.spec.ts"
+          ],
+          "mapping": "After a batch is selected, prepare-restore requests a localized script and attempts to copy clipPath or restoreScriptPath. Native metadata reads provide no script path or clipboard action. Read-only route coverage does not validate script preparation.",
+          "sha256": "d214355523509f0386803c23a83c61d76c1a51e32ee261a740b1907a8728c230"
+        },
+        {
+          "startLine": 121,
+          "endLine": 131,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/host/native-storage.ts",
+            "src/host.ts",
+            "src/theme/host/config-snapshot-service.ts",
+            "tests/config-snapshot-service.spec.ts",
+            "tests/native-config-reset.mjs"
+          ],
+          "mapping": "Dock refuses an empty selection and calls restore-archive with a confirmed batch name, keeping errors in the dialog. Harness snapshot preview and before-reset tests concern Prism settings only. A stored session batch cannot be restored from these controls.",
+          "sha256": "52fc1fdde1afcbb28166c92b2ff90d3672441c00620b2efafc0cec3faf9938fe"
+        },
+        {
+          "startLine": 132,
+          "endLine": 140,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/host/native-storage.ts",
+            "src/host.ts",
+            "tests/native-storage.spec.ts"
+          ],
+          "mapping": "Dock lists restore batches, shows moved counts and sizes, preselects the first and handles empty or failed reads. Native list and stat tests exercise live session metadata and bounded aggregation. The panel exposes no batch names, selection or moved-file history.",
+          "sha256": "d4e4f7c19e5e1688948ade98bafcb16f1ad0b2d65dadbe62571f3dd4be3577e0"
+        },
+        {
+          "startLine": 141,
+          "endLine": 150,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/host/native-storage.ts",
+            "tests/native-storage.client.spec.tsx",
+            "tests/native-storage.spec.ts"
+          ],
+          "mapping": "Dock loads storage-detail on demand, renders detailText, updates health and can force a reread. Native Workspace provides a single visible sample with refresh, timestamp and completeness indicators. Tests cover stale mounts and cached data. No second detail report is fetched.",
+          "sha256": "d5885ddaa12fece3beeb5cc7ad4e6526cc66f00149e44723e219c82e0b6cfd01"
+        },
+        {
+          "startLine": 151,
+          "endLine": 158,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/host/native-storage.ts",
+            "src/host.ts",
+            "tests/native-storage-route.spec.ts"
+          ],
+          "mapping": "Dock disables the invoking button, calls prepare-archive and tries to copy a returned path before reporting success. Native persistence list and stat operations cannot create an archive script. There is no matching prepare action.",
+          "sha256": "419a6c4ebfd0c47a983d3a3959458e545104168827b9e08765b80461f461fa77"
+        },
+        {
+          "startLine": 159,
+          "endLine": 164,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/host/native-storage.ts",
+            "src/host.ts",
+            "tests/native-storage.spec.ts"
+          ],
+          "mapping": "Dock offers forced detail refresh and preparation for subagents alone or subagents plus old main sessions, requesting confirmation for the latter when possible. The native refresh reads metadata only. Its tests cover bounded stats without session category, age selection or archival writes.",
+          "sha256": "0d7f5783a4bdaaef8c1ec2c4ed2b2f64ae05c31ad55b570f7745c0d46ca53323"
+        },
+        {
+          "startLine": 165,
+          "endLine": 169,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "tests/native-storage.client.spec.tsx"
+          ],
+          "mapping": "The workbench fold requests details on first opening and groups refresh with two script actions. The Workspace panel gates reads on visibility and opt-in. Panel tests cover those gates and manual refresh. There is no expandable script workbench.",
+          "sha256": "5f5e0b8736ca3a664921b74a10590f20475135e07ffeaed0edb49b87c7b3544f"
+        },
+        {
+          "startLine": 170,
+          "endLine": 172,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "tests/native-storage.client.spec.tsx",
+            "tests/native-host-perf.client.spec.ts"
+          ],
+          "mapping": "Dock assigns separate storageHealth and goMemLimit targets to the health and memory rows. Native Workspace provides the storage preference and an advisory fieldset. Performance controls affect UI work and cannot supply a memory setting or its search destination.",
+          "sha256": "570dc3076554d0f5766c09a0fd24c7a1e2490b1315855732a9b0f632c8e8510a"
+        },
+        {
+          "startLine": 173,
+          "endLine": 176,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "tests/config-snapshot-service.spec.ts",
+            "tests/native-prism-gaps.mjs"
+          ],
+          "mapping": "Dock asks for snapshot-diff and formats every changed value in restore direction with inverse signs for added and removed keys. The local service returns keyed before and after entries. The Config UI renders counts or a no-change message plus a separate JSON preview. The service test checks diff content. The UI scenario checks only summary text.",
+          "sha256": "36e87fccea83b275056fb3d061b447b4625845eabd8f034e1697c9779bbe853d"
+        },
+        {
+          "startLine": 177,
+          "endLine": 178,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/settings.ts",
+            "tests/config-snapshot-service.spec.ts",
+            "tests/native-prism-gaps.mjs"
+          ],
+          "mapping": "Dock shows a reason and time in a modal and confirms snapshot-restore by ID. Native restore requires a preview and window confirmation, creates a before-restore snapshot and queues the preview settings through import. native-prism-gaps.mjs L163-176 waits for submission feedback. It does not read back the final saved values.",
+          "sha256": "b8de8f4edf57542938671cfeb34ceaf569d709eaa31b9f7e9742c52be9cdb7f3"
+        },
+        {
+          "startLine": 179,
+          "endLine": 183,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "tests/config-snapshot-service.spec.ts",
+            "tests/native-config-reset.mjs"
+          ],
+          "mapping": "Dock lists the first five snapshots with fallback reason, timestamp and preview buttons, skipping stale results. Harness loads a selector on the native Config tab, aborts on exit and clears obsolete preview and diff on selection. The service retains five newest entries. The reset scenario selects a stored ID and requests preview.",
+          "sha256": "1960837b6b6eb980377da137436b2ada276a1486bcd5602fb902fae90b5f5068"
+        },
+        {
+          "startLine": 184,
+          "endLine": 186,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "tests/config-snapshot-service.spec.ts",
+            "tests/native-prism-gaps.mjs"
+          ],
+          "mapping": "Dock creates a manual snapshot and reloads the list. The native manual button manages busy and error state and refreshes the selector. ConfigSnapshotService sanitizes settings, rejects records at or above 20 KiB and limits retention. Service tests check redaction, size and retention. The native scenario requests creation.",
+          "sha256": "4804c77ba9723f45da788b41d416e5af784b015d887b7458fd50b659f3bf38ae"
+        },
+        {
+          "startLine": 187,
+          "endLine": 188,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/settings.ts",
+            "src/theme/shared/schema.ts",
+            "src/theme/shared/native-appearance.ts",
+            "tests/schema.client.spec.ts",
+            "tests/config-profile-import.client.spec.ts"
+          ],
+          "mapping": "The Dock client serializes version, exportedAt and config. Native export builds a versioned document with schema, exportedAt and settings, optionally including sanitized Thought profile metadata. Schema and profile tests cover native round trips. The two JSON envelopes differ even when individual setting names match.",
+          "sha256": "4c1918fd5523674d6b6114550a9d74ebb766114c79171eaaaf18dc152c2f61ae"
+        },
+        {
+          "startLine": 189,
+          "endLine": 193,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/settings.ts",
+            "tests/settings-accessibility.client.spec.tsx",
+            "tests/config-profile-import.client.spec.ts"
+          ],
+          "mapping": "Dock attempts clipboard copy, displays a returned path and conditionally uses a Blob download if host writing is disabled. Native Export fills an editable JSON buffer. A separate Download uses that buffer when nonempty or builds a fresh export and revokes its object URL. The accessibility test checks cleanup when download fails.",
+          "sha256": "3846e79db186c5d5119fa7f4072e6b0885c7a0472ab836309819e20d4fdffc85"
+        },
+        {
+          "startLine": 194,
+          "endLine": 198,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/settings.ts",
+            "tests/settings-accessibility.client.spec.tsx",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "Dock opens an import textarea with a pending discard or stay alert. Native Config offers a persistent component buffer and a JSON file picker. Tests cover unreadable and oversized files and edits during an import. The separate Thought draft navigation prompt does not guard closing the config editor.",
+          "sha256": "8cb64f5a430437578efced5155f571bb129121e17f8610992ab6c672a723da89"
+        },
+        {
+          "startLine": 199,
+          "endLine": 200,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/settings.ts",
+            "src/theme/shared/schema.ts",
+            "src/theme/shared/native-appearance.ts",
+            "tests/settings-accessibility.client.spec.tsx",
+            "tests/settings-concurrency.client.spec.tsx",
+            "tests/schema.client.spec.ts",
+            "tests/config-profile-import.client.spec.ts"
+          ],
+          "mapping": "Dock warns on empty input, passes raw JSON to config-import and reports a rejected-key count. Native applyImportedText passes the text to NativePrismSettings.importConfig. schema.ts L1128-1141 reads settings or the root, never config. The exact client export from L188 therefore reaches no-valid-keys at schema.ts L1182-1184 even with valid nested settings. Native tests check unknown keys and mixed imports, not this envelope. Unsupported keys can be silently skipped. A separate Thought import can report partial failure.",
+          "sha256": "845add97d753b8880bb44440972a72902f876c38f9603d5611800f5deaaaec4d"
+        },
+        {
+          "startLine": 201,
+          "endLine": 202,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/settings.ts",
+            "src/theme/shared/schema.ts",
+            "src/theme/host/config-snapshot-service.ts",
+            "tests/native-config-reset.mjs",
+            "tests/settings-accessibility.client.spec.tsx",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "Dock shows a danger confirmation listing AI, wallpaper, DLC and mascot protections, then proceeds with reset even if its before-reset snapshot request fails. Native onReset queues reset directly without that confirmation. client.tsx L588-597 requires a successful snapshot and unchanged settings before applying DEFAULT_PRISM_SETTINGS. Tests cover refusal, ordering and preview of the saved state. They do not establish the Dock protection list.",
+          "sha256": "33c574e9e2cbd10d83078ee77fbea38044b103c2fa0943ef191d58a40321983f"
+        },
+        {
+          "startLine": 203,
+          "endLine": 205,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/schema.ts",
+            "src/client.tsx",
+            "tests/schema.client.spec.ts"
+          ],
+          "mapping": "Dock exposes a numeric pollIntervalMs field with step 100, rounding, a 500 to 60000 ms clamp and reset to 2500. Native schema uses the same default and rounded bounds. client.tsx L363 passes it to custom CSS. Schema tests check out-of-range and invalid values. The settings UI lacks the numeric control and its reset.",
+          "sha256": "459dfd6d729f3c41e157d9df3834f1eef5fbbcb8df33f9bf8fec90e1b21c4360"
+        },
+        {
+          "startLine": 206,
+          "endLine": 207,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Dock requests an optional About renderer in a separate slot. Native settings render local attribution and release information. The separate upstream About implementation is outside this two-file comparison.",
+          "sha256": "2c7d629f1b53ffa13dc2971df8b39872000ab85b6cea7f6a93a55b8d38306736"
+        },
+        {
+          "startLine": 208,
+          "endLine": 209,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/native-appearance.ts"
+          ],
+          "mapping": "Dock mounts shortcuts for host appearance and settings. Harness registers Prism in settings.section and settings.general.item and applies supported theme preferences via the native runtime. The user navigates within Harness rather than through the two System bridge buttons.",
+          "sha256": "ef8b497b392bcc91f3cabd7b8671d41b83467f017537033862c2722a752a645c"
+        },
+        {
+          "startLine": 210,
+          "endLine": 210,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/shared/schema.ts",
+            "src/theme/client/runtime/host-i18n.ts",
+            "tests/i18n.client.spec.ts",
+            "tests/host-i18n.client.spec.ts"
+          ],
+          "mapping": "Dock disables hostLocalization outside effective zh-CN and tr and supplies a hint. Native Appearance keeps auto, on and off selectable. client.tsx passes hostLocale separately from Prism language. HostI18nRuntime L155-164 can fall back to the Chinese dictionary when forced on. Locale and rollback tests cover the runtime without the Dock disabled state.",
+          "sha256": "9ec1a99a4a20c3c82ed1f4f211096173a46a76e06a6179d4426549a9370170d9"
+        },
+        {
+          "startLine": 211,
+          "endLine": 211,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "tests/m3c-host-services.client.spec.ts",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "Dock groups the badge, selector, URL and dedicated Save under a network fold. Native mode and conditional URL belong to Thought service settings. Masking and draft tests cover that editor. No standalone System proxy fold or badge is present.",
+          "sha256": "b300b7e48d4ce58ecb45cc1fd2fe1c18839e23641ca891bd999683e0370e4584"
+        },
+        {
+          "startLine": 212,
+          "endLine": 212,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/theme/host/native-storage.ts",
+            "src/theme/host/config-snapshot-service.ts",
+            "tests/native-storage.client.spec.tsx",
+            "tests/config-snapshot-service.spec.ts",
+            "tests/native-config-reset.mjs"
+          ],
+          "mapping": "Dock groups health, exit policy, archive and memory actions with snapshots and config tools. Native Workspace contains read-only session sizes. Config contains redacted preferences, snapshot and import controls. Panel, service and reset tests cover the two scopes independently. Config restore cannot restore sessions.",
+          "sha256": "b11b90d8eb09fa3315cd7b8ca3fbcc67ac863303216f55bf129e55d53fecb46d"
+        },
+        {
+          "startLine": 213,
+          "endLine": 213,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/theme/shared/schema.ts",
+            "src/client.tsx",
+            "src/theme/client/runtime/auto-updater.ts",
+            "src/native-release.ts",
+            "tests/schema.client.spec.ts",
+            "tests/native-adaptation-loading.client.spec.ts",
+            "tests/native-release.spec.ts",
+            "tests/auto-updater.client.spec.ts",
+            "tests/native-host-perf.client.spec.ts"
+          ],
+          "mapping": "Dock groups default-on hostPerf, polling, default-off autoUpdate and stable or beta under Advanced with a managed-update hide marker. Harness defaults hostPerf off. When pluginUpdates is supplied, the controls beside the release card expose the channel and opt-in automatic updates. Automatic install waits for visibility and idle sessions. Tests check performance teardown, channel changes, stale installs and opt-out. The numeric polling field and Dock managed-hide rule are absent.",
+          "sha256": "adce8b31059869bd8cfc94a62a97ced9980c096f3443a4cc9077ecbb8771d0a3"
+        },
+        {
+          "startLine": 214,
+          "endLine": 217,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/native-release.ts",
+            "tests/native-release.spec.ts"
+          ],
+          "mapping": "Dock appends the About slot after General settings. Harness renders attribution and license information within Config and a plugin release card separately. The release suite exercises plugin state. It does not validate the content of the external About module.",
+          "sha256": "38f5097c8c6016432bc8ce6435e8108e19466759d1c7628679a3967165dca10b"
+        },
+        {
+          "startLine": 218,
+          "endLine": 218,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/schema.ts",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "tests/settings-accessibility.client.spec.tsx",
+            "tests/native-settings-search.mjs"
+          ],
+          "mapping": "Dock declares 16 General search records with labels, keywords, destination sections and update visibility flags. Native All search indexes mounted control metadata and supported destinations. Tests cover modified-only filtering, reset and focus. Missing archive, process memory and polling controls have no matching settings targets.",
+          "sha256": "fc2cc1cb39a8de40bdee3634891a2d8d0b2aa7bea884f8b62f61ad63e1cfabac"
+        },
+        {
+          "startLine": 219,
+          "endLine": 221,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/native-guide.tsx",
+            "tests/settings-accessibility.client.spec.tsx",
+            "tests/native-settings-search.mjs"
+          ],
+          "mapping": "Dock uses module and General highlight lists including DLC IDs, bridge shortcuts, proxy and About anchors to route requests. Native search addresses available controls or known destinations. Its tests cover keyboard focus and highlight removal, without Dock section aliases or DLC IDs.",
+          "sha256": "1ce01e46573a0ab8a6538937be6c40f201bd756dab6e6d905b34878da22ac740"
+        },
+        {
+          "startLine": 222,
+          "endLine": 227,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-accessibility.client.spec.tsx",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "Dock validates the document and container, increments an epoch and gives module highlights priority over General, manage or about, defaulting to Modules. Harness defaults to Appearance or Beta on wallpaper return. Component effects and operation tickets guard stale replies. Tests cover tab navigation and late service results.",
+          "sha256": "e1f54acd9e52921a6e918b63641a890f8e3c16b5996054245e56e67dd8fe1e2c"
+        },
+        {
+          "startLine": 228,
+          "endLine": 234,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "tests/settings-accessibility.client.spec.tsx"
+          ],
+          "mapping": "Dock draws Modules or General with a lazy module lookup, an empty fallback, a change callback and ARIA tabs. Harness has seven tabs for Appearance, Workspace, Thought, Modules, Beta, Config and All. Accessibility tests check roving focus, wrapping, Home and End and the named panel.",
+          "sha256": "cc2d2f8f0fc6fc89544563d561b4e78cedd939dbba6aef4b85bf2bd15ccd4339"
+        },
+        {
+          "startLine": 235,
+          "endLine": 238,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/native-release.ts",
+            "tests/settings-accessibility.client.spec.tsx",
+            "tests/native-settings-search.mjs"
+          ],
+          "mapping": "Dock concatenates optional Modules and About records with translated General fields and marks both update entries for managed hiding. Native search follows the controls present in the settings section, including conditional rows. The native search scenario checks focus and index reuse. It does not establish Dock managed filtering or complete record coverage.",
+          "sha256": "ad511d5da9ec49621bb2cab620eff220a767d4f244fdec25a6c1157dd763392d"
+        },
+        {
+          "startLine": 239,
+          "endLine": 243,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Dock freezes the System descriptor and registers render and getSearchItems globally, on window and through CommonJS. Harness owns the settings slot lifecycle. The React section supplies its own tab and search UI without a Dock System registration.",
+          "sha256": "018db0cfe54f85a1126a2a5a3f77df5e11313c901a2fff4127341970a29f6c99"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/auto-updater.client.spec.ts",
+    "tests/config-profile-import.client.spec.ts",
+    "tests/config-snapshot-service.spec.ts",
+    "tests/host-i18n.client.spec.ts",
+    "tests/i18n.client.spec.ts",
+    "tests/m3c-host-services.client.spec.ts",
+    "tests/native-adaptation-loading.client.spec.ts",
+    "tests/native-config-reset.mjs",
+    "tests/native-guide.client.spec.tsx",
+    "tests/native-host-perf.client.spec.ts",
+    "tests/native-periodic.client.spec.ts",
+    "tests/native-prism-gaps.mjs",
+    "tests/native-release.spec.ts",
+    "tests/native-settings-search.mjs",
+    "tests/native-storage-route.spec.ts",
+    "tests/native-storage.client.spec.tsx",
+    "tests/native-storage.spec.ts",
+    "tests/schema.client.spec.ts",
+    "tests/settings-accessibility.client.spec.tsx",
+    "tests/settings-concurrency.client.spec.tsx",
+    "tests/wallpaper-scene-bake.spec.ts",
+    "tests/wallpaper-scene-bridge.spec.ts"
+  ],
+  "limits": [
+    "Only vendor/prism-dock/dock-tab-system-modules.js and vendor/prism-dock/dock-tab-system.js contribute coverage. Whole-file SHA-256 uses each pinned Git blob including its final newline if present. Segment SHA-256 uses consecutive inclusive lines joined with LF without adding a final LF. Validation paths identify test code inspected, not execution results.",
+    "Native behavior, line references and test assertions describe the v33 release snapshot (v0.0.33, commit eae73607056c35d19d02eac6131d459826b13e38). Later changes are outside this static review.",
+    "This is a review of two client renderers. Calls and payloads describe the visible contract. They do not establish what the upstream command handlers persist, preserve on reset or write to disk. The separate About module and bridge implementations are outside scope.",
+    "Native feature controls, the sidebar guide, the 3D picker, the configured scene bridge and plugin updates have distinct responsibilities. They do not provide a DLC catalog, offline installer, pack repair or removal, parent activation or module disable with undo.",
+    "Storage is an opt-in read-only sample of session file size metadata. It excludes main versus subagent breakdowns, language server memory, GOMEMLIMIT, archive scheduling, watcher diagnostics, script preparation and batch restore. A Prism settings snapshot cannot restore sessions.",
+    "The JSON built for clipboard or fallback download at dock-tab-system.js L188 wraps values in config. The native importer accepts settings or root-level keys. An unmodified document with only version, exportedAt and config yields no-valid-keys. This conclusion concerns the client-generated text, not an unseen host-written file. Mixed native imports can skip unsupported keys without a count.",
+    "Native reset requires a saved snapshot but has no matching danger confirmation or protection list. The UI shows diff counts rather than individual restore changes. The available restore scenario checks submission feedback, not final persisted values.",
+    "The proxy mapping covers Thought service settings only. Language gating, disabled-by-default hostPerf and storageGuard, the missing polling editor, conditional update controls and search destinations differ from the Dock System tab."
+  ],
+  "currentSourceComparison": {
+    "release": "v0.0.34",
+    "basis": "Static comparison of the existing v33 review with the current checkout source and related test source. This records code and test-source inspection only. It does not verify an installed Host, persisted import results, or runtime UI behavior.",
+    "sourceFiles": [
+      "src/theme/shared/schema.ts",
+      "tests/dock-config-import.client.spec.ts"
+    ],
+    "findings": [
+      "The earlier v33 finding that the Dock client config envelope necessarily produces no-valid-keys is superseded for supported appearance data. validateImportedConfigJson now recognizes the Dock {version, exportedAt, config} envelope and a bare {config} object, then maps an explicit theme-key allowlist and separately mapped native appearance fields.",
+      "The importer returns a sanitized partial Prism settings patch and optional nativeAppearance data. Invalid or unsupported values are omitted, and an envelope with no usable mapped values still fails. The adapter does not import arbitrary Dock account, profile, credential, model, permission, or service payloads, and static code inspection does not establish saved values after reopening.",
+      "tests/dock-config-import.client.spec.ts contains cases for valid envelope mapping, aliases, unsupported payloads, invalid entries, and malformed envelopes. These test sources were inspected, not run."
+    ],
+    "deferred": [
+      "Recent-wallpaper restoration is assigned to another reviewer. This comparison makes no new finding about its behavior."
+    ]
+  },
+  "installedValidation": {
+    "status": "not-run",
+    "scope": "Static comparison of pinned upstream sources with the v33 release code and test assertions. The segment audit verifies source coverage and hashes only. No installed Host or browser session was run. Installed behavior remains unverified.",
+    "remaining": [
+      "Compare a direct import of the Dock client export with the same supported field in a native settings envelope and a mixed supported and unsupported input. Check both feedback and persisted values after reopening.",
+      "In a disposable profile, change a known field, create and preview a snapshot, change the field again, compare and restore. Read back the value after reopening and verify the before-restore snapshot. Check refusal when before-reset cannot be saved.",
+      "Check All search, focus cleanup, guide entry recovery and 2D or 3D picker selection in the installed settings UI. Verify the configured or unavailable scene capability independently of plugin updates.",
+      "Check storage opt-in, hidden-window cancellation, retained sample on refresh failure and unavailable metadata. Confirm that the UI clearly describes the scope of the sample.",
+      "Compare explicit Prism language and host locale, forced localization, a delayed Thought proxy read during editing and the release controls when switching channels during an automatic check."
+    ]
+  }
+}

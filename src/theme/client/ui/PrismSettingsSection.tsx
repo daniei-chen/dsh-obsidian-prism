@@ -24,6 +24,7 @@ import { translatePrism, type PrismI18nKey, type PrismLocaleCode } from '../../s
 import { useCustomFontEditor, type PreviewFont } from './useCustomFontEditor.ts'
 import { FONT_SETTINGS_COPY } from '../../shared/font-settings-copy.ts'
 import { appearanceKeywords, searchableInScheme } from './appearance-search.ts'
+import { modifiedValues } from './modified-settings.ts'
 import { FontSaveControl } from './FontSaveControl.tsx'
 import { motionOverrideHints } from './motion-override-hints.ts'
 import { APPEARANCE_WALLPAPER_COPY } from './appearance-wallpaper-copy.ts'
@@ -51,7 +52,8 @@ import { MascotLiteStage } from './MascotLiteStage.tsx'
 import type { MascotStageModule } from '../deferred/mascot-stage.ts'
 import type { MascotStagePanel } from '../runtime/upstream-mascot-stage-panel.cjs'
 import { normalizeWallpaperOptics, WALLPAPER_OPTICS_DEFAULTS, WALLPAPER_OPTICS_KEYS, type WallpaperOptics } from '../../shared/wallpaper-optics.ts'
-import { computeWallpaperMediaKey, isWallpaperRecipeKey, MAX_WALLPAPER_EXPOSURE, resolveWallpaperResetField, WALLPAPER_FIELD_DEFAULTS, WALLPAPER_SMART_PRESET, type WallpaperResetField } from '../../shared/wallpaper-recipes.ts'
+import { computeWallpaperMediaKey, isWallpaperRecipeKey, resolveWallpaperResetField, WALLPAPER_FIELD_DEFAULTS, WALLPAPER_SMART_PRESET, type WallpaperResetField } from '../../shared/wallpaper-recipes.ts'
+import { WallpaperOpacitySlider } from './WallpaperOpacitySlider.tsx'
 import { WALLPAPER_RESET_PRESET_LABEL } from '../../shared/wallpaper-reset-copy.ts'
 import { wallpaperOpticalPresetPatch } from '../../shared/wallpaper-optical-presets.ts'
 import { WallpaperOpticsControls } from './WallpaperOpticsControls.tsx'
@@ -66,6 +68,7 @@ import { TelemetrySettings } from './TelemetrySettings.tsx'
 import { EnhancerSettings } from './EnhancerSettings.tsx'
 import { enhancerCopy } from './enhancer-settings-copy.ts'
 import { RuntimeSettings } from './RuntimeSettings.tsx'
+import { runtimeSettingsCopy } from './runtime-settings-copy.ts'
 import { NativeStorageSettings } from './NativeStorageSettings.tsx'
 import { CustomCssSettings } from './CustomCssSettings.tsx'
 import { accentsEnabled, assetsEnabled, readAssets, type ApplyAppearanceGroup, type AppearanceGroup } from '../runtime/appearance-groups.ts'
@@ -85,6 +88,7 @@ import css from './PrismSettings.module.css'
 export interface PrismSettingsInjected extends PrismSettingsRevisionCallbacks {
   openWallpaperHud?: (() => Promise<void>) | undefined
   wallpaperReturn?: (() => void) | undefined
+  previewWallpaperOpacity?: ((opacity: number) => (() => void) | undefined) | undefined
   /** Optional native chunk loader; receives this client's private Bond dependencies. */
   loadMascotCodex?: MascotCodexLoader
   /** Optional beta.10 casting theater; its full upstream panel is fetched on explicit use. */
@@ -418,6 +422,7 @@ export function PrismSettingsSection({
   loadMascotStage,
   openWallpaperHud,
   wallpaperReturn,
+  previewWallpaperOpacity,
   close,
 }: PrismSettingsSectionComponentProps) {
   const settings = useStore(s => s.settings)
@@ -1902,7 +1907,8 @@ export function PrismSettingsSection({
     }
     const patch: WallpaperConfigPatch = {}
     for (const key of Object.keys(values) as (keyof WallpaperConfigPatch)[]) {
-      if (betaField('wallpaper', key).dirty) Object.assign(patch, { [key]: values[key] })
+      const field = betaField('wallpaper', key)
+      if (field.dirty && !field.pending) Object.assign(patch, { [key]: values[key] })
     }
     if (patch.mediaPath !== undefined) patch.enabled = patch.mediaPath.trim() !== ''
     if (Object.keys(patch).length > 0) mutateWallpaper('set-config', patch, 'Wallpaper applied')
@@ -2398,17 +2404,31 @@ export function PrismSettingsSection({
         </div>
         {searchActive && <div id={`${tabGroupId}-matches`} className={css.searchResults} role="region" aria-label={t('settingsSearchTitle')}>
           {searchMatches.length === 0 ? <p className={css.rowHint} role="status">{t('settingsNoResults')}</p> : <ul>
-            {searchMatches.map((field, index) => <li key={resultKey(field)} className={css.searchResultRow}>
+            {searchMatches.map((field, index) => {
+              const values = modifiedOnly && field.modified ? modifiedValues(t, settings, field.key, field.target, {
+                theme: nativeThemePreference, contentSize: nativeAppearance?.fontSizes?.text ?? 14,
+                uiFont: assets.text, terminalFont: assets.terminal,
+              }) : undefined
+              const resetTheme = field.target === 'themeOverride' && setHostTheme
+              return <li key={resultKey(field)} className={css.searchResultRow}>
               <button type="button" className={css.searchResultSelect} data-prism-search-target={field.target}
                 id={`${tabGroupId}-match-${index}`} data-prism-search-active={index === selectedIndex || undefined}
                 onClick={() => { setTab('all'); focusSearchedField(field) }}>
-                <span>{field.label}</span><code>{field.target ? (field.key === 'mascot' ? `mascot:${field.target}` : field.target) : field.key}</code>
+                <span>{field.label}{values && <span className={css.searchComparison} data-prism-modified-values={field.target ?? field.key}>
+                  <span>{t('settingsDefaultValue')}: <bdi>{values[0]}</bdi></span>
+                  <span aria-hidden="true">→</span>
+                  <span>{t('settingsCurrentValue')}: <bdi>{values[1]}</bdi></span>
+                </span>}</span><code>{field.target ? (field.key === 'mascot' ? `mascot:${field.target}` : field.target) : field.key}</code>
               </button>
-              {field.modified && !field.target && <button type="button" className={css.actionBtn} data-prism-field-reset={field.key}
-                aria-label={t('settingsResetField') + ': ' + field.label} onClick={() => { resetSearchedField(field.key) }}>
+              {field.modified && (!field.target || resetTheme) && <button type="button" className={css.actionBtn} data-prism-field-reset={field.target ?? field.key}
+                title={values ? `${t('settingsResetField')}: ${values[0]}` : undefined}
+                aria-label={t('settingsResetField') + ': ' + field.label} onClick={() => {
+                  if (resetTheme) persistSetting(() => resetTheme('system'))
+                  else if (!field.target) resetSearchedField(field.key)
+                }}>
                 {t('settingsResetField')}
               </button>}
-            </li>)}
+            </li>})}
           </ul>}
         </div>}
         <div className={css.presetRow} role="group" aria-label={t('presetGroupTitle')}>
@@ -2790,7 +2810,9 @@ export function PrismSettingsSection({
             <div className={clsx(css.row, settings.motionLevel === 'off' && css.rowDimmed)} data-ag-cs-dimmed={settings.motionLevel === 'off' ? '1' : undefined}>
               <div className={css.rowLabel}>
                 <span className={css.rowTitle}>{t('ignoreReducedMotionTitle')}</span>
-                <span className={css.rowHint}>{extension.override}</span>
+                <span className={css.rowHint} data-prism-motion-override={motionHints.ignoreReducedMotion ? 'ignoreReducedMotion' : undefined}>
+                  {motionHints.ignoreReducedMotion ?? extension.override}
+                </span>
               </div>
               <div className={css.segmented}>
                 {([true, false] as const).map(val => (
@@ -3874,7 +3896,7 @@ export function PrismSettingsSection({
                   disabled={leavingProfile || !thoughtActiveProfileId || selectedProfile?.enabled === false}
                   onClick={() => requestProfile({ kind: 'manage', action: 'disableProfileId', value: thoughtActiveProfileId })}
                 >
-                  {locale.startsWith('zh') ? '停用此端点' : 'Disable profile'}
+                  {runtimeSettingsCopy[locale].disableProfile}
                 </button>
                 {thoughtHasApiKey && (
                   <button
@@ -3937,13 +3959,13 @@ export function PrismSettingsSection({
                   {thoughtProfiles.filter(profile => profile.enabled === false).map(profile => (
                     <button key={profile.id} type="button" className={css.actionBtn} data-prism-thought-enable-profile={profile.id}
                       disabled={leavingProfile} onClick={() => requestProfile({ kind: 'manage', action: 'enableProfileId', value: profile.id })}>
-                      {locale.startsWith('zh') ? `启用 ${profile.name}` : `Enable ${profile.name}`}
+                      {runtimeSettingsCopy[locale].enableProfile(profile.name)}
                     </button>
                   ))}
                   {thoughtUndoToken !== '' && (
                     <button type="button" className={css.actionBtn} data-prism-thought-undo-profile=""
                       disabled={leavingProfile} onClick={() => requestProfile({ kind: 'manage', action: 'undoProfileToken', value: thoughtUndoToken })}>
-                      {locale.startsWith('zh') ? '撤销最近停用或删除' : 'Undo last profile change'}
+                      {runtimeSettingsCopy[locale].undoProfile}
                     </button>
                   )}
                 </div>
@@ -4583,21 +4605,15 @@ export function PrismSettingsSection({
               </div>
               <div className={css.wbGrid}>
                 <div className={css.wallpaperResettableField}>
-                  <label className={css.wbStatus}>
-                    {`${t('wallpaperOpacityTitle')}: ${wallpaperOpacity.toFixed(2)}`}
-                    <input
-                      type="range"
-                      min={0.05}
-                      max={MAX_WALLPAPER_EXPOSURE}
-                      step={0.01}
-                      value={wallpaperOpacity}
-                      onChange={(e) => {
-                        const next = Number(e.target.value)
-                        setWallpaperOpacity(next)
-                        mutateWallpaper('set-config', { opacity: next })
-                      }}
-                    />
-                  </label>
+                  <WallpaperOpacitySlider className={css.wbStatus} value={wallpaperOpacity} title={t('wallpaperOpacityTitle')}
+                    capture={() => operations.current.revisions.capture('wallpaper')} preview={previewWallpaperOpacity}
+                    commit={(next, revision) => {
+                      const field = betaField('wallpaper', 'opacity')
+                      editBetaField('wallpaper', 'opacity')
+                      field.revision = revision
+                      setWallpaperOpacity(next)
+                      return mutateWallpaper('set-config', { opacity: next })
+                    }} />
                   {renderWallpaperReset('opacity', wallpaperOpacity, t('wallpaperOpacityTitle'))}
                 </div>
                 <div className={css.wallpaperResettableField}>

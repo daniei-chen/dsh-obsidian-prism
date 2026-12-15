@@ -1,0 +1,373 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/workbench/overlay-scrollbar-clip.js",
+      "bytes": 14475,
+      "lines": 302,
+      "sha256": "d9a7be3883fafb8e6a1602753531e24032538249eda788b8754bc091c6a049b5",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 5,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "The strict closure requires a root object. engines.ts L9 and L139 import and construct WorkbenchEnhancer directly. Its constructor accepts the document, window and observation subscription at workbench-enhancer.ts L305-314. This entry loads no scrollbar guard.",
+          "sha256": "0a43d97b905b5108483628142b706ab46d52c74102b7bcfd47291a9a81a10da9"
+        },
+        {
+          "startLine": 6,
+          "endLine": 12,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/dom-observation.ts",
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "src/theme/client/styles/wallpaper-upstream.css"
+          ],
+          "mapping": "The guard names data-ag-sb-clip, overlay-scrollbar and autoscroll-viewport. Hit testing skips bars, crabs and rim canvases. dom-observation.ts L88-98 recognizes the viewport when walking ancestors. wallpaper-controller.ts L23-24 imports styles that color tracks and thumbs at wallpaper-upstream.css L83. Neither path pairs a floating bar with its viewport.",
+          "sha256": "dc9f9560a4d505559303d1152b43299d5ffc42579871c8a45a2d5a1f81b60145"
+        },
+        {
+          "startLine": 13,
+          "endLine": 19,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/workbench-enhancer.ts",
+            "src/theme/client/runtime/middle-autoscroll.ts"
+          ],
+          "mapping": "Upstream excludes dialogs, overview and navigation popovers, side questions, model and input panels, running items and the terminal. It selects style, data-testid and class mutations, passive capture for scroll and passive resize. middle-autoscroll.ts L122-151 filters gesture targets. workbench-enhancer.ts L336-354 and L567-580 install no corresponding bar filters or event pair.",
+          "sha256": "630f3df14ca0293a05842fb2c9b0028eb92543ba1ba01084c3b82986834585bc"
+        },
+        {
+          "startLine": 20,
+          "endLine": 30,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/workbench-enhancer.ts",
+            "src/theme/client/styles/wallpaper-upstream.css"
+          ],
+          "mapping": "Helpers read attributes and bounds, tolerate failed closest and listener calls and require positive box dimensions. A fixed bar needs both the overlay-scrollbar test ID and the fixed class. A marked node still qualifies for mutation handling. wallpaper-upstream.css L83 and L96 style the named bars. workbench-enhancer.ts L394-405 has no fixed-bar classifier.",
+          "sha256": "9a80064e3244f6014e140bdc3e139cc1d51d605b6ee2bac5e63460056c4c4224"
+        },
+        {
+          "startLine": 31,
+          "endLine": 44,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "A WeakMap remembers applied clips. clearClip clears the inline clipPath and marker when either the map or marker identifies the bar. cleanupAll searches the document for marked nodes and falls back to body children. workbench-enhancer.ts L513-541 cleans its injected UI without tracking or clearing bar clips.",
+          "sha256": "fd6c0151330930a576a8a6f1f90af6f5dbccdfcd8e220a2d5525f8af2a21e838"
+        },
+        {
+          "startLine": 45,
+          "endLine": 52,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/middle-autoscroll.ts",
+            "tests/middle-autoscroll.client.spec.ts"
+          ],
+          "mapping": "The helpers define an inclusive 18 px tolerance and the midpoint of an overlap. Both orientations require vertical overlap with a positive viewport. Horizontal bars need horizontal overlap and vertical bars need their center X inside the viewport. middle-autoscroll.ts L135-151 checks pointer coordinates against the port to yield to its gutter. middle-autoscroll.client.spec.ts L255-274 covers gesture exclusions only.",
+          "sha256": "88f3dc2ffb4cfe03846296dec34f99884675994afa142c51bd39c703010b73dd"
+        },
+        {
+          "startLine": 53,
+          "endLine": 64,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/middle-autoscroll.ts",
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "elementsFromPoint probes 6 px above a horizontal bar or left of a vertical one, clamped to at least 2 px inside the top or left edge of the viewport. The other coordinate uses the overlap midpoint. The first eligible hit must belong to the viewport and be outside popups. An unavailable or non-array hit stack passes, while an exhausted array fails. middle-autoscroll.ts L122-133 resolves the event target by ancestry. workbench-enhancer.ts L394-405 has no point probe for detached bars.",
+          "sha256": "be636cf5f498623e003adb7487e8f1d9422f8de118138a015f3df173ca8db0a5"
+        },
+        {
+          "startLine": 65,
+          "endLine": 73,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/dom-observation.ts",
+            "tests/dom-observation.client.spec.ts"
+          ],
+          "mapping": "The recent nested scroller and viewport must still be connected and the sample younger than 350 ms. Horizontal bars align bottom and left, vertical bars right and top, within 18 px. dom-observation.ts L248-271 extends a 200 ms busy window on wheel or scroll. dom-observation.client.spec.ts L167 checks that window. It supplies no scroller identity or edge match.",
+          "sha256": "efa96638f8d4fc107af796fc83de303c69faed2ce571ee1e7d4f68ab048334da"
+        },
+        {
+          "startLine": 74,
+          "endLine": 83,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/native-layout.css",
+            "tests/horizon-mask.chromium.spec.ts"
+          ],
+          "mapping": "computeClipPath rounds each positive overhang up to whole pixels. It returns an empty string for a contained bar, a fully hidden inset when either axis is exhausted, or four inset distances. native-layout.css L104-122 animates a transcript mask inside the conversation. It cannot clip a separate body child. horizon-mask.chromium.spec.ts L171-200 checks the fade, draft growth and overlays.",
+          "sha256": "c4409d656a05fa82ec194128a2276b0b08df1cc81c23eaaea43da7e568486621"
+        },
+        {
+          "startLine": 84,
+          "endLine": 91,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "The factory resolves the document, window, clock and scroll event target and creates weak collections for viewport owners and observed bars. engines.ts L120-122 and L139 supply shared observation to workbench-enhancer.ts L305-314. No per-bar owner or observation set is initialized there.",
+          "sha256": "dfc9aebd1acdaffd5543fe2f9f547bb58585c3e3ab88ee9bb51f7cc1b4a0f0d6"
+        },
+        {
+          "startLine": 92,
+          "endLine": 108,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/workbench-enhancer.ts",
+            "src/theme/client/runtime/dom-observation.ts"
+          ],
+          "mapping": "The guard tracks a pending frame, observers, bus state, last scroll, destruction and tracked and clipped counts. It exposes getStats and cancels pending frames. dom-observation.ts L337-364 provides frame scheduling and workbench-enhancer.ts L513-531 clears workbench timers. No guard statistics or pending clip frame exist in this path.",
+          "sha256": "9356207186a79380e538d78b67e0ace105e17dcc4dd561359d105e6a29612c94"
+        },
+        {
+          "startLine": 109,
+          "endLine": 123,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/workbench-enhancer.ts",
+            "src/theme/client/runtime/dom-observation.ts"
+          ],
+          "mapping": "A connected bar is watched once. Bus users lazily create an attribute observer, while the fallback reuses its observer. workbench-enhancer.ts L567-586 requests selected body attributes and class and style on the sidebar root. The shared filter logic in dom-observation.ts L161-175 cannot add a missing subscription for bar style, class and data-testid.",
+          "sha256": "e9ab05c92b7627f8803e86d08b48576b8a7fec1c8ab6320981b83c04a93be8fb"
+        },
+        {
+          "startLine": 124,
+          "endLine": 129,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "The fallback starts a direct child-list watch on the body once it exists. workbench-enhancer.ts L349-355 and L567-574 subscribes to the body subtree for general changes. It does not register direct children as floating bars.",
+          "sha256": "4ac1e6970d5f8aa59fe8832c04a26afae7c14f9f3f731edc20cd0e09dd529ee7"
+        },
+        {
+          "startLine": 130,
+          "endLine": 146,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/dom-observation.ts",
+            "src/theme/client/runtime/middle-autoscroll.ts"
+          ],
+          "mapping": "A cached connected viewport wins. On a miss the guard reads data-orientation, tries recent scroll alignment, then takes the first viewport passing overlap and hit tests. It caches successful matches. dom-observation.ts L88-98 walks ancestors and middle-autoscroll.ts L122-133 resolves a live message port. Neither associates a body sibling with that port.",
+          "sha256": "760d62c162dca303d0c98875d9ec39682246ef9cd33ba8db7d9e38c08ed74ed9"
+        },
+        {
+          "startLine": 147,
+          "endLine": 160,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/dom-observation.ts",
+            "tests/dom-observation.client.spec.ts"
+          ],
+          "mapping": "The guard drains each observer, discards queued style or clip-marker changes for the bar it just wrote, and passes other records back to onMutations. dom-observation.ts L581-595 captures pending records for shared delivery. dom-observation.client.spec.ts L513-548 checks delivery across subscription changes. Neither path filters a bar writer’s own changes.",
+          "sha256": "cce9c813fde61c56047d126b53da445fc489b9e4032e02cdf6135a15ff48c950"
+        },
+        {
+          "startLine": 161,
+          "endLine": 164,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/workbench-enhancer.ts",
+            "src/theme/client/runtime/dom-observation.ts"
+          ],
+          "mapping": "clearBarClip drains records only if clearClip recognized a marked or previously clipped bar. workbench-enhancer.ts L513-541 releases observation and cleans up injected UI without a corresponding per-bar clear and drain operation. See the general queue handling in dom-observation.ts L581-595.",
+          "sha256": "d3da2b931c12b8bf2228719024dbde01450722263f75df7ed555464a431343c0"
+        },
+        {
+          "startLine": 165,
+          "endLine": 178,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/workbench-enhancer.ts",
+            "src/theme/client/styles/wallpaper-upstream.css"
+          ],
+          "mapping": "A sync cancels pending frame work, checks guard lifetime, starts body observation when needed and scans direct body children. It clears stale clips on nonmatching children, resets counts and queries non-popup viewports only if fixed bars exist. workbench-enhancer.ts L394-405 performs no such scan. wallpaper-upstream.css L96 offsets selected wallpaper controls without measuring bars.",
+          "sha256": "1e7f05d15a484f784473178e946d6acbdf2dd43a47834557c0b6dff9fe9dded4"
+        },
+        {
+          "startLine": 179,
+          "endLine": 193,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/workbench-enhancer.ts",
+            "src/native-layout.css"
+          ],
+          "mapping": "The guard watches each bar and measures it and its owner. It writes a nonempty inset if the marker is missing, the cached clip differs or the inline clip is empty. It stores the applied clip and drains records. workbench-enhancer.ts L394-405 does not write bar geometry. The native-layout.css L108-122 transcript mask leaves body-level bars outside its scope.",
+          "sha256": "e18d28c399f1cdbaa4ede8aaf72bb543e9fe48d74cc87690f49cd2cae10e4186"
+        },
+        {
+          "startLine": 194,
+          "endLine": 201,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/workbench-enhancer.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "The count includes unchanged bars that still require clipping. The guard clears other clips and returns updated statistics. workbench-enhancer.ts L394-405 returns void and engines.ts L285-292 attaches the workbench without exposing these counts.",
+          "sha256": "c4595a92c5ef2bccc313150f950cf20f7ef6ba8359daae9d69b9c46f59d551e1"
+        },
+        {
+          "startLine": 202,
+          "endLine": 209,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/dom-observation.ts",
+            "src/theme/client/runtime/workbench-enhancer.ts",
+            "tests/dom-observation.client.spec.ts"
+          ],
+          "mapping": "scheduleSync coalesces requests into a single frame, falls back to direct sync without a frame API and handles synchronous callbacks. dom-observation.ts L337-364 supplies frame jobs covered by dom-observation.client.spec.ts L137-166. workbench-enhancer.ts L354-383 batches DOM scans on a 60 ms timer and schedules no clip pass.",
+          "sha256": "9169269ffdba4915fe72bad2eef2bebc0ee0560c4b6e08c9127b22bd23ea00f7"
+        },
+        {
+          "startLine": 210,
+          "endLine": 217,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/dom-observation.ts",
+            "src/theme/client/runtime/middle-autoscroll.ts"
+          ],
+          "mapping": "A scroll records the target, viewport and timestamp only for a nested scroller outside popups. Both scroll and resize request a sync even without a new match. dom-observation.ts L260-268 records activity. middle-autoscroll.ts L89-97 checks an active gesture against its port. Neither schedules floating track geometry updates.",
+          "sha256": "3413412e78b2b45ac38ab2e3d4e00845f8fbaad54191a1be059cc68e872402a5"
+        },
+        {
+          "startLine": 218,
+          "endLine": 229,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/workbench-enhancer.ts",
+            "src/theme/client/runtime/dom-observation.ts"
+          ],
+          "mapping": "The filter accepts attributes on direct body children recognized as bars or marked nodes. Child-list records must target the body and add or remove such a node. workbench-enhancer.ts L567-580 subscribes to a broader subtree with different attribute interests. dom-observation.ts L223-224 applies subscriber filters without this scrollbar predicate.",
+          "sha256": "f2ef02388bfe6f4c6a8f32a13078ad6a78387973baa9ad96835674dce8aa440c"
+        },
+        {
+          "startLine": 230,
+          "endLine": 241,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/workbench-enhancer.ts",
+            "tests/workbench-observation.client.spec.ts"
+          ],
+          "mapping": "Relevant mutation batches start watching added bars and request one sync. workbench-enhancer.ts L354-383 classifies editor and transcript changes, tracks dirty code blocks and outline work, and can request a full scan. workbench-observation.client.spec.ts L27-52 checks outline stability and heading changes. No added-bar watcher appears in that pass.",
+          "sha256": "b7db51e99f8d40edd8f897c0e520887cae17edd190e5a8b7d25e3869bd5a1c91"
+        },
+        {
+          "startLine": 242,
+          "endLine": 245,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/dom-observation.ts",
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "The guard pairs scroll capture on the document or window with window resize and reuses the options on removal. dom-observation.ts L265-268 listens to window scroll and wheel for activity. workbench-enhancer.ts L336-347 installs window and document listeners without a clip handler.",
+          "sha256": "5e8cba34fe23ebe04f7b0ca758808b1a45620197757861cdd11b9ce332e79b3c"
+        },
+        {
+          "startLine": 246,
+          "endLine": 259,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/workbench-enhancer.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "Idempotent destruction cancels the frame, unsubscribes, disconnects observers, forgets the recent scroll, unbinds events, clears marked clips and counts and releases the active guard if still current. engines.ts L350-354 disposes owned resources. workbench-enhancer.ts L513-541 tears down its own observers, timers, listeners and injected UI. It owns no bar cleanup or active guard slot.",
+          "sha256": "7356c08876b736f73bb6f7a8dea2a994dae5f40ddee83e243e493b22f783cc73"
+        },
+        {
+          "startLine": 260,
+          "endLine": 268,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/client/runtime/workbench-enhancer.ts",
+            "src/theme/client/runtime/dom-observation.ts"
+          ],
+          "mapping": "Unless disabled, the guard prefers an injected or global DOM bus. It requests a high-priority filtered subtree child-list subscription. engines.ts L120-122 and L139 pass the shared observer to workbench-enhancer.ts L349-354. dom-observation.ts L633-652 manages native subscriptions. None registers overlay-scrollbar-clip.",
+          "sha256": "85b859e1104a4cb8f83ee8618b44f79c089fe3b2969196c7d0070cc6591f6bcf"
+        },
+        {
+          "startLine": 269,
+          "endLine": 279,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/workbench-enhancer.ts",
+            "src/theme/client/runtime/dom-observation.ts"
+          ],
+          "mapping": "Without a bus subscription, upstream tries a MutationObserver on the body. It binds events and returns sync, getStats and destroy without performing an initial sync here. workbench-enhancer.ts L349-354 and L386-405 use a local observer when needed and run an initial workbench pass when enabled. dom-observation.ts L236-238 supplies the observer factory. The pass omits clipping.",
+          "sha256": "aa8d3fac5c174b4a798e85edd47d673bdeb5a434f9b89b809cd5f5548ef3b582"
+        },
+        {
+          "startLine": 280,
+          "endLine": 287,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "The wrapper skips missing or previously wrapped factories. After a successful controller creation it destroys the previous active guard and creates a replacement. client.tsx L428-434 and engines.ts L139 construct the native workbench directly. workbench-enhancer.ts L305-314 accepts the native document, window and observation subscription without a global factory hook.",
+          "sha256": "4a3558ebd77840460ada738ac66a025669409cb085d65ecb8d294d4a825ee273"
+        },
+        {
+          "startLine": 288,
+          "endLine": 297,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "The wrapper runs guard sync after controller sync, destroys the guard before controller teardown, exposes clippedScrollbars in debug state and marks the replacement factory. client.tsx L462 and L476 update and attach the engines. engines.ts L292 and L350-354 and workbench-enhancer.ts L321-333, L394-405 and L513-541 manage workbench sync and cleanup without those guard hooks or counts.",
+          "sha256": "0fec9b631e9fe9828626630f3ccaf2eb822c990b3212fcf3ee10aa9b0ec9292b"
+        },
+        {
+          "startLine": 298,
+          "endLine": 302,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/client/runtime/workbench-enhancer.ts",
+            "tests/upstream-channels.spec.ts"
+          ],
+          "mapping": "The API exposes ATTR_CLIP, POPUP_BAR_SEL, isFixedBar, createOverlayScrollbarClipGuard, c (cleanupAll), w (wrapHostEnhancer) and __activeGuard via CommonJS when present, the root and a distinct window. engines.ts L9 and L139 import and instantiate WorkbenchEnhancer from workbench-enhancer.ts L126. upstream-channels.spec.ts L406 and L605 check the extra source path. No native runtime consumer of __agPrismScrollbarClip was found.",
+          "sha256": "b345c7cc4783959e99b4454ddd74f272387df705f82c6a92d25bb31b3509d84b"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/dom-observation.client.spec.ts",
+    "tests/horizon-mask.chromium.spec.ts",
+    "tests/middle-autoscroll.client.spec.ts",
+    "tests/upstream-channels.spec.ts",
+    "tests/workbench-observation.client.spec.ts"
+  ],
+  "limits": [
+    "Only vendor/workbench/overlay-scrollbar-clip.js contributes source coverage. The whole-file SHA-256 covers the pinned Git blob. Each segment covers inclusive lines joined with LF without an added final LF. Native paths are the current v0.0.34 working tree at inspection, and validation paths identify test sources inspected for this comparison, not test results.",
+    "The pinned source is a standalone floating overlay scrollbar viewport clip guard. The native WorkbenchEnhancer and shared DOM observation paths provide related lifecycle and scheduling facilities, while wallpaper CSS and the conversation mask provide appearance or local masking only; these references do not establish an installed body-level scrollbar clip consumer.",
+    "Static absence of the guard marker, factory, statistics or clip writer in native runtime sources does not establish whether a particular Host build renders fixed overlay bars, visible overflow, nested viewport ownership or popup geometry. The native mappings identify the nearest inspected entry points and their actual behavior.",
+    "The upstream factory can be injected and wrapped by the pinned channel builder, including cleanup hooks in src/channels/builders-runtime.cjs L242-265; this source review records the native working-tree consumer state and does not claim that the generated channel was installed or exercised."
+  ],
+  "installedValidation": {
+    "status": "not-run",
+    "scope": "Static comparison of the pinned Git blob with the v0.0.34 native runtime, styles and related test sources. Segment hashes verify source coverage and identity only. No Host, browser, build, audit regeneration or installed acceptance run was performed.",
+    "remaining": [
+      "Confirm in an installed Host whether fixed body-level overlay bars are rendered, which nested vertical or horizontal viewport owns each bar, and how popup, dialog and navigation surfaces are excluded.",
+      "Exercise scroll and resize across conversation, split, code, terminal and nested content surfaces; verify edge clipping, orientation, fractional geometry, visibility and recovery when the viewport or bar changes.",
+      "Add or inspect a route and teardown transition and verify that inline clipPath and data-ag-sb-clip state are cleared, observers and event listeners are released, and a replacement guard does not retain stale ownership.",
+      "Verify disabled configuration and missing DOM bus or MutationObserver paths, including cleanup when no fixed bars exist and behavior after late bar insertion or removal."
+    ]
+  }
+}

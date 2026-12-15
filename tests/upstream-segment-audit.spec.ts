@@ -46,6 +46,13 @@ const fixtureRequired = fixtureOverride !== undefined || process.env.PRISM_REQUI
 const fixturePresent = existsSync(path.join(fixture, '.git'))
 const git = (args: string[]) => execFileSync('git', ['-C', fixture, ...args], { maxBuffer: 64 * 1024 * 1024 })
 // Independently declared contract: an importer allowlist omission must fail these tests.
+const v33StaticReviews = {
+  'dock-bridges-runtime-review': ['vendor/prism-dock/dock-bridges.js'],
+  'dock-i18n-runtime-review': ['vendor/prism-dock/dock-i18n-cjk.js', 'vendor/prism-dock/dock-i18n-latin.js'],
+  'dock-i18n-v2-runtime-review': ['vendor/prism-dock/dock-i18n-v2-cjk.js', 'vendor/prism-dock/dock-i18n-v2-latin.js'],
+  'dock-system-runtime-review': ['vendor/prism-dock/dock-tab-system-modules.js', 'vendor/prism-dock/dock-tab-system.js'],
+  'wallpaper-media-i18n-runtime-review': ['vendor/wallpaper/media-blob-reader.mjs', 'vendor/wallpaper/settings-ui-i18n.js'],
+}
 const expectedRuntimeReviews = [
   'font-runtime-review', 'battery-runtime-review', 'performance-runtime-review',
   'visual-accents-runtime-review', 'window-chrome-runtime-review', 'reading-runtime-review',
@@ -107,6 +114,11 @@ const expectedRuntimeReviews = [
   'dock-shell-runtime-review',
   'dock-host-trigger-runtime-review',
   'dock-ui-kit-runtime-review',
+  ...Object.keys(v33StaticReviews),
+  'dock-tokens-runtime-review',
+  'wallpaper-settings-ui-runtime-review',
+  'wallpaper-actions-helper-runtime-review',
+  'overlay-scrollbar-clip-runtime-review',
 ]
 
 describe('exhaustive pinned upstream segment inventory', () => {
@@ -246,7 +258,8 @@ describe('exhaustive pinned upstream segment inventory', () => {
       ...ledger.baseRuntime.flatMap((item: any) => item.upstreamFiles),
     ])
     const unreviewedReferences = [...referenced].filter(file => byPath.get(file)?.reviewState === 'unreviewed')
-    expect(unreviewedReferences.length).toBeGreaterThan(100)
+    const evidencePaths = new Set(readReviews(root).candidates.map((source: { file: string }) => source.file))
+    expect(unreviewedReferences).toEqual([...referenced].filter(file => !evidencePaths.has(file)))
     for (const file of [
       'vendor/thought-translator/translator-service.mjs',
     ]) {
@@ -346,7 +359,9 @@ describe('exhaustive pinned upstream segment inventory', () => {
     expect(serializeAudit(record)).toBe(read(OUTPUTS[0]))
     expect(renderMarkdown(record)).toBe(read(OUTPUTS[1]))
     expect(() => verifyOutputs(record)).not.toThrow()
-    expect(Buffer.byteLength(read(OUTPUTS[0]))).toBeLessThan(450_000)
+    // Budget the pinned inventory and evidence index separately from the growing list of hashed ranges.
+    const byteBudget = 220_000 + 72 * record.summary.reviewedSegments
+    expect(Buffer.byteLength(read(OUTPUTS[0]))).toBeLessThan(byteBudget)
     const changed = structuredClone(record)
     const implicit = changed.files.find((file: FileRecord) => file.reviewState === 'unreviewed' && file.lines)!
     implicit.segments[0].endLine++
@@ -552,6 +567,20 @@ describe('runtime review importer contracts', () => {
   it('requires each runtime evidence ID exactly once', () => {
     expect(RUNTIME_REVIEW_DOCUMENTS).toEqual(expectedRuntimeReviews)
     for (const id of expectedRuntimeReviews) expect(REVIEW_DOCUMENTS.filter(value => value === id)).toHaveLength(1)
+  })
+
+  it.each(Object.entries(v33StaticReviews))('binds %s to the v33 source snapshot without installed acceptance', (id, paths) => {
+    const review = JSON.parse(read(`docs/upstream-evidence/${id}.json`))
+    expect(review.installedValidation.status).toBe('not-run')
+    const scope = review.limits.join(' ')
+    expect(scope).toContain('v33')
+    expect(scope).toContain('eae73607056c35d19d02eac6131d459826b13e38')
+    expect(review.sourceFiles.map((source: { file: string }) => source.file)).toEqual(paths)
+    for (const file of paths) {
+      const entry = byPath.get(file)!
+      expect(entry.reviewState, file).toBe('reviewed')
+      expect(entry.segments!.every(segment => segment.evidence === id), file).toBe(true)
+    }
   })
 
   it.each(expectedRuntimeReviews)('accepts the existing sourceFiles schema for %s with no port or native acceptance claim', id => {

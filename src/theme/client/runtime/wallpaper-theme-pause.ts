@@ -15,10 +15,43 @@ interface Options {
   error: (error: unknown) => void
 }
 
+// dock-bridges.js L132-147: keep the remaining action time (at least 800 ms).
+// Only the first hold stops the clock and only the last release restarts it.
+function startToastTimer(toast: HTMLElement, signal: AbortSignal, expire: () => void): void {
+  const holds = new Set<string>()
+  let remaining = 6000
+  let deadline = 0
+  const arm = () => {
+    deadline = performance.now() + remaining
+    return setTimeout(expire, remaining)
+  }
+  let timer = arm()
+  const hold = (source: string) => {
+    if (!holds.size) {
+      clearTimeout(timer)
+      remaining = Math.max(800, deadline - performance.now())
+    }
+    holds.add(source)
+  }
+  const release = (source: string) => {
+    if (holds.delete(source) && !holds.size) timer = arm()
+  }
+  signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
+  toast.addEventListener('pointerenter', event => hold(`pointer:${event.pointerId}`), { signal })
+  toast.addEventListener('pointerleave', event => release(`pointer:${event.pointerId}`), { signal })
+  toast.addEventListener('pointercancel', event => release(`pointer:${event.pointerId}`), { signal })
+  toast.addEventListener('mouseenter', () => hold('mouse'), { signal })
+  toast.addEventListener('mouseleave', () => release('mouse'), { signal })
+  toast.addEventListener('focusin', () => hold('focus'), { signal })
+  toast.addEventListener('focusout', event => {
+    if (event.relatedTarget instanceof Node && toast.contains(event.relatedTarget)) return
+    release('focus')
+  }, { signal })
+}
+
 export class WallpaperThemePause {
   private generation = 0
-  private toast: HTMLElement | undefined
-  private timeout: ReturnType<typeof setTimeout> | undefined
+  private dismiss: (() => void) | undefined
 
   constructor(private readonly options: Options) {}
 
@@ -30,7 +63,7 @@ export class WallpaperThemePause {
     const stillWanted = () => generation === this.generation && this.options.enabled() && this.options.isLightPreference()
     void this.options.edit(state => state.enabled === true && state.pauseOnLightTheme === true ? { enabled: false } : undefined, stillWanted)
       .then(revision => { if (revision && stillWanted()) this.show(previous, revision, stillWanted) })
-      .catch(this.options.error)
+      .catch(error => { if (stillWanted()) this.options.error(error) })
   }
 
   private show(previous: NativeThemePreference, revision: string, stillWanted: () => boolean): void {
@@ -46,29 +79,34 @@ export class WallpaperThemePause {
     restore.type = 'button'
     restore.dataset.testid = 'prism-wallpaper-theme-restore'
     restore.textContent = copy.restore
+    const interaction = new (doc.defaultView?.AbortController ?? AbortController)()
+    const dismiss = () => {
+      interaction.abort()
+      toast.remove()
+    }
     restore.addEventListener('click', () => {
       if (!stillWanted()) { this.clear(); return }
-      clearTimeout(this.timeout)
+      // Disabling a focused button can fire focusout while the write is pending.
+      interaction.abort()
       restore.disabled = true
       void this.options.edit(state => state.revision === revision && state.enabled === false && state.pauseOnLightTheme === true
         ? { enabled: true } : undefined, stillWanted)
         .then(async saved => {
           if (saved && stillWanted()) await this.options.restoreTheme(previous)
         })
-        .catch(this.options.error)
-        .finally(() => { if (this.toast === toast) this.clear() })
-    }, { once: true })
+        .catch(error => { if (stillWanted()) this.options.error(error) })
+        .finally(() => { if (this.dismiss === dismiss) this.clear() })
+    }, { once: true, signal: interaction.signal })
     toast.append(text, restore)
     doc.body.append(toast)
-    this.toast = toast
-    this.timeout = setTimeout(() => this.clear(), 6000)
+    this.dismiss = dismiss
+    startToastTimer(toast, interaction.signal, () => this.clear())
   }
 
   clear(): void {
     this.generation++
-    clearTimeout(this.timeout)
-    this.timeout = undefined
-    this.toast?.remove()
-    this.toast = undefined
+    const dismiss = this.dismiss
+    this.dismiss = undefined
+    dismiss?.()
   }
 }

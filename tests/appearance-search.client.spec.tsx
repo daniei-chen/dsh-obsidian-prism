@@ -9,6 +9,7 @@ import { PrismSettingsSection } from '../src/theme/client/ui/PrismSettingsSectio
 import { APPEARANCE_KEYWORDS } from '../src/theme/client/ui/appearance-search.ts'
 import { APPEARANCE_WALLPAPER_COPY } from '../src/theme/client/ui/appearance-wallpaper-copy.ts'
 import { DEFAULT_PRISM_SETTINGS, SCENE_PRESETS } from '../src/theme/shared/schema.ts'
+import { translatePrism } from '../src/theme/shared/i18n.ts'
 
 const marker = 'data-ag-prism-wallpaper'
 const releases: (() => void)[] = []
@@ -40,6 +41,29 @@ function panel() {
 
 const fixture = '.artifacts/upstream-prism-audit/vendor/prism-dock/dock-tab-appearance.js'
 describe('appearance search across native and plugin settings', () => {
+  it('compares the saved settings in the correct units and resets the host theme without touching the palette', async () => {
+    const { find, instance, mutate, search } = panel()
+    fireEvent.click(find('[data-prism-settings-modified-only]'))
+    await act(async () => {})
+    const values = (field: string) => [...find(`[data-prism-modified-values="${field}"]`).querySelectorAll('bdi')].map(v => v.textContent)
+    expect(values('themeOverride')).toEqual([translatePrism('en', 'themeSystem'), translatePrism('en', 'themeDark')])
+    expect(values('scenePreset')).toEqual([translatePrism('en', 'presetUltra'), translatePrism('en', 'presetFocus')])
+    expect(values('ambientIntensity')).toEqual(['100%', '35%'])
+    expect(values('targetFps')).toEqual(['180 FPS', '120 FPS'])
+    expect(values('uiFont')).toEqual([translatePrism('en', 'chatFontDefault'), 'My UI'])
+    expect(find('[data-prism-field-reset="uiFont"]')).toBeNull()
+    expect(mutate).not.toHaveBeenCalled()
+    fireEvent.click(find('[data-prism-field-reset="themeOverride"]'))
+    expect(mutate.mock.calls).toEqual([['system']])
+    act(() => instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, targetFps: 'native' }, 'memory', 2))
+    expect(values('targetFps')).toEqual(['180 FPS', translatePrism('en', 'targetFpsNative')])
+    act(() => instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, uiFontSize: '16px' }, 'memory', 3))
+    expect(find('[data-prism-modified-values="targetFps"]')).toBeNull()
+    expect(values('uiFontSize')[1]).toBe('16px')
+    fireEvent.click(find('[data-prism-settings-modified-only]'))
+    search('uiFontSize')
+    expect(find('[data-prism-modified-values]')).toBeNull()
+  })
   it.skipIf(!existsSync(fixture) && !process.env.PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE)('keeps all applicable beta.10 search aliases, excluding only desktop zoom and DLC packs', () => {
     const rows = readFileSync(fixture, 'utf8').match(/const SRCH='([^']+)'/)![1].split(';').map(row => row.split('|'))
     expect(rows).toHaveLength(36)
@@ -109,6 +133,7 @@ describe('appearance search across native and plugin settings', () => {
         performanceMode: 'performance', targetFps: '120', ...patch }, 'memory', 2))
     const hint = (key: string) => find('[data-prism-motion-override="' + key + '"]')?.textContent
     sync({})
+    expect(hint('ignoreReducedMotion')).toBeUndefined()
     expect(hint('targetFps')).toMatch(/60 FPS/)
     expect(hint('homeRipple')).toMatch(/resolution/)
     await act(async () => { document.documentElement.setAttribute(marker, 'on') })
@@ -125,6 +150,7 @@ describe('appearance search across native and plugin settings', () => {
     sync({ motionLevel: 'off', homeLayout: 'off' })
     expect(hint('homeGlow')).toMatch(/layout is off/)
     expect(hint('convRipple')).toMatch(/Motion is off/)
+    expect(hint('ignoreReducedMotion')).toMatch(/Motion is off/)
     expect(mutate).not.toHaveBeenCalled()
     fireEvent.click(find('[data-prism-home-glow-opt="false"]'))
     expect(mutate).toHaveBeenCalledExactlyOnceWith('homeGlow', false)

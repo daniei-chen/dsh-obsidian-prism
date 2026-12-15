@@ -168,8 +168,12 @@ export class ConvAuraController {
   private hostEl: HTMLDivElement | null = null
   private renderer: HorizonGlowRenderer | null = null
   private domSubscription: PrismDomSubscription | null = null
+  private browserVisibilityObserver: MutationObserver | null = null
+  private browserVisibilityTargets = new Set<Element>()
+  private browserSuppressed = false
   private resizeObserver: ResizeObserver | null = null
   private sessionUnsub: (() => void) | null = null
+  private activeSessionId: string | undefined
   private frameSubscription: PrismFrameSubscription | undefined
   private readonly frameClock = new PrismFrameClock()
   private idleTimer: ReturnType<typeof setTimeout> | null = null
@@ -211,6 +215,7 @@ export class ConvAuraController {
     /* v8 ignore next -- SSR/destroyed guard */
     if (this.destroyed || this.attached || this.doc === undefined) return
     this.attached = true
+    this.activeSessionId = this.getActiveSessionId?.()
     if (this.useNative) {
       this.nativeController = this.createNativeController()
       this.doc.addEventListener('visibilitychange', this.onSignalChange)
@@ -229,17 +234,22 @@ export class ConvAuraController {
             childList: true,
             subtree: true,
             attributes: true,
-            attributeFilter: ['data-phase', 'data-content-phase', 'data-conversation-session', 'data-conversation-content', 'data-conversation-region', 'data-composer-stop', 'aria-busy', 'aria-hidden', 'hidden', 'data-state', 'data-has-browser-hole', 'data-has-drawer-browser-hole'],
+            attributeFilter: ['data-phase', 'data-content-phase', 'data-conversation-session', 'data-conversation-content', 'data-conversation-region', 'data-composer-stop', 'aria-busy', 'aria-hidden', 'hidden', 'data-state', 'data-has-browser-hole', 'data-has-drawer-browser-hole', 'data-sidebar-right-open', 'data-sidebar-right-panel', 'data-sidebar-right-session', 'data-sidebar-browser-frame'],
           } },
           { target: this.doc.documentElement, options: {
             attributes: true,
-            attributeFilter: ['data-prism-motion-occluded', 'data-ag-cs-wallpaper', 'data-prism-wallpaper-bottom-aura', 'data-prism-wallpaper-peek', 'data-ag-prism-wp-peek', 'data-ag-wp-admire', 'data-ag-wp-bottom-aura', 'data-has-browser-hole', 'data-has-drawer-browser-hole', 'data-ag-cs-motion', 'data-ag-cs-ambient', 'data-ag-cs-perf-mode'],
+            attributeFilter: ['data-prism-motion-occluded', 'data-ag-cs-wallpaper', 'data-prism-wallpaper-bottom-aura', 'data-prism-wallpaper-peek', 'data-ag-prism-wp-peek', 'data-ag-wp-admire', 'data-ag-wp-bottom-aura', 'data-has-browser-hole', 'data-has-drawer-browser-hole', 'data-sidebar-right-open', 'data-sidebar-right-panel', 'data-sidebar-right-session', 'data-sidebar-browser-frame', 'data-ag-cs-motion', 'data-ag-cs-ambient', 'data-ag-cs-perf-mode'],
           } },
         ], (records) => {
           /* v8 ignore next -- detached on destroy */
-          if (!this.destroyed && !records.every(isTranscriptBodyChurn)) this.nativeController?.sync?.()
+          if (!this.destroyed && !records.every(isTranscriptBodyChurn)) {
+            this.refreshFullscreenBrowserVisibility()
+            this.nativeController?.sync?.()
+          }
         })
       }
+
+      this.refreshFullscreenBrowserVisibility()
 
       this.nativeController.prime?.()
       this.nativeController.sync?.()
@@ -261,19 +271,56 @@ export class ConvAuraController {
           childList: true,
           subtree: true,
           attributes: true,
-          attributeFilter: ['data-phase', 'data-composer-stop', 'data-state', 'data-has-browser-hole', 'data-has-drawer-browser-hole'],
+          attributeFilter: ['data-phase', 'data-composer-stop', 'data-state', 'aria-hidden', 'hidden', 'data-has-browser-hole', 'data-has-drawer-browser-hole', 'data-sidebar-right-open', 'data-sidebar-right-panel', 'data-sidebar-right-session', 'data-sidebar-browser-frame'],
         } },
         { target: this.doc.documentElement, options: {
           attributes: true,
-          attributeFilter: ['data-prism-motion-occluded', 'data-ag-cs-wallpaper', 'data-prism-wallpaper-bottom-aura', 'data-prism-wallpaper-peek', 'data-ag-prism-wp-peek', 'data-ag-wp-admire', 'data-ag-wp-bottom-aura', 'data-has-browser-hole', 'data-has-drawer-browser-hole'],
+          attributeFilter: ['data-prism-motion-occluded', 'data-ag-cs-wallpaper', 'data-prism-wallpaper-bottom-aura', 'data-prism-wallpaper-peek', 'data-ag-prism-wp-peek', 'data-ag-wp-admire', 'data-ag-wp-bottom-aura', 'data-has-browser-hole', 'data-has-drawer-browser-hole', 'data-sidebar-right-open', 'data-sidebar-right-panel', 'data-sidebar-right-session', 'data-sidebar-browser-frame'],
         } },
       ], (records) => {
         /* v8 ignore next -- detached on destroy */
-        if (!this.destroyed && !records.every(isTranscriptBodyChurn)) this.syncState()
+        if (!this.destroyed && !records.every(isTranscriptBodyChurn)) {
+          this.refreshFullscreenBrowserVisibility()
+          this.syncState()
+        }
       })
     }
 
+    this.refreshFullscreenBrowserVisibility()
     this.syncState()
+  }
+
+  /** The current store can change its key before the next conversation DOM exists. */
+  syncActiveSession(): void {
+    if (this.destroyed || !this.attached) return
+    const next = this.getActiveSessionId?.()
+    if (next === this.activeSessionId) return
+    this.activeSessionId = next
+    this.refreshFullscreenBrowserVisibility()
+    this.syncState()
+  }
+
+  private refreshFullscreenBrowserVisibility(): void {
+    if (this.doc === undefined || typeof MutationObserver === 'undefined') return
+    const targets = new Set<Element>()
+    this.browserSuppressed = this.nativeBrowserFullscreen(targets)
+    if (targets.size === this.browserVisibilityTargets.size
+      && [...targets].every(target => this.browserVisibilityTargets.has(target))) return
+    this.browserVisibilityTargets = targets
+    this.browserVisibilityObserver?.disconnect()
+    if (!targets.size) return
+    // Only a change of suppression warrants a sync. The shared observer handles
+    // structure and visibility attributes, never document-wide class/style.
+    this.browserVisibilityObserver ??= new MutationObserver(() => {
+      if (this.destroyed) return
+      const suppressed = this.nativeBrowserFullscreen()
+      if (suppressed === this.browserSuppressed) return
+      this.browserSuppressed = suppressed
+      this.syncState()
+    })
+    for (const target of targets) this.browserVisibilityObserver.observe(target, {
+      attributes: true, attributeFilter: ['class', 'style'],
+    })
   }
 
   /**
@@ -436,6 +483,9 @@ export class ConvAuraController {
     this.destroyed = true
     this.domSubscription?.unsubscribe()
     this.domSubscription = null
+    this.browserVisibilityObserver?.disconnect()
+    this.browserVisibilityObserver = null
+    this.browserVisibilityTargets.clear()
     this.sessionUnsub?.()
     this.sessionUnsub = null
     this.doc?.removeEventListener('visibilitychange', this.onSignalChange)
@@ -458,6 +508,34 @@ export class ConvAuraController {
         && root.getAttribute('data-ag-wp-admire') !== '1')
   }
 
+  private nativeBrowserFullscreen(targets?: Set<Element>): boolean {
+    const activeSession = this.getActiveSessionId?.()
+    const visible = (element: HTMLElement): boolean => {
+      if (element.closest('[hidden], [aria-hidden="true"]')) return false
+      if (typeof element.checkVisibility === 'function') {
+        return element.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+      }
+      for (let node: HTMLElement | null = element; node; node = node.parentElement) {
+        const style = this.doc?.defaultView?.getComputedStyle(node)
+        if (style?.display === 'none' || style?.visibility === 'hidden' || style?.visibility === 'collapse' || style?.opacity === '0') return false
+      }
+      return true
+    }
+    let suppressed = false
+    for (const panel of this.doc?.querySelectorAll<HTMLElement>('[data-sidebar-right-panel="fullscreen"][data-sidebar-right-open]') ?? []) {
+      if (activeSession !== undefined && panel.getAttribute('data-sidebar-right-session') !== activeSession) continue
+      for (const frame of panel.querySelectorAll<HTMLElement>('iframe[data-sidebar-browser-frame], webview[data-sidebar-browser-frame]')) {
+        if (targets) {
+          targets.add(panel)
+          for (let node: HTMLElement | null = frame; node && node !== panel; node = node.parentElement) targets.add(node)
+        }
+        suppressed ||= visible(frame)
+        if (suppressed && !targets) return true
+      }
+    }
+    return suppressed
+  }
+
   private createNativeController(): NativeConvAuraController {
     const factory = (upstreamConvAuraModule as NativeConvAuraFactory).createConvAuraController
     if (factory === undefined) return {}
@@ -468,6 +546,7 @@ export class ConvAuraController {
       return root?.getAttribute('data-ag-cs-style') === '1'
         && this.wallpaperAllowsAura(root)
         && !this.doc?.querySelector('[data-has-browser-hole="true"], [data-has-drawer-browser-hole="true"]')
+        && !this.nativeBrowserFullscreen()
         && root.getAttribute('data-ag-cs-motion') !== 'off'
         && ambient !== '0'
         && ambient !== '0.0'
@@ -511,6 +590,7 @@ export class ConvAuraController {
     /* v8 ignore next -- SSR document guard */
     if (this.doc === undefined) return false
     if (this.doc.querySelector('[data-has-browser-hole="true"], [data-has-drawer-browser-hole="true"]') !== null) return false
+    if (this.nativeBrowserFullscreen()) return false
     return this.wallpaperAllowsAura(this.doc.documentElement)
   }
 

@@ -355,11 +355,12 @@
           "status": "partial",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/modified-settings.ts",
             "src/theme/shared/i18n.ts",
             "src/theme/client/ui/WallpaperOpticsControls.tsx",
             "tests/settings-scan-lifecycle.client.spec.tsx"
           ],
-          "mapping": "The Dock defines dictionaries for wallpaper fields, special setting keys, option values and nine language names. Native controls use localized labels and the language selector shows locale codes alongside the follow-host choice. Search uses those labels. The modified results lack a separate dictionary for displaying option changes.",
+          "mapping": "The Dock defines dictionaries for wallpaper fields, special keys, option values and nine language names. Harness indexes localized control labels. modified-settings.ts maps options by field, including palette, motion and mascot. It translates the follow-host choice but leaves explicit language codes unchanged. Wallpaper labels remain in Beta.",
           "sha256": "c75ebfb89660b18f0f2dcd0926a8a520c4529ddf9fc6e36bc7ac61f8991f2b92"
         },
         {
@@ -432,10 +433,14 @@
           "status": "partial",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/modified-settings.ts",
+            "src/theme/client/ui/RuntimeSettings.tsx",
             "src/theme/shared/i18n.ts",
+            "tests/appearance-search.client.spec.tsx",
+            "tests/native-settings-search.mjs",
             "tests/settings-accessibility.client.spec.tsx"
           ],
-          "mapping": "formatModVal localizes toggles, auto and empty values, expands language names and adds units for polling, ambience, FPS and compact threshold. Native modified results show the field label and key. They omit formatted default and current values.",
+          "mapping": "Like formatModVal, displayValue formats both defaults and current values. It localizes toggles, auto and empty values and adds ms for pollIntervalMs, % for ambientIntensity and FPS for targetFps. Unlike the Dock it leaves language codes and numeric compactThreshold values as text. The threshold selector itself includes %.",
           "sha256": "b74dd637947c1aa3d90611ec8dee51e00b7325d80904e3d916ebb2cc338aa254"
         },
         {
@@ -444,11 +449,12 @@
           "status": "partial",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/modified-settings.ts",
             "src/native-guide.tsx",
             "src/theme/client/ui/WallpaperOpticsControls.tsx",
             "tests/native-guide.client.spec.tsx"
           ],
-          "mapping": "The formatter joins hidden tab labels, converts opacity to percent and blur to pixels, and disambiguates immersive, standard and classic by key before a dictionary or raw fallback. Native guide visibility and wallpaper controls have separate displays. Search has no corresponding value formatter.",
+          "mapping": "The Dock formats hidden tab names, wallpaper percentages and pixels, and ambiguous options by key. Harness uses field-specific labels such as motionLevel.standard and homeLayout.classic, then falls back to text for unmatched values. It does not expand hidden tab IDs or include wallpaper optics in modified search. NativeGuide and Beta handle those separately.",
           "sha256": "eb383050fdd5516458d5d0aaf431452d7b642fe62e5dbad5007347250e8d2526"
         },
         {
@@ -531,15 +537,17 @@
         {
           "startLine": 162,
           "endLine": 162,
-          "status": "partial",
+          "status": "adapted",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/modified-settings.ts",
             "src/client.tsx",
-            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/theme/client/runtime/native-theme-transition.ts",
             "tests/appearance-search.client.spec.tsx",
+            "tests/native-settings-search.mjs",
             "tests/native-theme-transition.client.spec.tsx"
           ],
-          "mapping": "The Dock resets themeOverride directly to auto. Native modified results include themeOverride when the Harness preference differs from system. This destination has no result reset button. The user can select System in Appearance or restore it through the header utility.",
+          "mapping": "The Dock resets themeOverride to auto. Harness compares the native preference, not the resolved color scheme, with system. The result reset calls setHostTheme('system') through persistSetting and NativeThemeTransition, bypassing the palette field. The 390px probe expects no writes while comparing, one preference write on reset, removal of the modified row and an unchanged Prism palette.",
           "sha256": "b70dc18272f6b21fadb4a4a78ab516a755e35d071c742ab99d897dece6c3161b"
         },
         {
@@ -660,16 +668,18 @@
         {
           "startLine": 193,
           "endLine": 199,
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/modified-settings.ts",
+            "src/theme/client/ui/PrismSettings.module.css",
             "src/theme/shared/i18n.ts",
             "tests/settings-accessibility.client.spec.tsx",
             "tests/appearance-search.client.spec.tsx",
             "tests/settings-scan-lifecycle.client.spec.tsx",
             "tests/native-settings-search.mjs"
           ],
-          "mapping": "Each Dock row displays a tab and a localized default-to-current difference. Its reset tooltip names the default. Clicking the information exits modified mode and jumps to the setting. Native rows display a label and key, keep the filter and focus in place. PrismSettingsSection.tsx L2401-2410 offers a labeled reset only for modified entries without a separate target. The value pair and reset tooltip are missing.",
+          "mapping": "In modified-only mode Harness renders localized Default and Current labels with two bdi values and an arrow. modifiedValues pairs schema defaults with saved values or computes target-specific pairs for theme, content size, fonts, groups and scene presets. As in the Dock, the reset tooltip names the default. Only ordinary fields and the writable theme target offer result resets. Rows show a key instead of a tab; activation keeps the filter and focuses the control in All.",
           "sha256": "d4a528208f1723d8731d3d3846ff5cbabb64e554910235fee3bae8d71acd64c0"
         },
         {
@@ -812,12 +822,14 @@
           "endLine": 268,
           "status": "adapted-with-differences",
           "nativeFiles": [
+            "src/client.tsx",
             "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperOpacitySlider.tsx",
             "src/theme/client/runtime/settings-mutation-lane.ts",
             "tests/settings-concurrency.client.spec.tsx",
             "tests/settings-remount.client.spec.tsx"
           ],
-          "mapping": "hydWp compares serialized wallpaper states, refreshes the header on change and requests a redraw on the wallpaper tab outside an editor. Native reads run on tab or service revision changes. Per-field versions and pending or dirty flags protect local drafts. settings-concurrency.client.spec.tsx L989-997 and L1017-1035 check that a typed path survives while untouched optics update.",
+          "mapping": "hydWp compares serialized wallpaper states, refreshes the header and redraws the wallpaper tab outside an editor. Harness reads on tab or service revision changes and protects dirty or pending fields. For enabled, unchanged media, client.tsx retains the local opacity preview across incoming snapshots. The slider captures the revision at drag start. The concurrency test expects a peer save to cause a conflict on release while preserving the edited value.",
           "sha256": "b494d1e8d8e2908eb6fb595c0b5b2db370a76b7b18535cea393bcd9d3d6f9c3a"
         },
         {
@@ -855,14 +867,14 @@
   "limits": [
     "Only vendor/prism-dock/dock-host-trigger.js contributes source coverage. The whole-file SHA-256 covers the pinned Git blob. Each segment covers inclusive lines joined with LF without an added final LF. The validation paths identify test code inspected for this comparison.",
     "Harness owns the settings entry, dialog, placement and size. The Dock toolbar button, pin preference, resize handle and browser-hole layout rules describe the upstream shell. The native conversation header button changes the theme.",
-    "The modified-only view compares mounted Prism controls and selected appearance targets. It omits the Dock's default and current value pairs, dark-slot wallpaper changes and direct reset for themeOverride. Inline wallpaper resets, native theme selection and launcher recovery have separate owners.",
+    "Modified-only results compare mounted controls and selected appearance targets. Ordinary fields and themeOverride support direct reset. Other targets can show value pairs without a reset. Dark-slot wallpaper changes and launcher recovery remain outside this list.",
     "The Light-mode pause comparison at L54-59 applies to the fallback when the global toggle is absent. The delegated toggle implementation and the other Dock modules are outside this file."
   ],
   "installedValidation": {
     "status": "not-run",
     "scope": "Static comparison of the pinned source, Harness settings code and test assertions. No Host, browser, build or test suite was run. Installed behavior remains unverified.",
     "remaining": [
-      "Compare modified-only results after changing an ordinary field, the native theme and wallpaper optics together. Check which defaults are visible and which resets can be invoked from the list.",
+      "Verify the seasonalTouches and themeOverride pairs in the installed dialog. At 390px check the default tooltip, zero comparison writes and one System reset that preserves the palette. Check wallpaper resets separately in Beta.",
       "Check focus and draft retention through external changes, tab switches and reopening settings. The blocked-parent tests cover three fields and the asynchronous edit tests cover selected editors."
     ]
   }

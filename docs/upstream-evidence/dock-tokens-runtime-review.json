@@ -1,0 +1,620 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/prism-dock/dock-tokens.css",
+      "bytes": 10848,
+      "lines": 277,
+      "sha256": "02dbd87aa021ffa8671061d36275a6476f671fd59753a6c56e775135e1c540a3",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 4,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The header describes a Shadow DOM reset with explicit selectors and a fixed OKLCH scale. Harness registers settings.section in client.tsx L593-594 and L639. PrismSettingsSection.tsx L2322 mounts a regular div scoped by a CSS module.",
+          "sha256": "a6c6e364e6e0dbbf464ae180948d288385b91854b0cfccd3c2c5decf61679581"
+        },
+        {
+          "startLine": 5,
+          "endLine": 7,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The Dock host is a block with dark controls by default. Harness supplies the resolved scheme at client.tsx L410-419. The settings root is a flex column in PrismSettings.module.css L1-13 and inherits the native control scheme.",
+          "sha256": "7227280c21550483de475ccc4a3ac17c267959e2cbb20abc6092a3c9ac321a90"
+        },
+        {
+          "startLine": 8,
+          "endLine": 14,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The Dock falls back from Dock and UI sizes to 13px, sets 1.68 line height, normal autospace, primary ink and antialiasing. theme-tokens.ts L430 and PrismSettings.module.css L1-18 select a 12.5px default or 12/14/16px for specific controls. The section has no equivalent global text metrics or smoothing rule.",
+          "sha256": "16c066e6ea56ed83d1b633a605f2f467095cef2b71c019bc21f4bc01cded933f"
+        },
+        {
+          "startLine": 15,
+          "endLine": 17,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/styles/prism-core.css",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The Dock defines a Segoe and CJK sans stack and a Cascadia-first mono stack. prism-core.css L13-14 uses the Harness family and a code variable with a JetBrains-first fallback. The JSON and CSS editors choose code fonts locally in PrismSettings.module.css L441-452 and L1118-1129.",
+          "sha256": "90265c41e848e868bb1eb6874e9e9b22a95239309abefbe98b48818e6e5b8d57"
+        },
+        {
+          "startLine": 18,
+          "endLine": 21,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The dark rail, translucent Dock and solid Dock have distinct fills. OBSIDIAN_DARK in theme-tokens.ts L46-57 supplies base and layer aliases through L251-258. PrismSettings.module.css L119-127 uses layer 1 for the header without a rail or a paired solid Dock fill.",
+          "sha256": "a10d8e343c2769dcf2ceba73edbc3790a4b51eaaffd59e95cd015217b313c467"
+        },
+        {
+          "startLine": 22,
+          "endLine": 26,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Dark groups have idle and hover fills. Recessed fields darken on focus. theme-tokens.ts L280-288 supplies card and interaction states. PrismSettings.module.css L407-415 and L424-439 use the base for inputs and a hover fill for actions, without a dedicated recessed focus fill.",
+          "sha256": "a8c1d6bfa99198a872e0a0ecc71d25e7971a57416fef418392576b7dbe846394"
+        },
+        {
+          "startLine": 27,
+          "endLine": 32,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The Dock defines primary, secondary, muted and on-accent ink and comments on APCA targets of 72 for body and 64 for muted text. theme-tokens.ts L58-63 and L271-278 map label roles. PrismSettings.module.css L338-347 and L385-389 use primary, tertiary and foreground labels. Native contrast against the composited surfaces remains unmeasured.",
+          "sha256": "2155719500df9aa10ce6c1bbcffa7ad13ec5c28c9909039ba74d2e308a65d460"
+        },
+        {
+          "startLine": 33,
+          "endLine": 37,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The dark selected segment uses a raised graphite surface, bright ink and an inset highlight plus a drop shadow. PrismSettings.module.css L356-389 places a brand-filled selection with foreground ink on a base track and sets no selected shadow.",
+          "sha256": "b7de8eeb5e3dac21cb8fc94c2811686d97dd3b727da24918da10d661021f5703"
+        },
+        {
+          "startLine": 38,
+          "endLine": 41,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The default dark accent has separate soft and edge alpha values at hue 225. theme-tokens.ts L62 and L264-272 supply the Obsidian brand and foreground. PrismSettings.module.css L143-152 mixes the badge fill at 16% locally. Edges do not share a Dock accent-edge token.",
+          "sha256": "396371e44076789b79409fe0110ba0f24a8a6d48f8928369b8b1f2a9cb9418a7"
+        },
+        {
+          "startLine": 42,
+          "endLine": 44,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/styles/prism-core.css",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The blade and its glow inherit accent and edge, and the horizontal sheen peaks at 42%. prism-core.css L27-36 defines surface sheen and sidebar decoration. PrismSettings.module.css L237-243 and L285-289 style the active tab with a fill and border, without the blade or top sheen.",
+          "sha256": "fa8427b0435aedf06b5e7ebdfb2acc249981855420e39d325a10e1b3f917cbde"
+        },
+        {
+          "startLine": 45,
+          "endLine": 47,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Dark hairlines use two opacities of the same light ink. theme-tokens.ts L259-263 maps Harness border levels to palette colors. PrismSettings.module.css L291-299 and L356-364 use level 1 for rows and level 2 for the segment track.",
+          "sha256": "8425e1fb64f1b334d85fe750e1bd3894830e02cbc970930985bad4f7940d816b"
+        },
+        {
+          "startLine": 48,
+          "endLine": 54,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Dark danger, success and warning each have a foreground and soft fill. theme-tokens.ts L65-67 and L289-291 provide three primary state aliases. PrismSettings.module.css L454-462 uses brand for status and warn for warnings. The mapping lacks the three matching soft fills.",
+          "sha256": "d46204fcb21a53a9a9ce14392aaffe293cef94d4ff42ced429cfd51171f9abd9"
+        },
+        {
+          "startLine": 55,
+          "endLine": 57,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/styles/prism-core.css",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The floating Dock casts a deep 24px offset shadow with a one-sided edge. Harness owns the settings container at client.tsx L593-594. prism-core.css L27-31 offers shadows for other surfaces. PrismSettings.module.css L1-13 adds no outer Dock elevation.",
+          "sha256": "d957bc19a8028d4e969801e2499c1be6e0d1a78f285b672ef81f27c3e67d9045"
+        },
+        {
+          "startLine": 58,
+          "endLine": 59,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The dark glass token pairs 18px blur with 1.12 saturation. PrismSettings.module.css L1-13 and L119-127 leave the settings container unfiltered. The 6px backdrop blur at L59-62 belongs to the mascot theater dialog.",
+          "sha256": "f4eed277d428ad801f8524a35c9f9bb4189640578c0878c69fc4788de303b51d"
+        },
+        {
+          "startLine": 60,
+          "endLine": 62,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Floating width clamps to 380-560px, pinned width combines the user value with 44vw and a 340px floor, and the rail takes 48px. PrismSettingsSection.tsx L2479-2491 renders tabs. PrismSettings.module.css L5-6, L237-243 and L997-1039 use an inline-size container and scrolling tabs at narrow widths. Harness owns pane width and placement.",
+          "sha256": "536688b6b86016b529e8fe9f927d572bc3c1813dc3d89e9f59e09e9ab1a94438"
+        },
+        {
+          "startLine": 63,
+          "endLine": 65,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/styles/prism-core.css",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Dock groups, controls and pills use 14px, 9px and 999px radii. prism-core.css L9-12 and L274-303 define native radius scales. PrismSettings.module.css L124, L349 and L361-372 gives the header 12px, switch 999px, track 10px and segment 7px.",
+          "sha256": "e58405198d3562a0fdf74819b152d87aef6ba0e695b65808ffd45d9ace64ced5"
+        },
+        {
+          "startLine": 66,
+          "endLine": 69,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/styles/prism-core.css",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The Dock defines cubic-bezier(0.22, 1, 0.36, 1) and dark sheen opacity 0.13. prism-core.css L4-8 and L27-29 define other curves and surface highlights. PrismSettings.module.css L350 uses a local 140ms ease for the switch. Settings has no matching Dock easing or sheen multiplier.",
+          "sha256": "2b1759117231d6dcf82a9b3eddfb8f9fa2a25ae98c4af5a80b0ad78a51cff4e4"
+        },
+        {
+          "startLine": 70,
+          "endLine": 72,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "The light host selector switches the control color scheme. client.tsx L410-419 reads the active Harness scheme and installs token pairs. theme-tokens.ts L401-405 mirrors it to data-ag-cs-theme on the document. There is no independent Dock scheme switch.",
+          "sha256": "18db5f5a168a02330f801b637de73247259672c6fbb6478f521b4a7cf6245d3a"
+        },
+        {
+          "startLine": 73,
+          "endLine": 75,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Light mode replaces the rail, 92% Dock fill and solid alternative. CRYSTAL_LIGHT in theme-tokens.ts L118-129 supplies native background layers. PrismSettings.module.css L119-127 and L237-243 use a card and tab divider without a separate light rail.",
+          "sha256": "258773883f9dbb8b272f368ba10cae8dac8ae45c257bc3afcab5cd39e03e980d"
+        },
+        {
+          "startLine": 76,
+          "endLine": 80,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The light ladder distinguishes group hover and recessed focus from their resting fills. theme-tokens.ts L280-288 maps card and interaction aliases. PrismSettings.module.css L177-187 and L201-210 shows search focus with an outline and highlights active results. The Dock focus fill is absent.",
+          "sha256": "d0b32a914be9542b1f411b4b08e22aee799b40cd012c712b80f4f8ec91be013d"
+        },
+        {
+          "startLine": 81,
+          "endLine": 85,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The light host darkens the three ink levels and makes on-accent ink near white. theme-tokens.ts L130-135 and L271-278 map Crystal labels and the primary foreground. PrismSettings.module.css L338-347 and L385-389 use those roles with palette-dependent colors.",
+          "sha256": "60e3360ae05b14e18d60eaf9798a76eee261962e79dd4756cf5a9bb9d3de44e0"
+        },
+        {
+          "startLine": 86,
+          "endLine": 89,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Light mode lifts the selected segment with a near-white face, dark ink, two outer shadows and an inset highlight. PrismSettings.module.css L380-389 uses the same brand and foreground aliases in both schemes. There is no light-only elevation.",
+          "sha256": "0fcc9a20b711152a61690f2ad47b731e4bdc0428033877d737b1ac2011bd83ef"
+        },
+        {
+          "startLine": 90,
+          "endLine": 92,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Light accent, soft tint and edge move to a deeper blue with 11% and 82% alpha on the latter two. theme-tokens.ts L134 and L264-272 supplies the Crystal brand. PrismSettings.module.css L143-152 derives the badge tint at 16% across schemes.",
+          "sha256": "925e49bf283f117dbcfd9db8edc9dc591a00fa38461a0f8d26ccf0fd3594a8af"
+        },
+        {
+          "startLine": 93,
+          "endLine": 96,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/styles/prism-core.css",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Light mode adds a white, cyan and violet blade, a blue glow and a centered multicolor sheen at 0.64 opacity. prism-core.css L83-90 defines separate light surface and sidebar effects. PrismSettings.module.css L285-289 has no corresponding multicolor active-tab decoration.",
+          "sha256": "5c5f8b8e5faa7e5529ae90cd9d65b53491334246ba062ba966d9750aac9166bf"
+        },
+        {
+          "startLine": 97,
+          "endLine": 99,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The light hairline pair uses dark ink at 8.5% and 15%. theme-tokens.ts L259-263 maps borders by palette. PrismSettings.module.css L241 and L287 distinguish tab divider and selection borders with Harness levels 1 and 2.",
+          "sha256": "12e26867b7bb5ea9d378aba3cc3cf8ec717a6b1a4a7ecdb076b66c5fa077e4c1"
+        },
+        {
+          "startLine": 100,
+          "endLine": 106,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Light danger, success and warning lower the foreground lightness and retune their translucent fills. theme-tokens.ts L137-139, L173-175 and L289-291 maps Crystal and Alabaster state colors. PrismSettings.module.css L459-462 consumes warning ink without a paired soft background.",
+          "sha256": "2283870068e761a4dba273cda37a77b3935c14a9e7f2d1b0a8a532c52ce6e8f1"
+        },
+        {
+          "startLine": 107,
+          "endLine": 110,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/styles/prism-core.css",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The light Dock reduces shadow depth and sets 18px blur with 1.10 saturation. prism-core.css L83-88 defines light surface and glass shadows. PrismSettings.module.css L1-13 leaves outer elevation and filtering to the native settings container.",
+          "sha256": "18f00013430ea8f05f7cbbb026e241a544116d52700f4ba032e6a666b40d2a25"
+        },
+        {
+          "startLine": 111,
+          "endLine": 116,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "Cobalt overrides the default accent, soft tint and edge at hue 255. theme-tokens.ts L194-196 maps dark Cobalt to #669DF6 with foreground and link colors. prism-core.css L210-217 adds a blue sidebar pill and glow. Settings has no dedicated Cobalt edge at 72% alpha.",
+          "sha256": "08e38acab3e47c3baf9e1884791028961f7e07a5552cc070e7f4d93ba354e9b8"
+        },
+        {
+          "startLine": 117,
+          "endLine": 120,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "Light Cobalt lowers lightness to 0.45 and uses 13% tint and 82% edge opacity. theme-tokens.ts L196, L245-247 and L264-272 route #2563EB, white ink and #1D4ED8 to Harness roles. The soft and edge opacities are not part of that map.",
+          "sha256": "c6684f4c001aadfb98d9ce72e403f2e7e73224ec52671e3053d4e66a5831dd2f"
+        },
+        {
+          "startLine": 121,
+          "endLine": 125,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/styles/prism-core.css",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Light Cobalt adds a white-to-blue blade, glow and cyan-to-blue top sheen. prism-core.css L219-221 sets a blue-to-indigo sidebar pill. PrismSettings.module.css L285-289 gives the selected tab a plain layer and border. The three Dock decorations are missing there.",
+          "sha256": "ace85a28bf104f13b999613d573acba149dfa345260e3b8b071577a946abec91"
+        },
+        {
+          "startLine": 126,
+          "endLine": 130,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "Iris sets a violet accent at hue 292 with a 16% wash and 72% edge. theme-tokens.ts L198-200 defines dark #A58AF8, its foreground and link. prism-core.css L223-230 supplies a violet sidebar gradient and glow without reproducing the settings tint and edge pair.",
+          "sha256": "c6b8ac6366d06cb1d96be99633077a05937d0bdb56ec9705ede6dc9360772a35"
+        },
+        {
+          "startLine": 131,
+          "endLine": 134,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "The light Iris triplet keeps hue 292 and increases the edge chroma to 0.16. theme-tokens.ts L200 and L264-272 use #7C3AED as brand with white foreground. Harness receives a separate link color but no Iris soft or edge alias.",
+          "sha256": "2180f13da70a926b50c7a7cdffe11f8847c3ef681a151a917d44c29770c441c1"
+        },
+        {
+          "startLine": 135,
+          "endLine": 139,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/styles/prism-core.css",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Light Iris moves the blade and top sheen from violet toward pink with a hue 294 glow. prism-core.css L232-234 changes the light sidebar pill to a violet gradient. PrismSettings.module.css L285-289 lacks the white center sheen, blade and glow on the tab.",
+          "sha256": "8f49a23e2bb5ff8f62bd3ad3a0090dec9251df80a533b7a6cc4595f991f1cd57"
+        },
+        {
+          "startLine": 140,
+          "endLine": 144,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "Amber uses hue 80 with a brighter edge than the main accent. theme-tokens.ts L202-204 maps dark Amber to #F2B84B and dark foreground. prism-core.css L236-243 supplies gold and orange decoration for the sidebar. The Dock edge and soft fill remain separate upstream roles.",
+          "sha256": "bf09bf1e91b1a85ed2d821f7bf030fa6f5c2b22fb875842e827c594a0dda88b8"
+        },
+        {
+          "startLine": 145,
+          "endLine": 148,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "Light Amber shifts hue from 80 to 72 with 13% tint and 82% edge opacity. theme-tokens.ts L204 and L264-272 give the brand #B45309 and white foreground. Harness does not receive the two translucent variants.",
+          "sha256": "8dfb4697311c0c23abeb3ccbcaebd29ee55922c1ab145749e4317f3f279c6fa1"
+        },
+        {
+          "startLine": 149,
+          "endLine": 153,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/styles/prism-core.css",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Light Amber runs the blade from white through yellow to orange and centers a white sheen between warm stops. prism-core.css L245-247 changes the sidebar pill to gold and brown. PrismSettings.module.css L285-289 has no Amber blade, glow or top sheen.",
+          "sha256": "f74c3cedce72f39718589791cd112f0acb42a0989a624600232a614dc8b49e59"
+        },
+        {
+          "startLine": 154,
+          "endLine": 158,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "Mono reduces chroma to 0.01 and lowers dark soft and edge alpha to 14% and 65%. theme-tokens.ts L206-208 supplies dark #D4D7E0. prism-core.css L249-260 scales Prism strength by 0.32 and neutralizes sidebar colors. That multiplier does not implement the two Dock opacities.",
+          "sha256": "86257d26c73be4da9508d713532bbb35a61b3c81a40df8d9b0aa74c0af237173"
+        },
+        {
+          "startLine": 159,
+          "endLine": 162,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "Light Mono uses a low-chroma accent at lightness 0.32, 11% wash and 72% edge. theme-tokens.ts L208 and L264-272 map the light choice to #334155 with #F8FAFC foreground. The native map has no equivalent translucent Mono pair.",
+          "sha256": "3e177f76dccc0e3e686bdcb776cca14d8ae272c7d42e6e19830f932931815053"
+        },
+        {
+          "startLine": 163,
+          "endLine": 167,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/styles/prism-core.css",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The light Mono blade changes its middle stop to 50%, reduces glow to 45% and softens the sheen shoulders. prism-core.css L262-270 adjusts the light pill, rim and selected SVG styling. PrismSettings.module.css L285-289 has no matching neutral blade or sheen.",
+          "sha256": "9392daf2c893256ed125518c8e1d3519119854cf58f29f422b51b22eda568e82"
+        },
+        {
+          "startLine": 168,
+          "endLine": 178,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "The host and neutral dark selectors desaturate five surfaces while leaving hover and focused recesses unchanged. theme-tokens.ts L315-334 preserves native backgrounds for Host even with an explicit accent. prism-core.css L186-198 derives tones from body aliases, with no separate neutral selector or fixed near-gray ladder.",
+          "sha256": "add12f1c255d40fdf8f01388306bd60f59ca7ee72483bc3ef961ca15198ca554"
+        },
+        {
+          "startLine": 179,
+          "endLine": 186,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "The warm dark selector tints the rail, glass, solid panel, group and recess at hue 70. theme-tokens.ts L82-93 and L336-342 select WARM_DARK. prism-core.css L155-169 sets warm tones for native surfaces. The grouped Dock opacity ladder is absent.",
+          "sha256": "2a22f07cd12a8e0a8c13fbeabae770b6c1f659fba938d2fef84699ff54f847fc"
+        },
+        {
+          "startLine": 187,
+          "endLine": 192,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "Only warm dark with Follow replaces the accent triplet at hue 72. theme-tokens.ts L98, L245-247 and L318-342 leave WARM_DARK primary #D97757 in effect for Follow and let an explicit accent win. The native palette has no matching warm edge and wash pair.",
+          "sha256": "d2277381df629bcc4eb730311f6be222ad69994848911a3620ece95a3cae9d4b"
+        },
+        {
+          "startLine": 193,
+          "endLine": 202,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "The light Alabaster and warm paper selectors retint seven surfaces, including group hover and focused recesses. theme-tokens.ts L154-165 and L336-342 select ALABASTER_LIGHT for Warm or Obsidian with Alabaster. prism-core.css L170-184 sets paper tones. Host keeps its own layers and there is no separate warm paper attribute.",
+          "sha256": "0b0b3d48a590eac21cca0f50a7bb1bba0001003d354ff3283df4067780d6ba66"
+        },
+        {
+          "startLine": 203,
+          "endLine": 205,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Both paper selectors warm the two hairlines independently of accent. theme-tokens.ts L154-165 and L259-263 supply Alabaster borders to the native divider and header in PrismSettings.module.css L241 and L125. These aliases do not reproduce the two OKLCH alpha values.",
+          "sha256": "5f6dfd530f092cd825f63eddc3c988b3672ec3ec68ae5dc42d22eb3898601ee7"
+        },
+        {
+          "startLine": 206,
+          "endLine": 212,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "The paper variants use hue 42 only for Follow. theme-tokens.ts L170, L245-247 and L336-342 give Alabaster the default #B54D28 brand and honor explicit accents. They do not supply separate 12% paper wash and 80% edge tokens.",
+          "sha256": "09ccdb44fc6a6ae04c98f507863e26ff9aef2d944043a8086f09e87948999d9e"
+        },
+        {
+          "startLine": 213,
+          "endLine": 219,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The active Wallpaper tab lowers lightness for four surfaces on the Dock itself. PrismSettingsSection.tsx L682, L4312 and L4493 renders WallpaperGallery under Beta and All. PrismSettings.module.css L845-853 uses the base background. Opening the gallery does not switch the whole panel to a darkroom palette.",
+          "sha256": "c2b98de6034e653972b5f9bf4cb6aa62653ad47da00450e9dc0759e428dc1246"
+        },
+        {
+          "startLine": 220,
+          "endLine": 226,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Light Wallpaper mode replaces the same four surfaces with a lighter set of paper tones. PrismSettingsSection.tsx L2487-2491 marks the selected tab on its button. PrismSettings.module.css L901-922 styles gallery cards and selection locally. No light wallpaper-tab rule replaces the surrounding group and recess colors.",
+          "sha256": "f2bc017cf1bdd2b0867a87d91b3ea4757bce7412d6b9cf9debfe9e9cc87a8cc1"
+        },
+        {
+          "startLine": 227,
+          "endLine": 233,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The explicit solid glass selector disables both backdrop filters and switches the Dock to its solid fill. theme-tokens.ts L412-414 records motion and performance on the root. PrismSettings.module.css L1-13 has no Dock glass switch. The theater backdrop at L59-62 is a separate surface.",
+          "sha256": "18d896159352c63168b941a4827d461c5fbcd499a650b961ba7d9209834a8f78"
+        },
+        {
+          "startLine": 234,
+          "endLine": 241,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The reduced transparency media query independently removes both filters and sets the solid background. PrismSettings.module.css L59-62 defines a theater backdrop and L354 handles reduced motion on a switch. There is no corresponding reduced transparency rule in the settings module. Harness may apply its own policy.",
+          "sha256": "1f9c4e86dc62310d4370e7e633491158360b2ed66372c9c295c0b1fb3b95c52a"
+        },
+        {
+          "startLine": 242,
+          "endLine": 248,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The Dock enumerates host, layout, form, text, disclosure and graphics elements for border-box sizing. PrismSettings.module.css L45-48, L177-179, L441-445 and L1062-1074 set border-box on specific elements and narrow controls. Other descendants rely on their own rules or the host stylesheet without a matching section-wide reset.",
+          "sha256": "a26969e62a16453327882d06fc34a24967398afd6521e1f8765c31f31dae84fb"
+        },
+        {
+          "startLine": 249,
+          "endLine": 254,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Dock form controls inherit family, size and color. PrismSettings.module.css L18 and L177-187 apply the panel size to selected classes and inherit the search font. Selects and text fields use label aliases at L398-415. Editors choose code fonts at L441-452 and L1118-1129.",
+          "sha256": "f84d66d999fb889293b1ca6a6a5b5f2a3b0a77ea9d358425b0a06aa98a8b4e2f"
+        },
+        {
+          "startLine": 255,
+          "endLine": 261,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Dock buttons start transparent and borderless with zero padding and a pointer cursor. PrismSettings.module.css L266-278, L367-378 and L424-435 give tabs, segments and actions a pointer and specific padding. Tabs reserve a border and actions have a layer fill.",
+          "sha256": "9012f626a34dcb196e19a76d4db58207f681605b7454c59e94ce7db7d253bf47"
+        },
+        {
+          "startLine": 262,
+          "endLine": 272,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "The Dock gives buttons, form fields, summaries and every tabindex target a 2px accent outline with 2px offset. PrismSettings.module.css L201-204 and L259-264 specify similar rings for search and tabs. prism-core.css L2606-2629 also defines a 1px general cue and an inset textarea ring. Uniform width, contrast and visibility after the cascade remain unverified.",
+          "sha256": "2abced3d03a03120f20ced2ab9eef938f0a8aaa1085974d635a5ceb1b9524461"
+        },
+        {
+          "startLine": 273,
+          "endLine": 277,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "The no-transitions host class suppresses transitions on the Dock, groups and rail together. PrismSettings.module.css L349-354 removes the switch thumb transition for reduced motion. prism-core.css L4-8 defines easing curves. Neither implements the Dock class switch for settings containers.",
+          "sha256": "9bc10cadb50a4bb55235b398a662b3912ce9c536cce1aa8cf7fb490b75af74f7"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/theme-tokens.client.spec.ts",
+    "tests/settings-accessibility.client.spec.tsx",
+    "tests/native-appearance.client.spec.tsx",
+    "tests/appearance-search.client.spec.tsx",
+    "tests/wallpaper-gallery-filter.client.spec.tsx"
+  ],
+  "limits": [
+    "Only vendor/prism-dock/dock-tokens.css from beta.10 contributes hashes. The whole-file digest covers the raw Git blob. Segment digests cover inclusive one-based lines joined by LF with no added final LF. Each blank line belongs to one range.",
+    "Harness owns the settings container, its placement and its active color scheme. Prism supplies token overrides and scoped controls. Sidebar gradients and the mascot dialog illustrate separate uses of color and blur. They do not establish matching decoration on the settings panel.",
+    "No active consumer means the native Prism settings section lacks a counterpart for that specific Dock selector. The scope excludes other Harness surfaces, user CSS and the behavior of the operating system.",
+    "The validation paths identify related test source for token values, control states, typography, navigation and gallery selection. No tests, build, browser or Host ran for this source review."
+  ],
+  "installedValidation": {
+    "status": "not-run",
+    "scope": "Static comparison of the pinned CSS with the current native settings implementation. Rendered colors, contrast, focus visibility and transition behavior remain unverified.",
+    "remaining": [
+      "Compare Obsidian, Warm and Host with both light presets, Follow and all four explicit accents. Sample selected segments, borders, soft state fills and text contrast after compositing.",
+      "Check keyboard focus on tabs, form fields, summaries and custom focus targets at narrow widths and with custom fonts. Inspect the final outline and clipping after host styles apply.",
+      "Compare the gallery and surrounding panel in both schemes. Check reduced transparency independently from reduced motion and inspect solid surfaces and transitions during theme changes."
+    ]
+  }
+}

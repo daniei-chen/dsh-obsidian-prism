@@ -17,6 +17,12 @@ const cover = { ...video, id: '12', mediaId: 'still', title: 'Pines', kind: 'cov
 const scene = { ...video, id: '13', mediaId: 'poster', title: 'Ocean', kind: 'scene', tags: ['Sunset'] }
 const catalog = { ok: true, root, version: 8, items: [video, scene, cover] }
 const local = { id: '11', name: 'Forest', path: 'D:/Night/forest.png', kind: 'image', addedAt: 1 } as const
+const restoreSpies: Array<() => void> = []
+const restoredCopy: Array<[ComponentProps<typeof WallpaperGallery>['locale'], string]> = [
+  ['zh-CN', '已恢复最近壁纸'], ['zh-TW', '已恢復最近桌布'], ['en', 'Recent item restored'],
+  ['ja', '最近の壁紙を復元しました'], ['ko', '최근 배경화면을 복원했습니다'], ['es', 'Elemento reciente restaurado'],
+  ['fr', 'Élément récent restauré'], ['de', 'Letztes Element wiederhergestellt'], ['tr', 'Son öğe geri yüklendi'],
+]
 
 function mount(overrides: Partial<ComponentProps<typeof WallpaperGallery>> = {}) {
   const props: ComponentProps<typeof WallpaperGallery> = {
@@ -35,9 +41,66 @@ const cards = () => Array.from(document.querySelectorAll<HTMLElement>('[data-pri
   node => node.dataset.prismWallpaperGalleryCard)
 const search = (value: string) => fireEvent.change(screen.getByRole('searchbox'), { target: { value } })
 
-afterEach(() => { cleanup(); rpc.mockReset() })
+afterEach(() => {
+  cleanup()
+  rpc.mockReset()
+  for (const restore of restoreSpies.splice(0)) restore()
+  vi.useRealTimers()
+})
 
 describe('wallpaper gallery filters', () => {
+  it.each(restoredCopy)('shows the successful restore notice in %s', (locale, expectedCopy) => {
+    const gallery = mount({ locale, library: { recent: [], favorites: [] }, undo: { token: 'undo-11', id: local.id } })
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-prism-wallpaper-gallery-undo] button')!)
+    expect(document.querySelector('[data-prism-wallpaper-gallery-restored]')).toBeNull()
+
+    gallery.update({ library: { recent: [local], favorites: [] }, undo: undefined })
+    expect(document.querySelector('[data-prism-wallpaper-gallery-restored]')?.textContent).toBe(expectedCopy)
+  })
+
+  it('does not show a restore notice when the restore does not update the library', () => {
+    const gallery = mount({ library: { recent: [], favorites: [] }, undo: { token: 'undo-11', id: local.id } })
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-prism-wallpaper-gallery-undo] button')!)
+    gallery.update({ library: { recent: [], favorites: ['builtin:obsidian-caustics'] } })
+    expect(document.querySelector('[data-prism-wallpaper-gallery-restored]')).toBeNull()
+    expect(document.querySelector('[data-prism-wallpaper-gallery-undo]')).toBeTruthy()
+  })
+
+  it('restarts the success timer so an older restore cannot clear a newer notice', () => {
+    vi.useFakeTimers()
+    const second = { ...local, id: '22', name: 'Second', path: 'D:/Night/second.png' }
+    const gallery = mount({ library: { recent: [], favorites: [] }, undo: { token: 'undo-11', id: local.id } })
+    const clickUndo = () => fireEvent.click(document.querySelector<HTMLButtonElement>('[data-prism-wallpaper-gallery-undo] button')!)
+    clickUndo()
+    gallery.update({ library: { recent: [local], favorites: [] }, undo: undefined })
+    act(() => vi.advanceTimersByTime(5_000))
+
+    gallery.update({ undo: { token: 'undo-22', id: second.id } })
+    clickUndo()
+    gallery.update({ library: { recent: [local, second], favorites: [] }, undo: undefined })
+    act(() => vi.advanceTimersByTime(1_000))
+    expect(document.querySelector('[data-prism-wallpaper-gallery-restored]')).toBeTruthy()
+    act(() => vi.advanceTimersByTime(4_999))
+    expect(document.querySelector('[data-prism-wallpaper-gallery-restored]')).toBeTruthy()
+    act(() => vi.advanceTimersByTime(1))
+    expect(document.querySelector('[data-prism-wallpaper-gallery-restored]')).toBeNull()
+  })
+
+  it('clears a pending restore notice timer when the gallery unmounts', () => {
+    vi.useFakeTimers()
+    const setTimeoutSpy = vi.spyOn(window, 'setTimeout')
+    const clearTimeoutSpy = vi.spyOn(window, 'clearTimeout')
+    restoreSpies.push(() => setTimeoutSpy.mockRestore(), () => clearTimeoutSpy.mockRestore())
+    const gallery = mount({ library: { recent: [], favorites: [] }, undo: { token: 'undo-11', id: local.id } })
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-prism-wallpaper-gallery-undo] button')!)
+    gallery.update({ library: { recent: [local], favorites: [] }, undo: undefined })
+    const timeoutIndex = setTimeoutSpy.mock.calls.findIndex(([, delay]) => delay === 6_000)
+    const restoreTimer = setTimeoutSpy.mock.results[timeoutIndex]?.value
+    expect(restoreTimer).toBeDefined()
+    cleanup()
+    expect(clearTimeoutSpy).toHaveBeenCalledWith(restoreTimer)
+  })
+
   it('separates media, cover and scene results without writing the saved Workshop preference', async () => {
     rpc.mockResolvedValue(catalog)
     const gallery = mount({ steamRoot: root, steamFilter: 'scene' })

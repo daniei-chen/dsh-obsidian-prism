@@ -84,7 +84,89 @@ describe.skipIf(!executablePath)('native conversation horizon', () => {
     }, { png, seatTop: position.seatTop })
   }
 
+  it('gives a focused native card its own surface back when restyling is switched off', async () => {
+    const card = page.locator('[data-composer-card]')
+    await page.addStyleTag({ content: '[data-composer-card]:focus-within { --ag-cs-composer-bg: white; background: linear-gradient(white, silver) #eff3fa; backdrop-filter: none }' })
+    await page.locator('textarea').focus()
+    const surface = () => card.evaluate(el => {
+      const style = getComputedStyle(el)
+      return [style.backgroundColor, style.backgroundImage, style.backdropFilter]
+    })
+    const native = await surface()
+    expect(native[1]).toContain('linear-gradient')
+    await page.evaluate(() => document.documentElement.dataset.agCsComposer = 'on')
+    expect(await surface()).toEqual(['color(srgb 1 1 1 / 0.78)', 'none', 'blur(8px)'])
+    await page.evaluate(() => document.documentElement.dataset.agCsComposer = 'off')
+    expect(await surface()).toEqual(native)
+    expect(await page.locator('textarea').evaluate(el => el === document.activeElement)).toBe(true)
+  })
+  it('respects the dark native fill and restores it during route gaps even while the canvas survives', async () => {
+    const result = await page.evaluate(() => {
+      const root = document.documentElement
+      root.dataset.agCsComposer = 'on'
+      root.dataset.agCsTheme = 'dark'
+      const content = document.querySelector<HTMLElement>('[data-conversation-content]')!
+      const card = document.querySelector<HTMLElement>('[data-composer-card]')!
+      card.style.setProperty('--ag-cs-composer-bg', 'initial')
+      card.style.setProperty('--dsw-specific-input-major', 'rgb(20, 30, 50)')
+      const read = () => {
+        const style = getComputedStyle(card)
+        const ctx = document.createElement('canvas').getContext('2d')!
+        ctx.fillStyle = style.backgroundColor
+        ctx.fillRect(0, 0, 1, 1)
+        return { rgba: [...ctx.getImageData(0, 0, 1, 1).data], blur: style.backdropFilter }
+      }
+      const active = read()
+      content.dataset.contentPhase = 'loading'
+      const loading = read()
+      content.dataset.contentPhase = 'active'
+      return { active, loading, restored: read() }
+    })
+    expect(result.active.blur).toBe('blur(8px)')
+    result.active.rgba.forEach((value, i) => expect(Math.abs(value - [20, 30, 50, 199][i]!)).toBeLessThanOrEqual(1))
+    expect(result.loading).toEqual({ rgba: [20, 30, 50, 255], blur: 'none' })
+    expect(result.restored).toEqual(result.active)
+  })
   const red = [255, 0, 0], blue = [0, 0, 255], green = [0, 255, 0]
+
+  it('lets the horizon through the editor surface only for ordinary live chats', async () => {
+    await page.evaluate(() => {
+      const root = document.documentElement
+      root.dataset.agCsComposer = 'on'
+      root.style.setProperty('--ag-cs-composer-bg', 'white')
+      root.style.setProperty('--ag-cs-sheen', 'linear-gradient(white, white)')
+      document.querySelector('textarea')!.style.background = 'transparent'
+      const scroll = document.querySelector<HTMLElement>('[data-conversation-scroll]')!
+      const height = scroll.querySelector('[data-composer-seat]')!.getBoundingClientRect().height
+      scroll.style.setProperty('--dsh-composer-height', `${height}px`)
+    })
+    const card = page.locator('[data-composer-card]')
+    const initial = (await sample(0)).input
+    expect(initial[2]).toBeGreaterThan(240)
+    expect(initial[1]).toBeGreaterThan(165)
+    await paintHorizon('cyan')
+    expect((await sample(0)).input[1] - initial[1]).toBeGreaterThan(25)
+    const view = page.locator('[data-slot="conversation.view"]')
+    const readSurface = () => card.evaluate(el => {
+      const style = getComputedStyle(el)
+      return [style.backgroundColor, style.backgroundImage, style.backdropFilter]
+    })
+    const activeSurface = await readSurface()
+    await view.evaluate(el => el.setAttribute('data-conversation-composer-overlay', ''))
+    expect((await sample(0)).input).toEqual([255, 255, 255])
+    const opaque = await readSurface()
+    expect(opaque).toEqual(['rgb(255, 255, 255)', expect.stringContaining('linear-gradient'), 'none'])
+    await view.evaluate(el => el.removeAttribute('data-conversation-composer-overlay'))
+    expect(await readSurface()).toEqual(activeSurface)
+    await page.evaluate(() => document.documentElement.dataset.agPrismWallpaper = 'on')
+    expect(await readSurface()).toEqual(opaque)
+    expect((await sample(0)).input).toEqual([255, 255, 255])
+    await page.evaluate(() => { delete document.documentElement.dataset.agPrismWallpaper })
+    expect(await readSurface()).toEqual(activeSurface)
+    await page.locator('.ag-cs-conv-aura-host').evaluate(el => el.remove())
+    expect(await readSurface()).toEqual(opaque)
+    expect((await sample(0)).input).toEqual([255, 255, 255])
+  })
 
   it('keeps the fade anchored to the sticky input while scrolling down and back up', async () => {
     for (const top of [0, 540, 1170, 1296, 260]) {

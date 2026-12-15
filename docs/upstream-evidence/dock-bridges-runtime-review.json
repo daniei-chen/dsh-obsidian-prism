@@ -1,0 +1,769 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/prism-dock/dock-bridges.js",
+      "bytes": 32514,
+      "lines": 228,
+      "sha256": "ced47095f361aff2b9aa3e360ea86be635faf8ba0033ae395ee65a826e84613e",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 2,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/store.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The factory publishes one bridge object on the root, a distinct window and CommonJS. client.tsx L159-163 and L573-625 obtain the ui-prism form and register a settings.section with a store and explicit actions. This entry does not install __agPrismDockBridges.",
+          "sha256": "8d299b042a54258f6f423647672c282b5f3493dbc1def689664ff617ee11476a"
+        },
+        {
+          "startLine": 3,
+          "endLine": 4,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/wallpaper-theme-pause.ts"
+          ],
+          "mapping": "The helpers distinguish records, functions, strings, finite numbers, cross-realm errors, loose layer nodes and stricter element/text/fragment content. They clear timers defensively and resolve an injected window and document. PrismSettingsSection.tsx L1171-1198 uses refs and host.ownerDocument; wallpaper-theme-pause.ts L36-45 and L67-72 use an injected document and owned timer.",
+          "sha256": "3749dd44b28a009b90191eaab9090c002c2d374ffeabb9dee779163e620c630a"
+        },
+        {
+          "startLine": 5,
+          "endLine": 7,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/schema.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "eqVal treats nullish values strictly, rejects non-finite numbers, matches boolean/on/off spellings and tolerates 1e-6 when one operand is numeric. schema.ts L671-687 and L884-894 normalize stored values first, also accepting 1/0 for booleans. PrismSettingsSection.tsx L696-700 uses Object.is for ordinary fields and L1890-1894 uses strict equality for wallpaper resets, without that numeric tolerance.",
+          "sha256": "ce5cce0d4558cd3ab314c46c34c132232f84e045801a3f4a112429dba33845e7"
+        },
+        {
+          "startLine": 8,
+          "endLine": 10,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "sa and sas skip unchanged string attributes; isPrev checks a common parent and immediate adjacency, with an array fallback. theme-tokens.ts L397-405 also compares before writing. React owns control order, for example the search input and conditional clear button in PrismSettingsSection.tsx L2363-2392.",
+          "sha256": "fb4e65ba8dec06c0e32f97f39249f72a9d864385e5c72c6411e1d8075614221a"
+        },
+        {
+          "startLine": 11,
+          "endLine": 12,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "tx rejects a throwing, blank or key-echoing translation and uses the supplied text or key. The elision-marked SK/EF table indexes English shell defaults. PrismSettingsSection.tsx L678 and L2363-2409 use typed labels for search, filters and reset; i18n.ts L5421-5423 indexes the selected dictionary directly.",
+          "sha256": "b14e0f55ec4bdd6c9ab636cd5d1fe8b3ed5c1960a1469101bedce7d25907fa8f"
+        },
+        {
+          "startLine": 13,
+          "endLine": 14,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/NativeStorageSettings.tsx"
+          ],
+          "mapping": "ka expands prefixed aliases for wallpaper, AI, system and module keys; KA also maps common actions, disable errors and first-run hints. Native tabs have their own keys in PrismSettingsSection.tsx L128-139. L1226-1235 explicitly remaps stage labels; NativeStorageSettings.tsx L134-135 selects a separate copy table. There is no general Dock key adapter here.",
+          "sha256": "eaeb16f619d5b36ae9c7e16b4ef3e6097357006f21c6c95576fc4aa86a04a285"
+        },
+        {
+          "startLine": 15,
+          "endLine": 16,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "C9 supplies common state/edit labels and system install, uninstall and release-channel labels using nine locale indices. i18n.ts L5367-5377 covers the same locales by code. PrismSettingsSection.tsx L4534 uses onLabel/offLabel and PrismPluginTab.tsx L177-197 uses release-specific button text. Matching locale sets do not establish identical strings or actions.",
+          "sha256": "5f8a8f1e884320c2c746bac1a0b72fe08748c37a7eb890f01ad25bd75b13cbbf"
+        },
+        {
+          "startLine": 17,
+          "endLine": 18,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/client.tsx",
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "nLang uses explicit input or the Prism root language, navigator, document lang and zh-CN, delegating to an optional core normalizer. rLang also reads nested language/lang. client.tsx L351 and L372-374 pair settings.language with the active Harness locale. i18n.ts L5390-5413 recognizes regional and named aliases and defaults to English; schema.ts L708-716 separately migrates saved values.",
+          "sha256": "f9e547dd308958517eb8aa6c2970e337c8c429b18d852efd029fccded67b00dd"
+        },
+        {
+          "startLine": 19,
+          "endLine": 24,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/store.ts"
+          ],
+          "mapping": "mkTr reads the current language, distinguishes variables from fallback text and tries C9 before aliased external packs, translation functions or dictionaries. store.ts L86-90 synchronizes the locale. PrismSettingsSection.tsx L423-426 and L678 capture the store locale on render and look up local typed keys without external global packs.",
+          "sha256": "6384c5cc421225d3201c2ffbbe75abfe005e58da9668d340c1198d73fb6b5050"
+        },
+        {
+          "startLine": 25,
+          "endLine": 32,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Unresolved text falls through shell English or an English pack, shared UI strings, explicit fallback and the original key. The translator replaces every supplied placeholder and gT prefers an injected translator. translatePrism at i18n.ts L5421-5423 returns the raw entry; individual callers replace {parent}, {n} and {count} at PrismSettingsSection.tsx L763-764, L3465 and L4301.",
+          "sha256": "a7aa7eed1c930c635809c713a0a695d2cbfa6b3f70d7a10107d5592bf4e59d46"
+        },
+        {
+          "startLine": 33,
+          "endLine": 36,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/wallpaper-theme-pause.ts"
+          ],
+          "mapping": "DP and BA classify properties and mirrored boolean attributes. cEl captures the document and appends a text node or falls back to textContent. The native settings page uses JSX, while wallpaper-theme-pause.ts L37-48 creates a div, status span and button and assigns textContent directly.",
+          "sha256": "b85f07f75b9acdd0f3dadb91fa8539c4b072729ff0e34097cfbe91b4d84ffd1c"
+        },
+        {
+          "startLine": 37,
+          "endLine": 46,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/wallpaper-theme-pause.ts"
+          ],
+          "mapping": "The child appender skips null and booleans, flattens arrays, appends only factory-registered objects as nodes and stringifies other children. Each new element enters SAFE_EL. PrismSettingsSection.tsx L4261-4268 renders error strings as React children; wallpaper-theme-pause.ts L39-62 appends only nodes it constructs. Neither path requires the factory registry.",
+          "sha256": "6d5331d488e78a75151ea006526e54510a9ed0f4db80a1cf92fd9ffd4721511b"
+        },
+        {
+          "startLine": 47,
+          "endLine": 59,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/wallpaper-theme-pause.ts"
+          ],
+          "mapping": "The attribute loop skips null/false, handles class, text, style, camel-case dataset, listeners, selected properties and boolean attributes before appending children. PrismSettingsSection.tsx L3446-3458 binds className, data attributes, controlled value, disabled and onChange in JSX. wallpaper-theme-pause.ts L45-60 sets dataset and a one-shot click listener directly.",
+          "sha256": "e48915f7e55674df17d35e5e08edb7f35a7bd4eab376db226fc3f610ea131af6"
+        },
+        {
+          "startLine": 60,
+          "endLine": 62,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/prism-api.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/NativeStorageSettings.tsx"
+          ],
+          "mapping": "mkRpc indexes pending requests by increasing ID. resolve delegates unknown IDs to the previous resolver, clears known timers and turns non-record replies into invalid_response. prism-api.ts L126-153 returns the fetch result as typed JSON. Consumers validate separately: PrismSettingsSection.tsx L1855-1869 checks ok, while NativeStorageSettings.tsx L147-150 checks the storage shape.",
+          "sha256": "2cf0b4b775cad1bf967c15525d61d094af59662f6d6d7a628db43f9e1b7cf845"
+        },
+        {
+          "startLine": 63,
+          "endLine": 66,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/prism-api.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "An absent function yields bridge_offline. The Dock reads timeoutMs from the payload, profile or draft. Three LLM actions default to 30 s and allow a 5 s margin over a positive requested time, with a bridge minimum. Others use the bridge default or at least 1 s; the explicit budget caps at 135 s. prism-api.ts L65-68 and L104-126 forward a signal without a default deadline. The machine route timer in thought-proxy.ts L1054-1066 is narrower.",
+          "sha256": "66cd1ab05d691dfe41f0962d11d6c9f124c29d6cdde7ef57a73237df8f8d8b92"
+        },
+        {
+          "startLine": 67,
+          "endLine": 69,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/prism-api.ts",
+            "src/theme/client/runtime/settings-mutation-lane.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Each timeout removes the pending entry and settles it as rpc_timeout. In PrismSettingsSection.tsx L1844-1848 a wallpaper save awaits the HTTP response. settings-mutation-lane.ts L54-64 chains later operations after settlement and aborts at disposal. An unresolved fetch can hold up subsequent queued edits; rejection recovery alone does not bound the wait.",
+          "sha256": "d8ea36e2c9a78eb118adc6b2935c4bbfadfb910d871c3d1f8bc189223746f3fd"
+        },
+        {
+          "startLine": 70,
+          "endLine": 74,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/client/runtime/service-settings-revisions.ts"
+          ],
+          "mapping": "The JSON call carries id, action, an optional positive finite clientEpoch and an object payload. Thenables and throws feed the resolver. PrismSettingsSection.tsx L1383-1405 and L1844-1869 send action and params with expectedRevision and mutationId. prism-gateway.ts L343-362 parses POST bodies; service-settings-revisions.ts L42-92 tracks generations and accepted writes rather than a global resolver ID.",
+          "sha256": "96707aca31be4d6ee5ee2e694c1f2ed4372039fbcef109db94f8b7abc917a557"
+        },
+        {
+          "startLine": 75,
+          "endLine": 78,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/settings-mutation-lane.ts",
+            "src/theme/client/runtime/service-runtime-sync.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "dispose clears each outstanding timer and resolves pending calls as bridge_disposed. The bridge exposes call, resolve, isOnline and dispose, optionally attaching window slots. client.tsx L253-256 registers cleanup for service reads and the write queue. service-runtime-sync.ts L18-24 and L49-52 cancel reads; settings-mutation-lane.ts L54-64 aborts the lifetime and skips queued work. There is no common offline result object.",
+          "sha256": "5e5843c4e7750d87b935a7facf7d220ae1f0d2927f8821f59b928bce290e3ee6"
+        },
+        {
+          "startLine": 79,
+          "endLine": 80,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/store.ts"
+          ],
+          "mapping": "gB keeps separate Dock, wallpaper and repo slots per window in a WeakMap. eD lazily makes a 15 s Dock channel and repairs missing window bindings. client.tsx L159-163 and L573-581 and store.ts L66-93 obtain the form and section store from the plugin context. No window resolver needs to be repaired.",
+          "sha256": "67b3d8a04644b2c44366c6bb168e7b76c764d90d53898c5abcfcb7be2ccdd06c"
+        },
+        {
+          "startLine": 81,
+          "endLine": 81,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/settings.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "cD accepts either a context plus action or an action plus payload. It can delegate to callDock or an existing bridge before its own channel. client.tsx L576-599 injects named actions. NativePrismSettings.patch in settings.ts L26-35 handles form edits; PrismSettingsSection.tsx L1389-1391 sends service changes through an explicit route.",
+          "sha256": "f936135d9462987449803402c08516da948a4fa611817a61b216ba40e76262a6"
+        },
+        {
+          "startLine": 82,
+          "endLine": 82,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/wallpaper-hud.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/client/runtime/prism-api.ts"
+          ],
+          "mapping": "cW prefers an external wallpaper bridge, otherwise creating a 20 s per-window caller. PrismSettingsSection.tsx L1844-1848 and wallpaper-hud.ts L152-158 use /prism-api/wallpaper/rpc. prism-gateway.ts L436-440 forwards the operation signal. The HUD supplies a local bridge at L43-54; the settings HTTP path has no matching 20 s deadline.",
+          "sha256": "feab82e6daaddfb254b3fccb608c9dc246429a419a039f2b3267515d5ab2b2e0"
+        },
+        {
+          "startLine": 83,
+          "endLine": 84,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/native-release.ts"
+          ],
+          "mapping": "AB lists managed repository actions. isM checks state, globals, a root attribute and Dock state for Antigravity Dock ownership. client.tsx L171 supplies the Harness plugin manager. native-release.ts L39-52 reads installed bundles by package; no Antigravity ownership flag participates in this path.",
+          "sha256": "637ccd66d6655e60896d74b8e94c5552ada6bc65b49b7077a9158769e9ad034b"
+        },
+        {
+          "startLine": 85,
+          "endLine": 85,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-release.ts",
+            "src/theme/client/ui/PrismPluginTab.tsx"
+          ],
+          "mapping": "cR honors an injected callRepo, blocks the listed actions on a managed Dock, then uses an external function, object or 15 s RPC. native-release.ts L72-105 and L112-169 coordinate checking and installation, recheck the bundle and verify the result. PrismPluginTab.tsx L177-197 presents those operations, without a Dock pull/sync/uninstall dispatcher.",
+          "sha256": "4810314c243c7f89442734e9861e914866e27cd699ba84b3a3739e039fbe1101"
+        },
+        {
+          "startLine": 86,
+          "endLine": 86,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/service-runtime-sync.ts",
+            "src/theme/client/runtime/settings-mutation-lane.ts",
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "dRpc disposes the three cached channels for a window. client.tsx L253-256 ties native service work to plugin teardown. service-runtime-sync.ts L35-52 ignores superseded reads, settings-mutation-lane.ts L64 signals cancellation, and prism-gateway.ts L347-352 and L441-444 track disconnects and release listeners. This does not imply cancellation of a manager installation.",
+          "sha256": "611a51d1c4d4e17da2ea45ac9e0e55a9750ea4b1e844c236c3eda8cf915bcc0a"
+        },
+        {
+          "startLine": 87,
+          "endLine": 88,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "aM tracks one modal per layer. clM distinguishes user cancellation from forced cleanup, clears the children, hides the layer and invokes cancellation. PrismSettingsSection.tsx L1238-1261 disposes its own stage, empties the host and closes the dialog; L4792-4794 maps cancel, close and backdrop clicks to component state.",
+          "sha256": "1d946647aa04001376d6c29590920e9b2709cb4c6c4a47960af794d0f459fe61"
+        },
+        {
+          "startLine": 89,
+          "endLine": 95,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "opM accepts a layer or options object, refuses missing or destroyed hosts and tries to close the current modal before replacement, respecting a veto unless forced. PrismSettingsSection.tsx L1169-1188 checks refs, opens its theater and rejects a late module after cancellation or disconnection. It does not offer a shared layer replacement protocol.",
+          "sha256": "ab190858efcc51459dc9a56ea5df1cf276cdd02e344dea672097760067d0e544"
+        },
+        {
+          "startLine": 96,
+          "endLine": 102,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The Dock retains a current entry, done and busy flags, resolves once and calls onCancel and onClose without double-calling the same function on cancel. tryCan honors busy and onBeforeClose. PrismSettingsSection.tsx L1524-1537 guards profile navigation by destination identity and L3910-3933 blocks controls and Escape while saving. This guard applies to that flow only.",
+          "sha256": "e00d5bd679eed61340704834eaa3bdff92ed266e0e81c0fef8e68260aec72919"
+        },
+        {
+          "startLine": 103,
+          "endLine": 106,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "An initially hidden alert displays formatted errors; the custom builder receives the dialog card and close callback and a thrown error becomes inline text. PrismSettingsSection.tsx L1184-1195 and L1245-1247 catch failed stage loading. L4802-4812 renders a generic alert, retry and a lightweight roster fallback.",
+          "sha256": "43963c389f720ff9cb8732375653554a187c30a88277c6c702366c8f05e0c09d"
+        },
+        {
+          "startLine": 107,
+          "endLine": 115,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The structured branch accepts a DOM body or text, styles action variants and disables the whole action set while an async handler owns closure. Without a handler, primary/danger accepts and other variants cancel. PrismSettingsSection.tsx L3910-3934 renders explicit stay, discard and conditional save-and-leave actions with a shared disabled flag, in a group rather than a modal action factory.",
+          "sha256": "52f2e0a70c6bd988aff444bda63c8af1cc0fce4b1045b768e568ead890ce916f"
+        },
+        {
+          "startLine": 116,
+          "endLine": 120,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Default actions allow optional cancel, danger styling, async confirm, a false return to stay open and a recoverable inline error on rejection. For snapshot restore PrismSettingsSection.tsx L2230-2240 uses window.confirm first, then creates a backup and reports submission or failure in component state. The confirmation itself does not stay open during this work.",
+          "sha256": "f52f4ca690f0a1e3624a485ef5f339ea2d3d894ff0f3e2cb34323891825e0879"
+        },
+        {
+          "startLine": 121,
+          "endLine": 124,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The card has dialog semantics, tabindex -1 and ordered title, body, alert and action nodes. PrismSettingsSection.tsx L4788-4813 uses a native dialog with aria-labelledby, an h2, a close button, optional error controls and a dedicated stage host.",
+          "sha256": "edf4025b9fdd26e095ebc7327bb53a4ebbe8f26de47431e788b2642f9e98b0b6"
+        },
+        {
+          "startLine": 125,
+          "endLine": 131,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Only a direct backdrop hit requests cancellation. The Dock verifies ownership before mounting, focuses the first eligible control or card and attaches close to the promise. PrismSettingsSection.tsx L1174-1181 and L4792-4799 use showModal with an open-attribute fallback and a target check. The profile flow explicitly focuses Stay at L549-552; there is no returned closeable promise for the theater.",
+          "sha256": "a6d950005c08be4df8f2e1a40b05b7fb413df3445c624940d4e0615594346ccd"
+        },
+        {
+          "startLine": 132,
+          "endLine": 136,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-theme-pause.ts",
+            "src/theme/client/runtime/context-menu-btw.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "sTst accepts positional or object options, filters actions and skips a destroyed or absent layer. The minimum explicit duration is 800 ms, otherwise 6 s with actions or 2.8 s without. wallpaper-theme-pause.ts L36-64 uses a 6 s restore action. context-menu-btw.ts L411-425 uses 2.6 s for plain text; the form alert at PrismSettingsSection.tsx L2335 is state-driven.",
+          "sha256": "a8b4e574bddfcfe3ff494d85577f2837c3dd3204d9863f134d6a76d2f3112a19"
+        },
+        {
+          "startLine": 137,
+          "endLine": 141,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-theme-pause.ts",
+            "src/theme/client/runtime/context-menu-btw.ts"
+          ],
+          "mapping": "The Dock owns a timer set, removes a toast once and subtracts elapsed time on pause, keeping at least 800 ms for resume. wallpaper-theme-pause.ts L49-72 cancels the timeout on click or clear. context-menu-btw.ts L421-435 clears its own timer. Neither of these paths preserves the remaining lifetime on hover.",
+          "sha256": "cb7f78741e68669f0fea972a0829553443886690d1d08401ba162fe943fcc6a0"
+        },
+        {
+          "startLine": 142,
+          "endLine": 143,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-theme-pause.ts"
+          ],
+          "mapping": "Action buttons stop propagation, pause expiry and dismiss on completion or exception unless a false result requests resume. wallpaper-theme-pause.ts L42-60 provides a single one-shot Restore button. It disables itself, checks the saved revision, conditionally restores the previous preference and clears only its own toast on completion.",
+          "sha256": "fc2c6d8e2f281d2c68c2ef798b19a3dd0491eab03171797da36ec683feac5162"
+        },
+        {
+          "startLine": 144,
+          "endLine": 147,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-theme-pause.ts",
+            "src/theme/client/runtime/context-menu-btw.ts"
+          ],
+          "mapping": "The Dock adds a translated close button, tone, status role, pointer and mouse hover handlers and an imperative dismiss function. wallpaper-theme-pause.ts L39-64 appends status text and Restore, while context-menu-btw.ts L413-424 appends a polite status. These native notices lack a dedicated close button and hover pause/resume.",
+          "sha256": "779d8968fd7c9e66f666de33d70e398b2427644aebaf2bb90fdba77fd4abe73c"
+        },
+        {
+          "startLine": 148,
+          "endLine": 150,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/prism-update-error.ts"
+          ],
+          "mapping": "EM maps known errors to action IDs and message families. NA identifies navigation actions; ER matches aliases for archive, network, auth, DLC, host and configuration failures. PrismSettingsSection.tsx L212-220 classifies thought diagnostics. prism-update-error.ts L28-49 has a separate update-specific reason table. Neither provides these settings-wide action mappings.",
+          "sha256": "ce276b6242e61233550cf25c3eaee8e6f40feca43a805e3a1e419424cc9ad92b"
+        },
+        {
+          "startLine": 151,
+          "endLine": 151,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/shared/prism-update-error.ts",
+            "src/theme/client/runtime/prism-api.ts"
+          ],
+          "mapping": "mkD formats HTTP status and up to 120 characters of normalized upstreamMessage or detail, masking selected key and bearer patterns. thought-proxy.ts L470-481 and L2269 redact known secrets at the service. prism-update-error.ts L50-56 filters and limits update diagnostics to 600 characters. prism-api.ts L141-151 selects an error string or HTTP fallback, without building that detail tuple.",
+          "sha256": "de62fe7a8686ef5b57411285b55379eceb85378c8ed7d50b0e382db3f8cc0b3d"
+        },
+        {
+          "startLine": 152,
+          "endLine": 152,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/prism-api.ts"
+          ],
+          "mapping": "infE prioritizes a known humanError code, offline/timeout flags, HTTP 401/403/429, direct codes, HTTP errors and alias matches. PrismSettingsSection.tsx L212-220 maps setup, authentication, retry and endpoint hints for the selected diagnosis only. Non-OK responses in prism-api.ts L141-151 throw an Error without preserving status as a separate field.",
+          "sha256": "8899bca516f9e178af363c587335d5c7149e897faf5c23dfea4205dd5b28dce5"
+        },
+        {
+          "startLine": 153,
+          "endLine": 155,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "fmtE preserves a nonblank server-provided what, prefers the supplied actionId and merges missing detail into why and message. PrismSettingsSection.tsx L1371-1381 and L1393-1403 recognize conflicts and one specific missing-key message. Other save failures use the error string or fallback, without the server's what/why/action structure.",
+          "sha256": "9d3ff00c684f89182ae9656c29138251c3cbe94bfc236361b1e91f9e00b1be74"
+        },
+        {
+          "startLine": 156,
+          "endLine": 158,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/prism-update-error.ts",
+            "src/theme/client/ui/PrismPluginTab.tsx"
+          ],
+          "mapping": "Without a supplied explanation, the Dock translates a message family into what, why and action and returns a combined message. PrismSettingsSection.tsx L4261-4268 and L4670-4676 can append service text to operationError. prism-update-error.ts L28-57 and PrismPluginTab.tsx L185-190 give update failures their own reason and diagnostic only.",
+          "sha256": "ab13a006f8c8e284d31c41738a6113f98ce29ebc68f8e4f59e7c523df6e62db1"
+        },
+        {
+          "startLine": 159,
+          "endLine": 162,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "runEA maps key, URL, proxy, ZIP and profile selection actions to tab, subtab and field targets, returning true even when the optional shuttle is absent. PrismSettingsSection.tsx L767-791 focuses search results, L1377-1380 focuses the missing-key input and L4304-4311 links to the thought tab. These are not a common failure-to-field router.",
+          "sha256": "4dd320207f0567650effc03b15801ca9f7c234dc4b335764b6fe3cd8bc667587"
+        },
+        {
+          "startLine": 163,
+          "endLine": 164,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The native-settings and appearance actions call a host bridge, distinguish settings-only fallback from successful navigation and report failed calls. client.tsx L260-271 opens the registered Prism section for a wallpaper handoff. L610-616 injects direct theme and typography actions. Neither implements the original host appearance navigation receipt.",
+          "sha256": "b36d9c63571f4c1f730e3a898b0ac0128286e0ebb49595ccf0939cd2776d8380"
+        },
+        {
+          "startLine": 165,
+          "endLine": 165,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeStorageSettings.tsx"
+          ],
+          "mapping": "copy-archive-path writes a supplied directory to the clipboard or displays the path as a warning. NativeStorageSettings.tsx L140-177 reads and refreshes storage metadata and renders totals and warnings. It has no archive-directory operation or path-copy fallback.",
+          "sha256": "3e415594a53d46a70caad071e1bfb3556e88855713e3452493331067b98f9cc6"
+        },
+        {
+          "startLine": 166,
+          "endLine": 170,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismPluginTab.tsx"
+          ],
+          "mapping": "retry and retry-uninstall call an injected retry handler when present. eAL maps selected actions to specific translations and otherwise falls back to the retry label. PrismSettingsSection.tsx L4802-4809 retries stage loading and PrismPluginTab.tsx L177-180 can repeat an update check. Labels and callbacks belong to the individual controls.",
+          "sha256": "08bd76ec97dbb953af1c4499e159d6b9c4c7fa072bbbc6d2d94a9ac8b900307e"
+        },
+        {
+          "startLine": 171,
+          "endLine": 177,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismPluginTab.tsx"
+          ],
+          "mapping": "shE decides whether to expose a primary action from the path, known action set or supplied callbacks, then sends a default 6.5 s error toast to a layer or context and returns the formatted error. PrismSettingsSection.tsx L4271-4284 renders diagnosis hints as text and L4670-4676 renders a status. These messages do not carry a generated retry or navigation button.",
+          "sha256": "8e5c1aec792d1ca6663a0ca83c8327a151d65aef680fc86f45761d1915835428"
+        },
+        {
+          "startLine": 178,
+          "endLine": 178,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeStorageSettings.tsx"
+          ],
+          "mapping": "fB returns an empty string for nonpositive or nonfinite values and uses powers of 1024 with B, KB, MB and GB and fixed precision. NativeStorageSettings.tsx L124-132 shows a localized unknown for null, formats zero and uses localized binary units up to PiB with at most two fractional digits.",
+          "sha256": "c71d1cc67a73f11bad47120d77a46ad320c50668249a9096e8eb9a65afcc8747"
+        },
+        {
+          "startLine": 179,
+          "endLine": 183,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/MascotRoster.tsx"
+          ],
+          "mapping": "disM rejects empty IDs, calls module-disable and reports errors. Wallpaper, mascot and AI get special handling. PrismSettingsSection.tsx L3441-3445 persists the roster selection, L4519-4535 changes wallpaper.enabled and L3873-3875 disables an individual profile. Those writes have distinct owners and no common module-disable receipt.",
+          "sha256": "97d13bcb5ec810fa24ac2355dc1489ee4358b4fbe27d19ca48ffed234df4162b"
+        },
+        {
+          "startLine": 184,
+          "endLine": 187,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/store.ts"
+          ],
+          "mapping": "After successful disable the Dock runs an optional callback, refreshes from returned config and forces a disabled active slot to a fallback, previous core tab or Appearance. PrismSettingsSection.tsx L128-139 keeps fixed tabs; roster and wallpaper controls remain within Workspace and Beta. store.ts L80-90 synchronizes settings independently of tab selection.",
+          "sha256": "0629ff3b652b9f70075c2047ff0664024f1d90b3b1399a5f8925876924ba427e"
+        },
+        {
+          "startLine": 188,
+          "endLine": 188,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "The token-based undo refreshes config, reopens the slot, calls a hook and distinguishes expired tokens. MascotRoster.tsx L38-58 and L69-72 retain a previous value for 8 s after an acknowledged local disable. Profile undo at PrismSettingsSection.tsx L3935-3948 and recent-item restoration at L4498-4505 use different tokens. wallpaper-service.ts L1325-1336 covers item removal, not turning wallpaper off.",
+          "sha256": "45f3c8587b368d05fe33c0a2e8694185646356779cabfd7dbec7e45c971d37ed"
+        },
+        {
+          "startLine": 189,
+          "endLine": 189,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/NativeStorageSettings.tsx"
+          ],
+          "mapping": "The cleanup action can show cache bytes and file count, requests destructive confirmation and calls a callback or module-disable with clearCache. A failed cleanup keeps confirmation open. PrismSettingsSection.tsx L1807-1818 and L4241-4255 clear suggester and thought caches separately. NativeStorageSettings.tsx L163-177 shows read-only storage sizes. None is the per-module disable cleanup dialog.",
+          "sha256": "194d10866fcecf34c1b9757ed900583ecf9aafda7a50b49ba232e1b1fb25c254"
+        },
+        {
+          "startLine": 190,
+          "endLine": 191,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/wallpaper-theme-pause.ts"
+          ],
+          "mapping": "A successful disable returns its response and posts a 6 s informational toast with the available actions. MascotRoster.tsx L69-72 exposes inline undo. The 6 s action in wallpaper-theme-pause.ts L25-64 restores an opted-in Light transition; PrismSettingsSection.tsx L4529-4532 does not offer that action for manual disable.",
+          "sha256": "1309e34d47250bf986ebbf98ef953cffe7ac93e8e788801b36c3bb708963d4cf"
+        },
+        {
+          "startLine": 192,
+          "endLine": 197,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx"
+          ],
+          "mapping": "bGh accepts two calling conventions, returns a no-op for a missing range and tracks a row, its group, the panel and timer ownership. The controlled inputs in PrismSettingsSection.tsx L4585-4645 and WallpaperOpticsControls.tsx L136-140 do not bind a ghost slider or attach anchor classes.",
+          "sha256": "aa88f90bdcfc48147ca8c0a09f332db45f1457f7ed83bfaa92b9495a8f6b9b3c"
+        },
+        {
+          "startLine": 198,
+          "endLine": 199,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/wallpaper-hud.ts",
+            "src/theme/client/runtime/wallpaper-controller.ts"
+          ],
+          "mapping": "Pointer down records coordinates and cancels pending restoration. Movement of at least 4 px arms a 120 ms timer that checks the open and destroyed state before marking the panel, row and group. The settings ranges at PrismSettingsSection.tsx L4588-4637 have no such drag threshold or delayed dimming. wallpaper-hud.ts L245-248 and wallpaper-controller.ts L153-154 handle a separate peek state.",
+          "sha256": "61fc27258e9aa8db93889d48c09d13d8f6b1ddfcbf91e0e9ea4c643129877046"
+        },
+        {
+          "startLine": 200,
+          "endLine": 202,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/settings-mutation-lane.ts"
+          ],
+          "mapping": "Pointer up or cancel invokes the supplied callback, cancels pending activation and schedules removal after 180 ms if ghosting. The next change is suppressed; an independent change still invokes the callback. PrismSettingsSection.tsx L4594-4598 and L4614-4618 call mutateWallpaper on change. L1843-1848 and settings-mutation-lane.ts L54-62 queue these writes without this release/change guard.",
+          "sha256": "937c9d5a4a35924b737e7d6ee84ce118fe655afd6ab65e39d8beb7015d21d8b4"
+        },
+        {
+          "startLine": 203,
+          "endLine": 206,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/wallpaper-comparison.ts"
+          ],
+          "mapping": "The Dock registers five listeners, returns cleanup for both timers, classes and listeners, and optionally registers it with the tab. React owns the range handlers at PrismSettingsSection.tsx L4588-4645. wallpaper-comparison.ts L63-65 and L110-123 track a separate split-view pointer, not these range bindings.",
+          "sha256": "8dd3cc8883128e2df37300fa3f9f4ea9f0fca1e3952ffa52683d7e2446433ff7"
+        },
+        {
+          "startLine": 207,
+          "endLine": 209,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/wallpaper-recipes.ts"
+          ],
+          "mapping": "rRD chooses an explicit default or defaultConfig entry, requires both values to be defined and uses eqVal to mark changes. PrismSettingsSection.tsx L696-700 compares ordinary settings with DEFAULT_PRISM_SETTINGS. L1890-1894 compares supported optics fields with WALLPAPER_FIELD_DEFAULTS from wallpaper-recipes.ts L61-81. Neither path shares the Dock tolerance.",
+          "sha256": "fb4ea8875805e03300172fbc0baa4ac9fa5efbedb5e446dced3d095a43c9e4b7"
+        },
+        {
+          "startLine": 210,
+          "endLine": 211,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "The reset button is hidden until modified, names the key, shows the default in its title, stops propagation and calls a custom reset or patchConfig. PrismSettingsSection.tsx L753 and L2407-2409 resets modified non-target search hits. L1885-1894 and wallpaper-service.ts L1136-1142 implement media-checked inline resets. There is no general per-row reset with the default value in its tooltip.",
+          "sha256": "edf3dda2ae53cdd8b4118fee879b1b4f12fa1a3add14e11af7699ab919244700"
+        },
+        {
+          "startLine": 212,
+          "endLine": 216,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/runtime/wallpaper-surfaces.ts"
+          ],
+          "mapping": "rHT tries three root attributes in order, then light and dark classes on the body and root, defaulting to dark. client.tsx L393-402 supplies the active Harness color scheme directly to theme-tokens.ts L385-405. wallpaper-surfaces.ts L53-59 uses attributes and profile fallbacks for the separate surface calculation.",
+          "sha256": "eb98a71619eb1b133954d1849f435d3ebfe62b39e24c6495b8886138e36cf702"
+        },
+        {
+          "startLine": 217,
+          "endLine": 218,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-surfaces.ts",
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "src/theme/client/runtime/wallpaper-theme-pause.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "isWp treats wallpaper=on or live=1/dark as active and rTh forces dark before considering a theme override. wallpaper-controller.ts L486 sets the on marker. wallpaper-surfaces.ts L54-59 and L76-96 can publish either light or dark. client.tsx L393-402 retains the native scheme; wallpaper-theme-pause.ts L25-33 can instead disable opted-in wallpaper on an explicit Light selection.",
+          "sha256": "68b0ebb7e6c716a53a9488ed9c4838a91ecdfafd447b4d62a438562a6d8d9aa5"
+        },
+        {
+          "startLine": 219,
+          "endLine": 222,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/schema.ts",
+            "src/theme/client/theme-tokens.ts",
+            "src/client.tsx",
+            "src/theme/client/store.ts"
+          ],
+          "mapping": "rTA projects theme, language, accent, dark tone, light paper, solid glass in performance mode, an empty skin and managed state. schema.ts L749-750 migrates claude to warm. theme-tokens.ts L401-414 writes palette, light preset, accent and performance attributes. client.tsx L351 and store.ts L86-90 sync locale and scheme separately. No Dock skin or managed-state projection is required by the section.",
+          "sha256": "cf3c6791a256d83849bced221cff5c70d26daf66780839dc4f32d240e2dfb7c6"
+        },
+        {
+          "startLine": 223,
+          "endLine": 224,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/settings.ts",
+            "src/theme/client/store.ts"
+          ],
+          "mapping": "The module initializes its default bridge immediately. gCfg tries getConfig then several state and instance aliases. client.tsx L159-163 acquires the named form, settings.ts L19-23 normalizes its snapshot and store.ts L66-85 holds the initial disabled state and later synchronized values.",
+          "sha256": "a425a5dafb58830373493303c045218e8f3d1fef70d0fad1669faeacf5f20275"
+        },
+        {
+          "startLine": 225,
+          "endLine": 225,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/settings.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "setCfg prefers patchConfig without rerender. The elision-marked alternatives use setter aliases or mutate a local object, try a global notification and resolve success. client.tsx L579-581 injects setField. settings.ts L26-35 checks readiness and writability and awaits form acceptance. PrismSettingsSection.tsx L910-924 and L2335 surface the latest rejected edit.",
+          "sha256": "7d3aefbcb0bcbbe6084539b403d1e7fb8231d820c5bcd40796868818082f743a"
+        },
+        {
+          "startLine": 226,
+          "endLine": 228,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/prism-api.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "A separate window receives missing resolve and bridge bindings. The factory returns translators, DOM helpers, three call paths and aliases, modal/toast/error helpers, disable/undo, slider, reset, theme and config utilities. client.tsx L573-625 supplies a section-specific interface. PrismSettingsSection.tsx L122-128 consumes injected props and prism-api.ts L104-107 exports a typed transport, without publishing the Dock API.",
+          "sha256": "95fc8b1b980fabdd4c9d9180302e662e4509a9a12ecc6d29c2baad12ccc5959c"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/appearance-search.client.spec.tsx",
+    "tests/i18n.client.spec.ts",
+    "tests/mascot-settings.client.spec.tsx",
+    "tests/native-release.spec.ts",
+    "tests/native-storage.client.spec.tsx",
+    "tests/prism-api-recovery.client.spec.ts",
+    "tests/settings-accessibility.client.spec.tsx",
+    "tests/settings-concurrency.client.spec.tsx",
+    "tests/settings-mutation-lane.client.spec.ts",
+    "tests/theme-tokens.client.spec.ts",
+    "tests/wallpaper-hud.client.spec.ts",
+    "tests/wallpaper-recipes.spec.ts",
+    "tests/wallpaper-theme-pause.client.spec.ts"
+  ],
+  "limits": [
+    "Only vendor/prism-dock/dock-bridges.js contributes source coverage. The whole-file SHA-256 covers the pinned Git blob. Each segment covers inclusive lines joined with LF without an added final LF. The validation paths identify test sources inspected for this comparison, not test results.",
+    "Native behavior, line references and test assertions describe the v33 release snapshot (v0.0.33, commit eae73607056c35d19d02eac6131d459826b13e38). Later changes are outside this static review.",
+    "The reviewed file defines helpers, including elision-marked fallbacks. Their presence alone does not establish that every upstream build or caller uses them. Harness owns the settings dialog, theme preference, package manager and native storage. Its form and service transports do not reproduce the window RPC ABI.",
+    "The pending-write risk at L63-69 and L82 is conditional on a request remaining unsettled. Native cancellation and revision checks are present. A service-specific timeout does not establish an end-to-end deadline for every settings operation.",
+    "Local mascot undo, profile undo, recent wallpaper restoration, Light-mode pause and HUD peek serve distinct interactions. They do not establish general module undo, post-disable cache cleanup or settings-slider ghosting. The fixed helper alone cannot establish how often other upstream callers save during a drag.",
+    "Complete line coverage does not establish identical translation fallback, dialog lifetime, toast actions, diagnostic navigation, reset affordances or wallpaper theme policy."
+  ],
+  "installedValidation": {
+    "status": "not-run",
+    "scope": "Static comparison of pinned upstream sources with the v33 release code and test assertions. The segment audit verifies source coverage and hashes only. No installed Host or browser session was run. Installed behavior remains unverified.",
+    "remaining": [
+      "With a delayed wallpaper response, check the subsequent queued edit, cancellation, reconciliation and recovery after reopening settings.",
+      "Compare visible feedback and available recovery actions after a failed save or diagnosis. Check pointer hover and dismissal of timed notices.",
+      "Compare manual wallpaper disable with mascot disable and Light-mode pause. Inspect undo availability after leaving the tab and check what data a cache action would affect.",
+      "Inspect range drag, pointer cancellation and keyboard changes, field reset visibility and the active Light scheme with wallpaper enabled."
+    ]
+  }
+}

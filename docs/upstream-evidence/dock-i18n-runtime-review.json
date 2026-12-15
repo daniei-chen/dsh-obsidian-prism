@@ -1,0 +1,2488 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/prism-dock/dock-i18n-cjk.js",
+      "bytes": 29077,
+      "lines": 91,
+      "sha256": "e7a88f930eec6bfc52fd044f453d993146f29811e815e38acad69e6e3cd8f267",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 4,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "The v1 CJK pack (zh-CN, zh-TW, ja, ko) opens a strict IIFE, resolves its global and starts the positional key list. Harness imports its own Prism locale map (i18n.ts L5367-5377) instead of loading this script.",
+          "sha256": "48c0b5b1eaf213ac5002c9492b21eabea819339fdfc075015fb2c4ff2782d4a4"
+        },
+        {
+          "startLine": 5,
+          "endLine": 5,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/theme/client/runtime/wallpaper-controller.ts"
+          ],
+          "mapping": "Harness registers a settings section and a separate header theme switch (client.tsx L573-648). PrismSettingsSection L131-139 and L2347-2460 place wallpaper and mascots inside a seven-tab panel. Search has clear, modified-only, no-results, parent guidance and field reset (L161, L753-764). At v33 (L2399-2411), results show the label and key or target. Only modified non-target rows have a reset button. The list shows no default/current comparison or system-theme reset. No Dock rail, movable pin, explicit re-enable button, offline banner or counted {n} pill here. Closure and confirmations belong to their individual surfaces. Wallpaper peek is separate. Label comparisons: dockTitle → panelTitle; tabAppearance → tabAppearance; tabWallpaper → wallpaperSectionTitle; tabWorkspace → tabWorkspace; tabMascot → mascotTitle; tabAi → tabThought; tabSystem → tabConfig; actToggleTheme → themeTitle; searchPlaceholder → settingsSearchPlaceholder; searchClear → settingsSearchClear; modifiedPill → settingsModifiedOnly; searchNoMatch → settingsNoResults; searchDisabledModule → settingsSearchNeedParent; btnResetDefault → settingsResetField. No direct label pair: dockTriggerTooltip, railAddTooltip, actPin, actUnpin, actPeek, actClose, modifiedFilterEmpty, btnReenableModule, confirmCancel, confirmOk, statusOffline.",
+          "sha256": "0b63811332f8d97e749da3df2ee1b8ac2c92e6e8a2f90350ac40d23fb0dc40ed"
+        },
+        {
+          "startLine": 6,
+          "endLine": 6,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/theme/client/ui/appearance-wallpaper-copy.ts"
+          ],
+          "mapping": "L2531-2739 and L2837-2907 combine Harness theme preference with palette, light surface, aura, accent, ambient, corner, logo and home controls. Chat and code editors include custom fonts (L3103-3245). Native group headings, contextual wallpaper hints and per-operation feedback replace the Dock headings, theme-pack identity, managed-color note and generic save status. The Obsidian palette is not a separate Classic theme installer. Label comparisons: appThemeMode → themeTitle; appThemeAuto → themeSystem; appThemeDark → themeDark; appThemeLight → themeLight; appPalette → paletteTitle; appDarkAuraStyle → auraStyleTitle; appDarkAura → auraStrengthTitle; appLightPreset → lightPresetTitle; appAccentTone → accentTitle; appAmbient → ambientTitle; appCornerStyle → cornersTitle; appLogoInk → logoInkTitle; appChatFont → chatFontTitle; appChatFontCustom → chatFontCustom; appCodeFont → codeFontTitle; appCodeFontCustom → codeFontCustom; appHomeLayout → homeLayoutTitle. No direct label pair: statusSaved, appGrpTheme, appThemeId, appThemeClassic, appThemeHiddenNote, appGrpAtmosphere, appGrpTypo, appGrpMotion.",
+          "sha256": "5348e4c3a186b4cbaff010bbafc29adc68b7ace178d6c02e3fd509ae94433694"
+        },
+        {
+          "startLine": 7,
+          "endLine": 7,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/shared/wallpaper-optics.ts",
+            "src/theme/host/wallpaper-config-file.ts",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "L2765-2814, L2956-3008 and L3245 cover motion, reduced-motion override, FPS, glow, ripples and ligatures. L4466-4575 expose the gallery, optical controls, master switch, local path, file picker and Steam folder connection. WallpaperGallery L30-34 and WallpaperOpticsControls L85-86 offer three worlds. wallpaper-optics.ts L36-42 and wallpaper-config-file.ts L22-26 map obsidian-facets to obsidian-caustics and monolith-meridian to liquid-mica. The two old names have no independent gallery choices. Label comparisons: appHomeGlow → homeGlowTitle; appHomeRipple → homeRippleTitle; appConvRipple → convRippleTitle; appMotionLevel → motionTitle; appPerfMode → perfModeTitle; appTargetFps → targetFpsTitle; appCodeLigatures → codeLigaturesTitle; appIgnoreReducedMotion → ignoreReducedMotionTitle; wpMasterEnable → wallpaperEnableTitle; wpSubGallery → gallery.title; wpCuratedWorlds → gallery.builtin; wpWorldCaustics → optics3; wpWorldBlinds → optics4; wpWorldMica → optics5; wpLocalImport → gallery.local; wpPickFile → wallpaperPickBtn; wpPathPlaceholder → wallpaperPathTitle; wpApplyPath → wallpaperApplyBtn; wpSteamTitle → steamBrand; wpSteamDetect → steam1; wpSteamAuth → steam2. No direct label pair: appAdvTitle, wpSubOptics, wpWorldFacets, wpWorldMeridian.",
+          "sha256": "d04bec6021843ec49efd1de57a854a03db75cf5bd2b6cbd1c7b80a994b21536b"
+        },
+        {
+          "startLine": 8,
+          "endLine": 8,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "WallpaperGallery L236-263, L283-304 and L341-349 expose scan, recent items and shared empty/error copy. WallpaperOpticsControls L87-88 selects four director moods and three stage modes. L4520-4537 and L4575-4663 separate disabling from clearing media and supply pause, opacity, blur, cover and contain. Telemetry lives in Modules (L3533-3558). Label comparisons: wpSteamScan → steam4; wpRecentTitle → gallery.recent; wpOpticsMood → optics10; wpMoodAuto → optics11; wpMoodEditorial → optics12; wpMoodFocus → optics13; wpMoodImmersive → optics14; wpOpticsStage → optics6; wpStageMelt → optics7; wpStageIsland → optics8; wpStageAperture → optics9; wpOpacity → wallpaperOpacityTitle; wpBlur → wallpaperBlurTitle; wpFit → wallpaperFitTitle; wpFitCover → wallpaperFitCover; wpFitContain → wallpaperFitContain; wpPauseBlur → wallpaperPauseOnBlurTitle; wpDisableBtn → offLabel; wsGrpTelemetry → telemetryModuleTitle. No direct label pair: wpSteamEmpty, wpDisableDesc.",
+          "sha256": "6db9cc9c0e29e9d6c9843229fd3d5af4507ec97eba62c50f92f38889fc7174f7"
+        },
+        {
+          "startLine": 9,
+          "endLine": 9,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/settings-extension-copy.ts",
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "L3085 and L3264-3506 expose workspace, sidebar, composer, caret, scrolling, context menu and roster settings. L3533-3680 cover status/quota, reasoning slider, per-model memory, Omni, model selection and link target. The native selector writes off, standard or keyboard3d and displays 2D/3D with a load hint. It has no separate 3D pack install/remove flow. Label comparisons: wsTelModule → telemetryModuleTitle; wsTelQuota → telemetryQuotaModeTitle; wsPickerMode → periodicPickerTitle; wsPicker2d → picker2d; wsPicker3d → picker3d; wsEffortModule → effortSliderModuleTitle; wsEffortMemory → effortMemoryTitle; wsComposerRestyle → composerRestyleTitle; wsPlaceholderStyle → placeholderStyleTitle; wsSmoothCaret → smoothCaretTitle; wsSidebarRestyle → sidebarRestyleTitle; wsSidebarCompact → sidebarCompactTitle; wsSidebarNavFold → sidebarNavFoldTitle; wsProjectPartitions → partitionsSettingTitle; wsOmniModule → omniModuleTitle; wsLinkTarget → linkTargetTitle; wsSidebarStudio → studioSettingTitle; wsScrollMotion → scrollMotionTitle; wsContextMenu → contextMenuTitle; masGrpRoster → mascotTitle. No direct label pair: wsGrpModelInput, wsDlcInstall, wsDlcUninstall, wsGrpSidebar.",
+          "sha256": "541aca0124ded46ead6f5013ac1981951a99c10333de599c65af1c2f09b856ec"
+        },
+        {
+          "startLine": 10,
+          "endLine": 10,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "Roster presets and Off use L3428-3432. Harness has no Antigravity Show Thinking settings bridge or fallback link. Profile controls at L3825-4021 and L4192-4217 cover name, protocol, URL, key, model, save and test. L1468-1490 omits a blank key and saves proxy mode outside the profile. No per-profile timeout or proxy checkbox is exposed. The protocol aria-label uses zh versus English at L3981. Label comparisons: masCrab → mascotDual; masMinis → mascotDualMinis; masQuad → mascotQuad; masQuadMinis → mascotQuadMinis; masOff → mascotOff; masDisableBtn → mascotOff; aiProfilesTitle → thoughtProfileTitle; aiProfileAdd → thoughtProfileNewBtn; aiProfileName → thoughtProfileNamePlaceholder; aiProfileProtocol → protocol; aiProfileBaseUrl → thoughtApiBaseUrl; aiProfileApiKey → thoughtApiKey; aiProfileDefaultModel → thoughtModelName; aiProfileTest → thoughtTestBtn; aiThoughtTitle → thoughtModeTitle. No direct label pair: aiHostBridgeTitle, aiShowThinking, aiBridgeFallback, aiOpenNativeSettings, aiProfileEmpty, aiProfileApiKeyKeep, aiProfileTimeout, aiProfileUseProxy.",
+          "sha256": "59cadfeddbf44b20588ceefb8df1a4acb2a93b44e564020b5cb7a529a188dbb4"
+        },
+        {
+          "startLine": 11,
+          "endLine": 11,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/ui/enhancer-settings-copy.ts",
+            "src/theme/client/runtime/host-i18n.ts",
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "L3709-3760 and L4299-4358 expose translation modes, trigger, layout, suggester profile and model override. Setup returns to the thought tab. The machine path can call a remote service (thought-proxy.ts L1169, thought-proxy.ts L2600-2605); local operation cannot be inferred from v1. L3020-3069 separates Prism language from host text replacement. host-i18n.ts L510-522 selects Chinese or Turkish, although the title names zh-CN. L4083-4117 configures the auxiliary proxy. NativeStorageSettings L19-42 is read-only; the snapshots at L4689-4698 contain Prism settings only. No exit archive, manual archive or archive-folder opener here. Label comparisons: aiThoughtOff → thoughtModeOff; aiThoughtMachine → thoughtModeMachine; aiThoughtLlm → thoughtModeAi; aiThoughtTrigger → thoughtTriggerTitle; aiThoughtView → thoughtViewTitle; aiSuggesterTitle → suggesterSectionTitle; aiSuggesterEnable → suggesterEnableTitle; aiBindProfile → suggesterProfileTitle; aiSelectProfile → suggesterChooseProfile; aiQuickAddProfile → thoughtProfileNewBtn; aiModelOverride → suggesterModelTitle; aiModelOverrideHint → enhancer.defaultModel; sysSubManage → tabConfig; sysLanguage → languageTitle; sysHostLoc → hostI18nTitle; sysProxySummary → thoughtProxyModeTitle; sysSnapshotsTitle → snapshot0; sysSnapshotCreate → snapshot1. No direct label pair: aiDisableBtn, sysGrpLang, sysGrpProxy, sysGrpStorage, sysAutoArchive, sysArchiveNow, sysOpenArchiveDir.",
+          "sha256": "400c5cb2f5fb9b23805a0fedcceb3f8ff6e1baed41ce337ce8a133625af00c85"
+        },
+        {
+          "startLine": 12,
+          "endLine": 12,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/native-release.ts"
+          ],
+          "mapping": "The snapshot array L145-155 supplies restore, compare, preview and empty state at L4689-4718. L4721-4782 supplies export/import/reset, about and credits. Modules is a tab. Updates use PrismReleaseCard (PrismPluginTab L12-46, L86, L178-180). No Dock poll interval editor, expansion catalog, ZIP import, self-uninstall or Antigravity fallback. L1468-1488 validates URL but defaults a blank name to Profile. Trigger and bilingual view are separate translation controls. Label comparisons: sysSnapshotRestore → snapshot5; sysSnapshotDiffTitle → snapshot3; sysSnapshotEmpty → snapshot6; sysExportConfig → exportConfigBtn; sysImportConfig → importConfigBtn; sysResetAll → resetConfigBtn; sysModulesTitle → tabModules; sysAboutTitle → aboutTitle; sysCheckUpdate → release.check; sysAckTitle → aboutCreditsTitle; dock.ai.bilingual → thoughtViewBilingual; dock.ai.editProfile → thoughtProfileTitle; dock.ai.errUrlRequired → thoughtUrlRequired; dock.ai.expand → thoughtTriggerExpand. No direct label pair: sysAdvTitle, sysPollInterval, sysDlcTitle, sysShowDlc, sysDlcImportZip, sysOpenNativeSettings, sysUninstallBtn, sysUninstallConfirm, dock.ai.bridgeFallbackToast, dock.ai.errNameRequired, dock.ai.featuresTitle.",
+          "sha256": "d8cb7cfff331951f1c55925f88ad4d3efb9f1c033e9431da0d8fa9eeba8ee3d3"
+        },
+        {
+          "startLine": 13,
+          "endLine": 13,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/enhancer-settings-copy.ts",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/theme/client/runtime/auto-updater.ts"
+          ],
+          "mapping": "Immersive view and preload are options at L3733-3760. The no-key badge is specific to local endpoints (L2313, L3828). The native profile name and model fields replace examples. Saving uses literal Saved / Save failed (L1490, L1413, L4261-4266); binding and unavailable states are separate. L2437-2457 exposes update preferences when actions exist. auto-updater.ts L30-37 handles conditional checks and installs. No DLC result or ZIP prompts. Label comparisons: dock.ai.immersive → thoughtViewImmersive; dock.ai.noKey → thoughtKeylessBadge; dock.ai.preload → thoughtTriggerPreload; dock.ai.profileNamePh → thoughtProfileNamePlaceholder; dock.ai.profileSaved → saved; dock.ai.profilesUnavailable → enhancer.unavailable; dock.ai.zeroProfileHint → suggesterChooseProfile; dock.sys.applyUpdate → release.install; dock.sys.autoUpdate → autoUpdateTitle; dock.sys.checkingUpdate → release.checking; dock.sys.diffNoChanges → snapshot7. No direct label pair: dock.ai.footerHint, dock.ai.modelPh, dock.ai.probing, dock.ai.profileSavedBound, dock.sys.dlcImported, dock.sys.dlcInstallFail, dock.sys.dlcInstalled, dock.sys.dlcInstalledToast, dock.sys.dlcRemoveFail, dock.sys.dlcRemoved, dock.sys.dlcZipEmpty, dock.sys.dlcZipPh.",
+          "sha256": "bf010e4da86d65ac952870b256477ffede2c7ba58232ffb8cc04daff0f2deeef"
+        },
+        {
+          "startLine": 14,
+          "endLine": 14,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "L2081-2174 handles JSON, reset and localized feedback. Proxy choices at L4083-4117 apply to auxiliary services. No separate module loader, language-saved toast or scheduled uninstall here. L2231-2239 and L4689-4718 mix nine-language restore confirmation with zh/English submission and creation status, plus literal English changed/added/removed counts. Check and install feedback comes from the release card, channel preferences from L2440. Director mood lives in optical controls. Label comparisons: dock.sys.exportedToast → exportSuccess; dock.sys.importApply → importApplyBtn; dock.sys.importEmpty → importError; dock.sys.importHint → importPlaceholder; dock.sys.importedToast → importSuccess; dock.sys.proxyCustom → thoughtProxyCustom; dock.sys.proxyDirect → thoughtProxyDirect; dock.sys.proxyFollowSystem → thoughtProxyAuto; dock.sys.resetDone → resetSuccess; dock.sys.restoreConfirm → snapshot8; dock.sys.restoredToast → snapRestoring; dock.sys.snapCreated → snapCreated; dock.sys.upToDate → release.verified; dock.sys.updateApplied → release.ready; dock.sys.updateAvailable → release.available; dock.sys.updateChannel → updateChannelTitle; dock.sys.updateIdle → release.check; wallpaper.opticsDirectorTitle → optics10. No direct label pair: dock.sys.langUpdated, dock.sys.loadingModules, dock.sys.noModules, dock.sys.proxySaved, dock.sys.resetConfirm, dock.sys.uninstallDone, dock.sys.updateCheckFail.",
+          "sha256": "cd5436b98f8b2cc295b3a55b5852ad18ca417a1f16baa50a7a66532b5dd9e76c"
+        },
+        {
+          "startLine": 15,
+          "endLine": 15,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/wallpaper-optics.ts",
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "src/theme/shared/settings-extension-copy.ts",
+            "src/client.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx"
+          ],
+          "mapping": "The optics group is split into controls. The first-run Dock hint would be misleading: wallpaper-optics.ts L14 sets Alt+Shift+P for wallpaper peek, handled by wallpaper-controller.ts L163-179. The settings slot is registered separately. L2554-2739, L2837 and L3103-3121 use expanded palette, glow, light surface, accent, corner, logo and font names. System sans comes from EXTENSION_COPY. Label comparisons: ao.host → paletteHost; ao.obs → paletteObsidian; ao.warm → paletteWarm; ao.prism → auraPrism; ao.neon → auraNeon; ao.subtle → auraSubtle; ao.bal → auraBalanced; ao.vivid → auraVivid; ao.crys → lightPresetCrystal; ao.alab → lightPresetAlabaster; ao.follow → accentFollow; ao.cobalt → accentCobalt; ao.iris → accentIris; ao.amber → accentAmber; ao.mono → accentMono; ao.sharp → cornersSharp; ao.soft → cornersSoft; ao.accent → logoInkAccent; ao.fg → logoInkForeground; ao.def → chatFontDefault; ao.sysSans → system-sans; ao.custom → chatFontCustom. No direct label pair: wallpaper.opticsPlaybackTitle, sysFirstRunHint.",
+          "sha256": "7acb2d30c6cf974930aa3d1aeacd0071454e27a66701ed850a7690b53e30983c"
+        },
+        {
+          "startLine": 16,
+          "endLine": 16,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/shared/wallpaper-reset-copy.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "L2739-2814 and L2907-3008 provide performance, motion, FPS, layout and ripple options. WallpaperGallery L106-108, L210-263 and L283-349 presents media kinds, scene covers, favorites and recent items with shared loading/empty messages. L4540-4559 keeps path entry visible. Adaptive tint is an optical control and L4666-4669 resets the current artwork preset. masTavernTitle is translated through castingStageTitle at L1230. Label comparisons: ao.studio → homeLayoutStudio; ao.classic → homeLayoutClassic; ao.off → homeLayoutOff; ao.med → rippleMedium; ao.full → rippleFull; ao.std → motionStandard; ao.ultra → motionUltra; ao.perf → perfPerformance; ao.qual → perfQuality; ao.native → targetFpsNative; wpTypeScene → steam7; wpTypeVideo → gallery.video; wpTypeImage → gallery.image; wpAdaptiveTint → optics19; wpResetMediaPreset → resetMedia; wpScanning → steam5; wpFavAdd → gallery.favorite; wpFavRemove → gallery.unfavorite; masTavernTitle → castingStageTitle. No direct label pair: wpManualPathToggle, wpDetecting, wpAuthorizing, wpEmptyFav, wpEmptyRecent.",
+          "sha256": "265b10697737300a5c609426caf77ff257c5affcc9a7f518f03f91d62597f302"
+        },
+        {
+          "startLine": 17,
+          "endLine": 17,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-live-scene.ts",
+            "src/theme/client/deferred/mascot-stage.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/ui/MascotLiteStage.tsx"
+          ],
+          "mapping": "L1170-1246, L3482-3487 and L4793-4812 load the interactive Star Tavern in a dialog with lineup controls, back, retry and a lite fallback. The stage panel also has a WebGL fallback. No scene pack installer. wallpaper-live-scene.ts L71-84 gates native capabilities; wallpaper-service.ts L1710-1750 returns recording and live availability. WallpaperSceneProperties L184-207 offers property editing, recording, cache reuse, progress and cancellation in place of the full series of DLC, mode and rendering badges. Label comparisons: masTavernDesc → castingStageHint; masTavernOpen → mascotTavernOpen; masTavernClose → mascotStageBack; wpSceneModeLoop → bake; wpSceneRenderBtn → bake; wpSceneCachedBadge → recording. No direct label pair: masTavernOpening, masTavernLineup, wpSceneNeedDlc, wpSceneDlcTitle, wpSceneDlcDesc, wpSceneDlcInstall, wpSceneDlcWinOnly, wpSceneWgcHint, wpSceneNoProps, wpSceneRendering, wpSceneRenderDone, wpSceneRenderFail, wpSceneApplied, wpScenePendingBadge, wpSceneLiveRunning, wpSceneLiveStarted, wpSceneModeNowLive, wpSceneModeNowBaked.",
+          "sha256": "c29abbc75bd4dae6389e8e47acd02b27e75b93c9c187262bcfe38a531f0d5eee"
+        },
+        {
+          "startLine": 18,
+          "endLine": 18,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-live-scene.ts",
+            "src/theme/client/ui/NativeStorageSettings.tsx"
+          ],
+          "mapping": "L4483-4485 dispatch bake-scene, switch-scene-mode (live-wgc) and apply-baked-scene. WallpaperSceneProperties L33-50, L193-199 offers recording or reuse and return to live playback. NativeStorageSettings L19-42 and L134-184 reports log sizes and read failures. There is no corresponding last-archive outcome. Label comparisons: wpSceneSwitchToBaked → bake; wpSceneSwitchToLive → resume. No direct label pair: sysLastArchiveFail.",
+          "sha256": "da89130014f8659f9e7a64f38ae3085f6b43cf79c990b233f383156289e748d6"
+        },
+        {
+          "startLine": 19,
+          "endLine": 20,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "K closes after 316 distinct keys in the same order in both packs. R starts the locale arrays. PrismDictionary stores named properties, so the native lookup does not depend on column position.",
+          "sha256": "dec967867268cad887c50bedb2689e268539ccf060848afc0cace9bf3db40ca1"
+        },
+        {
+          "startLine": 21,
+          "endLine": 22,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/theme/client/runtime/wallpaper-controller.ts"
+          ],
+          "mapping": "zh-CN, K L5: 25 values, 14 label comparisons, 0 literal matches. dockTitle “棱镜控制坞” → “Prism · 黑曜棱镜控制中心” (i18n.ts L553); searchPlaceholder “搜索全部设置项…” → “搜索名称、功能或设置键” (i18n.ts L557); modifiedPill “已改 {n}” → “仅显示已修改” (i18n.ts L558). The modified-only toggle omits the count and uses the ordinary empty search state.",
+          "sha256": "6dc6e7f5bf9241774b397de7b96c9152bab5e110d64c14c30a544654a55bd586"
+        },
+        {
+          "startLine": 23,
+          "endLine": 23,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/theme/client/ui/appearance-wallpaper-copy.ts"
+          ],
+          "mapping": "zh-CN, K L6: 25 values, 17 label comparisons, 2 literal matches (appThemeAuto, appChatFont). appThemeMode “明暗模式” → “宿主明暗主题” (i18n.ts L575); appPalette “主色调色板” → “色彩主题” (i18n.ts L580); appChatFontCustom “自定义正文字体” → “自定义栈” (i18n.ts L628). The theme preference and the Prism palette remain separate controls.",
+          "sha256": "d3691c6503822611fa943a130cf292eead8ee870abe9488d62b58a27b099a620"
+        },
+        {
+          "startLine": 24,
+          "endLine": 24,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/shared/wallpaper-optics.ts",
+            "src/theme/host/wallpaper-config-file.ts",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "zh-CN, K L7: 25 values, 21 label comparisons, 1 literal matches (wpApplyPath). appTargetFps “目标帧率” → “渲染帧率上限” (i18n.ts L776); wpSteamDetect “检测 Steam” → “查找 Steam 库” (wallpaper-workshop-copy.ts L9); wpWorldFacets “黑曜棱面” (no direct label); wpWorldMeridian “暮色余晖” (no direct label). The last two named worlds resolve to existing presets.",
+          "sha256": "4ccaeb3e022074c7bfcabe65ddd8c9d19c9d3731480d4fb5da42c6c21bb91a99"
+        },
+        {
+          "startLine": 25,
+          "endLine": 25,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "zh-CN, K L8: 21 values, 19 label comparisons, 6 literal matches (wpSteamScan, wpRecentTitle, wpMoodAuto, wpMoodFocus, wpMoodImmersive, wpStageIsland). wpSteamScan “扫描壁纸” unchanged (wallpaper-workshop-copy.ts L9); wpMoodEditorial “柔和” → “编辑” (WallpaperOpticsControls.tsx L11); wpStageIsland “浮岛” unchanged (WallpaperOpticsControls.tsx L11); wpPauseBlur “窗口切到后台时暂停动态壁纸” → “窗口可见性动效” (i18n.ts L1046). The off selector preserves a separate clear-media action.",
+          "sha256": "01139acb70d7851d3ee86d356992c15d7aadac35b6a14f532e8ab71ee74c63bf"
+        },
+        {
+          "startLine": 26,
+          "endLine": 26,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/settings-extension-copy.ts",
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "zh-CN, K L9: 24 values, 20 label comparisons, 0 literal matches. wsPicker3d “3D 键盘阵列” → “3D” (PrismSettingsSection.tsx L3673); wsEffortMemory “记住推理深度” → “按模型记忆推理等级” (i18n.ts L794); wsSmoothCaret “顺滑光标” → “顺滑打字光标” (i18n.ts L643); wsDlcInstall “安装 3D 扩展包” (no direct label). 3D selection is present; the pack action is absent.",
+          "sha256": "1ec58bdd536a851974b149e1ef524400f9e750b5a1c0960c0e8ab33b9e3ad8bb"
+        },
+        {
+          "startLine": 27,
+          "endLine": 27,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "zh-CN, K L10: 23 values, 15 label comparisons, 0 literal matches. masQuadMinis “四宠 + 迷你蟹” → “四宠+三蟹” (i18n.ts L728); aiProfileProtocol “接口协议” → “辅助端点协议” (PrismSettingsSection.tsx L3981); aiProfileTest “测试连接” → “发送测试” (i18n.ts L962); aiShowThinking “显示思考过程” (no direct label). The host bridge has no Harness action; protocol is an accessible name.",
+          "sha256": "11e530a10dc8238d685aebcb3a92bc33ad56f549c3f4b12bf3bb7924ad9e416f"
+        },
+        {
+          "startLine": 28,
+          "endLine": 28,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/ui/enhancer-settings-copy.ts",
+            "src/theme/client/runtime/host-i18n.ts",
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "zh-CN, K L11: 25 values, 18 label comparisons, 3 literal matches (aiThoughtOff, sysSnapshotsTitle, sysSnapshotCreate). aiThoughtMachine “本地机翻” → “免费机翻” (i18n.ts L942); sysHostLoc “同步翻译软件界面” → “宿主界面汉化 (zh-CN)” (i18n.ts L618); sysSnapshotCreate “创建快照” unchanged (PrismSettingsSection.tsx L146); sysAutoArchive “退出自动归档” (no direct label). The title omits Turkish host localization. Creating a settings snapshot does not archive sessions.",
+          "sha256": "73d7cd5d6198ff3528cf5fbec5cf988fa6914c0c76127686825db8c721559376"
+        },
+        {
+          "startLine": 29,
+          "endLine": 29,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/native-release.ts"
+          ],
+          "mapping": "zh-CN, K L12: 25 values, 14 label comparisons, 3 literal matches (sysSnapshotEmpty, sysCheckUpdate, dock.ai.bilingual). sysSnapshotDiffTitle “差异预览” → “对比当前配置” (PrismSettingsSection.tsx L146); sysCheckUpdate “检查更新” unchanged (PrismPluginTab.tsx L16); dock.ai.expand “展开时” → “展开时翻译” (i18n.ts L946); sysDlcImportZip “从 ZIP 导入” (no direct label). The release card uses only zh-CN, zh-TW and English.",
+          "sha256": "319c65e5034847321d19a726624288270a4aebabfc9206a1a3ee48bbe432bacb"
+        },
+        {
+          "startLine": 30,
+          "endLine": 30,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/enhancer-settings-copy.ts",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/theme/client/runtime/auto-updater.ts"
+          ],
+          "mapping": "zh-CN, K L13: 23 values, 11 label comparisons, 0 literal matches. dock.ai.profileSaved “已保存账号” → “Saved” (PrismSettingsSection.tsx L1490); dock.sys.applyUpdate “立即更新” → “安装更新” (PrismPluginTab.tsx L16); dock.sys.checkingUpdate “检查中…” → “正在检查…” (PrismPluginTab.tsx L16); dock.sys.diffNoChanges “与当前配置无差异” → “配置没有变化” (PrismSettingsSection.tsx L146). Profile save feedback remains English; the no-change snapshot message has nine translations.",
+          "sha256": "2b36f56440637d2b7b9b6fd019a614b282119937bad09c18153c8cf6afbbe04a"
+        },
+        {
+          "startLine": 31,
+          "endLine": 31,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "zh-CN, K L14: 25 values, 18 label comparisons, 3 literal matches (dock.sys.proxyCustom, dock.sys.updateChannel, dock.sys.updateIdle). dock.sys.proxyDirect “直连” → “直连 (无代理)” (i18n.ts L1040); dock.sys.snapCreated “快照已创建” → “快照已创建。” (PrismSettingsSection.tsx L4695); dock.sys.restoredToast “已还原快照” → “已提交恢复，正在应用配置。” (PrismSettingsSection.tsx L2236); dock.sys.updateAvailable “发现新版本” → “可更新至” (PrismPluginTab.tsx L17). Snapshot success text uses Simplified Chinese for both Chinese locales and English elsewhere. Nonempty diffs use English count labels.",
+          "sha256": "d997b6c1a51bf630508d286980e245be18d64f4969ea23000afcf046c0499707"
+        },
+        {
+          "startLine": 32,
+          "endLine": 32,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/wallpaper-optics.ts",
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "src/theme/shared/settings-extension-copy.ts",
+            "src/client.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx"
+          ],
+          "mapping": "zh-CN, K L15: 24 values, 22 label comparisons, 3 literal matches (ao.bal, ao.cobalt, ao.sysSans). sysFirstRunHint “点击棱镜图标或 Alt+Shift+P 打开控制坞” (no direct label); ao.obs “黑曜” → “黑曜暗 / 日光晶” (i18n.ts L581); ao.cobalt “钴蓝” unchanged (i18n.ts L590); ao.sysSans “系统无衬线” unchanged (settings-extension-copy.ts L12). The shortcut peeks at wallpaper instead of opening the Dock.",
+          "sha256": "fb313fce33a627879383acb18f8e5299d4080540d7c313815c7f5b6bdb447bb7"
+        },
+        {
+          "startLine": 33,
+          "endLine": 33,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/shared/wallpaper-reset-copy.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "zh-CN, K L16: 24 values, 19 label comparisons, 9 literal matches (ao.classic, ao.med, ao.full, ao.std, ao.ultra, wpTypeVideo, wpTypeImage, wpFavAdd, wpFavRemove). ao.studio “工作室” → “Studio 仪表盘” (i18n.ts L690); wpResetMediaPreset “重置当前画面” → “重置当前作品预设” (wallpaper-reset-copy.ts L5); wpFavAdd “收藏” unchanged (WallpaperGallery.tsx L37); masTavernTitle “像素酒馆” → “桌宠选角舞台” (i18n.ts L737). The tavern title is reused from the casting stage. The gallery shares status copy across filters.",
+          "sha256": "551518afd289466a76c40ce3fa383dc76de33a2c18c6ee8644befce67a0c26d0"
+        },
+        {
+          "startLine": 34,
+          "endLine": 34,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-live-scene.ts",
+            "src/theme/client/deferred/mascot-stage.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/ui/MascotLiteStage.tsx"
+          ],
+          "mapping": "zh-CN, K L17: 24 values, 6 label comparisons, 0 literal matches. masTavernOpen “打开酒馆” → “打开星光酒馆” (i18n.ts L732); wpSceneDlcInstall “一键安装并启用” (no direct label); wpSceneRenderBtn “应用定制并生成高清原版循环壁纸” → “录制 15 秒并用作壁纸” (WallpaperSceneProperties.tsx L34); wpSceneCachedBadge “已生成 · 可直接播放” → “使用已有录制” (WallpaperSceneProperties.tsx L47). The recording action and cached-recording button depend on availability.",
+          "sha256": "9a4d75c87781ea0ba1fd3173923550d6a5a49b4b4aabc63c19ad3a621e70c948"
+        },
+        {
+          "startLine": 35,
+          "endLine": 36,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-live-scene.ts",
+            "src/theme/client/ui/NativeStorageSettings.tsx"
+          ],
+          "mapping": "zh-CN, K L18: 3 values, 2 label comparisons, 0 literal matches. wpSceneSwitchToBaked “转为省电高清循环视频（生成后自动降低显存占用）” → “录制 15 秒并用作壁纸” (WallpaperSceneProperties.tsx L34); wpSceneSwitchToLive “切回实时场景（支持实时调参/时钟/鼠标）” → “切回实时场景” (WallpaperSceneProperties.tsx L41); sysLastArchiveFail “上次归档未完成” (no direct label). The storage read error is unrelated to archive failure.",
+          "sha256": "4477419d51f7b6a290c19c7fa542d7e4497bb08d2d7eae5faf2b98e4c6743a3d"
+        },
+        {
+          "startLine": 37,
+          "endLine": 38,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/theme/client/runtime/wallpaper-controller.ts"
+          ],
+          "mapping": "zh-TW, K L5: 25 values, 14 label comparisons, 1 literal matches (searchClear). dockTitle “稜鏡控制塢” → “Prism · 黑曜稜鏡控制中心” (i18n.ts L1088); searchPlaceholder “搜尋全部設定…” → “搜尋名稱、功能或設定鍵” (i18n.ts L1092); modifiedPill “已改 {n}” → “僅顯示已修改” (i18n.ts L1093). The modified-only toggle omits the count and uses the ordinary empty search state.",
+          "sha256": "097811ac13276bdd6d9271b3b2ebbe339c4f670e81840760e492e5894faf47c9"
+        },
+        {
+          "startLine": 39,
+          "endLine": 39,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/theme/client/ui/appearance-wallpaper-copy.ts"
+          ],
+          "mapping": "zh-TW, K L6: 25 values, 17 label comparisons, 1 literal matches (appThemeAuto). appThemeMode “明暗模式” → “宿主明暗主題” (i18n.ts L1110); appPalette “主調色盤” → “色彩主題” (i18n.ts L1115); appChatFontCustom “自訂內文字體” → “自訂字型棧” (i18n.ts L1163). The theme preference and the Prism palette remain separate controls.",
+          "sha256": "56c6a29186a5a8e05f22f979c7da6a96aace10a1ca68c3454888ee0a49825251"
+        },
+        {
+          "startLine": 40,
+          "endLine": 40,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/shared/wallpaper-optics.ts",
+            "src/theme/host/wallpaper-config-file.ts",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "zh-TW, K L7: 25 values, 21 label comparisons, 1 literal matches (wpApplyPath). appTargetFps “目標幀率” → “渲染影格率上限” (i18n.ts L1311); wpSteamDetect “偵測 Steam” → “尋找 Steam 收藏庫” (wallpaper-workshop-copy.ts L10); wpWorldFacets “黑曜稜面” (no direct label); wpWorldMeridian “暮色餘暉” (no direct label). The last two named worlds resolve to existing presets.",
+          "sha256": "bae7efc931c98efabe114afebd2bdcd20576a604ca5c256d44c0ae3d485838ca"
+        },
+        {
+          "startLine": 41,
+          "endLine": 41,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "zh-TW, K L8: 21 values, 19 label comparisons, 6 literal matches (wpSteamScan, wpRecentTitle, wpMoodAuto, wpMoodFocus, wpMoodImmersive, wpStageIsland). wpSteamScan “掃描桌布” unchanged (wallpaper-workshop-copy.ts L10); wpMoodEditorial “柔和” → “編輯” (WallpaperOpticsControls.tsx L12); wpStageIsland “浮島” unchanged (WallpaperOpticsControls.tsx L12); wpPauseBlur “視窗切至背景時暫停動態桌布” → “視窗可見性動效” (i18n.ts L1581). The off selector preserves a separate clear-media action.",
+          "sha256": "5d2ed697221ba10db5ce4b7a999212920000ab4dd8411131f604129d12036d40"
+        },
+        {
+          "startLine": 42,
+          "endLine": 42,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/settings-extension-copy.ts",
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "zh-TW, K L9: 24 values, 20 label comparisons, 0 literal matches. wsPicker3d “3D 鍵盤陣列” → “3D” (PrismSettingsSection.tsx L3673); wsEffortMemory “記住推理深度” → “依模型記憶推理等級” (i18n.ts L1329); wsSmoothCaret “順滑游標” → “滑順打字游標” (i18n.ts L1178); wsDlcInstall “安裝 3D 擴充包” (no direct label). 3D selection is present; the pack action is absent.",
+          "sha256": "9220467a8ed3f23a4067524331c6fea5ba4e113754ad1918e8b2949580278e1b"
+        },
+        {
+          "startLine": 43,
+          "endLine": 43,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "zh-TW, K L10: 23 values, 15 label comparisons, 0 literal matches. masQuadMinis “四寵 + 迷你蟹” → “四寵+三蟹” (i18n.ts L1263); aiProfileProtocol “介面協定” → “辅助端点协议” (PrismSettingsSection.tsx L3981); aiProfileTest “測試連線” → “發送測試” (i18n.ts L1497); aiShowThinking “顯示思考過程” (no direct label). The host bridge has no Harness action; protocol is an accessible name.",
+          "sha256": "eb61d800bc65e41ad4a364eab904071a0e585fee8a2924510e8e69bd3d298e0b"
+        },
+        {
+          "startLine": 44,
+          "endLine": 44,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/ui/enhancer-settings-copy.ts",
+            "src/theme/client/runtime/host-i18n.ts",
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "zh-TW, K L11: 25 values, 18 label comparisons, 3 literal matches (aiThoughtOff, sysSnapshotsTitle, sysSnapshotCreate). aiThoughtMachine “本機機翻” → “免費機翻” (i18n.ts L1477); sysHostLoc “同步翻譯軟體介面” → “宿主介面簡中化 (zh-CN)” (i18n.ts L1153); sysSnapshotCreate “建立快照” unchanged (PrismSettingsSection.tsx L147); sysAutoArchive “結束自動封存” (no direct label). The title omits Turkish host localization. Creating a settings snapshot does not archive sessions.",
+          "sha256": "e6f068300f383cb86f3fa5d85e839d819bfadd5b3749952cf51c8d7739a1a755"
+        },
+        {
+          "startLine": 45,
+          "endLine": 45,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/native-release.ts"
+          ],
+          "mapping": "zh-TW, K L12: 25 values, 14 label comparisons, 4 literal matches (sysSnapshotRestore, sysSnapshotEmpty, sysCheckUpdate, dock.ai.bilingual). sysSnapshotDiffTitle “差異預覽” → “比較目前設定” (PrismSettingsSection.tsx L147); sysCheckUpdate “檢查更新” unchanged (PrismPluginTab.tsx L27); dock.ai.expand “展開時” → “展開時翻譯” (i18n.ts L1481); sysDlcImportZip “從 ZIP 匯入” (no direct label). The release card uses only zh-CN, zh-TW and English.",
+          "sha256": "592715f8628a78321777a095be476af81b70fc92b636c2f7c4dc634dcb007fd0"
+        },
+        {
+          "startLine": 46,
+          "endLine": 46,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/enhancer-settings-copy.ts",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/theme/client/runtime/auto-updater.ts"
+          ],
+          "mapping": "zh-TW, K L13: 23 values, 11 label comparisons, 0 literal matches. dock.ai.profileSaved “已儲存帳號” → “Saved” (PrismSettingsSection.tsx L1490); dock.sys.applyUpdate “立即更新” → “安裝更新” (PrismPluginTab.tsx L27); dock.sys.checkingUpdate “檢查中…” → “正在檢查…” (PrismPluginTab.tsx L27); dock.sys.diffNoChanges “與目前設定無差異” → “設定沒有變更” (PrismSettingsSection.tsx L147). Profile save feedback remains English; the no-change snapshot message has nine translations.",
+          "sha256": "bc851cc48b777729218d2bef62a8995b88959eb3ebf081b80d835ddb4ecafc2f"
+        },
+        {
+          "startLine": 47,
+          "endLine": 47,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "zh-TW, K L14: 25 values, 18 label comparisons, 2 literal matches (dock.sys.proxyCustom, dock.sys.updateIdle). dock.sys.proxyDirect “直連” → “直連 (無代理)” (i18n.ts L1575); dock.sys.snapCreated “快照已建立” → “快照已创建。” (PrismSettingsSection.tsx L4695); dock.sys.restoredToast “已還原快照” → “已提交恢复，正在应用配置。” (PrismSettingsSection.tsx L2236); dock.sys.updateAvailable “發現新版本” → “可更新至” (PrismPluginTab.tsx L28). Snapshot success text uses Simplified Chinese for both Chinese locales and English elsewhere. Nonempty diffs use English count labels.",
+          "sha256": "cd1cd7851feee3471816a9c90a7231a6bb602bc5430fc188d545e69ae50a6b10"
+        },
+        {
+          "startLine": 48,
+          "endLine": 48,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/wallpaper-optics.ts",
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "src/theme/shared/settings-extension-copy.ts",
+            "src/client.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx"
+          ],
+          "mapping": "zh-TW, K L15: 24 values, 22 label comparisons, 3 literal matches (ao.bal, ao.cobalt, ao.sysSans). sysFirstRunHint “點擊稜鏡圖示或 Alt+Shift+P 開啟控制塢” (no direct label); ao.obs “黑曜” → “黑曜暗 / 日光晶” (i18n.ts L1116); ao.cobalt “鈷藍” unchanged (i18n.ts L1125); ao.sysSans “系統無襯線” unchanged (settings-extension-copy.ts L27). The shortcut peeks at wallpaper instead of opening the Dock.",
+          "sha256": "d5cedfa134b7f417241799dd4a3a980b569a249542be30bc4f5599a0517923d4"
+        },
+        {
+          "startLine": 49,
+          "endLine": 49,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/shared/wallpaper-reset-copy.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "zh-TW, K L16: 24 values, 19 label comparisons, 9 literal matches (ao.classic, ao.med, ao.full, ao.std, ao.ultra, wpTypeVideo, wpTypeImage, wpFavAdd, wpFavRemove). ao.studio “工作室” → “Studio 儀表板” (i18n.ts L1225); wpResetMediaPreset “重設目前畫面” → “重置目前作品預設” (wallpaper-reset-copy.ts L6); wpFavAdd “收藏” unchanged (WallpaperGallery.tsx L38); masTavernTitle “像素酒館” → “桌寵選角舞台” (i18n.ts L1272). The tavern title is reused from the casting stage. The gallery shares status copy across filters.",
+          "sha256": "926d5cd618b9aedf49ffadd4d844fd11ab360f196a24719169d582d0075f4ea5"
+        },
+        {
+          "startLine": 50,
+          "endLine": 50,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-live-scene.ts",
+            "src/theme/client/deferred/mascot-stage.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/ui/MascotLiteStage.tsx"
+          ],
+          "mapping": "zh-TW, K L17: 24 values, 6 label comparisons, 0 literal matches. masTavernOpen “開啟酒館” → “開啟星光酒館” (i18n.ts L1267); wpSceneDlcInstall “一鍵安裝並啟用” (no direct label); wpSceneRenderBtn “套用自訂並產生高畫質原版循環桌布” → “錄製 15 秒並用作桌布” (WallpaperSceneProperties.tsx L34); wpSceneCachedBadge “已產生 · 可直接播放” → “使用已有錄製” (WallpaperSceneProperties.tsx L47). The recording action and cached-recording button depend on availability.",
+          "sha256": "1069e9905cb2e71561f79f6167b04c740a15743aa6716b72c39b3a686973184c"
+        },
+        {
+          "startLine": 51,
+          "endLine": 52,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-live-scene.ts",
+            "src/theme/client/ui/NativeStorageSettings.tsx"
+          ],
+          "mapping": "zh-TW, K L18: 3 values, 2 label comparisons, 0 literal matches. wpSceneSwitchToBaked “轉為省電高畫質循環影片（產生後自動降低顯存佔用）” → “錄製 15 秒並用作桌布” (WallpaperSceneProperties.tsx L34); wpSceneSwitchToLive “切回即時場景（支援即時調參/時鐘/滑鼠）” → “切回即時場景” (WallpaperSceneProperties.tsx L41); sysLastArchiveFail “上次封存未完成” (no direct label). The storage read error is unrelated to archive failure.",
+          "sha256": "febcbb586fc4bbc387e25aaffc3d3f6812d2d9326deaf205653202afd0051055"
+        },
+        {
+          "startLine": 53,
+          "endLine": 54,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/theme/client/runtime/wallpaper-controller.ts"
+          ],
+          "mapping": "ja, K L5: 25 values, 14 label comparisons, 0 literal matches. dockTitle “Prism ドック” → “Prism · 黒曜プリズム設定” (i18n.ts L2158); searchPlaceholder “設定を検索…” → “名前、機能、設定キーで検索” (i18n.ts L2162); modifiedPill “変更 {n}” → “変更した項目のみ” (i18n.ts L2163). The modified-only toggle omits the count and uses the ordinary empty search state.",
+          "sha256": "bb5f9031a92cfb92fe7be6c3e1e227d85f17232791c3320b2cccc363eb819cb1"
+        },
+        {
+          "startLine": 55,
+          "endLine": 55,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/theme/client/ui/appearance-wallpaper-copy.ts"
+          ],
+          "mapping": "ja, K L6: 25 values, 17 label comparisons, 2 literal matches (appThemeDark, appThemeLight). appThemeMode “外観モード” → “Harness テーマ” (i18n.ts L2180); appPalette “パレット” → “カラーパレット” (i18n.ts L2185); appChatFontCustom “カスタム本文” → “カスタム指定” (i18n.ts L2233). The theme preference and the Prism palette remain separate controls.",
+          "sha256": "f1687274652b66182336c40ca57add1d7764984fed9add93a60d51c4759fb220"
+        },
+        {
+          "startLine": 56,
+          "endLine": 56,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/shared/wallpaper-optics.ts",
+            "src/theme/host/wallpaper-config-file.ts",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "ja, K L7: 25 values, 21 label comparisons, 2 literal matches (wpPickFile, wpApplyPath). appTargetFps “目標 FPS” → “目標フレームレート” (i18n.ts L2381); wpSteamDetect “Steam 検出” → “Steam ライブラリを検索” (wallpaper-workshop-copy.ts L12); wpWorldFacets “黒曜ファセット” (no direct label); wpWorldMeridian “暮色の残光” (no direct label). The last two named worlds resolve to existing presets.",
+          "sha256": "10a3798996da32d844b4409938d800acb07d9a125e850e5c4dca1cc0714592a7"
+        },
+        {
+          "startLine": 57,
+          "endLine": 57,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "ja, K L8: 21 values, 19 label comparisons, 5 literal matches (wpRecentTitle, wpMoodAuto, wpMoodFocus, wpMoodImmersive, wpStageMelt). wpSteamScan “スキャン” → “壁紙をスキャン” (wallpaper-workshop-copy.ts L12); wpMoodEditorial “ソフト” → “編集” (WallpaperOpticsControls.tsx L13); wpStageIsland “カード” → “アイランド” (WallpaperOpticsControls.tsx L13); wpPauseBlur “背面時に動画を一時停止” → “ウィンドウの可視性と動作” (i18n.ts L2651). The off selector preserves a separate clear-media action.",
+          "sha256": "fcf2f0d038efcf74b0012f92ef86a5405e0ab35fbc9c93e44e1532a5c24cb54a"
+        },
+        {
+          "startLine": 58,
+          "endLine": 58,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/settings-extension-copy.ts",
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "ja, K L9: 24 values, 20 label comparisons, 1 literal matches (wsScrollMotion). wsPicker3d “3D キーボード” → “3D” (PrismSettingsSection.tsx L3673); wsEffortMemory “モデル毎記憶” → “モデル別推論レベル記憶” (i18n.ts L2399); wsSmoothCaret “滑らかカーソル” → “スムーズキャレット” (i18n.ts L2248); wsDlcInstall “3D 拡張パックを導入” (no direct label). 3D selection is present; the pack action is absent.",
+          "sha256": "11fb39523b16c4222258fcc582a002a89d69e1ff1dd2d043969291658b3a00a8"
+        },
+        {
+          "startLine": 59,
+          "endLine": 59,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "ja, K L10: 23 values, 15 label comparisons, 1 literal matches (masCrab). masQuadMinis “4体+ミニ蟹” → “4匹+蟹” (i18n.ts L2333); aiProfileProtocol “プロトコル” → “Auxiliary provider protocol” (PrismSettingsSection.tsx L3981); aiProfileTest “接続テスト” → “テスト送信” (i18n.ts L2567); aiShowThinking “思考を表示” (no direct label). The host bridge has no Harness action; protocol is an accessible name.",
+          "sha256": "ae1e039933cc60092cdbae28b29213a931afe47cbe3d720b3441bbe55e10aa96"
+        },
+        {
+          "startLine": 60,
+          "endLine": 60,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/ui/enhancer-settings-copy.ts",
+            "src/theme/client/runtime/host-i18n.ts",
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "ja, K L11: 25 values, 18 label comparisons, 2 literal matches (aiThoughtOff, sysSnapshotCreate). aiThoughtMachine “ローカル翻訳” → “無料機械翻訳” (i18n.ts L2547); sysHostLoc “アプリ UI を翻訳同期” → “ホストUI簡体字化 (zh-CN)” (i18n.ts L2223); sysSnapshotCreate “作成” unchanged (PrismSettingsSection.tsx L149); sysAutoArchive “終了時アーカイブ” (no direct label). The title omits Turkish host localization. Creating a settings snapshot does not archive sessions.",
+          "sha256": "e82633af31a1a9135295b243d03d8384c4d2bcd03f2e090d1680be3781740756"
+        },
+        {
+          "startLine": 61,
+          "endLine": 61,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/native-release.ts"
+          ],
+          "mapping": "ja, K L12: 25 values, 14 label comparisons, 1 literal matches (sysSnapshotRestore). sysSnapshotDiffTitle “差分プレビュー” → “現在の設定と比較” (PrismSettingsSection.tsx L149); sysCheckUpdate “更新確認” → “Check for updates” (PrismPluginTab.tsx L38); dock.ai.expand “展開時” → “展開時に翻訳” (i18n.ts L2551); sysDlcImportZip “ZIP 導入” (no direct label). The release card uses only zh-CN, zh-TW and English.",
+          "sha256": "862d1d1811a0673b9a8ded02bd293c8a4068c7ef69be4e7b90eeab8f273210d6"
+        },
+        {
+          "startLine": 62,
+          "endLine": 62,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/enhancer-settings-copy.ts",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/theme/client/runtime/auto-updater.ts"
+          ],
+          "mapping": "ja, K L13: 23 values, 11 label comparisons, 0 literal matches. dock.ai.profileSaved “保存しました” → “Saved” (PrismSettingsSection.tsx L1490); dock.sys.applyUpdate “今すぐ更新” → “Install update” (PrismPluginTab.tsx L38); dock.sys.checkingUpdate “確認中…” → “Checking…” (PrismPluginTab.tsx L38); dock.sys.diffNoChanges “現在設定と差分なし” → “変更はありません” (PrismSettingsSection.tsx L149). Profile save feedback remains English; the no-change snapshot message has nine translations.",
+          "sha256": "d97daa5d8eee9f8cabba09a036ecb0e4c1367ef2f69bcf284276b3a3a674d2b1"
+        },
+        {
+          "startLine": 63,
+          "endLine": 63,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "ja, K L14: 25 values, 18 label comparisons, 2 literal matches (dock.sys.proxyDirect, dock.sys.updateChannel). dock.sys.proxyDirect “直接接続” unchanged (i18n.ts L2645); dock.sys.snapCreated “作成しました” → “Snapshot created.” (PrismSettingsSection.tsx L4695); dock.sys.restoredToast “スナップショットから復元” → “Restore submitted; applying settings.” (PrismSettingsSection.tsx L2236); dock.sys.updateAvailable “新バージョンあり” → “Update available” (PrismPluginTab.tsx L39). Snapshot success text uses Simplified Chinese for both Chinese locales and English elsewhere. Nonempty diffs use English count labels.",
+          "sha256": "ec6063ddbb29e5eece2d79ba4e9f5f3aa7c1c9c9bdabe5507d422fd407172741"
+        },
+        {
+          "startLine": 64,
+          "endLine": 64,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/wallpaper-optics.ts",
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "src/theme/shared/settings-extension-copy.ts",
+            "src/client.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx"
+          ],
+          "mapping": "ja, K L15: 24 values, 22 label comparisons, 6 literal matches (ao.subtle, ao.cobalt, ao.iris, ao.amber, ao.sharp, ao.soft). sysFirstRunHint “右上プリズムか Alt+Shift+P で開閉” (no direct label); ao.obs “黒曜” → “黒曜ダーク / クリスタル” (i18n.ts L2186); ao.cobalt “コバルト” unchanged (i18n.ts L2195); ao.sysSans “システム” → “システム Sans” (settings-extension-copy.ts L57). The shortcut peeks at wallpaper instead of opening the Dock.",
+          "sha256": "85d87cc2f733f082885ccbc1e60cbd1b1791aafe3b2e1b204b32832bc5974d1c"
+        },
+        {
+          "startLine": 65,
+          "endLine": 65,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/shared/wallpaper-reset-copy.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "ja, K L16: 24 values, 19 label comparisons, 9 literal matches (ao.studio, ao.classic, ao.off, ao.full, ao.std, wpTypeVideo, wpTypeImage, wpFavAdd, wpFavRemove). ao.studio “Studio” unchanged (i18n.ts L2295); wpResetMediaPreset “調整をリセット” → “現在の壁紙のプリセットをリセット” (wallpaper-reset-copy.ts L7); wpFavAdd “お気に入り” unchanged (WallpaperGallery.tsx L40); masTavernTitle “ピクセル酒場” → “マスコット編成ステージ” (i18n.ts L2342). The tavern title is reused from the casting stage. The gallery shares status copy across filters.",
+          "sha256": "a08736bf7d8fb05e6f5f044e53681d7c9075a1a9ea6fb0f3481a555b74774dd1"
+        },
+        {
+          "startLine": 66,
+          "endLine": 66,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-live-scene.ts",
+            "src/theme/client/deferred/mascot-stage.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/ui/MascotLiteStage.tsx"
+          ],
+          "mapping": "ja, K L17: 24 values, 6 label comparisons, 0 literal matches. masTavernOpen “酒場を開く” → “星明かりの酒場を開く” (i18n.ts L2337); wpSceneDlcInstall “ワンクリック導入” (no direct label); wpSceneRenderBtn “設定を反映して HD ループ壁紙を生成” → “15 秒録画して壁紙に設定” (WallpaperSceneProperties.tsx L35); wpSceneCachedBadge “生成済み · 再生可” → “保存済みの録画を使う” (WallpaperSceneProperties.tsx L48). The recording action and cached-recording button depend on availability.",
+          "sha256": "bf4368b9f0d7922570bbda9d607eb9e0baf56432eb1fee12737bb4df9382b918"
+        },
+        {
+          "startLine": 67,
+          "endLine": 68,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-live-scene.ts",
+            "src/theme/client/ui/NativeStorageSettings.tsx"
+          ],
+          "mapping": "ja, K L18: 3 values, 2 label comparisons, 0 literal matches. wpSceneSwitchToBaked “省電力ループ動画へ変換（完了後に負荷を軽減）” → “15 秒録画して壁紙に設定” (WallpaperSceneProperties.tsx L35); wpSceneSwitchToLive “ライブシーンに戻す（即時調整・時計・マウス対応）” → “ライブシーンに戻す” (WallpaperSceneProperties.tsx L42); sysLastArchiveFail “前回のアーカイブ失敗” (no direct label). The storage read error is unrelated to archive failure.",
+          "sha256": "82b82101100e624cb2fc714e1af830d10efe7d42be069e921046131fa6b986b2"
+        },
+        {
+          "startLine": 69,
+          "endLine": 70,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/theme/client/runtime/wallpaper-controller.ts"
+          ],
+          "mapping": "ko, K L5: 25 values, 14 label comparisons, 0 literal matches. dockTitle “프리즘 도크” → “Prism 제어 센터” (i18n.ts L2693); searchPlaceholder “전체 설정 검색…” → “이름, 기능 또는 설정 키로 검색” (i18n.ts L2697); modifiedPill “변경 {n}” → “변경한 항목만” (i18n.ts L2698). The modified-only toggle omits the count and uses the ordinary empty search state.",
+          "sha256": "13ba90601c003990e81bdab9df88fba13d9906b0925b7b91b07f2dd6320a16aa"
+        },
+        {
+          "startLine": 71,
+          "endLine": 71,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/theme/client/ui/appearance-wallpaper-copy.ts"
+          ],
+          "mapping": "ko, K L6: 25 values, 17 label comparisons, 3 literal matches (appThemeDark, appThemeLight, appHomeLayout). appThemeMode “명암 모드” → “Harness 테마” (i18n.ts L2715); appPalette “팔레트” → “색상 팔레트” (i18n.ts L2720); appChatFontCustom “맞춤 대화 글꼴” → “사용자 지정” (i18n.ts L2768). The theme preference and the Prism palette remain separate controls.",
+          "sha256": "77874888b05be058ba0cbc13eef008d495365bb51cbe5cadb14b98bf20e4fe11"
+        },
+        {
+          "startLine": 72,
+          "endLine": 72,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/shared/wallpaper-optics.ts",
+            "src/theme/host/wallpaper-config-file.ts",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "ko, K L7: 25 values, 21 label comparisons, 3 literal matches (appPerfMode, wpPickFile, wpApplyPath). appTargetFps “목표 FPS” → “목표 프레임 레이트” (i18n.ts L2916); wpSteamDetect “Steam 감지” → “Steam 라이브러리 찾기” (wallpaper-workshop-copy.ts L13); wpWorldFacets “흑요석 다면” (no direct label); wpWorldMeridian “황혼 노을” (no direct label). The last two named worlds resolve to existing presets.",
+          "sha256": "2e23dc87cc6bdadd5e73dda8852182c7c2cc22e660c47aa7d9c573ec12cf17cb"
+        },
+        {
+          "startLine": 73,
+          "endLine": 73,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "ko, K L8: 21 values, 19 label comparisons, 3 literal matches (wpMoodAuto, wpMoodFocus, wpMoodImmersive). wpSteamScan “스캔” → “배경화면 검색” (wallpaper-workshop-copy.ts L13); wpMoodEditorial “부드럽게” → “편집” (WallpaperOpticsControls.tsx L14); wpStageIsland “카드” → “섬” (WallpaperOpticsControls.tsx L14); wpPauseBlur “백그라운드 시 배경 일시 정지” → “창 가시성 애니메이션” (i18n.ts L3186). The off selector preserves a separate clear-media action.",
+          "sha256": "fddcd74fb7714eb88dc93a9ac7c85b3abc4661c78e78a1909956799b6a970db4"
+        },
+        {
+          "startLine": 74,
+          "endLine": 74,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/settings-extension-copy.ts",
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "ko, K L9: 24 values, 20 label comparisons, 0 literal matches. wsPicker3d “3D 키보드” → “3D” (PrismSettingsSection.tsx L3673); wsEffortMemory “모델별 기억” → “모델별 추론 등급 기억” (i18n.ts L2934); wsSmoothCaret “부드러운 커서” → “부드러운 입력 커서” (i18n.ts L2783); wsDlcInstall “3D 확장팩 설치” (no direct label). 3D selection is present; the pack action is absent.",
+          "sha256": "82b99ed9e2085910371ac57240b9f27b8cf2c4741eea942e41de0abe5c98e0bc"
+        },
+        {
+          "startLine": 75,
+          "endLine": 75,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "ko, K L10: 23 values, 15 label comparisons, 0 literal matches. masQuadMinis “4종+미니” → “4마리+미니 크랩” (i18n.ts L2868); aiProfileProtocol “프로토콜” → “Auxiliary provider protocol” (PrismSettingsSection.tsx L3981); aiProfileTest “연결 테스트” → “테스트 전송” (i18n.ts L3102); aiShowThinking “사고 표시” (no direct label). The host bridge has no Harness action; protocol is an accessible name.",
+          "sha256": "e5f592f004c3eefd882a96e46b679dcbed2310d266537461bd540d2a995915ce"
+        },
+        {
+          "startLine": 76,
+          "endLine": 76,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/ui/enhancer-settings-copy.ts",
+            "src/theme/client/runtime/host-i18n.ts",
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "ko, K L11: 25 values, 18 label comparisons, 0 literal matches. aiThoughtMachine “로컬 번역” → “무료 기계 번역” (i18n.ts L3082); sysHostLoc “앱 화면 번역 동기화” → “호스트 UI 간체자화 (zh-CN)” (i18n.ts L2758); sysSnapshotCreate “만들기” → “스냅샷 만들기” (PrismSettingsSection.tsx L150); sysAutoArchive “종료 시 보관” (no direct label). The title omits Turkish host localization. Creating a settings snapshot does not archive sessions.",
+          "sha256": "4e171307c8efe84f382c0504545ca34a8dfa8785d193f4dc564962e43a0f5a2d"
+        },
+        {
+          "startLine": 77,
+          "endLine": 77,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/native-release.ts"
+          ],
+          "mapping": "ko, K L12: 25 values, 14 label comparisons, 1 literal matches (sysSnapshotEmpty). sysSnapshotDiffTitle “차이 보기” → “현재 설정과 비교” (PrismSettingsSection.tsx L150); sysCheckUpdate “업데이트 확인” → “Check for updates” (PrismPluginTab.tsx L38); dock.ai.expand “펼칠 때” → “펼칠 때 번역” (i18n.ts L3086); sysDlcImportZip “ZIP 가져오기” (no direct label). The release card uses only zh-CN, zh-TW and English.",
+          "sha256": "273eb951373d713b26fb26397de137607505a3338f727fc2f473a9bc31b48a8f"
+        },
+        {
+          "startLine": 78,
+          "endLine": 78,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/enhancer-settings-copy.ts",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/theme/client/runtime/auto-updater.ts"
+          ],
+          "mapping": "ko, K L13: 23 values, 11 label comparisons, 1 literal matches (dock.ai.immersive). dock.ai.profileSaved “계정 저장됨” → “Saved” (PrismSettingsSection.tsx L1490); dock.sys.applyUpdate “업데이트 적용” → “Install update” (PrismPluginTab.tsx L38); dock.sys.checkingUpdate “확인 중…” → “Checking…” (PrismPluginTab.tsx L38); dock.sys.diffNoChanges “현재 설정과 차이 없음” → “변경 사항 없음” (PrismSettingsSection.tsx L150). Profile save feedback remains English; the no-change snapshot message has nine translations.",
+          "sha256": "bd09b2041b2f68b4a9d394a6ad2b4828430a1b8d57329c058962f721d1ccb374"
+        },
+        {
+          "startLine": 79,
+          "endLine": 79,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "ko, K L14: 25 values, 18 label comparisons, 2 literal matches (dock.sys.proxyDirect, dock.sys.updateChannel). dock.sys.proxyDirect “직접 연결” unchanged (i18n.ts L3180); dock.sys.snapCreated “스냅샷 생성됨” → “Snapshot created.” (PrismSettingsSection.tsx L4695); dock.sys.restoredToast “스냅샷에서 복원됨” → “Restore submitted; applying settings.” (PrismSettingsSection.tsx L2236); dock.sys.updateAvailable “업데이트 있음” → “Update available” (PrismPluginTab.tsx L39). Snapshot success text uses Simplified Chinese for both Chinese locales and English elsewhere. Nonempty diffs use English count labels.",
+          "sha256": "d97f918b9840eb588c104c77584a9d7ce3c547d2162097c3aa2a1018a5a1cc40"
+        },
+        {
+          "startLine": 80,
+          "endLine": 80,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/wallpaper-optics.ts",
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "src/theme/shared/settings-extension-copy.ts",
+            "src/client.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx"
+          ],
+          "mapping": "ko, K L15: 24 values, 22 label comparisons, 4 literal matches (ao.bal, ao.cobalt, ao.iris, ao.amber). sysFirstRunHint “오른쪽 위 프리즘이나 Alt+Shift+P로 도크 열기” (no direct label); ao.obs “옵시디언” → “옵시디언 / 크리스탈” (i18n.ts L2721); ao.cobalt “코발트” unchanged (i18n.ts L2730); ao.sysSans “시스템 산스” → “시스템 산세리프” (settings-extension-copy.ts L72). The shortcut peeks at wallpaper instead of opening the Dock.",
+          "sha256": "0058f06b4bfc96b392d221502ea83d6d5ef88136746063cafce700e46fa54d4c"
+        },
+        {
+          "startLine": 81,
+          "endLine": 81,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/shared/wallpaper-reset-copy.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "ko, K L16: 24 values, 19 label comparisons, 8 literal matches (ao.classic, ao.med, ao.full, ao.std, wpTypeVideo, wpTypeImage, wpFavAdd, wpFavRemove). ao.studio “스튜디오” → “Studio” (i18n.ts L2830); wpResetMediaPreset “조절 초기화” → “현재 배경화면 프리셋 초기화” (wallpaper-reset-copy.ts L8); wpFavAdd “즐겨찾기” unchanged (WallpaperGallery.tsx L41); masTavernTitle “픽셀 선술집” → “마스코트 캐스팅 무대” (i18n.ts L2877). The tavern title is reused from the casting stage. The gallery shares status copy across filters.",
+          "sha256": "52144cebb018f0ffa2e9ff08b68f3130b509ef5cd6ce98cbd9999c7bdbf87b02"
+        },
+        {
+          "startLine": 82,
+          "endLine": 82,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-live-scene.ts",
+            "src/theme/client/deferred/mascot-stage.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/ui/MascotLiteStage.tsx"
+          ],
+          "mapping": "ko, K L17: 24 values, 6 label comparisons, 0 literal matches. masTavernOpen “선술집 열기” → “별빛 선술집 열기” (i18n.ts L2872); wpSceneDlcInstall “원클릭 설치 및 활성화” (no direct label); wpSceneRenderBtn “맞춤 적용 및 HD 원본 루프 생성” → “15초 녹화하여 배경화면으로 설정” (WallpaperSceneProperties.tsx L35); wpSceneCachedBadge “생성됨 · 재생 가능” → “기존 녹화 사용” (WallpaperSceneProperties.tsx L48). The recording action and cached-recording button depend on availability.",
+          "sha256": "d93f4c4e68cb68b876f115e3392305dc5b4d0e8e693d2895164f0b60f81d8ecf"
+        },
+        {
+          "startLine": 83,
+          "endLine": 84,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-live-scene.ts",
+            "src/theme/client/ui/NativeStorageSettings.tsx"
+          ],
+          "mapping": "ko, K L18: 3 values, 2 label comparisons, 0 literal matches. wpSceneSwitchToBaked “절전 루프 동영상으로 변환 (완료 후 부하 감소)” → “15초 녹화하여 배경화면으로 설정” (WallpaperSceneProperties.tsx L35); wpSceneSwitchToLive “실시간 장면으로 전환 (실시간 조절/시계/마우스)” → “실시간 장면으로 돌아가기” (WallpaperSceneProperties.tsx L42); sysLastArchiveFail “최근 보관 실패” (no direct label). The storage read error is unrelated to archive failure.",
+          "sha256": "2d34126d3730ee395a8d2e1fc719312599653784bc115b8ca2a8a7401f25358d"
+        },
+        {
+          "startLine": 85,
+          "endLine": 88,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "The arrays close and merge into __agPrismDockI18n.packs. The loop assigns v[j] or an empty string. Every locale supplies all 316 nonempty values. Native locale resolution (i18n.ts L5390-5413) selects a full dictionary, and translatePrism at i18n.ts L5421-5423 indexes it by key.",
+          "sha256": "974398d91209ecd8c7e2d04c97e3c8f18e6762892be63380ddb818a9f0adaf63"
+        },
+        {
+          "startLine": 89,
+          "endLine": 91,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The window alias, CommonJS export and final globalThis/window resolution have no v1 registry consumer in src. The settings section calls the shared translator and local component copy tables.",
+          "sha256": "f7a57c916dfe05f20248e8f096d5674a1624378cceef4ab1580558213d7488c2"
+        }
+      ]
+    },
+    {
+      "file": "vendor/prism-dock/dock-i18n-latin.js",
+      "bytes": 29096,
+      "lines": 107,
+      "sha256": "fe3bd9963a6a421381ced5a4f7efdf12b81580aa76181d701e1ef7267b58cfe5",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 4,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "The v1 Latin pack (en, es, fr, de, tr) opens a strict IIFE, resolves its global and starts the positional key list. Harness imports its own Prism locale map (i18n.ts L5367-5377) instead of loading this script.",
+          "sha256": "e3852d7d10a781b4ca64695f866edc15b26d096169bf9e34740082c3898af575"
+        },
+        {
+          "startLine": 5,
+          "endLine": 5,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/theme/client/runtime/wallpaper-controller.ts"
+          ],
+          "mapping": "Harness registers a settings section and a separate header theme switch (client.tsx L573-648). PrismSettingsSection L131-139 and L2347-2460 place wallpaper and mascots inside a seven-tab panel. Search has clear, modified-only, no-results, parent guidance and field reset (L161, L753-764). At v33 (L2399-2411), results show the label and key or target. Only modified non-target rows have a reset button. The list shows no default/current comparison or system-theme reset. No Dock rail, movable pin, explicit re-enable button, offline banner or counted {n} pill here. Closure and confirmations belong to their individual surfaces. Wallpaper peek is separate. Label comparisons: dockTitle → panelTitle; tabAppearance → tabAppearance; tabWallpaper → wallpaperSectionTitle; tabWorkspace → tabWorkspace; tabMascot → mascotTitle; tabAi → tabThought; tabSystem → tabConfig; actToggleTheme → themeTitle; searchPlaceholder → settingsSearchPlaceholder; searchClear → settingsSearchClear; modifiedPill → settingsModifiedOnly; searchNoMatch → settingsNoResults; searchDisabledModule → settingsSearchNeedParent; btnResetDefault → settingsResetField. No direct label pair: dockTriggerTooltip, railAddTooltip, actPin, actUnpin, actPeek, actClose, modifiedFilterEmpty, btnReenableModule, confirmCancel, confirmOk, statusOffline.",
+          "sha256": "0b63811332f8d97e749da3df2ee1b8ac2c92e6e8a2f90350ac40d23fb0dc40ed"
+        },
+        {
+          "startLine": 6,
+          "endLine": 6,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/theme/client/ui/appearance-wallpaper-copy.ts"
+          ],
+          "mapping": "L2531-2739 and L2837-2907 combine Harness theme preference with palette, light surface, aura, accent, ambient, corner, logo and home controls. Chat and code editors include custom fonts (L3103-3245). Native group headings, contextual wallpaper hints and per-operation feedback replace the Dock headings, theme-pack identity, managed-color note and generic save status. The Obsidian palette is not a separate Classic theme installer. Label comparisons: appThemeMode → themeTitle; appThemeAuto → themeSystem; appThemeDark → themeDark; appThemeLight → themeLight; appPalette → paletteTitle; appDarkAuraStyle → auraStyleTitle; appDarkAura → auraStrengthTitle; appLightPreset → lightPresetTitle; appAccentTone → accentTitle; appAmbient → ambientTitle; appCornerStyle → cornersTitle; appLogoInk → logoInkTitle; appChatFont → chatFontTitle; appChatFontCustom → chatFontCustom; appCodeFont → codeFontTitle; appCodeFontCustom → codeFontCustom; appHomeLayout → homeLayoutTitle. No direct label pair: statusSaved, appGrpTheme, appThemeId, appThemeClassic, appThemeHiddenNote, appGrpAtmosphere, appGrpTypo, appGrpMotion.",
+          "sha256": "5348e4c3a186b4cbaff010bbafc29adc68b7ace178d6c02e3fd509ae94433694"
+        },
+        {
+          "startLine": 7,
+          "endLine": 7,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/shared/wallpaper-optics.ts",
+            "src/theme/host/wallpaper-config-file.ts",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "L2765-2814, L2956-3008 and L3245 cover motion, reduced-motion override, FPS, glow, ripples and ligatures. L4466-4575 expose the gallery, optical controls, master switch, local path, file picker and Steam folder connection. WallpaperGallery L30-34 and WallpaperOpticsControls L85-86 offer three worlds. wallpaper-optics.ts L36-42 and wallpaper-config-file.ts L22-26 map obsidian-facets to obsidian-caustics and monolith-meridian to liquid-mica. The two old names have no independent gallery choices. Label comparisons: appHomeGlow → homeGlowTitle; appHomeRipple → homeRippleTitle; appConvRipple → convRippleTitle; appMotionLevel → motionTitle; appPerfMode → perfModeTitle; appTargetFps → targetFpsTitle; appCodeLigatures → codeLigaturesTitle; appIgnoreReducedMotion → ignoreReducedMotionTitle; wpMasterEnable → wallpaperEnableTitle; wpSubGallery → gallery.title; wpCuratedWorlds → gallery.builtin; wpWorldCaustics → optics3; wpWorldBlinds → optics4; wpWorldMica → optics5; wpLocalImport → gallery.local; wpPickFile → wallpaperPickBtn; wpPathPlaceholder → wallpaperPathTitle; wpApplyPath → wallpaperApplyBtn; wpSteamTitle → steamBrand; wpSteamDetect → steam1; wpSteamAuth → steam2. No direct label pair: appAdvTitle, wpSubOptics, wpWorldFacets, wpWorldMeridian.",
+          "sha256": "d04bec6021843ec49efd1de57a854a03db75cf5bd2b6cbd1c7b80a994b21536b"
+        },
+        {
+          "startLine": 8,
+          "endLine": 8,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "WallpaperGallery L236-263, L283-304 and L341-349 expose scan, recent items and shared empty/error copy. WallpaperOpticsControls L87-88 selects four director moods and three stage modes. L4520-4537 and L4575-4663 separate disabling from clearing media and supply pause, opacity, blur, cover and contain. Telemetry lives in Modules (L3533-3558). Label comparisons: wpSteamScan → steam4; wpRecentTitle → gallery.recent; wpOpticsMood → optics10; wpMoodAuto → optics11; wpMoodEditorial → optics12; wpMoodFocus → optics13; wpMoodImmersive → optics14; wpOpticsStage → optics6; wpStageMelt → optics7; wpStageIsland → optics8; wpStageAperture → optics9; wpOpacity → wallpaperOpacityTitle; wpBlur → wallpaperBlurTitle; wpFit → wallpaperFitTitle; wpFitCover → wallpaperFitCover; wpFitContain → wallpaperFitContain; wpPauseBlur → wallpaperPauseOnBlurTitle; wpDisableBtn → offLabel; wsGrpTelemetry → telemetryModuleTitle. No direct label pair: wpSteamEmpty, wpDisableDesc.",
+          "sha256": "6db9cc9c0e29e9d6c9843229fd3d5af4507ec97eba62c50f92f38889fc7174f7"
+        },
+        {
+          "startLine": 9,
+          "endLine": 9,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/settings-extension-copy.ts",
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "L3085 and L3264-3506 expose workspace, sidebar, composer, caret, scrolling, context menu and roster settings. L3533-3680 cover status/quota, reasoning slider, per-model memory, Omni, model selection and link target. The native selector writes off, standard or keyboard3d and displays 2D/3D with a load hint. It has no separate 3D pack install/remove flow. Label comparisons: wsTelModule → telemetryModuleTitle; wsTelQuota → telemetryQuotaModeTitle; wsPickerMode → periodicPickerTitle; wsPicker2d → picker2d; wsPicker3d → picker3d; wsEffortModule → effortSliderModuleTitle; wsEffortMemory → effortMemoryTitle; wsComposerRestyle → composerRestyleTitle; wsPlaceholderStyle → placeholderStyleTitle; wsSmoothCaret → smoothCaretTitle; wsSidebarRestyle → sidebarRestyleTitle; wsSidebarCompact → sidebarCompactTitle; wsSidebarNavFold → sidebarNavFoldTitle; wsProjectPartitions → partitionsSettingTitle; wsOmniModule → omniModuleTitle; wsLinkTarget → linkTargetTitle; wsSidebarStudio → studioSettingTitle; wsScrollMotion → scrollMotionTitle; wsContextMenu → contextMenuTitle; masGrpRoster → mascotTitle. No direct label pair: wsGrpModelInput, wsDlcInstall, wsDlcUninstall, wsGrpSidebar.",
+          "sha256": "541aca0124ded46ead6f5013ac1981951a99c10333de599c65af1c2f09b856ec"
+        },
+        {
+          "startLine": 10,
+          "endLine": 10,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "Roster presets and Off use L3428-3432. Harness has no Antigravity Show Thinking settings bridge or fallback link. Profile controls at L3825-4021 and L4192-4217 cover name, protocol, URL, key, model, save and test. L1468-1490 omits a blank key and saves proxy mode outside the profile. No per-profile timeout or proxy checkbox is exposed. The protocol aria-label uses zh versus English at L3981. Label comparisons: masCrab → mascotDual; masMinis → mascotDualMinis; masQuad → mascotQuad; masQuadMinis → mascotQuadMinis; masOff → mascotOff; masDisableBtn → mascotOff; aiProfilesTitle → thoughtProfileTitle; aiProfileAdd → thoughtProfileNewBtn; aiProfileName → thoughtProfileNamePlaceholder; aiProfileProtocol → protocol; aiProfileBaseUrl → thoughtApiBaseUrl; aiProfileApiKey → thoughtApiKey; aiProfileDefaultModel → thoughtModelName; aiProfileTest → thoughtTestBtn; aiThoughtTitle → thoughtModeTitle. No direct label pair: aiHostBridgeTitle, aiShowThinking, aiBridgeFallback, aiOpenNativeSettings, aiProfileEmpty, aiProfileApiKeyKeep, aiProfileTimeout, aiProfileUseProxy.",
+          "sha256": "59cadfeddbf44b20588ceefb8df1a4acb2a93b44e564020b5cb7a529a188dbb4"
+        },
+        {
+          "startLine": 11,
+          "endLine": 11,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/ui/enhancer-settings-copy.ts",
+            "src/theme/client/runtime/host-i18n.ts",
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "L3709-3760 and L4299-4358 expose translation modes, trigger, layout, suggester profile and model override. Setup returns to the thought tab. The machine path can call a remote service (thought-proxy.ts L1169, thought-proxy.ts L2600-2605); local operation cannot be inferred from v1. L3020-3069 separates Prism language from host text replacement. host-i18n.ts L510-522 selects Chinese or Turkish, although the title names zh-CN. L4083-4117 configures the auxiliary proxy. NativeStorageSettings L19-42 is read-only; the snapshots at L4689-4698 contain Prism settings only. No exit archive, manual archive or archive-folder opener here. Label comparisons: aiThoughtOff → thoughtModeOff; aiThoughtMachine → thoughtModeMachine; aiThoughtLlm → thoughtModeAi; aiThoughtTrigger → thoughtTriggerTitle; aiThoughtView → thoughtViewTitle; aiSuggesterTitle → suggesterSectionTitle; aiSuggesterEnable → suggesterEnableTitle; aiBindProfile → suggesterProfileTitle; aiSelectProfile → suggesterChooseProfile; aiQuickAddProfile → thoughtProfileNewBtn; aiModelOverride → suggesterModelTitle; aiModelOverrideHint → enhancer.defaultModel; sysSubManage → tabConfig; sysLanguage → languageTitle; sysHostLoc → hostI18nTitle; sysProxySummary → thoughtProxyModeTitle; sysSnapshotsTitle → snapshot0; sysSnapshotCreate → snapshot1. No direct label pair: aiDisableBtn, sysGrpLang, sysGrpProxy, sysGrpStorage, sysAutoArchive, sysArchiveNow, sysOpenArchiveDir.",
+          "sha256": "400c5cb2f5fb9b23805a0fedcceb3f8ff6e1baed41ce337ce8a133625af00c85"
+        },
+        {
+          "startLine": 12,
+          "endLine": 12,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/native-release.ts"
+          ],
+          "mapping": "The snapshot array L145-155 supplies restore, compare, preview and empty state at L4689-4718. L4721-4782 supplies export/import/reset, about and credits. Modules is a tab. Updates use PrismReleaseCard (PrismPluginTab L12-46, L86, L178-180). No Dock poll interval editor, expansion catalog, ZIP import, self-uninstall or Antigravity fallback. L1468-1488 validates URL but defaults a blank name to Profile. Trigger and bilingual view are separate translation controls. Label comparisons: sysSnapshotRestore → snapshot5; sysSnapshotDiffTitle → snapshot3; sysSnapshotEmpty → snapshot6; sysExportConfig → exportConfigBtn; sysImportConfig → importConfigBtn; sysResetAll → resetConfigBtn; sysModulesTitle → tabModules; sysAboutTitle → aboutTitle; sysCheckUpdate → release.check; sysAckTitle → aboutCreditsTitle; dock.ai.bilingual → thoughtViewBilingual; dock.ai.editProfile → thoughtProfileTitle; dock.ai.errUrlRequired → thoughtUrlRequired; dock.ai.expand → thoughtTriggerExpand. No direct label pair: sysAdvTitle, sysPollInterval, sysDlcTitle, sysShowDlc, sysDlcImportZip, sysOpenNativeSettings, sysUninstallBtn, sysUninstallConfirm, dock.ai.bridgeFallbackToast, dock.ai.errNameRequired, dock.ai.featuresTitle.",
+          "sha256": "d8cb7cfff331951f1c55925f88ad4d3efb9f1c033e9431da0d8fa9eeba8ee3d3"
+        },
+        {
+          "startLine": 13,
+          "endLine": 13,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/enhancer-settings-copy.ts",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/theme/client/runtime/auto-updater.ts"
+          ],
+          "mapping": "Immersive view and preload are options at L3733-3760. The no-key badge is specific to local endpoints (L2313, L3828). The native profile name and model fields replace examples. Saving uses literal Saved / Save failed (L1490, L1413, L4261-4266); binding and unavailable states are separate. L2437-2457 exposes update preferences when actions exist. auto-updater.ts L30-37 handles conditional checks and installs. No DLC result or ZIP prompts. Label comparisons: dock.ai.immersive → thoughtViewImmersive; dock.ai.noKey → thoughtKeylessBadge; dock.ai.preload → thoughtTriggerPreload; dock.ai.profileNamePh → thoughtProfileNamePlaceholder; dock.ai.profileSaved → saved; dock.ai.profilesUnavailable → enhancer.unavailable; dock.ai.zeroProfileHint → suggesterChooseProfile; dock.sys.applyUpdate → release.install; dock.sys.autoUpdate → autoUpdateTitle; dock.sys.checkingUpdate → release.checking; dock.sys.diffNoChanges → snapshot7. No direct label pair: dock.ai.footerHint, dock.ai.modelPh, dock.ai.probing, dock.ai.profileSavedBound, dock.sys.dlcImported, dock.sys.dlcInstallFail, dock.sys.dlcInstalled, dock.sys.dlcInstalledToast, dock.sys.dlcRemoveFail, dock.sys.dlcRemoved, dock.sys.dlcZipEmpty, dock.sys.dlcZipPh.",
+          "sha256": "bf010e4da86d65ac952870b256477ffede2c7ba58232ffb8cc04daff0f2deeef"
+        },
+        {
+          "startLine": 14,
+          "endLine": 14,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "L2081-2174 handles JSON, reset and localized feedback. Proxy choices at L4083-4117 apply to auxiliary services. No separate module loader, language-saved toast or scheduled uninstall here. L2231-2239 and L4689-4718 mix nine-language restore confirmation with zh/English submission and creation status, plus literal English changed/added/removed counts. Check and install feedback comes from the release card, channel preferences from L2440. Director mood lives in optical controls. Label comparisons: dock.sys.exportedToast → exportSuccess; dock.sys.importApply → importApplyBtn; dock.sys.importEmpty → importError; dock.sys.importHint → importPlaceholder; dock.sys.importedToast → importSuccess; dock.sys.proxyCustom → thoughtProxyCustom; dock.sys.proxyDirect → thoughtProxyDirect; dock.sys.proxyFollowSystem → thoughtProxyAuto; dock.sys.resetDone → resetSuccess; dock.sys.restoreConfirm → snapshot8; dock.sys.restoredToast → snapRestoring; dock.sys.snapCreated → snapCreated; dock.sys.upToDate → release.verified; dock.sys.updateApplied → release.ready; dock.sys.updateAvailable → release.available; dock.sys.updateChannel → updateChannelTitle; dock.sys.updateIdle → release.check; wallpaper.opticsDirectorTitle → optics10. No direct label pair: dock.sys.langUpdated, dock.sys.loadingModules, dock.sys.noModules, dock.sys.proxySaved, dock.sys.resetConfirm, dock.sys.uninstallDone, dock.sys.updateCheckFail.",
+          "sha256": "cd5436b98f8b2cc295b3a55b5852ad18ca417a1f16baa50a7a66532b5dd9e76c"
+        },
+        {
+          "startLine": 15,
+          "endLine": 15,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/wallpaper-optics.ts",
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "src/theme/shared/settings-extension-copy.ts",
+            "src/client.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx"
+          ],
+          "mapping": "The optics group is split into controls. The first-run Dock hint would be misleading: wallpaper-optics.ts L14 sets Alt+Shift+P for wallpaper peek, handled by wallpaper-controller.ts L163-179. The settings slot is registered separately. L2554-2739, L2837 and L3103-3121 use expanded palette, glow, light surface, accent, corner, logo and font names. System sans comes from EXTENSION_COPY. Label comparisons: ao.host → paletteHost; ao.obs → paletteObsidian; ao.warm → paletteWarm; ao.prism → auraPrism; ao.neon → auraNeon; ao.subtle → auraSubtle; ao.bal → auraBalanced; ao.vivid → auraVivid; ao.crys → lightPresetCrystal; ao.alab → lightPresetAlabaster; ao.follow → accentFollow; ao.cobalt → accentCobalt; ao.iris → accentIris; ao.amber → accentAmber; ao.mono → accentMono; ao.sharp → cornersSharp; ao.soft → cornersSoft; ao.accent → logoInkAccent; ao.fg → logoInkForeground; ao.def → chatFontDefault; ao.sysSans → system-sans; ao.custom → chatFontCustom. No direct label pair: wallpaper.opticsPlaybackTitle, sysFirstRunHint.",
+          "sha256": "7acb2d30c6cf974930aa3d1aeacd0071454e27a66701ed850a7690b53e30983c"
+        },
+        {
+          "startLine": 16,
+          "endLine": 16,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/shared/wallpaper-reset-copy.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "L2739-2814 and L2907-3008 provide performance, motion, FPS, layout and ripple options. WallpaperGallery L106-108, L210-263 and L283-349 presents media kinds, scene covers, favorites and recent items with shared loading/empty messages. L4540-4559 keeps path entry visible. Adaptive tint is an optical control and L4666-4669 resets the current artwork preset. masTavernTitle is translated through castingStageTitle at L1230. Label comparisons: ao.studio → homeLayoutStudio; ao.classic → homeLayoutClassic; ao.off → homeLayoutOff; ao.med → rippleMedium; ao.full → rippleFull; ao.std → motionStandard; ao.ultra → motionUltra; ao.perf → perfPerformance; ao.qual → perfQuality; ao.native → targetFpsNative; wpTypeScene → steam7; wpTypeVideo → gallery.video; wpTypeImage → gallery.image; wpAdaptiveTint → optics19; wpResetMediaPreset → resetMedia; wpScanning → steam5; wpFavAdd → gallery.favorite; wpFavRemove → gallery.unfavorite; masTavernTitle → castingStageTitle. No direct label pair: wpManualPathToggle, wpDetecting, wpAuthorizing, wpEmptyFav, wpEmptyRecent.",
+          "sha256": "265b10697737300a5c609426caf77ff257c5affcc9a7f518f03f91d62597f302"
+        },
+        {
+          "startLine": 17,
+          "endLine": 17,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-live-scene.ts",
+            "src/theme/client/deferred/mascot-stage.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/ui/MascotLiteStage.tsx"
+          ],
+          "mapping": "L1170-1246, L3482-3487 and L4793-4812 load the interactive Star Tavern in a dialog with lineup controls, back, retry and a lite fallback. The stage panel also has a WebGL fallback. No scene pack installer. wallpaper-live-scene.ts L71-84 gates native capabilities; wallpaper-service.ts L1710-1750 returns recording and live availability. WallpaperSceneProperties L184-207 offers property editing, recording, cache reuse, progress and cancellation in place of the full series of DLC, mode and rendering badges. Label comparisons: masTavernDesc → castingStageHint; masTavernOpen → mascotTavernOpen; masTavernClose → mascotStageBack; wpSceneModeLoop → bake; wpSceneRenderBtn → bake; wpSceneCachedBadge → recording. No direct label pair: masTavernOpening, masTavernLineup, wpSceneNeedDlc, wpSceneDlcTitle, wpSceneDlcDesc, wpSceneDlcInstall, wpSceneDlcWinOnly, wpSceneWgcHint, wpSceneNoProps, wpSceneRendering, wpSceneRenderDone, wpSceneRenderFail, wpSceneApplied, wpScenePendingBadge, wpSceneLiveRunning, wpSceneLiveStarted, wpSceneModeNowLive, wpSceneModeNowBaked.",
+          "sha256": "c29abbc75bd4dae6389e8e47acd02b27e75b93c9c187262bcfe38a531f0d5eee"
+        },
+        {
+          "startLine": 18,
+          "endLine": 18,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-live-scene.ts",
+            "src/theme/client/ui/NativeStorageSettings.tsx"
+          ],
+          "mapping": "L4483-4485 dispatch bake-scene, switch-scene-mode (live-wgc) and apply-baked-scene. WallpaperSceneProperties L33-50, L193-199 offers recording or reuse and return to live playback. NativeStorageSettings L19-42 and L134-184 reports log sizes and read failures. There is no corresponding last-archive outcome. Label comparisons: wpSceneSwitchToBaked → bake; wpSceneSwitchToLive → resume. No direct label pair: sysLastArchiveFail.",
+          "sha256": "da89130014f8659f9e7a64f38ae3085f6b43cf79c990b233f383156289e748d6"
+        },
+        {
+          "startLine": 19,
+          "endLine": 20,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "K closes after 316 distinct keys in the same order in both packs. R starts the locale arrays. PrismDictionary stores named properties, so the native lookup does not depend on column position.",
+          "sha256": "dec967867268cad887c50bedb2689e268539ccf060848afc0cace9bf3db40ca1"
+        },
+        {
+          "startLine": 21,
+          "endLine": 22,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/theme/client/runtime/wallpaper-controller.ts"
+          ],
+          "mapping": "en, K L5: 25 values, 14 label comparisons, 2 literal matches (tabAppearance, tabWorkspace). dockTitle “Prism Dock” → “Prism Control Center” (i18n.ts L1623); searchPlaceholder “Search settings...” → “Search by name, feature, or setting key” (i18n.ts L1627); modifiedPill “{n} mod” → “Modified only” (i18n.ts L1628). The modified-only toggle omits the count and uses the ordinary empty search state.",
+          "sha256": "570c388745054d4c524780a2d5b09084aa11b57014e7571263af9192ea28986e"
+        },
+        {
+          "startLine": 23,
+          "endLine": 23,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/theme/client/ui/appearance-wallpaper-copy.ts"
+          ],
+          "mapping": "en, K L6: 25 values, 17 label comparisons, 3 literal matches (appThemeDark, appThemeLight, appAccentTone). appThemeMode “Color Mode” → “Harness theme” (i18n.ts L1645); appPalette “Palette” → “Color Palette” (i18n.ts L1650); appChatFontCustom “Custom Chat Font” → “Custom Stack” (i18n.ts L1698). The theme preference and the Prism palette remain separate controls.",
+          "sha256": "ad7d2af80c43d94fdaf7b338e3ca5aaef49e9ece0cfcbf741f929fd8c7e8e337"
+        },
+        {
+          "startLine": 24,
+          "endLine": 24,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/shared/wallpaper-optics.ts",
+            "src/theme/host/wallpaper-config-file.ts",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "en, K L7: 25 values, 21 label comparisons, 3 literal matches (appPerfMode, wpApplyPath, wpSteamTitle). appTargetFps “Target FPS” → “Target Frame Rate” (i18n.ts L1846); wpSteamDetect “Detect Steam” → “Find Steam libraries” (wallpaper-workshop-copy.ts L11); wpWorldFacets “Obsidian Facets” (no direct label); wpWorldMeridian “Dusk Glow” (no direct label). The last two named worlds resolve to existing presets.",
+          "sha256": "0c2a7daa865431df1a6653d2be0755170fcf1fa7e7e979d14fbc8bec4d1dcf3a"
+        },
+        {
+          "startLine": 25,
+          "endLine": 25,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "en, K L8: 21 values, 19 label comparisons, 4 literal matches (wpRecentTitle, wpMoodAuto, wpMoodFocus, wpMoodImmersive). wpSteamScan “Scan” → “Scan wallpapers” (wallpaper-workshop-copy.ts L11); wpMoodEditorial “Soft” → “Editorial” (WallpaperOpticsControls.tsx L10); wpStageIsland “Card” → “Island” (WallpaperOpticsControls.tsx L10); wpPauseBlur “Pause When Inactive” → “Visible window motion” (i18n.ts L2116). The off selector preserves a separate clear-media action.",
+          "sha256": "a6ea4a99b24a65261651a30d25853835772752b6323a2b8f31472434e3c849f5"
+        },
+        {
+          "startLine": 26,
+          "endLine": 26,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/settings-extension-copy.ts",
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "en, K L9: 24 values, 20 label comparisons, 0 literal matches. wsPicker3d “3D Keyboard” → “3D” (PrismSettingsSection.tsx L3673); wsEffortMemory “Remember Effort” → “Per-Model Effort Memory” (i18n.ts L1864); wsSmoothCaret “Smooth Caret” → “Smooth Typing Caret” (i18n.ts L1713); wsDlcInstall “Install 3D Pack” (no direct label). 3D selection is present; the pack action is absent.",
+          "sha256": "63adf317daaf1506538169d67bbef1bb3d31311e7e69f682799673bb4652c42e"
+        },
+        {
+          "startLine": 27,
+          "endLine": 27,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "en, K L10: 23 values, 15 label comparisons, 4 literal matches (masCrab, masQuad, masOff, aiProfileApiKey). masQuadMinis “Quad + Minis” → “Quad + Crabs” (i18n.ts L1798); aiProfileProtocol “Protocol” → “Auxiliary provider protocol” (PrismSettingsSection.tsx L3981); aiProfileTest “Test” → “Send Test” (i18n.ts L2032); aiShowThinking “Show Thinking” (no direct label). The host bridge has no Harness action; protocol is an accessible name.",
+          "sha256": "1cdc6efca73d77f6fb23a01c02a6dba5d7b85bf52c4d830c23347e916f155210"
+        },
+        {
+          "startLine": 28,
+          "endLine": 28,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/ui/enhancer-settings-copy.ts",
+            "src/theme/client/runtime/host-i18n.ts",
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "en, K L11: 25 values, 18 label comparisons, 1 literal matches (aiThoughtOff). aiThoughtMachine “Local” → “Free Machine” (i18n.ts L2012); sysHostLoc “Translate App Interface” → “Host UI Localization (zh-CN)” (i18n.ts L1688); sysSnapshotCreate “Create” → “Create snapshot” (PrismSettingsSection.tsx L148); sysAutoArchive “Auto-Archive on Exit” (no direct label). The title omits Turkish host localization. Creating a settings snapshot does not archive sessions.",
+          "sha256": "bf7d77e23b161fdb72a6ef9dc7161094e418f19895c3caef660e2cf2ce06afb9"
+        },
+        {
+          "startLine": 29,
+          "endLine": 29,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/native-release.ts"
+          ],
+          "mapping": "en, K L12: 25 values, 14 label comparisons, 2 literal matches (sysModulesTitle, dock.ai.bilingual). sysSnapshotDiffTitle “Diff Preview” → “Compare with current” (PrismSettingsSection.tsx L148); sysCheckUpdate “Check Updates” → “Check for updates” (PrismPluginTab.tsx L38); dock.ai.expand “On Expand” → “Translate on Expand” (i18n.ts L2016); sysDlcImportZip “Import ZIP” (no direct label). The release card uses only zh-CN, zh-TW and English.",
+          "sha256": "dd306438ffa1a6b3b0684161ba4290439c83c34105fb0787a0cf7a792e074a7f"
+        },
+        {
+          "startLine": 30,
+          "endLine": 30,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/enhancer-settings-copy.ts",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/theme/client/runtime/auto-updater.ts"
+          ],
+          "mapping": "en, K L13: 23 values, 11 label comparisons, 1 literal matches (dock.ai.immersive). dock.ai.profileSaved “Account saved” → “Saved” (PrismSettingsSection.tsx L1490); dock.sys.applyUpdate “Apply Update” → “Install update” (PrismPluginTab.tsx L38); dock.sys.checkingUpdate “Checking...” → “Checking…” (PrismPluginTab.tsx L38); dock.sys.diffNoChanges “No changes” → “No setting changes” (PrismSettingsSection.tsx L148). Profile save feedback remains English; the no-change snapshot message has nine translations.",
+          "sha256": "fc75aa3c27746721365e56a5f9d503fa6f6bc87da46fe5b2e87acf4ff1de9df4"
+        },
+        {
+          "startLine": 31,
+          "endLine": 31,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "en, K L14: 25 values, 18 label comparisons, 2 literal matches (dock.sys.proxyCustom, dock.sys.updateAvailable). dock.sys.proxyDirect “Direct” → “Direct (No Proxy)” (i18n.ts L2110); dock.sys.snapCreated “Snapshot created” → “Snapshot created.” (PrismSettingsSection.tsx L4695); dock.sys.restoredToast “Restored” → “Restore submitted; applying settings.” (PrismSettingsSection.tsx L2236); dock.sys.updateAvailable “Update available” unchanged (PrismPluginTab.tsx L39). Snapshot success text uses Simplified Chinese for both Chinese locales and English elsewhere. Nonempty diffs use English count labels.",
+          "sha256": "a86cc5444932923989e4440f5e570b3dd3addcf42269b636bc4db6a15ed59f37"
+        },
+        {
+          "startLine": 32,
+          "endLine": 32,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/wallpaper-optics.ts",
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "src/theme/shared/settings-extension-copy.ts",
+            "src/client.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx"
+          ],
+          "mapping": "en, K L15: 24 values, 22 label comparisons, 10 literal matches (ao.subtle, ao.bal, ao.vivid, ao.cobalt, ao.iris, ao.amber, ao.sharp, ao.soft, ao.accent, ao.sysSans). sysFirstRunHint “Click prism icon or Alt+Shift+P” (no direct label); ao.obs “Obsidian” → “Obsidian / Crystal” (i18n.ts L1651); ao.cobalt “Cobalt” unchanged (i18n.ts L1660); ao.sysSans “System Sans” unchanged (settings-extension-copy.ts L42). The shortcut peeks at wallpaper instead of opening the Dock.",
+          "sha256": "dd037e75ed63f79ac1e3807f73d44dc6566a10158ade1fdbbd403077b5106867"
+        },
+        {
+          "startLine": 33,
+          "endLine": 33,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/shared/wallpaper-reset-copy.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "en, K L16: 24 values, 19 label comparisons, 13 literal matches (ao.studio, ao.classic, ao.off, ao.med, ao.full, ao.std, ao.ultra, ao.perf, ao.qual, wpTypeVideo, wpTypeImage, wpFavAdd, wpFavRemove). ao.studio “Studio” unchanged (i18n.ts L1760); wpResetMediaPreset “Reset Tuning” → “Reset current artwork preset” (wallpaper-reset-copy.ts L4); wpFavAdd “Favorite” unchanged (WallpaperGallery.tsx L39); masTavernTitle “Pixel Tavern” → “Mascot Casting Stage” (i18n.ts L1807). The tavern title is reused from the casting stage. The gallery shares status copy across filters.",
+          "sha256": "0b09bae85fa16b92d293fb648fab5b3e7eac8683d1b575bdb34ccd9feddcddc6"
+        },
+        {
+          "startLine": 34,
+          "endLine": 34,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-live-scene.ts",
+            "src/theme/client/deferred/mascot-stage.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/ui/MascotLiteStage.tsx"
+          ],
+          "mapping": "en, K L17: 24 values, 6 label comparisons, 0 literal matches. masTavernOpen “Open Tavern” → “Open Star Tavern” (i18n.ts L1802); wpSceneDlcInstall “Install & Enable” (no direct label); wpSceneRenderBtn “Apply Customizations & Generate HD Loop” → “Record 15 seconds and set as wallpaper” (WallpaperSceneProperties.tsx L34); wpSceneCachedBadge “Loop · Ready” → “Use existing recording” (WallpaperSceneProperties.tsx L47). The recording action and cached-recording button depend on availability.",
+          "sha256": "d49262dc293a8fa087530c0f8566e3185758abc9fabafd4c358a3d3b25d065d0"
+        },
+        {
+          "startLine": 35,
+          "endLine": 36,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-live-scene.ts",
+            "src/theme/client/ui/NativeStorageSettings.tsx"
+          ],
+          "mapping": "en, K L18: 3 values, 2 label comparisons, 0 literal matches. wpSceneSwitchToBaked “Convert to Eco Loop Video (lowers GPU load)” → “Record 15 seconds and set as wallpaper” (WallpaperSceneProperties.tsx L34); wpSceneSwitchToLive “Switch to Live Scene (live tuning & mouse)” → “Switch back to live scene” (WallpaperSceneProperties.tsx L41); sysLastArchiveFail “Last archive failed” (no direct label). The storage read error is unrelated to archive failure.",
+          "sha256": "f41543206019c08c48ddbc12cd02dc3505127f6fc63ef12bf69595e6009b92f5"
+        },
+        {
+          "startLine": 37,
+          "endLine": 38,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/theme/client/runtime/wallpaper-controller.ts"
+          ],
+          "mapping": "es, K L5: 25 values, 14 label comparisons, 1 literal matches (tabAppearance). dockTitle “Prism Dock” → “Centro de Control Prism” (i18n.ts L3228); searchPlaceholder “Buscar ajustes...” → “Busca por nombre, función o clave” (i18n.ts L3232); modifiedPill “{n} camb.” → “Solo modificados” (i18n.ts L3233). The modified-only toggle omits the count and uses the ordinary empty search state.",
+          "sha256": "5c52a5cb74ecc0616c857e3b49898a68ff999a653848dc972f879b168230654e"
+        },
+        {
+          "startLine": 39,
+          "endLine": 39,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/theme/client/ui/appearance-wallpaper-copy.ts"
+          ],
+          "mapping": "es, K L6: 25 values, 17 label comparisons, 2 literal matches (appThemeDark, appThemeLight). appThemeMode “Modo de color” → “Tema de Harness” (i18n.ts L3250); appPalette “Paleta” → “Paleta de Color” (i18n.ts L3255); appChatFontCustom “Chat propio” → “Personalizada” (i18n.ts L3303). The theme preference and the Prism palette remain separate controls.",
+          "sha256": "3ed5459082cafaac7881772c00fee21e864ff01b7ec13489c80dac7fd2c735fd"
+        },
+        {
+          "startLine": 40,
+          "endLine": 40,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/shared/wallpaper-optics.ts",
+            "src/theme/host/wallpaper-config-file.ts",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "es, K L7: 25 values, 21 label comparisons, 2 literal matches (wpApplyPath, wpSteamTitle). appTargetFps “FPS objetivo” → “Limite de FPS” (i18n.ts L3451); wpSteamDetect “Detectar Steam” → “Buscar bibliotecas de Steam” (wallpaper-workshop-copy.ts L14); wpWorldFacets “Facetas Obsidiana” (no direct label); wpWorldMeridian “Luz de Ocaso” (no direct label). The last two named worlds resolve to existing presets.",
+          "sha256": "acc8f5045039b23c5644b143e1e7c23c465eaed43552d89c10605b232604e0fd"
+        },
+        {
+          "startLine": 41,
+          "endLine": 41,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "es, K L8: 21 values, 19 label comparisons, 3 literal matches (wpRecentTitle, wpMoodAuto, wpStageMelt). wpSteamScan “Escanear” → “Buscar fondos” (wallpaper-workshop-copy.ts L14); wpMoodEditorial “Suave” → “Editorial” (WallpaperOpticsControls.tsx L16); wpStageIsland “Tarjeta” → “Isla” (WallpaperOpticsControls.tsx L16); wpPauseBlur “Pausar en segundo plano” → “Animación según visibilidad” (i18n.ts L3721). The off selector preserves a separate clear-media action.",
+          "sha256": "1733359c478a4b44463b4c2363126d91cd772e3c05e980c7cedb8f8013a715c8"
+        },
+        {
+          "startLine": 42,
+          "endLine": 42,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/settings-extension-copy.ts",
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "es, K L9: 24 values, 20 label comparisons, 0 literal matches. wsPicker3d “Teclado 3D” → “3D” (PrismSettingsSection.tsx L3673); wsEffortMemory “Recordar nivel” → “Memoria de Esfuerzo por Modelo” (i18n.ts L3469); wsSmoothCaret “Cursor suave” → “Cursor de Escritura Suave” (i18n.ts L3318); wsDlcInstall “Instalar 3D” (no direct label). 3D selection is present; the pack action is absent.",
+          "sha256": "945a1c76a3c0591717a774e0950e73d5c95fddfdf7df9d6ef6146e3eba8bd45f"
+        },
+        {
+          "startLine": 43,
+          "endLine": 43,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "es, K L10: 23 values, 15 label comparisons, 1 literal matches (masCrab). masQuadMinis “Cuarteto + minis” → “Cuarteto + Cangrejos” (i18n.ts L3403); aiProfileProtocol “Protocolo” → “Auxiliary provider protocol” (PrismSettingsSection.tsx L3981); aiProfileTest “Probar” → “Enviar Prueba” (i18n.ts L3637); aiShowThinking “Mostrar pensamiento” (no direct label). The host bridge has no Harness action; protocol is an accessible name.",
+          "sha256": "2090fc3fc7bd62619c8c040a8fa877ff7626467634c70ff63359a38fc89da214"
+        },
+        {
+          "startLine": 44,
+          "endLine": 44,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/ui/enhancer-settings-copy.ts",
+            "src/theme/client/runtime/host-i18n.ts",
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "es, K L11: 25 values, 18 label comparisons, 0 literal matches. aiThoughtMachine “Local” → “Maquina Gratuita” (i18n.ts L3617); sysHostLoc “Traducir interfaz de la app” → “Localizacion de Interfaz (zh-CN)” (i18n.ts L3293); sysSnapshotCreate “Crear” → “Crear instantánea” (PrismSettingsSection.tsx L151); sysAutoArchive “Autoarchivar” (no direct label). The title omits Turkish host localization. Creating a settings snapshot does not archive sessions.",
+          "sha256": "669f8914560d93cecd465b5f916f36a8c24411e6e61235326774846b80d7869a"
+        },
+        {
+          "startLine": 45,
+          "endLine": 45,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/native-release.ts"
+          ],
+          "mapping": "es, K L12: 25 values, 14 label comparisons, 1 literal matches (sysSnapshotRestore). sysSnapshotDiffTitle “Diferencias” → “Comparar con los actuales” (PrismSettingsSection.tsx L151); sysCheckUpdate “Buscar mejoras” → “Check for updates” (PrismPluginTab.tsx L38); dock.ai.expand “Al expandir” → “Traducir al Expandir” (i18n.ts L3621); sysDlcImportZip “Importar ZIP” (no direct label). The release card uses only zh-CN, zh-TW and English.",
+          "sha256": "7e87e04f3c7799b85e125e7c0548506bf73b165eedfe27116dc90c6c6211fdbe"
+        },
+        {
+          "startLine": 46,
+          "endLine": 46,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/enhancer-settings-copy.ts",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/theme/client/runtime/auto-updater.ts"
+          ],
+          "mapping": "es, K L13: 23 values, 11 label comparisons, 2 literal matches (dock.ai.immersive, dock.sys.diffNoChanges). dock.ai.profileSaved “Cuenta guardada” → “Saved” (PrismSettingsSection.tsx L1490); dock.sys.applyUpdate “Aplicar mejora” → “Install update” (PrismPluginTab.tsx L38); dock.sys.checkingUpdate “Comprobando...” → “Checking…” (PrismPluginTab.tsx L38); dock.sys.diffNoChanges “Sin cambios” unchanged (PrismSettingsSection.tsx L151). Profile save feedback remains English; the no-change snapshot message has nine translations.",
+          "sha256": "7f8bd7225385a8c22e3dad01ddc636ccacf965864b4eb9e5542861cca6dc1689"
+        },
+        {
+          "startLine": 47,
+          "endLine": 47,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "es, K L14: 25 values, 18 label comparisons, 0 literal matches. dock.sys.proxyDirect “Directo” → “Directo (Sin proxy)” (i18n.ts L3715); dock.sys.snapCreated “Instantánea creada” → “Snapshot created.” (PrismSettingsSection.tsx L4695); dock.sys.restoredToast “Restaurado” → “Restore submitted; applying settings.” (PrismSettingsSection.tsx L2236); dock.sys.updateAvailable “Mejora disponible” → “Update available” (PrismPluginTab.tsx L39). Snapshot success text uses Simplified Chinese for both Chinese locales and English elsewhere. Nonempty diffs use English count labels.",
+          "sha256": "62121b91de387f619347d90b0191af5c5b5a2358fc274e58fce27a3b924aec87"
+        },
+        {
+          "startLine": 48,
+          "endLine": 48,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/wallpaper-optics.ts",
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "src/theme/shared/settings-extension-copy.ts",
+            "src/client.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx"
+          ],
+          "mapping": "es, K L15: 24 values, 22 label comparisons, 6 literal matches (ao.subtle, ao.cobalt, ao.iris, ao.soft, ao.accent, ao.fg). sysFirstRunHint “Icono prisma o Alt+Shift+P” (no direct label); ao.obs “Obsidiana” → “Obsidian / Crystal” (i18n.ts L3256); ao.cobalt “Cobalto” unchanged (i18n.ts L3265); ao.sysSans “Sans sistema” → “Sans del sistema” (settings-extension-copy.ts L87). The shortcut peeks at wallpaper instead of opening the Dock.",
+          "sha256": "fb5432d48f5d672f3c6b85184ab610624b6482c2371fa1fd03c816ad90bb5719"
+        },
+        {
+          "startLine": 49,
+          "endLine": 49,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/shared/wallpaper-reset-copy.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "es, K L16: 24 values, 19 label comparisons, 8 literal matches (ao.med, ao.ultra, ao.perf, ao.qual, wpTypeVideo, wpTypeImage, wpFavAdd, wpFavRemove). ao.studio “Estudio” → “Studio” (i18n.ts L3365); wpResetMediaPreset “Restablecer” → “Restablecer el ajuste del fondo actual” (wallpaper-reset-copy.ts L9); wpFavAdd “Favorito” unchanged (WallpaperGallery.tsx L42); masTavernTitle “Taberna Píxel” → “Escenario de mascotas” (i18n.ts L3412). The tavern title is reused from the casting stage. The gallery shares status copy across filters.",
+          "sha256": "4e60f6e7d98abc69dfdd6b25b88f88c9c2700402fb26db9015a772d47b48be7a"
+        },
+        {
+          "startLine": 50,
+          "endLine": 50,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-live-scene.ts",
+            "src/theme/client/deferred/mascot-stage.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/ui/MascotLiteStage.tsx"
+          ],
+          "mapping": "es, K L17: 24 values, 6 label comparisons, 0 literal matches. masTavernOpen “Abrir taberna” → “Abrir taberna estelar” (i18n.ts L3407); wpSceneDlcInstall “Instalar y activar” (no direct label); wpSceneRenderBtn “Aplicar ajustes y generar bucle HD” → “Grabar 15 segundos y usar como fondo” (WallpaperSceneProperties.tsx L35); wpSceneCachedBadge “Bucle · Listo” → “Usar la grabación existente” (WallpaperSceneProperties.tsx L48). The recording action and cached-recording button depend on availability.",
+          "sha256": "212cf3d1c634f42df327e39ab2739eb45efa236c1e3675fea2dd1e237c2f605e"
+        },
+        {
+          "startLine": 51,
+          "endLine": 52,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-live-scene.ts",
+            "src/theme/client/ui/NativeStorageSettings.tsx"
+          ],
+          "mapping": "es, K L18: 3 values, 2 label comparisons, 0 literal matches. wpSceneSwitchToBaked “Convertir a bucle eco (reduce uso de GPU)” → “Grabar 15 segundos y usar como fondo” (WallpaperSceneProperties.tsx L35); wpSceneSwitchToLive “Volver a escena en vivo (ajuste y ratón)” → “Volver a la escena en directo” (WallpaperSceneProperties.tsx L42); sysLastArchiveFail “Último archivo falló” (no direct label). The storage read error is unrelated to archive failure.",
+          "sha256": "49f2b6917286eebf72d56973e60903139a8d18900c625202f964b4387375c182"
+        },
+        {
+          "startLine": 53,
+          "endLine": 54,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/theme/client/runtime/wallpaper-controller.ts"
+          ],
+          "mapping": "fr, K L5: 25 values, 14 label comparisons, 1 literal matches (tabAppearance). dockTitle “Prism Dock” → “Centre de Controle Prism” (i18n.ts L3763); searchPlaceholder “Rechercher...” → “Rechercher par nom, fonction ou clé” (i18n.ts L3767); modifiedPill “{n} mod.” → “Modifiés uniquement” (i18n.ts L3768). The modified-only toggle omits the count and uses the ordinary empty search state.",
+          "sha256": "84764df08d0292c3a8ee127ceb0fd1df90c1ea11d0fec3002f15a09f626068ba"
+        },
+        {
+          "startLine": 55,
+          "endLine": 55,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/theme/client/ui/appearance-wallpaper-copy.ts"
+          ],
+          "mapping": "fr, K L6: 25 values, 17 label comparisons, 2 literal matches (appThemeDark, appThemeLight). appThemeMode “Mode couleur” → “Thème de Harness” (i18n.ts L3785); appPalette “Palette” → “Palette de Couleurs” (i18n.ts L3790); appChatFontCustom “Chat perso” → “Personnalisee” (i18n.ts L3838). The theme preference and the Prism palette remain separate controls.",
+          "sha256": "ef6aa0cb183f1e70ec2d3fb030852989e0424bb95f260364fe8866e52fb02f37"
+        },
+        {
+          "startLine": 56,
+          "endLine": 56,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/shared/wallpaper-optics.ts",
+            "src/theme/host/wallpaper-config-file.ts",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "fr, K L7: 25 values, 21 label comparisons, 2 literal matches (wpApplyPath, wpSteamTitle). appTargetFps “FPS cible” → “Frequence Cible (FPS)” (i18n.ts L3986); wpSteamDetect “Détecter Steam” → “Chercher les bibliothèques Steam” (wallpaper-workshop-copy.ts L15); wpWorldFacets “Facettes Obsidienne” (no direct label); wpWorldMeridian “Lueur Crépuscule” (no direct label). The last two named worlds resolve to existing presets.",
+          "sha256": "effcf4d21cd4f7385628659943b76c541b82a86acd8b2cc9d29447828e4d8e15"
+        },
+        {
+          "startLine": 57,
+          "endLine": 57,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "fr, K L8: 21 values, 19 label comparisons, 2 literal matches (wpRecentTitle, wpMoodAuto). wpSteamScan “Analyser” → “Rechercher les fonds” (wallpaper-workshop-copy.ts L15); wpMoodEditorial “Doux” → “Éditorial” (WallpaperOpticsControls.tsx L17); wpStageIsland “Carte” → “Îlot” (WallpaperOpticsControls.tsx L17); wpPauseBlur “Pause en arrière-plan” → “Animation selon visibilité” (i18n.ts L4256). The off selector preserves a separate clear-media action.",
+          "sha256": "339a1af94a3d7bcf17025777796017c8225148a5e4adef7e7f847576127593a3"
+        },
+        {
+          "startLine": 58,
+          "endLine": 58,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/settings-extension-copy.ts",
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "fr, K L9: 24 values, 20 label comparisons, 0 literal matches. wsPicker3d “Clavier 3D” → “3D” (PrismSettingsSection.tsx L3673); wsEffortMemory “Mémoriser effort” → “Memoire d Effort par Modele” (i18n.ts L4004); wsSmoothCaret “Curseur fluide” → “Curseur de Saisie Fluide” (i18n.ts L3853); wsDlcInstall “Installer 3D” (no direct label). 3D selection is present; the pack action is absent.",
+          "sha256": "7d871f7af423109744668a4259337e216968e7f1c2b0a1869b3346726ccf3f2d"
+        },
+        {
+          "startLine": 59,
+          "endLine": 59,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "fr, K L10: 23 values, 15 label comparisons, 2 literal matches (masCrab, aiProfileTest). masQuadMinis “Quatuor + minis” → “Quatuor + Crabes” (i18n.ts L3938); aiProfileProtocol “Protocole” → “Auxiliary provider protocol” (PrismSettingsSection.tsx L3981); aiProfileTest “Tester” unchanged (i18n.ts L4172); aiShowThinking “Afficher réflexion” (no direct label). The host bridge has no Harness action; protocol is an accessible name.",
+          "sha256": "ca2dd96b10343b0dae420607c11af5a4e3811e58e69a35b3f965919ac1d27f2e"
+        },
+        {
+          "startLine": 60,
+          "endLine": 60,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/ui/enhancer-settings-copy.ts",
+            "src/theme/client/runtime/host-i18n.ts",
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "fr, K L11: 25 values, 18 label comparisons, 0 literal matches. aiThoughtMachine “Local” → “Traduction Auto Gratuite” (i18n.ts L4152); sysHostLoc “Traduire l'interface de l'app” → “Localisation Hote (zh-CN)” (i18n.ts L3828); sysSnapshotCreate “Créer” → “Créer un instantané” (PrismSettingsSection.tsx L152); sysAutoArchive “Archivage auto” (no direct label). The title omits Turkish host localization. Creating a settings snapshot does not archive sessions.",
+          "sha256": "29da98d2b1ef42f0901b55c7f30e2c0453a7eb3ff658e6eacfeea8ca1dab56a8"
+        },
+        {
+          "startLine": 61,
+          "endLine": 61,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/native-release.ts"
+          ],
+          "mapping": "fr, K L12: 25 values, 14 label comparisons, 4 literal matches (sysSnapshotRestore, sysSnapshotEmpty, sysModulesTitle, dock.ai.bilingual). sysSnapshotDiffTitle “Écarts” → “Comparer aux réglages actuels” (PrismSettingsSection.tsx L152); sysCheckUpdate “Vérifier MàJ” → “Check for updates” (PrismPluginTab.tsx L38); dock.ai.expand “Au déploiement” → “Traduire a l Ouverture” (i18n.ts L4156); sysDlcImportZip “Importer ZIP” (no direct label). The release card uses only zh-CN, zh-TW and English.",
+          "sha256": "1d26b3c9b7ea38c65566bda88e61ba27fef3fcf838b3b1609fffa34d335bceb1"
+        },
+        {
+          "startLine": 62,
+          "endLine": 62,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/enhancer-settings-copy.ts",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/theme/client/runtime/auto-updater.ts"
+          ],
+          "mapping": "fr, K L13: 23 values, 11 label comparisons, 1 literal matches (dock.ai.immersive). dock.ai.profileSaved “Compte enregistré” → “Saved” (PrismSettingsSection.tsx L1490); dock.sys.applyUpdate “Appliquer MàJ” → “Install update” (PrismPluginTab.tsx L38); dock.sys.checkingUpdate “Vérification...” → “Checking…” (PrismPluginTab.tsx L38); dock.sys.diffNoChanges “Aucune différence” → “Aucun changement” (PrismSettingsSection.tsx L152). Profile save feedback remains English; the no-change snapshot message has nine translations.",
+          "sha256": "8984f796400bf48d4ecb775c57805199e7a7e1b079c57873287c96e26940fd68"
+        },
+        {
+          "startLine": 63,
+          "endLine": 63,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "fr, K L14: 25 values, 18 label comparisons, 0 literal matches. dock.sys.proxyDirect “Direct” → “Direct (Sans proxy)” (i18n.ts L4250); dock.sys.snapCreated “Instantané créé” → “Snapshot created.” (PrismSettingsSection.tsx L4695); dock.sys.restoredToast “Restauré” → “Restore submitted; applying settings.” (PrismSettingsSection.tsx L2236); dock.sys.updateAvailable “MàJ dispo” → “Update available” (PrismPluginTab.tsx L39). Snapshot success text uses Simplified Chinese for both Chinese locales and English elsewhere. Nonempty diffs use English count labels.",
+          "sha256": "5e2d27671530dd14b784d25e8ce205e2e5c635357ff81cdace22f39c3846d04d"
+        },
+        {
+          "startLine": 64,
+          "endLine": 64,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/wallpaper-optics.ts",
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "src/theme/shared/settings-extension-copy.ts",
+            "src/client.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx"
+          ],
+          "mapping": "fr, K L15: 24 values, 22 label comparisons, 7 literal matches (ao.cobalt, ao.iris, ao.amber, ao.sharp, ao.soft, ao.accent, ao.sysSans). sysFirstRunHint “Icône prisme ou Alt+Shift+P” (no direct label); ao.obs “Obsidienne” → “Obsidian / Crystal” (i18n.ts L3791); ao.cobalt “Cobalt” unchanged (i18n.ts L3800); ao.sysSans “Sans système” unchanged (settings-extension-copy.ts L102). The shortcut peeks at wallpaper instead of opening the Dock.",
+          "sha256": "8f75ba2fc3daebcb347c544f352796b5fbe87cfcbf242d709058b9aec73c007b"
+        },
+        {
+          "startLine": 65,
+          "endLine": 65,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/shared/wallpaper-reset-copy.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "fr, K L16: 24 values, 19 label comparisons, 9 literal matches (ao.studio, ao.classic, ao.med, ao.full, ao.std, ao.ultra, wpTypeVideo, wpTypeImage, wpFavAdd). ao.studio “Studio” unchanged (i18n.ts L3900); wpResetMediaPreset “Réinitialiser” → “Réinitialiser le réglage du fond actuel” (wallpaper-reset-copy.ts L10); wpFavAdd “Favori” unchanged (WallpaperGallery.tsx L43); masTavernTitle “Taverne Pixel” → “Scène des mascottes” (i18n.ts L3947). The tavern title is reused from the casting stage. The gallery shares status copy across filters.",
+          "sha256": "5625db22ef603e4f3670f318103f584c3ea4139fbc1ad5e421ac13c8fac1bec0"
+        },
+        {
+          "startLine": 66,
+          "endLine": 66,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-live-scene.ts",
+            "src/theme/client/deferred/mascot-stage.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/ui/MascotLiteStage.tsx"
+          ],
+          "mapping": "fr, K L17: 24 values, 6 label comparisons, 0 literal matches. masTavernOpen “Ouvrir taverne” → “Ouvrir la taverne stellaire” (i18n.ts L3942); wpSceneDlcInstall “Installer et activer” (no direct label); wpSceneRenderBtn “Appliquer et générer la boucle HD” → “Enregistrer 15 secondes et définir comme fond” (WallpaperSceneProperties.tsx L36); wpSceneCachedBadge “Boucle · Prêt” → “Utiliser l’enregistrement existant” (WallpaperSceneProperties.tsx L49). The recording action and cached-recording button depend on availability.",
+          "sha256": "ff084cee25477d5dda3b69f7005b8419fee31b3e3a91d4440edb3cf74f411429"
+        },
+        {
+          "startLine": 67,
+          "endLine": 68,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-live-scene.ts",
+            "src/theme/client/ui/NativeStorageSettings.tsx"
+          ],
+          "mapping": "fr, K L18: 3 values, 2 label comparisons, 0 literal matches. wpSceneSwitchToBaked “Convertir en boucle éco (réduit la charge GPU)” → “Enregistrer 15 secondes et définir comme fond” (WallpaperSceneProperties.tsx L36); wpSceneSwitchToLive “Revenir en direct (réglage et souris)” → “Revenir à la scène en direct” (WallpaperSceneProperties.tsx L43); sysLastArchiveFail “Échec du dernier archivage” (no direct label). The storage read error is unrelated to archive failure.",
+          "sha256": "5d2d5bcf292c5333e961c931f8c1c776e5a3f2d7f892cde2876a7bd598b8bfe1"
+        },
+        {
+          "startLine": 69,
+          "endLine": 70,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/theme/client/runtime/wallpaper-controller.ts"
+          ],
+          "mapping": "de, K L5: 25 values, 14 label comparisons, 2 literal matches (tabAppearance, tabWorkspace). dockTitle “Prism Dock” → “Prism Kontrollzentrum” (i18n.ts L4298); searchPlaceholder “Suchen...” → “Nach Name, Funktion oder Schlüssel suchen” (i18n.ts L4302); modifiedPill “{n} geänd.” → “Nur geänderte” (i18n.ts L4303). The modified-only toggle omits the count and uses the ordinary empty search state.",
+          "sha256": "4f84f44d407a59dc98cbf29e4402106649dc921a76a463730a5b5e4d8f5f25d5"
+        },
+        {
+          "startLine": 71,
+          "endLine": 71,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/theme/client/ui/appearance-wallpaper-copy.ts"
+          ],
+          "mapping": "de, K L6: 25 values, 17 label comparisons, 4 literal matches (appThemeDark, appThemeLight, appPalette, appAmbient). appThemeMode “Farbmodus” → “Harness-Design” (i18n.ts L4320); appPalette “Farbpalette” unchanged (i18n.ts L4325); appChatFontCustom “Eigene Chat” → “Benutzerdefiniert” (i18n.ts L4373). The theme preference and the Prism palette remain separate controls.",
+          "sha256": "4defa15940bcd392b4393a7925f9ca67784c4b0426853ee42e950bb8930b652c"
+        },
+        {
+          "startLine": 72,
+          "endLine": 72,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/shared/wallpaper-optics.ts",
+            "src/theme/host/wallpaper-config-file.ts",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "de, K L7: 25 values, 21 label comparisons, 2 literal matches (wpApplyPath, wpSteamTitle). appTargetFps “Ziel-FPS” → “Ziel-Bildrate (FPS)” (i18n.ts L4521); wpSteamDetect “Steam suchen” → “Steam-Bibliotheken suchen” (wallpaper-workshop-copy.ts L16); wpWorldFacets “Obsidian-Facetten” (no direct label); wpWorldMeridian “Abendglanz” (no direct label). The last two named worlds resolve to existing presets.",
+          "sha256": "04028933f04538d83f058641cf2434ee006429ef209d8eec34d8ebfb575f0cde"
+        },
+        {
+          "startLine": 73,
+          "endLine": 73,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "de, K L8: 21 values, 19 label comparisons, 5 literal matches (wpRecentTitle, wpMoodAuto, wpMoodFocus, wpMoodImmersive, wpOpacity). wpSteamScan “Scannen” → “Wallpaper suchen” (wallpaper-workshop-copy.ts L16); wpMoodEditorial “Sanft” → “Redaktionell” (WallpaperOpticsControls.tsx L15); wpStageIsland “Karte” → “Insel” (WallpaperOpticsControls.tsx L15); wpPauseBlur “Im Hintergrund pausieren” → “Animation nach Sichtbarkeit” (i18n.ts L4791). The off selector preserves a separate clear-media action.",
+          "sha256": "3a66d2d309b59be92eb589053bf60ba5d90fc74e19d564c33c7ffc00e9586e5a"
+        },
+        {
+          "startLine": 74,
+          "endLine": 74,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/settings-extension-copy.ts",
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "de, K L9: 24 values, 20 label comparisons, 0 literal matches. wsPicker3d “3D-Tastatur” → “3D” (PrismSettingsSection.tsx L3673); wsEffortMemory “Je Modell merken” → “Aufwand pro Modell merken” (i18n.ts L4539); wsSmoothCaret “Weicher Cursor” → “Weicher Schreibcursor” (i18n.ts L4388); wsDlcInstall “3D-Paket laden” (no direct label). 3D selection is present; the pack action is absent.",
+          "sha256": "ed164feb1702485028ed91cc5b020401c606f29f707d99bf0a48efc4c90d0229"
+        },
+        {
+          "startLine": 75,
+          "endLine": 75,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "de, K L10: 23 values, 15 label comparisons, 3 literal matches (masCrab, masQuad, masOff). masQuadMinis “Quartett + Minis” → “Quartett + Krabben” (i18n.ts L4473); aiProfileProtocol “Protokoll” → “Auxiliary provider protocol” (PrismSettingsSection.tsx L3981); aiProfileTest “Testen” → “Test senden” (i18n.ts L4707); aiShowThinking “Denkprozess zeigen” (no direct label). The host bridge has no Harness action; protocol is an accessible name.",
+          "sha256": "d9f9048f7b40bb5241c54852ac0e603471b7cf4c93fd6d69a0729dbe50e1f354"
+        },
+        {
+          "startLine": 76,
+          "endLine": 76,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/ui/enhancer-settings-copy.ts",
+            "src/theme/client/runtime/host-i18n.ts",
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "de, K L11: 25 values, 18 label comparisons, 1 literal matches (aiThoughtOff). aiThoughtMachine “Lokal” → “Gratis Maschinell” (i18n.ts L4687); sysHostLoc “App-Oberfläche übersetzen” → “Host-UI Lokalisierung (zh-CN)” (i18n.ts L4363); sysSnapshotCreate “Erstellen” → “Schnappschuss erstellen” (PrismSettingsSection.tsx L153); sysAutoArchive “Beim Beenden sichern” (no direct label). The title omits Turkish host localization. Creating a settings snapshot does not archive sessions.",
+          "sha256": "da16afdb6ff5a433ebc4779174c804e4d6d780380c4154973fb0d6d9cd2d6770"
+        },
+        {
+          "startLine": 77,
+          "endLine": 77,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/native-release.ts"
+          ],
+          "mapping": "de, K L12: 25 values, 14 label comparisons, 3 literal matches (sysSnapshotRestore, sysModulesTitle, dock.ai.bilingual). sysSnapshotDiffTitle “Vergleich” → “Mit aktuellen vergleichen” (PrismSettingsSection.tsx L153); sysCheckUpdate “Updates prüfen” → “Check for updates” (PrismPluginTab.tsx L38); dock.ai.expand “Beim Aufklappen” → “Beim Aufklappen uebersetzen” (i18n.ts L4691); sysDlcImportZip “ZIP importieren” (no direct label). The release card uses only zh-CN, zh-TW and English.",
+          "sha256": "1df9181273be3bd209e5fedfb29088c691dd30eb4d4e0e955917d335b390f303"
+        },
+        {
+          "startLine": 78,
+          "endLine": 78,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/enhancer-settings-copy.ts",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/theme/client/runtime/auto-updater.ts"
+          ],
+          "mapping": "de, K L13: 23 values, 11 label comparisons, 1 literal matches (dock.ai.immersive). dock.ai.profileSaved “Konto gespeichert” → “Saved” (PrismSettingsSection.tsx L1490); dock.sys.applyUpdate “Update anwenden” → “Install update” (PrismPluginTab.tsx L38); dock.sys.checkingUpdate “Prüfe...” → “Checking…” (PrismPluginTab.tsx L38); dock.sys.diffNoChanges “Keine Unterschiede” → “Keine Änderungen” (PrismSettingsSection.tsx L153). Profile save feedback remains English; the no-change snapshot message has nine translations.",
+          "sha256": "0bfa793e40114985c56d95b70f7065aede61306613621fbc7472f868bb484560"
+        },
+        {
+          "startLine": 79,
+          "endLine": 79,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "de, K L14: 25 values, 18 label comparisons, 0 literal matches. dock.sys.proxyDirect “Direkt” → “Direkt (Kein Proxy)” (i18n.ts L4785); dock.sys.snapCreated “Erstellt” → “Snapshot created.” (PrismSettingsSection.tsx L4695); dock.sys.restoredToast “Wiederhergestellt” → “Restore submitted; applying settings.” (PrismSettingsSection.tsx L2236); dock.sys.updateAvailable “Update verfügbar” → “Update available” (PrismPluginTab.tsx L39). Snapshot success text uses Simplified Chinese for both Chinese locales and English elsewhere. Nonempty diffs use English count labels.",
+          "sha256": "40872d7a48f9d606cd23f835e08d2aef7f702b2b0926513f1199daabe7a1c45d"
+        },
+        {
+          "startLine": 80,
+          "endLine": 80,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/wallpaper-optics.ts",
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "src/theme/shared/settings-extension-copy.ts",
+            "src/client.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx"
+          ],
+          "mapping": "de, K L15: 24 values, 22 label comparisons, 10 literal matches (ao.subtle, ao.bal, ao.cobalt, ao.iris, ao.amber, ao.sharp, ao.soft, ao.accent, ao.fg, ao.sysSans). sysFirstRunHint “Prism-Symbol oder Alt+Shift+P” (no direct label); ao.obs “Obsidian” → “Obsidian / Crystal” (i18n.ts L4326); ao.cobalt “Kobalt” unchanged (i18n.ts L4335); ao.sysSans “System-Sans” unchanged (settings-extension-copy.ts L117). The shortcut peeks at wallpaper instead of opening the Dock.",
+          "sha256": "84e6dc16b2ac84ebe1615675d1cd2c8a8059215233be039431d210bcc351b89b"
+        },
+        {
+          "startLine": 81,
+          "endLine": 81,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/shared/wallpaper-reset-copy.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "de, K L16: 24 values, 19 label comparisons, 10 literal matches (ao.studio, ao.classic, ao.off, ao.med, ao.full, ao.std, ao.ultra, ao.perf, wpTypeVideo, wpTypeImage). ao.studio “Studio” unchanged (i18n.ts L4435); wpResetMediaPreset “Zurücksetzen” → “Voreinstellung des aktuellen Hintergrunds zurücksetzen” (wallpaper-reset-copy.ts L11); wpFavAdd “Favorit” → “Favorisieren” (WallpaperGallery.tsx L44); masTavernTitle “Pixel-Taverne” → “Maskottchen-Bühne” (i18n.ts L4482). The tavern title is reused from the casting stage. The gallery shares status copy across filters.",
+          "sha256": "c23f32ddc9d3c4a059d957688cfe526e2207de7c5837fa29515fbc3926ddb248"
+        },
+        {
+          "startLine": 82,
+          "endLine": 82,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-live-scene.ts",
+            "src/theme/client/deferred/mascot-stage.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/ui/MascotLiteStage.tsx"
+          ],
+          "mapping": "de, K L17: 24 values, 6 label comparisons, 0 literal matches. masTavernOpen “Taverne öffnen” → “Sternentaverne öffnen” (i18n.ts L4477); wpSceneDlcInstall “Installieren & aktivieren” (no direct label); wpSceneRenderBtn “Anwenden & HD-Schleife erzeugen” → “15 Sekunden aufnehmen und als Hintergrund setzen” (WallpaperSceneProperties.tsx L36); wpSceneCachedBadge “Schleife · Bereit” → “Vorhandene Aufnahme verwenden” (WallpaperSceneProperties.tsx L49). The recording action and cached-recording button depend on availability.",
+          "sha256": "16a2a95e2eb0e2a72df830b7ae31ae38c3a4b66458f387578e06758a5af6189d"
+        },
+        {
+          "startLine": 83,
+          "endLine": 84,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-live-scene.ts",
+            "src/theme/client/ui/NativeStorageSettings.tsx"
+          ],
+          "mapping": "de, K L18: 3 values, 2 label comparisons, 0 literal matches. wpSceneSwitchToBaked “In Spar-Schleife umwandeln (senkt GPU-Last)” → “15 Sekunden aufnehmen und als Hintergrund setzen” (WallpaperSceneProperties.tsx L36); wpSceneSwitchToLive “Zur Live-Szene wechseln (Tuning & Maus)” → “Zur Live-Szene zurückkehren” (WallpaperSceneProperties.tsx L43); sysLastArchiveFail “Letzte Archivierung fehlgeschlagen” (no direct label). The storage read error is unrelated to archive failure.",
+          "sha256": "9037f52b3acb7c45008c1e367522b269a7cae8ff5e9dcafe94a89f648ed65c61"
+        },
+        {
+          "startLine": 85,
+          "endLine": 86,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/theme/client/runtime/wallpaper-controller.ts"
+          ],
+          "mapping": "tr, K L5: 25 values, 14 label comparisons, 1 literal matches (tabAppearance). dockTitle “Prism Dock” → “Prism denetim merkezi” (i18n.ts L4833); searchPlaceholder “Ayarlarda ara...” → “Ad, özellik veya ayar anahtarına göre ara” (i18n.ts L4837); modifiedPill “{n} değ.” → “Yalnızca değiştirilenler” (i18n.ts L4838). The modified-only toggle omits the count and uses the ordinary empty search state.",
+          "sha256": "4143283c70c226a9fce2142d227f8fadaa795e00d5fba8c839d9892ba54a3122"
+        },
+        {
+          "startLine": 87,
+          "endLine": 87,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/theme/client/ui/appearance-wallpaper-copy.ts"
+          ],
+          "mapping": "tr, K L6: 25 values, 17 label comparisons, 2 literal matches (appThemeDark, appThemeLight). appThemeMode “Renk Modu” → “Harness teması” (i18n.ts L4855); appPalette “Palet” → “Renk paleti” (i18n.ts L4860); appChatFontCustom “Özel Sohbet” → “Özel yazı tipi listesi” (i18n.ts L4908). The theme preference and the Prism palette remain separate controls.",
+          "sha256": "3ff96d4ed2b8d831acb5e732d5b215491177d47177bfb9c655f5c55d900c16c1"
+        },
+        {
+          "startLine": 88,
+          "endLine": 88,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/shared/wallpaper-optics.ts",
+            "src/theme/host/wallpaper-config-file.ts",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "tr, K L7: 25 values, 21 label comparisons, 1 literal matches (wpApplyPath). appTargetFps “Hedef FPS” → “Hedef kare hızı (FPS)” (i18n.ts L5056); wpSteamDetect “Steam Bul” → “Steam kütüphanelerini bul” (wallpaper-workshop-copy.ts L17); wpWorldFacets “Obsidyen Yüzeyler” (no direct label); wpWorldMeridian “Alacakaranlık” (no direct label). The last two named worlds resolve to existing presets.",
+          "sha256": "73f57f99512f57ccb508cb7b83ee1b50c9d51a930f5ea41403e5882dd13f0e6d"
+        },
+        {
+          "startLine": 89,
+          "endLine": 89,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "tr, K L8: 21 values, 19 label comparisons, 3 literal matches (wpMoodFocus, wpMoodImmersive, wpFitContain). wpSteamScan “Tara” → “Duvar kâğıtlarını tara” (wallpaper-workshop-copy.ts L17); wpMoodEditorial “Yumuşak” → “Editoryal” (WallpaperOpticsControls.tsx L18); wpStageIsland “Kart” → “Ada” (WallpaperOpticsControls.tsx L18); wpPauseBlur “Arka Planda Duraklat” → “Pencere görünürlüğüne göre oynatma” (i18n.ts L5326). The off selector preserves a separate clear-media action.",
+          "sha256": "367f8150389028d6fb9bfc2765315de51da6dfe39ee9610839996cd7c194b548"
+        },
+        {
+          "startLine": 90,
+          "endLine": 90,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/settings-extension-copy.ts",
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "tr, K L9: 24 values, 20 label comparisons, 0 literal matches. wsPicker3d “3B Klavye” → “3D” (PrismSettingsSection.tsx L3673); wsEffortMemory “Düzeyi Hatırla” → “Her modelin akıl yürütme çabasını hatırla” (i18n.ts L5074); wsSmoothCaret “Akıcı İmleç” → “Akıcı yazma imleci” (i18n.ts L4923); wsDlcInstall “3B Paketi Kur” (no direct label). 3D selection is present; the pack action is absent.",
+          "sha256": "a03ce32ce84b3dfeec47e8ce7f44fea7dea50f84616c649d6a390c96f55179c8"
+        },
+        {
+          "startLine": 91,
+          "endLine": 91,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "tr, K L10: 23 values, 15 label comparisons, 1 literal matches (masOff). masQuadMinis “Dörtlü + Miniler” → “Dörtlü + yengeçler” (i18n.ts L5008); aiProfileProtocol “Protokol” → “Auxiliary provider protocol” (PrismSettingsSection.tsx L3981); aiProfileTest “Sına” → “Deneme mesajı gönder” (i18n.ts L5242); aiShowThinking “Düşünmeyi Göster” (no direct label). The host bridge has no Harness action; protocol is an accessible name.",
+          "sha256": "b3783d7e01f80ab4028e71794f498482c937696bbe5c97c95ee267c22175a4f4"
+        },
+        {
+          "startLine": 92,
+          "endLine": 92,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/ui/enhancer-settings-copy.ts",
+            "src/theme/client/runtime/host-i18n.ts",
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "tr, K L11: 25 values, 18 label comparisons, 1 literal matches (aiThoughtOff). aiThoughtMachine “Yerel” → “Ücretsiz makine çevirisi” (i18n.ts L5222); sysHostLoc “Uygulama Arayüzünü Çevir” → “Ana uygulama arayüzünün yerelleştirilmesi (zh-CN)” (i18n.ts L4898); sysSnapshotCreate “Oluştur” → “Anlık görüntü oluştur” (PrismSettingsSection.tsx L154); sysAutoArchive “Çıkışta Arşivle” (no direct label). The title omits Turkish host localization. Creating a settings snapshot does not archive sessions.",
+          "sha256": "8379597f5b721918b598bd0f2069c17e210e18bb8f3d171f694ae7674195e625"
+        },
+        {
+          "startLine": 93,
+          "endLine": 93,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/native-release.ts"
+          ],
+          "mapping": "tr, K L12: 25 values, 14 label comparisons, 1 literal matches (sysModulesTitle). sysSnapshotDiffTitle “Farklar” → “Mevcut ayarlarla karşılaştır” (PrismSettingsSection.tsx L154); sysCheckUpdate “Güncelleme Denetle” → “Check for updates” (PrismPluginTab.tsx L38); dock.ai.expand “Açıldığında” → “Genişletince çevir” (i18n.ts L5226); sysDlcImportZip “ZIP İçe Aktar” (no direct label). The release card uses only zh-CN, zh-TW and English.",
+          "sha256": "d66dfd882df4727dab2846486786eefb3b9e9a2b3d0cb31fae3f4eee880d6d09"
+        },
+        {
+          "startLine": 94,
+          "endLine": 94,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/enhancer-settings-copy.ts",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/theme/client/runtime/auto-updater.ts"
+          ],
+          "mapping": "tr, K L13: 23 values, 11 label comparisons, 1 literal matches (dock.ai.immersive). dock.ai.profileSaved “Hesap kaydedildi” → “Saved” (PrismSettingsSection.tsx L1490); dock.sys.applyUpdate “Uygula” → “Install update” (PrismPluginTab.tsx L38); dock.sys.checkingUpdate “Denetleniyor...” → “Checking…” (PrismPluginTab.tsx L38); dock.sys.diffNoChanges “Fark yok” → “Değişiklik yok” (PrismSettingsSection.tsx L154). Profile save feedback remains English; the no-change snapshot message has nine translations.",
+          "sha256": "4a64a43720fb159eab3f207af07159692060f3a59d1b59c8d41ee786e4fac4a0"
+        },
+        {
+          "startLine": 95,
+          "endLine": 95,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "tr, K L14: 25 values, 18 label comparisons, 0 literal matches. dock.sys.proxyDirect “Doğrudan” → “Doğrudan (proxy yok)” (i18n.ts L5320); dock.sys.snapCreated “Oluşturuldu” → “Snapshot created.” (PrismSettingsSection.tsx L4695); dock.sys.restoredToast “Geri yüklendi” → “Restore submitted; applying settings.” (PrismSettingsSection.tsx L2236); dock.sys.updateAvailable “Güncelleme var” → “Update available” (PrismPluginTab.tsx L39). Snapshot success text uses Simplified Chinese for both Chinese locales and English elsewhere. Nonempty diffs use English count labels.",
+          "sha256": "a028b4307053e67df31f0667c92f5395aabd1c39342af14751a7ed69566459a3"
+        },
+        {
+          "startLine": 96,
+          "endLine": 96,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/wallpaper-optics.ts",
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "src/theme/shared/settings-extension-copy.ts",
+            "src/client.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx"
+          ],
+          "mapping": "tr, K L15: 24 values, 22 label comparisons, 10 literal matches (ao.subtle, ao.bal, ao.vivid, ao.cobalt, ao.iris, ao.amber, ao.sharp, ao.soft, ao.accent, ao.sysSans). sysFirstRunHint “Prizma simgesi veya Alt+Shift+P” (no direct label); ao.obs “Obsidyen” → “Obsidian / Crystal” (i18n.ts L4861); ao.cobalt “Kobalt” unchanged (i18n.ts L4870); ao.sysSans “Sistem Sans” unchanged (settings-extension-copy.ts L132). The shortcut peeks at wallpaper instead of opening the Dock.",
+          "sha256": "61ea6b19c1202283882e795fa2020f0c748ff69634459e4427f647ff41c61c06"
+        },
+        {
+          "startLine": 97,
+          "endLine": 97,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts",
+            "src/theme/shared/wallpaper-reset-copy.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs"
+          ],
+          "mapping": "tr, K L16: 24 values, 19 label comparisons, 12 literal matches (ao.classic, ao.off, ao.med, ao.full, ao.std, ao.ultra, ao.perf, ao.qual, wpTypeVideo, wpTypeImage, wpFavAdd, wpFavRemove). ao.studio “Stüdyo” → “Studio” (i18n.ts L4970); wpResetMediaPreset “Ayarı Sıfırla” → “Geçerli duvar kâğıdı ön ayarını sıfırla” (wallpaper-reset-copy.ts L12); wpFavAdd “Favori” unchanged (WallpaperGallery.tsx L45); masTavernTitle “Piksel Han” → “Maskot seçme sahnesi” (i18n.ts L5017). The tavern title is reused from the casting stage. The gallery shares status copy across filters.",
+          "sha256": "35eb694acc7532f68958d4ab21f3157becb5bd3e313591e193e2e25801cec0a7"
+        },
+        {
+          "startLine": 98,
+          "endLine": 98,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-live-scene.ts",
+            "src/theme/client/deferred/mascot-stage.ts",
+            "src/theme/client/runtime/upstream-mascot-stage-panel.cjs",
+            "src/theme/client/ui/MascotLiteStage.tsx"
+          ],
+          "mapping": "tr, K L17: 24 values, 6 label comparisons, 0 literal matches. masTavernOpen “Hanı Aç” → “Yıldız Hanı’nı aç” (i18n.ts L5012); wpSceneDlcInstall “Kur ve Etkinleştir” (no direct label); wpSceneRenderBtn “Ayarları Uygula ve HD Döngü Üret” → “15 saniye kaydet ve duvar kâğıdı yap” (WallpaperSceneProperties.tsx L37); wpSceneCachedBadge “Döngü · Hazır” → “Mevcut kaydı kullan” (WallpaperSceneProperties.tsx L49). The recording action and cached-recording button depend on availability.",
+          "sha256": "4fb9c021eaad0508f2e05fa121715ba47dfc4cee087d0753cd1604cf6f19ba1f"
+        },
+        {
+          "startLine": 99,
+          "endLine": 100,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-live-scene.ts",
+            "src/theme/client/ui/NativeStorageSettings.tsx"
+          ],
+          "mapping": "tr, K L18: 3 values, 2 label comparisons, 0 literal matches. wpSceneSwitchToBaked “Tasarruflu döngüye dönüştür (GPU yükünü azaltır)” → “15 saniye kaydet ve duvar kâğıdı yap” (WallpaperSceneProperties.tsx L37); wpSceneSwitchToLive “Canlı sahneye geç (anlık ayar ve fare)” → “Canlı sahneye dön” (WallpaperSceneProperties.tsx L43); sysLastArchiveFail “Son arşivleme başarısız” (no direct label). The storage read error is unrelated to archive failure.",
+          "sha256": "fa3e2bd2c45750e20b48da79bc51b7356ca7533247406f404d5860935ba1e2a6"
+        },
+        {
+          "startLine": 101,
+          "endLine": 104,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "The arrays close and merge into __agPrismDockI18n.packs. The loop assigns v[j] or an empty string. Every locale supplies all 316 nonempty values. Native locale resolution (i18n.ts L5390-5413) selects a full dictionary, and translatePrism at i18n.ts L5421-5423 indexes it by key.",
+          "sha256": "974398d91209ecd8c7e2d04c97e3c8f18e6762892be63380ddb818a9f0adaf63"
+        },
+        {
+          "startLine": 105,
+          "endLine": 107,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The window alias, CommonJS export and final globalThis/window resolution have no v1 registry consumer in src. The settings section calls the shared translator and local component copy tables.",
+          "sha256": "f7a57c916dfe05f20248e8f096d5674a1624378cceef4ab1580558213d7488c2"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/appearance-search.client.spec.tsx",
+    "tests/auxiliary-profiles-protocols.spec.ts",
+    "tests/config-snapshot-service.spec.ts",
+    "tests/host-i18n.client.spec.ts",
+    "tests/i18n-upstream-parity.spec.ts",
+    "tests/i18n.client.spec.ts",
+    "tests/native-periodic.client.spec.ts",
+    "tests/native-storage.client.spec.tsx",
+    "tests/settings-accessibility.client.spec.tsx",
+    "tests/tavern-visibility.client.spec.ts",
+    "tests/wallpaper-gallery-filter.client.spec.tsx",
+    "tests/wallpaper-scene-bake.spec.ts"
+  ],
+  "limits": [
+    "Only the two v1 Dock dictionaries contribute coverage: CJK L1-91 and Latin L1-107. Each whole-file SHA-256 covers the pinned Git blob including the final LF. Each segment SHA-256 covers its inclusive 1-based lines joined by LF without a trailing separator. The v2 packs and other Dock modules are outside this review.",
+    "Native behavior, line references and test assertions describe the v33 release snapshot (v0.0.33, commit eae73607056c35d19d02eac6131d459826b13e38). Later changes are outside this static review.",
+    "The identical 316 keys at K L5-18 align with 14 value rows in each of nine locales. All 2,844 values are nonempty and the {n} placeholder is present in every modifiedPill. Each locale header and join/split line is included with its first or last row. The key rows document features; the value rows compare the corresponding locale with actual native labels. Bare native line references refer to PrismSettingsSection.tsx unless a component or file is named.",
+    "The 216 label pairs per locale include renamed controls, accessible names, shared labels and the closest native action. Literal matches compare decoded strings without case, punctuation or accent folding. The other 100 keys include merged headings, delegated actions and missing feedback. These counts measure copy comparison, not feature coverage. The validation paths identify test source inspected, not runs. The i18n-core parity spec does not validate these v1 packs.",
+    "The native settings section, model picker, tavern and scene controls do not require a Dock registry. No equivalent Dock pin, Antigravity bridge, expansion catalog/ZIP installer, Dock self-uninstaller or session archive controls were found in src. Two legacy wallpaper IDs normalize to other worlds. The active release card falls back to English for ja, ko, es, fr, de and tr. Snapshot, profile and protocol feedback still bypasses parts of the nine-language dictionary."
+  ],
+  "currentSourceComparison": {
+    "release": "v0.0.34",
+    "basis": "Static comparison of the v33 language review with current release-card source and related test source. This records code and test-source inspection only. It does not verify an installed Host or rendered runtime behavior.",
+    "sourceFiles": [
+      "src/theme/client/ui/PrismPluginTab.tsx",
+      "src/theme/client/ui/release-card-copy.ts",
+      "tests/release-card-copy.client.spec.ts"
+    ],
+    "findings": [
+      "The v33 English-fallback finding for the six locales ja, ko, es, fr, de, and tr no longer describes the current release-card copy. PrismPluginTab selects RELEASE_CARD_COPY by the active Prism locale, and the table supplies all nine supported locales.",
+      "The localized table includes release-card actions and states such as checking, installing, availability, completion, restart guidance, and release notes. It also supplies stage-specific update failure descriptions and diagnostic-facing copy. This is a source-level language mapping finding and does not assert that an update check or installation succeeds.",
+      "tests/release-card-copy.client.spec.ts contains per-locale assertions for the card prompts, states, and error descriptions. These test sources were inspected, not run. Existing v1 Dock dictionary hashes and pinned source scope are unchanged."
+    ],
+    "deferred": [
+      "Recent-wallpaper restoration is assigned to another reviewer. This comparison makes no new finding about its behavior."
+    ]
+  },
+  "installedValidation": {
+    "status": "not-run",
+    "scope": "Static comparison of pinned upstream sources with the v33 release code and test assertions. The segment audit verifies source coverage and hashes only. No installed Host or browser session was run. Installed behavior remains unverified.",
+    "remaining": [
+      "Check profile status, protocol names, changed snapshot counts and release actions after locale switches, including zh-TW and the six English-fallback locales.",
+      "Check modified-only results, picker modes, tavern fallback and wallpaper recording/live actions with and without the required native scene components."
+    ]
+  }
+}

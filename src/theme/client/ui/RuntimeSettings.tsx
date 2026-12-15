@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { translatePrism, type PrismLocaleCode } from '../../shared/i18n.ts'
 import type { PrismSettings } from '../../shared/schema.ts'
 import { nativeSidebarCopy } from '../../shared/native-sidebar.ts'
+import { runtimeSettingsCopy } from './runtime-settings-copy.ts'
 import css from './PrismSettings.module.css'
 
 const COPY: Record<PrismLocaleCode, readonly string[]> = {
@@ -121,6 +122,18 @@ const NATIVE: Record<PrismLocaleCode, readonly string[]> = {
   tr: ['Dikey kenar çubuğu gezinmesi', 'Oturum başlığından açık yerel kenar çubuğu sekmelerini görüntüleyin ve seçin.', 'Günlük boyutlarını oku', 'Ayarlarda oturum dosyası boyutlarını gerektiğinde okuyun. Otomatik arşivleme yapılmaz.', 'Yerel kenar çubuğu başlangıç sayfası', 'Harness araçlarını ve Daha fazla menüsünü gösterir. Prism tercihleri korunur.'],
 }
 
+const HOVER_EXPAND_HINT: Record<PrismLocaleCode, string> = {
+  'zh-CN': '悬停在纵向标签栏上时自动展开侧栏。',
+  'zh-TW': '將游標停留在縱向分頁列上時，自動展開側欄。',
+  en: 'Hover over the vertical tab rail to expand the sidebar automatically.',
+  ja: '縦型タブにカーソルを合わせると、サイドバーを自動で展開します。',
+  ko: '세로 탭 위에 포인터를 두면 사이드바가 자동으로 펼쳐집니다.',
+  es: 'Pasa el cursor sobre las pestañas verticales para expandir la barra lateral automáticamente.',
+  fr: 'Survolez les onglets verticaux pour déployer automatiquement le panneau latéral.',
+  de: 'Beim Überfahren der vertikalen Tabs wird die Seitenleiste automatisch ausgeklappt.',
+  tr: 'Dikey sekmelerin üzerine gelince kenar çubuğu otomatik genişler.',
+}
+
 export function RuntimeSettings({ settings, locale, setField, nativeHost = false }: {
   settings: PrismSettings
   locale: PrismLocaleCode
@@ -137,7 +150,7 @@ export function RuntimeSettings({ settings, locale, setField, nativeHost = false
     </button>)}</div>
   </div>)}{nativeHost && (['sidePanelVerticalTabs', 'storageGuard', 'nativeSidebarGuide', 'sidePanelHoverExpand'] as const).map((key, index) => key === 'sidePanelHoverExpand' && settings.sidePanelVerticalTabs !== 'on' ? null : <div className={css.row} key={key}>
     <div className={css.rowLabel}>{key === 'sidePanelHoverExpand'
-      ? <><span className={css.rowTitle}>{nativeSidebarCopy(locale).hoverAutoExpand}</span><span className={css.rowHint}>{NATIVE[locale][0]}</span></>
+      ? <><span className={css.rowTitle}>{nativeSidebarCopy(locale).hoverAutoExpand}</span><span className={css.rowHint}>{HOVER_EXPAND_HINT[locale]}</span></>
       : <><span className={css.rowTitle}>{NATIVE[locale][index * 2]}</span><span className={css.rowHint}>{NATIVE[locale][index * 2 + 1]}</span></>}</div>
     <div className={css.segmented}>{(['off', 'on'] as const).map(value => <button key={value} type="button"
       className={clsx(css.segBtn, settings[key] === value && css.segBtnActive)} aria-pressed={settings[key] === value}
@@ -145,7 +158,7 @@ export function RuntimeSettings({ settings, locale, setField, nativeHost = false
       {translatePrism(locale, value === 'on' ? 'onLabel' : 'offLabel')}
     </button>)}</div>
   </div>)}{settings.contextGuard === 'on' && <div className={css.row}>
-    <label className={css.rowTitle} htmlFor="prism-compact-threshold">{locale.startsWith('zh') ? '自动压缩阈值' : 'Auto-compact threshold'}</label>
+    <label className={css.rowTitle} htmlFor="prism-compact-threshold">{runtimeSettingsCopy[locale].compactThreshold}</label>
     <select id="prism-compact-threshold" className={css.select} data-prism-compact-threshold="" data-prism-setting="compactThreshold" data-prism-setting-value={settings.compactThreshold} value={settings.compactThreshold}
       onChange={event => setField('compactThreshold', event.target.value as PrismSettings['compactThreshold'])}>
       {(['off','75','80','85','90'] as const).map(value => <option key={value} value={value}>{value === 'off' ? translatePrism(locale, 'offLabel') : value + '%'}</option>)}

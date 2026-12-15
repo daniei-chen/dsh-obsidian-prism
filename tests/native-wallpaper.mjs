@@ -36,6 +36,7 @@ const original = existsSync(configPath) ? await readFile(configPath) : undefined
 const checks = [], errors = [], evidence = { installedFiles: files.length, consoleErrors: [] }
 const checkSharedSize = process.argv.includes('--shared-size')
 const checkInactiveSlot = process.argv.includes('--inactive-slot')
+const opacityDragOnly = process.argv.includes('--opacity-drag')
 const sanitize = value => String(value).replace(/([?&]token=)[^&\s"'<>]+/g, '$1[redacted]')
 let host, browser, page, peer, fallbackPage, timer, initialThemePreference, logs = ''
 
@@ -91,6 +92,85 @@ async function save(action, operate) {
 }
 const card = id => page.locator(`[data-prism-wallpaper-gallery-card="${id}"]`)
 const hud = id => page.getByTestId(`prism-wp-hud-${id}`)
+
+async function checkOpacityDrag(dialog, initial) {
+  assert.equal(initial.enabled, true)
+  const slider = dialog.getByRole('slider', { name: /^壁纸透明度/ })
+  await slider.scrollIntoViewIfNeeded()
+  const start = await slider.evaluate(input => ({ value: input.valueAsNumber, min: Number(input.min), max: Number(input.max) }))
+  assert.equal(start.value, initial.opacity)
+  const box = await slider.boundingBox()
+  assert.ok(box)
+  const move = fraction => page.mouse.move(box.x + box.width * fraction, box.y + box.height / 2, { steps: 4 })
+  // The decoded image can be hidden behind the WebGL stage. Sample whichever layer is actually painted.
+  const painted = async expected => {
+    const sample = await page.waitForFunction(value => {
+      const root = document.querySelector('#ag-prism-wallpaper-root')
+      const image = root?.querySelector('img.ag-prism-wallpaper-media')
+      if (!image?.complete || !image.naturalWidth || document.documentElement.dataset.agPrismWallpaper !== 'on') return false
+      const layer = [root.querySelector('.ag-prism-wp-webgl'), image].find(node => {
+        if (!node?.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false
+        const rect = node.getBoundingClientRect()
+        return rect.width > 0 && rect.height > 0 && rect.right > 0 && rect.bottom > 0
+          && rect.left < innerWidth && rect.top < innerHeight
+      })
+      if (!layer) return false
+      const opacity = Number(getComputedStyle(layer).opacity)
+      return Math.abs(opacity - value) < 0.001 && { layer: layer.tagName, opacity }
+    }, expected)
+    try { return await sample.jsonValue() } finally { await sample.dispose() }
+  }
+  const previews = [], writes = []
+  const record = request => {
+    if (!request.url().endsWith('/prism-api/wallpaper/rpc')) return
+    const body = request.postDataJSON()
+    if (body?.action === 'set-config') writes.push(body.params?.opacity)
+  }
+  await painted(start.value)
+  page.on('request', record)
+  let held = false
+  try {
+    await move((start.value - start.min) / (start.max - start.min))
+    await page.mouse.down()
+    held = true
+    let last = start.value
+    for (const fraction of [0.6, 0.4, 0.2]) {
+      await move(fraction)
+      const value = Number(await slider.inputValue())
+      assert.ok(value < last, `Dragging left must lower opacity from ${last}, got ${value}`)
+      previews.push({ value, ...await painted(value) })
+      assert.deepEqual(writes, [], 'Dragging must preview without saving intermediate values')
+      last = value
+    }
+    const during = await rpc('get-config')
+    assert.equal(during.revision, initial.revision)
+    assert.equal(during.opacity, start.value)
+    const writesDuringDrag = writes.length
+    assert.equal(writesDuringDrag, 0)
+    const saved = await save('set-config', async () => { await page.mouse.up(); held = false })
+    assert.equal(saved.opacity, last)
+    await slider.blur()
+    await painted(last)
+    await page.waitForTimeout(350) // Catch a second write from change, blur or a delayed commit.
+    assert.equal((await rpc('get-config')).opacity, last)
+    const releaseWrites = writes.slice(writesDuringDrag)
+    assert.deepEqual(releaseWrites, [last])
+
+    const restored = await save('set-config', () => slider.fill(String(start.value)))
+    assert.equal(restored.opacity, start.value)
+    assert.equal(restored.mediaPath, initial.mediaPath)
+    await slider.blur()
+    await painted(start.value)
+    assert.equal(Number(await slider.inputValue()), start.value)
+    const restoreWrites = writes.slice(writesDuringDrag + releaseWrites.length)
+    assert.deepEqual(restoreWrites, [start.value], 'Restoring the fixture is a separate edit')
+    evidence.opacityDrag = { initial: start.value, previews, writesDuringDrag, releaseWrites, restoreWrites, restored: restored.opacity }
+    checks.push('installed opacity slider previews three visible changes without writes, saves once on release and restores the original opacity')
+  } finally {
+    page.off('request', record)
+    if (held) await page.mouse.up().catch(() => {})
+  }
+}
 
 async function checkWallpaperMotionOverrides(dialog) {
   const homeHint = '壁纸启用时暂停首页涟漪和首页光效。'
@@ -200,7 +280,7 @@ async function recordFixtureVideo(page, darkIntro = 0) {
   }, darkIntro)
 }
 
-try {
+wallpaperRun: try {
   // Own a deterministic wallpaper fixture even after a previous interrupted run.
   // The stopped synthetic profile's original file is restored in finally.
   const migratedMediaPath = join(mediaDirectory, 'legacy-light.png')
@@ -253,10 +333,13 @@ try {
   browser = await chromium.launch({ headless: true })
   // Record in a blank context before the Harness page starts any animation
   // or installs canvas instrumentation. Both clips must independently decode.
-  const recorderPage = await browser.newPage()
-  const movie = await recordFixtureVideo(recorderPage)
-  const darkMovie = await recordFixtureVideo(recorderPage, 3)
-  await recorderPage.close()
+  let movie, darkMovie
+  if (!opacityDragOnly) {
+    const recorderPage = await browser.newPage()
+    movie = await recordFixtureVideo(recorderPage)
+    darkMovie = await recordFixtureVideo(recorderPage, 3)
+    await recorderPage.close()
+  }
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } })
   await context.route('**/api/session/prompt', route => route.abort())
   let coveredRatio = 0
@@ -361,6 +444,12 @@ try {
   evidence.inactiveRecipeImport = { selectedFromGallery: true, recipeRestored: true,
     framingRestored: true, decoded: true, opacity: selectedInactive.opacity,
     sourceWasInactiveAtStartup: importedLegacy.mediaPath !== selectedInactive.mediaPath }
+  if (opacityDragOnly || (!checkInactiveSlot && !checkSharedSize)) await checkOpacityDrag(dialog, selectedInactive)
+  if (opacityDragOnly) {
+    await dialog.getByRole('button', { name: '关闭', exact: true }).first().click()
+    assert.deepEqual(errors, [])
+    break wallpaperRun
+  }
   if (checkInactiveSlot) {
     await page.reload({ waitUntil: 'domcontentloaded' })
     const reloaded = await rpc('get-config')
@@ -1489,6 +1578,12 @@ try {
   await page.locator('#ag-prism-wallpaper-root').waitFor({ state: 'detached' })
   assert.equal(await toggle.getAttribute('data-preference'), 'light')
   assert.equal((await rpc('get-config')).enabled, false)
+  // Keep the installed action alive past its original six-second deadline.
+  await restore.hover()
+  await restore.focus()
+  await page.mouse.move(1, 1)
+  await page.waitForTimeout(6250)
+  assert.ok(await restore.evaluate(el => el.isConnected && el === document.activeElement && !el.disabled))
   await save('set-config', () => restore.click())
   await restore.waitFor({ state: 'detached' })
   await page.locator('#ag-prism-wallpaper-root [data-prism-wallpaper-builtin]').waitFor()
@@ -1507,7 +1602,7 @@ try {
   assert.equal(guardedWallpaper.enabled, false)
   assert.equal(await toggle.getAttribute('data-preference'), 'light')
   evidence.lightThemePause = { optIn: true, previousPreference: beforeLightPreference,
-    wallpaperRestored: true, sourceRetained: true, staleRestoreRejected: true }
+    wallpaperRestored: true, sourceRetained: true, staleRestoreRejected: true, focusedAfterPointerExitMs: 6250 }
   checks.push('the opt-in Light switch persists a wallpaper pause, offers native restore, and rejects a stale restore after a separate edit')
   if (checkSharedSize) {
     const inSeason = await page.evaluate(() => {

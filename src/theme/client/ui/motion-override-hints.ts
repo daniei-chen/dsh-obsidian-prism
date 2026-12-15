@@ -47,6 +47,7 @@ export function motionOverrideHints(settings: PrismSettings, locale: PrismLocale
     : settings.ambientIntensity === '0' ? ambient : undefined
   const budget = settings.performanceMode === 'performance' ? performance : undefined
   return {
+    ignoreReducedMotion: settings.motionLevel === 'off' ? motion : undefined,
     home: settings.homeLayout === 'off' ? layout : shared ?? (wallpaper ? homeWallpaper : budget),
     conversation: shared ?? (wallpaper ? conversationWallpaper : budget),
     fps: settings.performanceMode === 'performance' && settings.targetFps !== '60' ? fps : undefined,

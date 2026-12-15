@@ -51,6 +51,7 @@ function mountSettings(manualHydration = false, withImport = false, telemetryMod
   const resetDefaults = vi.fn(async () => {})
   const props = {
     nativeHost,
+    previewWallpaperOpacity: vi.fn((_opacity: number) => vi.fn()),
     runSettingsOperation: lane.run,
     ...lane.revisions,
     useStore: (<T,>(select: (state: ReturnType<typeof instance.store.getSnapshot>) => T) => select(instance.store.getSnapshot())) as never,
@@ -66,7 +67,8 @@ function mountSettings(manualHydration = false, withImport = false, telemetryMod
     loadLocalFonts: vi.fn(async () => []),
   }
   const view = render(<PrismSettingsSection {...props} />)
-  return { ...view, requests, props, fetchMock, mutations: () => requests.filter(request => request.action !== 'get-config') }
+  return { ...view, requests, props, fetchMock, invalidateServices: instance.actions.invalidateServices,
+    mutations: () => requests.filter(request => request.action !== 'get-config') }
 }
 
 function thoughtTab(): void { fireEvent.click(screen.getByRole('tab', { name: t('tabThought') })) }
@@ -1070,6 +1072,155 @@ describe('Prism Beta write ordering', () => {
     expect(wallpaperRange('wallpaperOpacityTitle').value).toBe('0.7')
     expect(screen.getByLabelText<HTMLSelectElement>(t('wallpaperFitTitle')).value).toBe('contain')
     expect(document.querySelector('[data-prism-wallpaper-opt="true"]')!.getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('previews 30 changes locally and submits once across pointer release, blur and Apply', async () => {
+    const fixture = mountSettings()
+    await hydrateBeta()
+    const slider = wallpaperRange('wallpaperOpacityTitle')
+    const preview = fixture.props.previewWallpaperOpacity
+    fireEvent.pointerDown(slider, { isPrimary: true, button: 0 })
+    for (let i = 30; i < 60; i++) fireEvent.input(slider, { target: { value: String(i / 100) } })
+    await act(async () => {})
+    expect(preview).toHaveBeenLastCalledWith(0.59)
+    expect(fixture.mutations()).toHaveLength(0)
+    fireEvent.pointerUp(slider)
+    fireEvent.blur(slider)
+    applyWallpaper()
+    await waitFor(() => expect(fixture.mutations()).toHaveLength(1))
+    const restore = preview.mock.results.at(-1)!.value
+    expect(restore).not.toHaveBeenCalled()
+    expect(fixture.mutations()[0]!.params).toMatchObject({ opacity: 0.59 })
+    await settle(fixture.mutations()[0]!, { ...savedWallpaper, opacity: 0.59 })
+    expect(restore).toHaveBeenCalledOnce()
+    expect(fixture.mutations()).toHaveLength(1)
+  })
+
+  it('discards a round trip or unmounted drag without clearing a previous failed draft', async () => {
+    const fixture = mountSettings()
+    await hydrateBeta()
+    const slider = wallpaperRange('wallpaperOpacityTitle')
+    fireEvent.change(slider, { target: { value: '0.51' } })
+    await waitFor(() => expect(fixture.mutations()).toHaveLength(1))
+    await settle(fixture.mutations()[0]!, { ok: false, error: 'offline' })
+    fireEvent.pointerDown(slider, { isPrimary: true, button: 0 })
+    fireEvent.input(slider, { target: { value: '0.32' } })
+    fireEvent.input(slider, { target: { value: '0.51' } })
+    fireEvent.pointerCancel(slider)
+    expect(fixture.props.previewWallpaperOpacity.mock.results.at(-1)!.value).toHaveBeenCalledOnce()
+    expect(fixture.mutations()).toHaveLength(1)
+    applyWallpaper()
+    await waitFor(() => expect(fixture.mutations()).toHaveLength(2))
+    expect(fixture.mutations()[1]!.params).toMatchObject({ opacity: 0.51 })
+    await settle(fixture.mutations()[1]!, { ...savedWallpaper, opacity: 0.51 })
+    fireEvent.pointerDown(slider, { isPrimary: true, button: 0 })
+    fireEvent.input(slider, { target: { value: '0.43' } })
+    fixture.unmount()
+    expect(fixture.props.previewWallpaperOpacity.mock.results.at(-1)!.value).toHaveBeenCalledOnce()
+    expect(fixture.mutations()).toHaveLength(2)
+  })
+
+  it('keeps the gesture baseline if another window saves and preserves the conflicted draft', async () => {
+    const fixture = mountSettings()
+    await hydrateBeta()
+    const slider = wallpaperRange('wallpaperOpacityTitle')
+    fixture.props.commitServiceWrite('wallpaper', 'before-drag')
+    fireEvent.pointerDown(slider, { isPrimary: true, button: 0 })
+    fireEvent.input(slider, { target: { value: '0.32' } })
+    fixture.props.acceptServiceRead('wallpaper', fixture.props.beginServiceRead('wallpaper'), 'peer')
+    fireEvent.pointerUp(slider)
+    fireEvent.blur(slider)
+    await waitFor(() => expect(fixture.mutations()).toHaveLength(1))
+    expect(fixture.mutations()[0]!.params).toMatchObject({ opacity: 0.32, expectedRevision: 'before-drag' })
+    await settle(fixture.mutations()[0]!, { ...savedWallpaper, ok: false, code: 'settings-conflict', revision: 'peer' })
+    expect(slider.value).toBe('0.32')
+    expect(fixture.props.previewWallpaperOpacity.mock.results.at(-1)!.value).toHaveBeenCalledOnce()
+    expect(fixture.mutations()).toHaveLength(1)
+  })
+
+  it('does not rebase an overlapping drag onto a peer conflict from the previous save', async () => {
+    const fixture = mountSettings()
+    await hydrateBeta()
+    const slider = wallpaperRange('wallpaperOpacityTitle')
+    fixture.props.commitServiceWrite('wallpaper', 'local')
+    fireEvent.change(slider, { target: { value: '0.4' } })
+    await waitFor(() => expect(fixture.mutations()).toHaveLength(1))
+    fireEvent.pointerDown(slider, { isPrimary: true, button: 0 })
+    fireEvent.input(slider, { target: { value: '0.63' } })
+    const conflict = { ...savedWallpaper, ok: false, code: 'settings-conflict', revision: 'foreign' }
+    await settle(fixture.mutations()[0]!, conflict)
+    fireEvent.pointerUp(slider)
+    await waitFor(() => expect(fixture.mutations()).toHaveLength(2))
+    expect(fixture.mutations()[1]!.params).toMatchObject({ opacity: 0.63, expectedRevision: 'local' })
+    await settle(fixture.mutations()[1]!, conflict)
+    expect(slider.value).toBe('0.63')
+  })
+
+  it('drops an interrupted opacity preview without submitting its intermediate value', async () => {
+    const fixture = mountSettings()
+    await hydrateBeta()
+    const slider = wallpaperRange('wallpaperOpacityTitle')
+    for (const interrupt of [fireEvent.pointerCancel, fireEvent.lostPointerCapture]) {
+      fireEvent.pointerDown(slider, { isPrimary: true, button: 0 })
+      fireEvent.input(slider, { target: { value: '0.63' } })
+      interrupt(slider)
+      fireEvent.blur(slider)
+      await act(async () => {})
+      expect(fixture.props.previewWallpaperOpacity.mock.results.at(-1)!.value).toHaveBeenCalledOnce()
+      expect(slider.value).toBe('0.28')
+      expect(fixture.mutations()).toHaveLength(0)
+    }
+  })
+
+  it('cancels an opacity drag if the settings control blurs before pointer release', async () => {
+    const fixture = mountSettings()
+    await hydrateBeta()
+    const slider = wallpaperRange('wallpaperOpacityTitle')
+    fireEvent.pointerDown(slider, { isPrimary: true, button: 0 })
+    fireEvent.input(slider, { target: { value: '0.63' } })
+    fireEvent.blur(slider)
+    fireEvent.pointerUp(slider)
+    await act(async () => {})
+    expect(slider.value).toBe('0.28')
+    expect(fixture.props.previewWallpaperOpacity.mock.results.at(-1)!.value).toHaveBeenCalledOnce()
+    expect(fixture.mutations()).toHaveLength(0)
+  })
+
+  it('ignores trailing opacity inputs after blur without overwriting a peer refresh', async () => {
+    const fixture = mountSettings(true, false, 'auto', true)
+    betaTab()
+    const reads = () => fixture.requests.filter(request => request.route.includes('/wallpaper/') && request.action === 'get-config')
+    await waitFor(() => expect(reads().length).toBeGreaterThan(0))
+    await settle(reads().at(-1)!, { ...savedWallpaper, enabled: true, revision: 'before-drag' })
+    const slider = wallpaperRange('wallpaperOpacityTitle')
+    const pointer = { pointerId: 17, isPrimary: true, button: 0 }
+    fireEvent.pointerDown(slider, pointer)
+    fireEvent.input(slider, { target: { value: '0.40' } })
+
+    const before = reads().length
+    fixture.invalidateServices()
+    fixture.rerender(<PrismSettingsSection {...fixture.props} />)
+    await waitFor(() => expect(reads().length).toBeGreaterThan(before))
+    await settle(reads().at(-1)!, { ...savedWallpaper, enabled: true, opacity: 0.72, revision: 'peer' })
+    expect(slider.value).toBe('0.4')
+    fireEvent.blur(slider)
+    expect(slider.value).toBe('0.72')
+    fireEvent.input(slider, { target: { value: '0.46' } })
+    fireEvent.pointerMove(slider, pointer)
+    fireEvent.input(slider, { target: { value: '0.50' } })
+    fireEvent.pointerMove(slider, pointer)
+    fireEvent.input(slider, { target: { value: '0.55' } })
+    fireEvent.pointerUp(slider, pointer)
+    applyWallpaper()
+    await act(async () => {})
+    expect(fixture.mutations()).toHaveLength(0)
+    expect(slider.value).toBe('0.72')
+    expect(fixture.props.previewWallpaperOpacity.mock.results[0]!.value).toHaveBeenCalledOnce()
+
+    fireEvent.change(slider, { target: { value: '0.73' } })
+    await waitFor(() => expect(fixture.mutations()).toHaveLength(1))
+    expect(fixture.mutations()[0]!.params).toMatchObject({ opacity: 0.73, expectedRevision: 'peer' })
+    await settle(fixture.mutations()[0]!, { ...savedWallpaper, opacity: 0.73, revision: 'saved' })
   })
 
   it('omits already acknowledged slider edits from a later path Apply', async () => {

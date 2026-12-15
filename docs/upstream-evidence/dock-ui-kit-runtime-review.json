@@ -111,7 +111,7 @@
             "src/theme/shared/schema.ts",
             "tests/settings-accessibility.client.spec.tsx"
           ],
-          "mapping": "eqV prefers bridge equality. Its fallback recognizes boolean aliases and allows a 1e-6 difference for finite numeric comparisons involving a number. Harness normalizes values in the schema and compares ordinary search fields with Object.is at L697.",
+          "mapping": "eqV prefers bridge equality. Its fallback recognizes boolean aliases and allows a 1e-6 difference for finite numeric comparisons involving a number. Harness normalizes values in the schema and compares ordinary search fields with DEFAULT_PRISM_SETTINGS using Object.is before formatting them.",
           "sha256": "5fa619cf7dac1471ecd64270279c73c6e58fe0de1c1fc6576db3bc410e1e88ec"
         },
         {
@@ -132,10 +132,12 @@
           "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/modified-settings.ts",
+            "tests/appearance-search.client.spec.tsx",
             "tests/settings-accessibility.client.spec.tsx",
             "tests/wallpaper-recipes.spec.ts"
           ],
-          "mapping": "rSt checks explicit modified, supplied value, non-wallpaper context config, then store.isModified with slotKey. Harness filters modified search fields against schema defaults and compares wallpaper fields separately against WALLPAPER_FIELD_DEFAULTS.",
+          "mapping": "rSt checks explicit modified, supplied value, non-wallpaper context config, then store.isModified with slotKey. Harness uses schema defaults for ordinary fields and separate flags for appearance targets. In modified-only results, modifiedValues supplies localized default and current values. Wallpaper fields use WALLPAPER_FIELD_DEFAULTS for inline resets outside search.",
           "sha256": "75a71c96af9f8066146a9fcd505f793c0ab0c7751d11956b4e046579853b907e"
         },
         {
@@ -145,11 +147,13 @@
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
             "src/client.tsx",
+            "tests/appearance-search.client.spec.tsx",
+            "tests/native-settings-search.mjs",
             "tests/settings-accessibility.client.spec.tsx",
             "tests/mascot-settings.client.spec.tsx",
             "tests/native-wallpaper.mjs"
           ],
-          "mapping": "The modified-only reset glyph routes to onReset, theme mode, a config patch or the store. Harness offers labeled resets for changed search results without a target and separate wallpaper resets with expectedMediaKey. Theme selection calls setHostTheme. There is no common inline reset for every keyed row.",
+          "mapping": "The Dock reset glyph routes to onReset, theme mode, a config patch or the store. Harness resets ordinary search fields through setField and themeOverride through setHostTheme('system'), preserving the Prism palette. In modified-only mode the reset tooltip names the default. Other targets lack a common result reset; wallpaper resets use expectedMediaKey separately.",
           "sha256": "0e0338139878a2786d0f8a1b641e6308a00fae157d6faa5f101a55865c625aa5"
         },
         {
@@ -227,20 +231,25 @@
           "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperOpacitySlider.tsx",
+            "src/theme/shared/wallpaper-recipes.ts",
             "tests/settings-concurrency.client.spec.tsx"
           ],
-          "mapping": "sliderRow creates a labeled range with a formatter and fallback bounds 0-100, step 1. Wallpaper opacity uses a wrapping label, two decimals, minimum 0.05, MAX_WALLPAPER_EXPOSURE and step 0.01.",
+          "mapping": "sliderRow creates a labeled range with a formatter and fallback bounds 0-100, step 1. WallpaperOpacitySlider uses 0.05 to MAX_WALLPAPER_EXPOSURE (0.95) in 0.01 steps. Its wrapping label shows the drag draft or supplied opacity to two decimals.",
           "sha256": "182859db7df003adc97e201fb4b38ade3120fbf8a2db01ba0364b53021ad2bb2"
         },
         {
           "startLine": 91,
           "endLine": 92,
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
+            "src/theme/client/ui/WallpaperOpacitySlider.tsx",
             "src/theme/client/ui/PrismSettingsSection.tsx",
-            "tests/settings-concurrency.client.spec.tsx"
+            "src/client.tsx",
+            "tests/settings-concurrency.client.spec.tsx",
+            "tests/native-wallpaper.mjs"
           ],
-          "mapping": "The Dock updates the readout on both events, calling onInput during input and onCommit on change. At L4594-4598 the React onChange updates opacity and calls mutateWallpaper together. Tests cover ordered writes and later drafts, leaving preview-only dragging unverified.",
+          "mapping": "The Dock separates input preview from change commit. WallpaperOpacitySlider captures the pointer and revision, updates a local draft and previews enabled wallpaper through previewWallpaperOpacity without writing. Pointer up or blur ends the gesture once; pointer cancellation and lost capture discard the local preview. A released changed value sends one set-config opacity patch and releases the preview when the save settles. Returning to the start or unmounting mid-drag releases it without saving. Changes outside a drag commit immediately.",
           "sha256": "0cf5d1d9c8f8b20ff12ab85dc11dd1d3e6dacc3f44e3e8c8d5a3fb92581a3f89"
         },
         {
@@ -249,10 +258,11 @@
           "status": "partial",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperOpacitySlider.tsx",
             "src/theme/client/ui/PrismSettings.module.css",
             "tests/settings-concurrency.client.spec.tsx"
           ],
-          "mapping": "The Dock places the value beside the label and optionally forwards ghost slider commits. Harness pairs the range with renderWallpaperReset. Its opacity control has no bindGhostSlider hook.",
+          "mapping": "The Dock places the value beside the label and optionally forwards ghost slider commits. Harness pairs the labeled range with renderWallpaperReset and has no bindGhostSlider hook. The drag preview is specific to opacity; the adjacent blur range still calls mutateWallpaper on change.",
           "sha256": "60ef910f1c866f9e559570b3d8fb2c0a93e1d21af108b83baa65bf986aa87b2b"
         },
         {
@@ -389,6 +399,7 @@
     "tests/schema.client.spec.ts",
     "tests/wallpaper-recipes.spec.ts",
     "tests/mascot-settings.client.spec.tsx",
+    "tests/native-settings-search.mjs",
     "tests/native-wallpaper.mjs",
     "tests/appearance-search.client.spec.tsx",
     "tests/settings-concurrency.client.spec.tsx",
@@ -397,13 +408,14 @@
   ],
   "limits": [
     "Only dock-ui-kit.js contributes hashes. References to the store, bridges and callers describe the interfaces used here.",
+    "The concurrency tests specify zero writes for 30 drag inputs, one submission across release, blur and Apply, and draft retention on a revision conflict. The native wallpaper probe checks three painted previews, unchanged stored opacity and revision while dragging, one release write and a separate restoration edit.",
     "Validation paths identify related test source. No test suite, browser or Host ran for this review."
   ],
   "installedValidation": {
     "status": "not-run",
     "scope": "Source comparison only. No installed acceptance is claimed.",
     "remaining": [
-      "Check that dragging wallpaper opacity previews intermediate values and commits only the final value once."
+      "Verify the visible wallpaper layer and RPC counts during a real drag, release, blur and restoration. Check lost capture and cancellation with a changed value separately."
     ]
   }
 }

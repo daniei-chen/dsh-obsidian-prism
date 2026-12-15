@@ -265,6 +265,9 @@ export class PrismEngines {
    * @param update - Confirmed live host wallpaper settings.
    */
   configureWallpaper(update: Partial<WallpaperControllerConfig>): void { this.wallpaper.configure(update) }
+
+  /** Paint the current renderer only. ConditionalController.configure also records a confirmed update. */
+  previewWallpaperOpacity(opacity: number): void { this.wallpaper.current?.configure({ opacity }) }
   syncWallpaperAgentSignals(): void { this.wallpaper.current?.syncAgentSignals() }
   /** Mark a short shared activity lease for native controllers that just changed layout. */
   bumpBusy(durationMs?: number): void {

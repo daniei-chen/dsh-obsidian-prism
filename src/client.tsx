@@ -209,6 +209,21 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
   const terminalGlyphs = startup.own(new TerminalFontGlyphStyle(document))
   let wallpaperHud: WallpaperHudController | undefined
   let wallpaperConfirmed: Record<string, unknown> = {}
+  // A studio drag affects only this window. A newer gesture owns the preview
+  // even if an older save finishes while the thumb is still moving.
+  let opacityPreview: { opacity: number; mediaPath: string | undefined } | undefined
+  const previewWallpaperOpacity = (opacity: number) => {
+    const state = betaState.wallpaper
+    if (disposed || !state?.enabled) return
+    const owner = { opacity, mediaPath: state.mediaPath }
+    opacityPreview = owner
+    engines?.previewWallpaperOpacity(opacity)
+    return () => {
+      if (opacityPreview !== owner) return
+      opacityPreview = undefined
+      if (!disposed && betaState.wallpaper?.enabled) engines?.previewWallpaperOpacity(betaState.wallpaper.opacity ?? 0.28)
+    }
+  }
   const applyWallpaperRuntime = (state: Record<string, unknown>, confirmed = true) => {
     const next: NonNullable<PrismBetaEngineState['wallpaper']> = { ...normalizeWallpaperOptics(state), enabled: state.enabled === true,
       mediaPath: typeof state.mediaPath === 'string' ? state.mediaPath : '', mediaRecipes: state.mediaRecipes,
@@ -227,7 +242,9 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
       wallpaperConfirmed = { ...wallpaperConfirmed, ...state }
       betaState.wallpaper = next
     }
+    if (!next.enabled || next.mediaPath !== opacityPreview?.mediaPath) opacityPreview = undefined
     engines?.configureWallpaper(next)
+    if (opacityPreview) engines?.previewWallpaperOpacity(opacityPreview.opacity)
     if (confirmed) wallpaperHud?.configure(wallpaperConfirmed)
   }
   const serviceRuntime = createPrismServiceRuntimeSync<Record<string, unknown>>({
@@ -548,7 +565,10 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
       lifetime.add(form.subscribe(() => { sync(); syncCommands() }))
       lifetime.add(locale.subscribe(sync))
       lifetime.add(ctx.on('theme/change', sync))
-      lifetime.add(current.subscribe(() => { syncUsage(); syncCommands(); engines?.bumpBusy(); engines?.syncWallpaperAgentSignals() }))
+      lifetime.add(current.subscribe(() => {
+        engines?.convAura.syncActiveSession()
+        syncUsage(); syncCommands(); engines?.bumpBusy(); engines?.syncWallpaperAgentSignals()
+      }))
       lifetime.add(ctx.sessions.list.subscribe(syncUsage))
       lifetime.add(ctx.remote.$on('commands/change', () => commandAvailability.invalidate()))
       lifetime.add(ctx.remote.$on('agent-preset/selected', sessionId => commandAvailability.invalidate(sessionId)))
@@ -619,6 +639,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
   }, props => createElement(PrismSettingsSection, {
     ...props,
     wallpaperReturn: studioReturn?.resolve,
+    previewWallpaperOpacity,
     hostThemePreference: props.useNativeTheme(snapshot => snapshot.preference),
     nativeAppearance: props.useNativeTheme(snapshot => snapshot),
     pluginUpdates: releaseActions,

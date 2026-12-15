@@ -1,0 +1,162 @@
+{
+  "date": "2026-12-15",
+  "version": "0.0.34",
+  "harness": "0.3.0-rc.2",
+  "completeParity": false,
+  "fullCheck": {
+    "files": 241,
+    "tests": 3578,
+    "pinnedFixtureRequired": true,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true
+  },
+  "nativeFunctionalChecks": 155,
+  "nativeGroups": {
+    "horizon": 12,
+    "ripple": 14,
+    "sidebar": 18,
+    "update": 5,
+    "search": 8,
+    "typography": 16,
+    "wallpaper": 55,
+    "drag": 1,
+    "enhancerHost": 26
+  },
+  "nativeInstallation": [
+    {
+      "phase": "first",
+      "checks": [
+        "Native Add Plugin installs the complete archive without manual extraction",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    },
+    {
+      "phase": "cold",
+      "checks": [
+        "Cold restart activates the package with no stale path or locale diagnostic",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    }
+  ],
+  "limits": [
+    "Isolated Harness web profiles and headless Chromium. Local fixture only. Cold restart and Add Plugin, not an in-place upgrade. Cold service checks counted once.",
+    "All eight UI suites verified the same 18 scripts. The shared BOM import check in the opacity and wallpaper suites is counted once. The initial Worker run stopped in settings. The successful run awaited saved session rows.",
+    "Patch values compare mean RGB channels with the active chat aura visible and hidden. The grid compares 17 columns of five patches. Composer restyle on, wallpaper off. Controlled content height and fullscreen browser markup; real navigation in sidebar suite.",
+    "Controlled overlap and blur. Worker posts are not hardware frame counts. Native pointer exit used Chromium mouse input. Two WebGL2 losses used WEBGL_lose_context with OffscreenCanvas disabled.",
+    "Synthetic WebM and Workshop fixtures, no external capture. Console responses during access and recovery checks included HTTP 401, 404 and 503. No suite errors.",
+    "Pointer drag, focused Light restore and stale revisions ran installed. Keyboard slider cancellation and failed restore handling use focused tests. GitHub checked before release. Inspector markup and channel races are controlled."
+  ],
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "sourceReview": {
+    "trackedPaths": 750,
+    "bytes": 38928443,
+    "textFiles": 741,
+    "binaryFiles": 9,
+    "textLines": 542477,
+    "reviewedFiles": 140,
+    "partiallyReviewedFiles": 11,
+    "unreviewedFiles": 599,
+    "reviewedSegments": 3825,
+    "reviewedLines": 59021,
+    "unreviewedLines": 483456
+  },
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 52776,
+      "sha256": "d657792815c5a34eadbd7ea0bb0f1c74557e2ca86d4a6dd1bcfae7197a09dae7"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28780,
+      "sha256": "1cdbe094209c34a222d479a986a16117f754c88279d5fc871424f4ad1d176946"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 67160,
+      "sha256": "99e9c45710f33fe7f43cc72bac37a19650b4d721cddbbaf8c0c7d9e7e0c2ee22"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8626,
+      "sha256": "4a739c9c3ba8f4b54ecd92c99243399340c45dc2981c163dc9d8a7d1cd3cf30c"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 280502,
+      "sha256": "02053c4400bc1f66e16e333e4abda6ddee6a0437d3f366c8f329f46b90434a71"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 300473,
+      "sha256": "b007d18ebb0d49e38df5328b498a0333d851007e14d626470d069b421a62dfc3"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3467777,
+      "sha256": "5b9f286d6fcab8ffdbabdf1833e57e5fa2843c7888dfbd5db557a64a07ea3e69"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 47823,
+      "sha256": "1032c1f4fba028f6d38b302a9c805f46c77d509f52b0c7b1f11fb3f93a79ea52"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30727,
+      "sha256": "c9957be5292699ed75e9f19f8c09bd10c50bfeac0b96308338b193f1ae3c73b9"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 289220,
+      "sha256": "b11030d4db3eeeb947b5e9f99e2538f69ec45e10ca6207a3c3557a5788471732"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 301424,
+      "sha256": "3821fd4f59d15924bb6dc83e5c91fb1fcac8d305af4f86e995b31bf9cb4d9257"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 352613,
+      "sha256": "be2d751ef1851438bb1ec2331d37ac383537f69b04320b7144fc14549c6241f9"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1761964,
+      "sha256": "957d1a772a06daa206df4ce64b6a5620177cf6e0e884976173d682addd675839"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 303772,
+      "sha256": "492a2ebd40cdfc07d24b7c1a336760af871f40eb4eb9335ce00bfc980360489e"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 307963,
+      "sha256": "b7993dbb4ebc07cb999d45431e32c213606c8a9eb8d72b9684352f6dc0c84f4c"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 888580,
+      "sha256": "486bbfb350185b843b363874fea2d0c46884edc959f6d19ed1010e2820cd1a19"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 617507,
+      "sha256": "a7fc4b1defa6bb3e9ee52c929b8e1f48a1b1ce58c02109e658e9d7a8fe066d96"
+    }
+  ],
+  "sha256": "052baaea4933d57e118b2bb63a5d65b7df2c68b9618977204d039c28e155b6be",
+  "bytes": 2608876,
+  "files": 30,
+  "nativeFunctionalEvidence": "docs/upstream-evidence/native-v0.0.34.json"
+}

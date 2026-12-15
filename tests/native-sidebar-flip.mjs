@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright'
+import { clickNativePrismSettings, waitForNativeSettingsBoot } from './fixtures/native-settings-click.mjs'
 
 const url = new URL(process.env.PRISM_PROBE_URL ?? '')
 assert.equal(url.origin, 'http://127.0.0.1:5193', 'PRISM_PROBE_URL must target the existing isolated 5193 Host')
@@ -12,7 +13,7 @@ await mkdir(output, { recursive: true })
 const browser = await chromium.launch({ headless: true })
 const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, reducedMotion: 'no-preference' })
 page.setDefaultTimeout(15000)
-const checks = [], errors = [], evidence = { widthGestures: [] }
+const checks = [], errors = [], evidence = { widthGestures: [], settingsClicks: [] }
 let failure, originalSettings, originalNative, originalWidth, widthSaved = false, promptRequests = 0
 let originalDraft, draftMayBeChanged = false
 let stage = 'initial navigation'
@@ -77,7 +78,8 @@ async function settings() {
     await account.click()
     await page.getByRole('menuitem', { name: /^(设置|Settings)$/ }).click()
   }
-  await dialog.getByRole('button', { name: /^(Prism 主题|Prism Theme)$/ }).click()
+  const click = await clickNativePrismSettings(page, dialog)
+  evidence.settingsClicks.push(click)
   await dialog.locator('[data-prism-tab="config"]').click()
 }
 async function exported() {
@@ -358,7 +360,7 @@ function preserved(before, after, { selection = false, scroll = false } = {}) {
 
 try {
   await page.goto(url.href, { waitUntil: 'domcontentloaded' })
-  await page.locator('[data-sidebar-root]').waitFor()
+  await waitForNativeSettingsBoot(page)
   originalWidth = await page.evaluate(key => localStorage.getItem(key), widthKey); widthSaved = true
   originalSettings = await exported(); await closeSettings()
   const baseline = { ...originalSettings, enabled: true, motionLevel: 'standard', ignoreReducedMotion: false,

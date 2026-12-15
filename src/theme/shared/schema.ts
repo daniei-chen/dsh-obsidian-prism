@@ -1094,14 +1094,60 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function hasUnsafeKeys(obj: unknown, depth = 0): boolean {
-  if (depth > 8 || typeof obj !== 'object' || obj === null) return false
-  if (Array.isArray(obj)) return obj.some(item => hasUnsafeKeys(item, depth + 1))
-  for (const key of Object.getOwnPropertyNames(obj)) {
-    if (FORBIDDEN_IMPORT_KEYS.has(key)) return true
-    if (hasUnsafeKeys((obj as Record<string, unknown>)[key], depth + 1)) return true
+function hasUnsafeKeys(obj: unknown): boolean {
+  // The input is byte-bounded. Scan all levels without recursing on untrusted JSON.
+  const pending = [obj]
+  while (pending.length) {
+    const value = pending.pop()
+    if (typeof value !== 'object' || value === null) continue
+    for (const [key, child] of Object.entries(value)) {
+      if (FORBIDDEN_IMPORT_KEYS.has(key)) return true
+      if (typeof child === 'object' && child !== null) pending.push(child)
+    }
   }
   return false
+}
+
+// beta.10 src/daemon/prism-dock-reset.mjs exports more than appearance. Never
+// inherit new Harness settings or service options just because the schema grows.
+const DOCK_THEME_KEYS = [
+  'palette', 'lightPreset', 'darkAuraStyle', 'accentTone', 'cornerStyle', 'ambientIntensity', 'darkAura',
+  'performanceMode', 'motionLevel', 'targetFps', 'language', 'lang', 'mascot', 'ignoreReducedMotion',
+  'homeLayout', 'homeMode', 'homeRipple', 'ripple', 'homeGlow', 'convRipple', 'logoInk', 'userBubbleStyle', 'permissionIconTone',
+  'composerRestyle', 'composer', 'placeholderStyle', 'promptStyle', 'smoothCaret', 'scrollBottomMotion',
+  'sidebarRestyle', 'sidebar', 'sidebarCompact', 'sidebarNavFold', 'uiFontSize', 'chatFont', 'codeFont', 'codeLigatures',
+] as const satisfies readonly (keyof PrismSettings)[]
+
+function importDockTheme(document: Record<string, unknown>): ConfigImportResult {
+  const { config, version, exportedAt } = document
+  // Dock accepts a bare { config } too. Never combine envelopes with another import path.
+  if (!isPlainRecord(config) || Object.keys(document).some(key => !['version', 'exportedAt', 'config'].includes(key))
+    || (version !== undefined && version !== 1)
+    || (exportedAt !== undefined && (typeof exportedAt !== 'string' || new Date(exportedAt).toJSON() !== exportedAt))) {
+    return { ok: false, error: 'invalid-root' }
+  }
+
+  const patch: Partial<PrismSettings> = {}
+  for (const key of DOCK_THEME_KEYS) {
+    const value = config[key]
+    // Dock booleans can also be on/off. Its enums never use boolean or numeric aliases.
+    if (typeof DEFAULT_PRISM_SETTINGS[key] === 'boolean') {
+      if (typeof value !== 'boolean' && value !== 'on' && value !== 'off') continue
+    } else if (typeof value !== 'string') continue
+    if ((key === 'chatFont' || key === 'codeFont') && value === 'custom') {
+      const customKey = key === 'chatFont' ? 'chatFontCustom' : 'codeFontCustom'
+      const family = config[customKey]
+      if (typeof family !== 'string') continue
+      const clean = sanitizeCustomFontInput(family)
+      if (clean.hadRejected || !clean.normalized) continue
+      patch[customKey] = clean.normalized
+    }
+    const clean = sanitizePrismKeyVal(key, value)
+    if (clean !== undefined) Object.assign(patch, { [key]: clean })
+  }
+  const nativeAppearance = importUpstreamAppearance(config)
+  if (!Object.keys(patch).length && !nativeAppearance) return { ok: false, error: 'no-valid-keys' }
+  return { ok: true, settings: expandAliasPatch(patch), ...(nativeAppearance ? { nativeAppearance } : {}) }
 }
 
 /**
@@ -1124,6 +1170,8 @@ export function validateImportedConfigJson(jsonText: string): ConfigImportResult
   if (!isPlainRecord(parsed) || hasUnsafeKeys(parsed)) {
     return { ok: false, error: 'invalid-root' }
   }
+
+  if (Object.hasOwn(parsed, 'config')) return importDockTheme(parsed)
 
   const rawSettings = isPlainRecord(parsed.settings) ? parsed.settings : parsed
   const patch: Partial<PrismSettings> = {}

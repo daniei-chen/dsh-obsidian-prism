@@ -1,0 +1,2250 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/prism-dock/dock-i18n-v2-cjk.js",
+      "bytes": 38136,
+      "lines": 91,
+      "sha256": "59789a696a8e5d8cfda663deb62da71bd40dac3893521a0ab16b774ba6c95141",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 4,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/client.tsx",
+            "tests/i18n.client.spec.ts"
+          ],
+          "mapping": "The CJK pack declares zh-CN, zh-TW, ja, ko, selects a global object and starts a positional key list. Harness resolves the selected or host language through resolvePrismLocale and passes the locale to settings.",
+          "sha256": "bf679202fe37170f9121592daa0cceb241bb9c1b3ee4e939fbdcb037f1f75827"
+        },
+        {
+          "startLine": 5,
+          "endLine": 5,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/mascot-roster-copy.spec.ts",
+            "tests/mascot-settings.client.spec.tsx"
+          ],
+          "mapping": "masCrabSub through toastCleanCache (24 keys). Roster captions, roles, Tavern, resize, dirty edits and undo. The five preset subtitles, custom hint and undo match in all nine locales. Lineup chips use Prism species names. PrismSettingsSection L3911-3934 handles unsaved profile edits. It has no Dock resize handle or universal leave guard.",
+          "sha256": "12ab840a78863ca03999f2da4588fa56753a18a2effed73d50377ed5b1cede57"
+        },
+        {
+          "startLine": 6,
+          "endLine": 6,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/shared/i18n.ts",
+            "tests/mascot-settings.client.spec.tsx"
+          ],
+          "mapping": "modDisabledUndo through modTagGpu (23 keys). Module lifecycle, cleanup, catalog and cost labels. A successful mascot disable offers eight seconds of undo. Individual module switches lack the shared restore, expiry, cache-size confirmation, parent-enabled toast and resource badges.",
+          "sha256": "def6181e15c284411712ebdf880b3e4f91c0ff76f0e19aa814ed04c367cc52a6"
+        },
+        {
+          "startLine": 7,
+          "endLine": 7,
+          "status": "partial",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "tests/settings-concurrency.client.spec.tsx",
+            "tests/settings-accessibility.client.spec.tsx"
+          ],
+          "mapping": "modTagLight through er.dlc.y (25 keys). Pack installation, factory reset and authentication, connection and pack errors. client.tsx L588-597 requests a snapshot and checks the settings before reset. The four retention promises and pack installer are absent. Translation diagnostics distinguish authorization and retry hints.",
+          "sha256": "6b596801de2c308f120d85e727bf72622a7210f5194d612a62a52b09328ff0bf"
+        },
+        {
+          "startLine": 8,
+          "endLine": 8,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "tests/wallpaper-gallery-filter.client.spec.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx"
+          ],
+          "mapping": "er.dlc.a through wpFilterClear (25 keys). Error reasons and actions, scene properties, bottom glow and gallery filtering. Harness uses task-specific alerts and diagnostic hints. WallpaperOpticsControls provides a bottom glow toggle. The gallery separates source, favorites and query and offers clear-search and clear-filters actions. There is no common Dock error-action menu.",
+          "sha256": "1f8a3cfb88bd885f3fca1e39e69a4b9705fe4019ea8a12236406ad62da5f8843"
+        },
+        {
+          "startLine": 9,
+          "endLine": 9,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts",
+            "src/theme/shared/i18n.ts",
+            "tests/settings-concurrency.client.spec.tsx",
+            "src/theme/client/ui/TelemetrySettings.tsx"
+          ],
+          "mapping": "wpRecentRemoved through wsInstant (25 keys). Recent removal and restoration, scene state, workspace choices and 3D pack state. PrismSettingsSection L4496-4505 tracks removal by token and clears undo after restoration. Native settings hide Compact/Both quota selection, offer side pane or external links and select 2D or 3D directly.",
+          "sha256": "b825e6ee5fd4d04afb55cf617aa24bf49383de56ac28814d4626c03036a286f4"
+        },
+        {
+          "startLine": 10,
+          "endLine": 10,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/enhancer-settings-copy.ts",
+            "tests/settings-concurrency.client.spec.tsx",
+            "tests/auxiliary-profiles-protocols.spec.ts"
+          ],
+          "mapping": "aiValidateSave through aiChooseProfileCta (25 keys). Profile save, catalog, key controls and account transitions. Save and Test are separate. Disabled accounts use the unavailable label. PrismSettingsSection L3877, L3940 and L3946 hard-code disable, enable and undo in Simplified Chinese or English. Fallback and undo logic does not supply the Dock series of named transition messages.",
+          "sha256": "8a9f2a2a38efe896ba8c4f7e4bdd9bb881aceb4a5c8089576d082c76239f8486"
+        },
+        {
+          "startLine": 11,
+          "endLine": 11,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/shared/settings-extension-copy.ts",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "wsPicker3dLockedHint through dlcStateCorrupted (11 keys). 3D prerequisites and repair, clearing all keys, per-module cache and new-key copy. The keyboard offers a high-load hint. Clear Key targets one profile and copy is offered only for a nonempty draft. No all-profile count confirmation or pack repair flow appears here.",
+          "sha256": "e85ef6c42e71ccd025a7bd9a1db165b15793c5905e2e594afa54bae3c91d905b"
+        },
+        {
+          "startLine": 12,
+          "endLine": 12,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/client.tsx",
+            "src/theme/shared/wallpaper-theme-copy.ts",
+            "src/theme/shared/settings-extension-copy.ts",
+            "tests/wallpaper-theme-pause.client.spec.ts"
+          ],
+          "mapping": "appUserBubbleStyle through modDescProjectPartitions (10 keys). Bubble style, permission colors, Light pause and return, effort slider and project groups. Appearance offers Aura and Duotone. The pause is opt-in and applies to an active wallpaper. Modules owns effort and Workspace exposes project partitions.",
+          "sha256": "c16aebd4097b9d38936397a90a784fb2ce9fa54908dbda96f11c3b76ff035e24"
+        },
+        {
+          "startLine": 13,
+          "endLine": 13,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/client/ui/motion-override-hints.ts",
+            "src/theme/client/runtime/host-i18n.ts",
+            "src/theme/client/ui/enhancer-settings-copy.ts",
+            "tests/appearance-search.client.spec.tsx",
+            "tests/host-i18n.client.spec.ts"
+          ],
+          "mapping": "appZoom through aiEffectiveModel (29 keys). Appearance, overrides, dependencies, packs, archival, import and AI notices. Native content size and per-effect hints replace desktop zoom and the theme-count link. Search names the blocking parent. Host translation has Chinese and Turkish branches. The profile editor shows the effective model and proxy options. There is no archive-and-restart action, pack repair or matching HTTP consent row.",
+          "sha256": "3b9cf5563fe5563e9ca3c889389d9489f3e890be1684c04d4586b243d44c7830"
+        },
+        {
+          "startLine": 14,
+          "endLine": 14,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/client/ui/CustomCssSettings.tsx",
+            "src/theme/client/ui/custom-css-template.ts",
+            "tests/native-appearance.client.spec.tsx",
+            "tests/custom-css-lifecycle.client.spec.ts"
+          ],
+          "mapping": "appUiFont through appCustomCssReloaded (13 keys). UI and terminal font families, custom inputs, Nerd Mono and custom.css. Native setters own both families. The inline CSS editor inserts a template into a draft and offers Save and Reload. It does not expose a Dock Open File action.",
+          "sha256": "dc43857b93d211c63dca1729c7103aa986a894538f3c07dda4a9826d912efc2b"
+        },
+        {
+          "startLine": 15,
+          "endLine": 15,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/client/ui/telemetry-settings-copy.ts",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/theme/client/runtime/composer-drafts.ts",
+            "src/client.tsx",
+            "tests/telemetry-settings.client.spec.tsx",
+            "tests/composer-drafts.client.spec.ts"
+          ],
+          "mapping": "wsTelSpeedCard through wsComposerDraftsDesc (21 keys). Speed card, metrics, context guard, vertical tabs and drafts. Native metric choices omit quota rows and reject removal of the last visible metric. RuntimeSettings L148 uses only two threshold labels. ComposerDraftsController cleans invisible deletion residue. Harness owns persistence and there is no Prism draft-autosave switch.",
+          "sha256": "2efb3ddc4a3eee560c80beda39c7eba705f168ba58804e779ad0b225bb5299e7"
+        },
+        {
+          "startLine": 16,
+          "endLine": 16,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/EnhancerSettings.tsx",
+            "src/theme/client/ui/enhancer-settings-copy.ts",
+            "src/theme/client/runtime/mascot-codex.ts",
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "tests/native-storage.client.spec.tsx",
+            "tests/enhancer-settings.client.spec.tsx",
+            "tests/mascot-settings.client.spec.tsx"
+          ],
+          "mapping": "dock.ai.promptEnhancer through dock.sys.hostPerfDesc (10 keys). Enhancer, Codex, storage and performance. The enhancer has its own editor. The Codex opens on demand and shows level and discovery count. Native storage checks session log sizes on demand with advisory thresholds. Host performance is an animation option.",
+          "sha256": "57c814ca321cfced9e61401ab6136f63047a6684383b701b8bea188e726a2a10"
+        },
+        {
+          "startLine": 17,
+          "endLine": 17,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/client/ui/appearance-group-copy.ts",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "tests/appearance-groups.spec.ts"
+          ],
+          "mapping": "wsTelCardOrder through wsDlcManage3d (15 keys). Card order and group labels. TelemetrySettings L55-61 offers six permutations instead of individual up and down actions. Both appearance group titles and descriptions match the pack. Prompt enhancement and context guard have separate controls. The keyboard selector has no pack management link.",
+          "sha256": "6e879e93e4a1276d03bf6e32651a1063f7e7ef718e68b54ca2a5ba8acf3dc646"
+        },
+        {
+          "startLine": 18,
+          "endLine": 18,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/client.tsx",
+            "tests/settings-concurrency.client.spec.tsx",
+            "tests/native-storage.client.spec.tsx"
+          ],
+          "mapping": "aiToolSum through sysExportedSaved (51 keys). Translation settings, cache, diagnostics, TTL, system tools, scene presets, battery, inline diff, focus and export. The translator shows one cache count. Config handles sanitized JSON and Prism snapshots. Log sizes do not expose language-server heap limits, archive scripts, purge or restart. Export feedback does not interpolate a filesystem path.",
+          "sha256": "ffc615c230049f2cf3e03014a72f2ef0512315f5df4f7b3dd0896d0a9a6e035f"
+        },
+        {
+          "startLine": 19,
+          "endLine": 20,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "tests/i18n.client.spec.ts"
+          ],
+          "mapping": "K ends with 307 distinct keys. R starts the locale arrays. Harness uses named PrismDictionary fields and component dictionaries. The locale test compares key sets within PRISM_LOCALES.",
+          "sha256": "dec967867268cad887c50bedb2689e268539ccf060848afc0cace9bf3db40ca1"
+        },
+        {
+          "startLine": 21,
+          "endLine": 22,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/mascot-roster-copy.spec.ts"
+          ],
+          "mapping": "zh-CN values for L5. All five roster subtitles match, including “火蟹+猫”. The whale chip uses “DeepSeek 蓝鲸” for “深海鲸”. The profile prompt reads “当前服务有未保存的修改。要如何处理？”.",
+          "sha256": "d7f4d13570bad1abd723b258a34705e424b255b5ec3c7701948fafe38ff20d26"
+        },
+        {
+          "startLine": 23,
+          "endLine": 23,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/ui/MascotRoster.tsx"
+          ],
+          "mapping": "zh-CN values for L6. The Modules tab uses “模块与控件” for “精简与扩展”. Disabling a mascot exposes “撤销”. No shared module notice interpolates {name} or {size}.",
+          "sha256": "c9a58f78b69eb9b80dbd069ab3455e72f06bdf939f7ddb571df85500acc01abe"
+        },
+        {
+          "startLine": 24,
+          "endLine": 24,
+          "status": "partial",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "zh-CN values for L7. Config offers “恢复默认”. The Dock heading is “恢复出厂默认”. The 3D keyboard selector has no “离线导入 (.zip)” action.",
+          "sha256": "3b5c1571c0f46518054b8666c49755a1e12c9e19cd11a3027643910070aad6e7"
+        },
+        {
+          "startLine": 25,
+          "endLine": 25,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "tests/wallpaper-gallery-filter.client.spec.tsx"
+          ],
+          "mapping": "zh-CN values for L8. Gallery search uses “搜索名称或路径” for “搜索壁纸标题或 ID…”. Clearing filters uses “清除筛选” for “清空筛选”. Scene properties use “场景参数”.",
+          "sha256": "928396b3530828b7867c038ee7b428988256600623570688973c304459ba38da"
+        },
+        {
+          "startLine": 26,
+          "endLine": 26,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "zh-CN values for L9. Recent removal uses “已从最近使用中移除” for “已从最近移除”. In v0.0.33, restoring cleared Undo without displaying the Dock message “已恢复最近壁纸”. See currentSourceComparison for v0.0.34 restore feedback.",
+          "sha256": "4e3c350e4c2c3a16f2a68364146cd4a51fc6de61093e29248eb882ad95906f73"
+        },
+        {
+          "startLine": 27,
+          "endLine": 27,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "tests/auxiliary-profiles-protocols.spec.ts"
+          ],
+          "mapping": "zh-CN values for L10. The disable button uses “停用此端点” for “停用”. The enable button uses “启用” plus the name. Undo reads “撤销最近停用或删除”. The catalog filter uses “筛选模型” for “筛选已拉取模型…”.",
+          "sha256": "f34ff591c6b0c5c727229e5e017af0251dab6e905953450b7a2583b5b9017b5c"
+        },
+        {
+          "startLine": 28,
+          "endLine": 28,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "zh-CN values for L11. The selected profile offers “清除密钥”. The Dock bulk action “清空全部 API Key” has no counterpart. Draft copy reads “复制新密钥”.",
+          "sha256": "e8e36952008410fe1951a75e3d4ef9ae7900b184c57a13d2b768f9f29dde9c1d"
+        },
+        {
+          "startLine": 29,
+          "endLine": 29,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/client.tsx",
+            "src/theme/shared/wallpaper-theme-copy.ts",
+            "tests/wallpaper-theme-pause.client.spec.ts"
+          ],
+          "mapping": "zh-CN values for L12. The bubble row uses “用户消息气泡” for “用户气泡材质”. Permission color matches “双色”. The Light pause action uses “恢复壁纸” for “切回壁纸模式”.",
+          "sha256": "e66139c697f7be5a58643515f1500978be628689207d7968030660d4de54fdde"
+        },
+        {
+          "startLine": 30,
+          "endLine": 30,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/enhancer-settings-copy.ts"
+          ],
+          "mapping": "zh-CN values for L13. Search uses “请先开启“{parent}”。” for “需先开启上方开关” and substitutes the parent title. The effective model label uses “当前选择” for “当前生效模型”.",
+          "sha256": "394a78f5f4e3d2a4c139fb3653b6f95c404ef8ed558712d5efe3c657254f9d7f"
+        },
+        {
+          "startLine": 31,
+          "endLine": 31,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/CustomCssSettings.tsx",
+            "src/theme/client/ui/custom-css-template.ts"
+          ],
+          "mapping": "zh-CN values for L14. The interface font uses “原生界面字体” for “界面字体”. Terminal font matches “终端字体”. Template insertion uses “插入模板” for “生成模板”.",
+          "sha256": "671a59c539801fe510c1d84ac6c87b72a5e15aa32680c024556f76fa8463eefb"
+        },
+        {
+          "startLine": 32,
+          "endLine": 32,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/client/ui/telemetry-settings-copy.ts",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "tests/telemetry-settings.client.spec.tsx",
+            "src/theme/client/runtime/composer-drafts.ts"
+          ],
+          "mapping": "zh-CN values for L15. The last-metric alert matches “至少保留 1 项显示指标”. The threshold label uses “自动压缩阈值” for “触发压缩阈值”. There is no “未发送草稿自动保存” switch.",
+          "sha256": "b69fbb2582dd7bbf6afc5c3f64dbfc9b6ea51cd5bce51820496c4014d36b51ee"
+        },
+        {
+          "startLine": 33,
+          "endLine": 33,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/runtime/mascot-codex.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/theme/client/ui/NativeStorageSettings.tsx"
+          ],
+          "mapping": "zh-CN values for L16. The roster defines the exact warning “请先启用桌宠以加载互动图鉴”. The progress display uses Lv. and a count. Storage uses “日志大小只读监测” for “自动归档提醒”.",
+          "sha256": "76e56e23f413ec8288be4be35f1c91abd19cbf7dad2653bd2f487950e7cee47b"
+        },
+        {
+          "startLine": 34,
+          "endLine": 34,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/appearance-group-copy.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "zh-CN values for L17. Both group titles “视觉点缀” and “自定义字体与样式” and their descriptions match. The order selector uses “面板内容顺序” for “卡片显示顺序”.",
+          "sha256": "a6a6d0362e20bbf9f00e8610b5dd19afaa21e5afa23f92648d42197c9142e051"
+        },
+        {
+          "startLine": 35,
+          "endLine": 36,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/RuntimeSettings.tsx"
+          ],
+          "mapping": "zh-CN values for L18. Translation style uses “翻译风格预设” for “译文风格”. The Ultra preset uses “完整光效” for “鲜明”. Battery saver uses “离电省电” for “离电自动省电”. Export confirms “已生成脱敏配置 JSON（已剔除密钥）” without {path}.",
+          "sha256": "4c35da6341e439a6c371b744c53c40267f49e9d4126201708d62acca1cee487a"
+        },
+        {
+          "startLine": 37,
+          "endLine": 38,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/mascot-roster-copy.spec.ts"
+          ],
+          "mapping": "zh-TW values for L5. All five roster subtitles match, including “火蟹+貓”. The whale chip uses “DeepSeek 藍鯨” for “深海鯨”. The profile prompt reads “目前服務有未儲存的變更。要如何處理？”.",
+          "sha256": "4bb93c83b05e4e13e499b8ac37823d6595690b5a47c79c615e2fa6eba9143246"
+        },
+        {
+          "startLine": 39,
+          "endLine": 39,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/ui/MascotRoster.tsx"
+          ],
+          "mapping": "zh-TW values for L6. The Modules tab uses “模組與控制項” for “精簡與擴充”. Disabling a mascot exposes “復原”. No shared module notice interpolates {name} or {size}.",
+          "sha256": "c19ce530433a333f20346d177cb965739a6709ec072ba495ca35f061b4314f12"
+        },
+        {
+          "startLine": 40,
+          "endLine": 40,
+          "status": "partial",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "zh-TW values for L7. Config offers “重設為預設”. The Dock heading is “恢復出廠預設”. The 3D keyboard selector has no “離線匯入 (.zip)” action.",
+          "sha256": "82aedd08e6b116a33aa0c09aec32146e83633f4a3075c77b8b243e527c861c4b"
+        },
+        {
+          "startLine": 41,
+          "endLine": 41,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "tests/wallpaper-gallery-filter.client.spec.tsx"
+          ],
+          "mapping": "zh-TW values for L8. Gallery search uses “搜尋名稱或路徑” for “搜尋桌布標題或 ID…”. Clearing filters matches “清除篩選”. Scene properties use “場景參數”.",
+          "sha256": "620bc4730993a8d8034de39b5e2f9e31551a1b7828ae80e32debaf51aecd6f84"
+        },
+        {
+          "startLine": 42,
+          "endLine": 42,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "zh-TW values for L9. Recent removal uses “已從最近使用中移除” for “已從最近移除”. In v0.0.33, restoring cleared Undo without displaying the Dock message “已還原最近桌布”. See currentSourceComparison for v0.0.34 restore feedback.",
+          "sha256": "b01a78ac8113ba811fd395d82419a4e8638980fd7b8d36f61c9b9cecb441917e"
+        },
+        {
+          "startLine": 43,
+          "endLine": 43,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "tests/auxiliary-profiles-protocols.spec.ts"
+          ],
+          "mapping": "zh-TW values for L10. The disable button uses “停用此端点” for “停用”. The enable button uses “启用” plus the name. Undo reads “撤销最近停用或删除”. The catalog filter uses “篩選模型” for “篩選已取得模型…”.",
+          "sha256": "797ca492ec341590605ad28e03113103eb67ed6f4df5c4ae039211758fb33c79"
+        },
+        {
+          "startLine": 44,
+          "endLine": 44,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "zh-TW values for L11. The selected profile offers “清除金鑰”. The Dock bulk action “清空全部 API Key” has no counterpart. Draft copy reads “複製新金鑰”.",
+          "sha256": "bee5239108aa19d18681a7a279a2cce5b6541d5489d40600f89addd809ca13e0"
+        },
+        {
+          "startLine": 45,
+          "endLine": 45,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/client.tsx",
+            "src/theme/shared/wallpaper-theme-copy.ts",
+            "tests/wallpaper-theme-pause.client.spec.ts"
+          ],
+          "mapping": "zh-TW values for L12. The bubble row uses “使用者訊息氣泡” for “使用者氣泡材質”. Permission color matches “雙色”. The Light pause action uses “恢復桌布” for “切回桌布模式”.",
+          "sha256": "89f36d105f2409ec37b98b3ed0da6ba2a6eb3f0eb6410618e51b64b4606c653b"
+        },
+        {
+          "startLine": 46,
+          "endLine": 46,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/enhancer-settings-copy.ts"
+          ],
+          "mapping": "zh-TW values for L13. Search uses “請先開啟「{parent}」。” for “需先開啟上方開關” and substitutes the parent title. The effective model label uses “目前選擇” for “目前生效模型”.",
+          "sha256": "c7c897a6ec49a0d31d6526cf75d4586f57537516dfcda6c8d008b481146a7534"
+        },
+        {
+          "startLine": 47,
+          "endLine": 47,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/CustomCssSettings.tsx",
+            "src/theme/client/ui/custom-css-template.ts"
+          ],
+          "mapping": "zh-TW values for L14. The interface font uses “原生介面字體” for “介面字型”. Terminal font uses “終端字體” for “終端機字型”. Template insertion uses “插入範本” for “建立範本”.",
+          "sha256": "184d3e2aa9a087a90e3391d3cb2705842a94167e0590bca4888955f33592feb2"
+        },
+        {
+          "startLine": 48,
+          "endLine": 48,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/client/ui/telemetry-settings-copy.ts",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "tests/telemetry-settings.client.spec.tsx",
+            "src/theme/client/runtime/composer-drafts.ts"
+          ],
+          "mapping": "zh-TW values for L15. The last-metric alert matches “至少保留 1 項顯示指標”. The threshold label uses “自动压缩阈值” for “觸發壓縮閾值”. There is no “未傳送草稿自動儲存” switch.",
+          "sha256": "968c6cc5040a3eabfe4b30caaae921c703e2226d522804d3baa2f2268612d601"
+        },
+        {
+          "startLine": 49,
+          "endLine": 49,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/runtime/mascot-codex.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/theme/client/ui/NativeStorageSettings.tsx"
+          ],
+          "mapping": "zh-TW values for L16. The roster defines the exact warning “請先啟用桌寵以載入互動圖鑑”. The progress display uses Lv. and a count. Storage uses “記錄大小唯讀監測” for “自動封存提醒”.",
+          "sha256": "328bad8e2a9aac07efc2aeb6592c48fecf2c35d731b970a868406d8e15e1461c"
+        },
+        {
+          "startLine": 50,
+          "endLine": 50,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/appearance-group-copy.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "zh-TW values for L17. Both group titles “視覺點綴” and “自訂字型與樣式” and their descriptions match. The order selector uses “面板內容順序” for “卡片顯示順序”.",
+          "sha256": "4cc53a187e9c69493fee59a479769db4fb04faccaef277b7f641983eef8e425e"
+        },
+        {
+          "startLine": 51,
+          "endLine": 52,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/RuntimeSettings.tsx"
+          ],
+          "mapping": "zh-TW values for L18. Translation style uses “翻譯風格預設” for “譯文風格”. The Ultra preset uses “完整光效” for “鮮明”. Battery saver uses “離電省電” for “離電自動省電”. Export confirms “已產生去敏設定 JSON（已移除金鑰）” without {path}.",
+          "sha256": "95ac09519af170fb77c4fbc605aaab7f4f0125bbcb223ff84bb8ceab19d40e0b"
+        },
+        {
+          "startLine": 53,
+          "endLine": 54,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/mascot-roster-copy.spec.ts"
+          ],
+          "mapping": "ja values for L5. All five roster subtitles match, including “炎ガニ+猫”. The whale chip uses “DeepSeek クジラ” for “深海クジラ”. The profile prompt reads “このサービスの未保存の変更をどうしますか？”.",
+          "sha256": "f1cf25af197d0cc36a6f3e2931c0dc69d93ef7a456c52490dc64a40b359b79b0"
+        },
+        {
+          "startLine": 55,
+          "endLine": 55,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/ui/MascotRoster.tsx"
+          ],
+          "mapping": "ja values for L6. The Modules tab uses “モジュール” for “モジュールと拡張”. Disabling a mascot exposes “戻す”. No shared module notice interpolates {name} or {size}.",
+          "sha256": "2fc7acc5051f1701ab1866b7587743cfad234e128c91eba290c11e5ee49e1807"
+        },
+        {
+          "startLine": 56,
+          "endLine": 56,
+          "status": "partial",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "ja values for L7. Config offers “初期値に戻す”. The Dock heading is “初期設定に戻す”. The 3D keyboard selector has no “ZIP 導入” action.",
+          "sha256": "2b5eff2053bce003641feb1f9a09f84db78e84ccf2846bd017a7b6c6df8827db"
+        },
+        {
+          "startLine": 57,
+          "endLine": 57,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "tests/wallpaper-gallery-filter.client.spec.tsx"
+          ],
+          "mapping": "ja values for L8. Gallery search uses “名前またはパスを検索” for “タイトルや ID で検索…”. Clearing filters uses “フィルターをクリア” for “絞り込み解除”. Scene properties use “シーンのプロパティ”.",
+          "sha256": "155dda72edf24198637e8019da83808a61d7333a6c73c1e15b403212e81c05ed"
+        },
+        {
+          "startLine": 58,
+          "endLine": 58,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "ja values for L9. Recent removal uses “最近の項目から削除しました” for “最近から削除しました”. In v0.0.33, restoring cleared Undo without displaying the Dock message “最近の壁紙を復元しました”. See currentSourceComparison for v0.0.34 restore feedback.",
+          "sha256": "afbe184629e1dab8405a37dbb593a67162972625a90b3bc52274cf5160e5c103"
+        },
+        {
+          "startLine": 59,
+          "endLine": 59,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "tests/auxiliary-profiles-protocols.spec.ts"
+          ],
+          "mapping": "ja values for L10. The disable button uses “Disable profile” for “無効化”. The enable button uses “Enable” plus the name. Undo reads “Undo last profile change”. The catalog filter uses “モデルを絞り込む” for “モデルを絞り込み…”.",
+          "sha256": "65be822335dc081e2a660e7b1f67b2ddf1b5359d625f479111036b03c3024b01"
+        },
+        {
+          "startLine": 60,
+          "endLine": 60,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "ja values for L11. The selected profile offers “キー消去”. The Dock bulk action “全 API キーを削除” has no counterpart. Draft copy reads “新しいキーをコピー”.",
+          "sha256": "aa4399cbb275c9f4a14321d42a0cf5802912ec7ab54eba792e26e22488621ec3"
+        },
+        {
+          "startLine": 61,
+          "endLine": 61,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/client.tsx",
+            "src/theme/shared/wallpaper-theme-copy.ts",
+            "tests/wallpaper-theme-pause.client.spec.ts"
+          ],
+          "mapping": "ja values for L12. The bubble row uses “ユーザーメッセージ” for “ユーザー気泡の質感”. Permission color uses “デュオトーン” for “二色”. The Light pause action uses “壁紙を復元” for “壁紙モードへ戻す”.",
+          "sha256": "89c18a1ad888dee47ec2d1e8960f2c36e85b2fe1ad0f05770c232a3cb49fe15d"
+        },
+        {
+          "startLine": 62,
+          "endLine": 62,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/enhancer-settings-copy.ts"
+          ],
+          "mapping": "ja values for L13. Search uses “先に「{parent}」をオンにしてください。” for “上のスイッチをオンにしてください” and substitutes the parent title. The effective model label uses “現在の選択” for “有効なモデル”.",
+          "sha256": "d092b1a209d0126aae04a3c9aacdf6f19cab40ca9c3bfc6b3279c9ba3b85dcf4"
+        },
+        {
+          "startLine": 63,
+          "endLine": 63,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/CustomCssSettings.tsx",
+            "src/theme/client/ui/custom-css-template.ts"
+          ],
+          "mapping": "ja values for L14. The interface font uses “ネイティブ画面フォント” for “UI フォント”. Terminal font matches “ターミナルフォント”. Template insertion uses “テンプレートを挿入” for “テンプレート作成”.",
+          "sha256": "6cc385471698499bc7f065e15a4b53b1a17c5a1b0083976ee26be65482fc6909"
+        },
+        {
+          "startLine": 64,
+          "endLine": 64,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/client/ui/telemetry-settings-copy.ts",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "tests/telemetry-settings.client.spec.tsx",
+            "src/theme/client/runtime/composer-drafts.ts"
+          ],
+          "mapping": "ja values for L15. The last-metric alert matches “最低 1 つの指標を残してください”. The threshold label uses “Auto-compact threshold” for “圧縮開始しきい値”. There is no “未送信下書きを自動保存” switch.",
+          "sha256": "9f9b43a96134f471341be4e0447081541ba5e4235b946cc6dcf3ff4ad56b96d9"
+        },
+        {
+          "startLine": 65,
+          "endLine": 65,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/runtime/mascot-codex.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/theme/client/ui/NativeStorageSettings.tsx"
+          ],
+          "mapping": "ja values for L16. The roster defines the exact warning “図鑑を開くには先にマスコットを有効にしてください”. The progress display uses Lv. and a count. Storage uses “ログサイズの読み取り” for “自動アーカイブ通知”.",
+          "sha256": "99050903c982a34f17fb6b163a106f3ef46c965edba3f3c944a4c2f1d067dd18"
+        },
+        {
+          "startLine": 66,
+          "endLine": 66,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/appearance-group-copy.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "ja values for L17. Both group titles “ビジュアル装飾” and “カスタムフォントとスタイル” and their descriptions match. The order selector uses “パネルの表示順” for “カード表示順”.",
+          "sha256": "e1ec4f1a5d084203c56105af08bbc67377234d2daf00d91c1472fceb663bc7c5"
+        },
+        {
+          "startLine": 67,
+          "endLine": 68,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/RuntimeSettings.tsx"
+          ],
+          "mapping": "ja values for L18. Translation style uses “翻訳スタイルプリセット” for “翻訳スタイル”. The Ultra preset uses “フルエフェクト” for “鮮明”. Battery saver uses “バッテリー節約” for “バッテリー駆動時 自動省電力”. Export confirms “機密情報を除外した設定JSONを生成しました” without {path}.",
+          "sha256": "c2c390c945e960891eedfcc5088b7c433a95ce0985fa677f9d29ecda908cb81d"
+        },
+        {
+          "startLine": 69,
+          "endLine": 70,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/mascot-roster-copy.spec.ts"
+          ],
+          "mapping": "ko values for L5. All five roster subtitles match, including “크랩+캣”. The whale chip uses “DeepSeek 고래” for “심해 고래”. The profile prompt reads “이 서비스의 변경 사항을 어떻게 하시겠어요?”.",
+          "sha256": "bc162091925a53d0394a60f2d265ed041565635d98aa38d0807ee0d452f862d4"
+        },
+        {
+          "startLine": 71,
+          "endLine": 71,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/ui/MascotRoster.tsx"
+          ],
+          "mapping": "ko values for L6. The Modules tab uses “모듈 및 제어” for “모듈 및 확장”. Disabling a mascot exposes “되돌리기”. No shared module notice interpolates {name} or {size}.",
+          "sha256": "39f0514b916bb034cf2df0be39624d6f6a86b41754735c3169c54b6606b461bd"
+        },
+        {
+          "startLine": 72,
+          "endLine": 72,
+          "status": "partial",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "ko values for L7. Config offers “기본값 복원”. The Dock heading is “초기 설정 복원”. The 3D keyboard selector has no “ZIP 가져오기” action.",
+          "sha256": "fb861ab49444dc3b4c0db20946442e31738b55f7a94a6a0cb5d2e4e8fb95015d"
+        },
+        {
+          "startLine": 73,
+          "endLine": 73,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "tests/wallpaper-gallery-filter.client.spec.tsx"
+          ],
+          "mapping": "ko values for L8. Gallery search uses “이름 또는 경로 검색” for “제목 또는 ID 검색…”. Clearing filters uses “필터 지우기” for “필터 초기화”. Scene properties use “장면 속성”.",
+          "sha256": "7f88826448b924077de5bfd38a445a1ffbb9fe68f4d5622b270d4ff4e6bf9daf"
+        },
+        {
+          "startLine": 74,
+          "endLine": 74,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "ko values for L9. Recent removal uses “최근 사용에서 삭제했습니다” for “최근 항목에서 제거됨”. In v0.0.33, restoring cleared Undo without displaying the Dock message “최근 항목 복원됨”. See currentSourceComparison for v0.0.34 restore feedback.",
+          "sha256": "1588a2a64ecf2712cb1402dfb5dbad570e473dc56797345ad6b96f69eefd2e70"
+        },
+        {
+          "startLine": 75,
+          "endLine": 75,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "tests/auxiliary-profiles-protocols.spec.ts"
+          ],
+          "mapping": "ko values for L10. The disable button uses “Disable profile” for “비활성화”. The enable button uses “Enable” plus the name. Undo reads “Undo last profile change”. The catalog filter uses “모델 필터링” for “모델 필터…”.",
+          "sha256": "35cb95dcadca51ee3e0b453b3c3bfe346b2ffc3f71d0a83ee3bd0276e9e1ac03"
+        },
+        {
+          "startLine": 76,
+          "endLine": 76,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "ko values for L11. The selected profile offers “키 지우기”. The Dock bulk action “모든 API 키 삭제” has no counterpart. Draft copy reads “새 키 복사”.",
+          "sha256": "060cb1593f2e44363969bbd51156e1d54975a5c18e2b2227fdbd15a1a11d7a75"
+        },
+        {
+          "startLine": 77,
+          "endLine": 77,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/client.tsx",
+            "src/theme/shared/wallpaper-theme-copy.ts",
+            "tests/wallpaper-theme-pause.client.spec.ts"
+          ],
+          "mapping": "ko values for L12. The bubble row uses “사용자 메시지 말풍선” for “사용자 말풍선 질감”. Permission color matches “듀오톤”. The Light pause action uses “배경화면 복원” for “배경 모드로 복귀”.",
+          "sha256": "279197e27f512bca55b53ab3b4f352c14b43cbf17a388363fdd525113f90daab"
+        },
+        {
+          "startLine": 78,
+          "endLine": 78,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/enhancer-settings-copy.ts"
+          ],
+          "mapping": "ko values for L13. Search uses “먼저 ‘{parent}’ 설정을 켜세요.” for “위 스위치를 먼저 켜세요” and substitutes the parent title. The effective model label uses “현재 선택” for “적용 중인 모델”.",
+          "sha256": "0fa7a02c5a9db2abaee5e31ecd7080227b2880fa003ee4e05935d256f68c3197"
+        },
+        {
+          "startLine": 79,
+          "endLine": 79,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/CustomCssSettings.tsx",
+            "src/theme/client/ui/custom-css-template.ts"
+          ],
+          "mapping": "ko values for L14. The interface font uses “기본 화면 글꼴” for “UI 글꼴”. Terminal font matches “터미널 글꼴”. Template insertion uses “템플릿 삽입” for “템플릿 생성”.",
+          "sha256": "b318c6d0e36e164fa7eaaa084892b44f3c62effe91cb334d7d5b9c2c294f8398"
+        },
+        {
+          "startLine": 80,
+          "endLine": 80,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/client/ui/telemetry-settings-copy.ts",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "tests/telemetry-settings.client.spec.tsx",
+            "src/theme/client/runtime/composer-drafts.ts"
+          ],
+          "mapping": "ko values for L15. The last-metric alert matches “최소 1개의 지표는 유지해야 합니다”. The threshold label uses “Auto-compact threshold” for “압축 실행 임계치”. There is no “미전송 초안 자동 저장” switch.",
+          "sha256": "c304e691294e9f63a4075a2961866b995ca09a34be3fd41a72097916111923e7"
+        },
+        {
+          "startLine": 81,
+          "endLine": 81,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/runtime/mascot-codex.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/theme/client/ui/NativeStorageSettings.tsx"
+          ],
+          "mapping": "ko values for L16. The roster defines the exact warning “도감을 열려면 먼저 마스코트를 켜세요”. The progress display uses Lv. and a count. Storage uses “로그 크기 읽기” for “자동 보관 알림”.",
+          "sha256": "4210cea2bfda461adf76e98105f78ca546a1a8388d179fce6a32e3f4564366f0"
+        },
+        {
+          "startLine": 82,
+          "endLine": 82,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/appearance-group-copy.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "ko values for L17. Both group titles “시각 포인트” and “맞춤 글꼴 및 스타일” and their descriptions match. The order selector uses “패널 표시 순서” for “카드 표시 순서”.",
+          "sha256": "00f5adfeebe5fa8773c2ee0af498f19a5e60262b7c4238edf6b1e77091be3d99"
+        },
+        {
+          "startLine": 83,
+          "endLine": 84,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/RuntimeSettings.tsx"
+          ],
+          "mapping": "ko values for L18. Translation style uses “번역 스타일 프리셋” for “번역 스타일”. The Ultra preset uses “전체 효과” for “선명”. Battery saver uses “배터리 절약” for “배터리 사용 시 자동 절전”. Export confirms “키가 제거된 안전한 구성 JSON이 준비되었습니다” without {path}.",
+          "sha256": "2f31fa95c585911a87c24842a52ab0723477407d9944e69f36b91c54a78ed8d6"
+        },
+        {
+          "startLine": 85,
+          "endLine": 87,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "The pack closes R and initializes or repairs __agPrismDockI18n.packs. PRISM_LOCALES binds the nine dictionaries at module scope.",
+          "sha256": "1d258a8cc889cfc55474dc7abac2b7ba4c64922d83d5bd3eb1551115ae515587"
+        },
+        {
+          "startLine": 88,
+          "endLine": 88,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/appearance-group-copy.ts",
+            "tests/i18n.client.spec.ts"
+          ],
+          "mapping": "Registration assigns v[j] or an empty string to each key in an existing or new pack. All 4 rows of 307 values are populated. translatePrism looks up a named field directly. Appearance groups read a separate tuple for the same locale.",
+          "sha256": "06e2776dd087645dcd3ed5670ffbf3c24ec90fa509113c463e3589d0d3bf0785"
+        },
+        {
+          "startLine": 89,
+          "endLine": 91,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The Dock mirrors __agPrismDockI18n to window and exports it via CommonJS. No code in src consumes that registry. The settings section reads the store locale and calls translatePrism from the shared i18n module.",
+          "sha256": "f7a57c916dfe05f20248e8f096d5674a1624378cceef4ab1580558213d7488c2"
+        }
+      ]
+    },
+    {
+      "file": "vendor/prism-dock/dock-i18n-v2-latin.js",
+      "bytes": 40941,
+      "lines": 107,
+      "sha256": "81a5b28523a831a18a4fd5c2d433d50bda1c06221fa1bf022cb5ba4a5fd36322",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 4,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/client.tsx",
+            "tests/i18n.client.spec.ts"
+          ],
+          "mapping": "The Latin pack declares en, es, fr, de, tr, selects a global object and starts a positional key list. Harness resolves the selected or host language through resolvePrismLocale and passes the locale to settings.",
+          "sha256": "5619a2dd4329d5bf520d9f63c53dfc19f3a3227b4d7762186ed9f97ccd38b0e8"
+        },
+        {
+          "startLine": 5,
+          "endLine": 5,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/mascot-roster-copy.spec.ts",
+            "tests/mascot-settings.client.spec.tsx"
+          ],
+          "mapping": "masCrabSub through toastCleanCache (24 keys). Roster captions, roles, Tavern, resize, dirty edits and undo. The five preset subtitles, custom hint and undo match in all nine locales. Lineup chips use Prism species names. PrismSettingsSection L3911-3934 handles unsaved profile edits. It has no Dock resize handle or universal leave guard.",
+          "sha256": "12ab840a78863ca03999f2da4588fa56753a18a2effed73d50377ed5b1cede57"
+        },
+        {
+          "startLine": 6,
+          "endLine": 6,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/shared/i18n.ts",
+            "tests/mascot-settings.client.spec.tsx"
+          ],
+          "mapping": "modDisabledUndo through modTagGpu (23 keys). Module lifecycle, cleanup, catalog and cost labels. A successful mascot disable offers eight seconds of undo. Individual module switches lack the shared restore, expiry, cache-size confirmation, parent-enabled toast and resource badges.",
+          "sha256": "def6181e15c284411712ebdf880b3e4f91c0ff76f0e19aa814ed04c367cc52a6"
+        },
+        {
+          "startLine": 7,
+          "endLine": 7,
+          "status": "partial",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "tests/settings-concurrency.client.spec.tsx",
+            "tests/settings-accessibility.client.spec.tsx"
+          ],
+          "mapping": "modTagLight through er.dlc.y (25 keys). Pack installation, factory reset and authentication, connection and pack errors. client.tsx L588-597 requests a snapshot and checks the settings before reset. The four retention promises and pack installer are absent. Translation diagnostics distinguish authorization and retry hints.",
+          "sha256": "6b596801de2c308f120d85e727bf72622a7210f5194d612a62a52b09328ff0bf"
+        },
+        {
+          "startLine": 8,
+          "endLine": 8,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "tests/wallpaper-gallery-filter.client.spec.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx"
+          ],
+          "mapping": "er.dlc.a through wpFilterClear (25 keys). Error reasons and actions, scene properties, bottom glow and gallery filtering. Harness uses task-specific alerts and diagnostic hints. WallpaperOpticsControls provides a bottom glow toggle. The gallery separates source, favorites and query and offers clear-search and clear-filters actions. There is no common Dock error-action menu.",
+          "sha256": "1f8a3cfb88bd885f3fca1e39e69a4b9705fe4019ea8a12236406ad62da5f8843"
+        },
+        {
+          "startLine": 9,
+          "endLine": 9,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts",
+            "src/theme/shared/i18n.ts",
+            "tests/settings-concurrency.client.spec.tsx",
+            "src/theme/client/ui/TelemetrySettings.tsx"
+          ],
+          "mapping": "wpRecentRemoved through wsInstant (25 keys). Recent removal and restoration, scene state, workspace choices and 3D pack state. PrismSettingsSection L4496-4505 tracks removal by token and clears undo after restoration. Native settings hide Compact/Both quota selection, offer side pane or external links and select 2D or 3D directly.",
+          "sha256": "b825e6ee5fd4d04afb55cf617aa24bf49383de56ac28814d4626c03036a286f4"
+        },
+        {
+          "startLine": 10,
+          "endLine": 10,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/enhancer-settings-copy.ts",
+            "tests/settings-concurrency.client.spec.tsx",
+            "tests/auxiliary-profiles-protocols.spec.ts"
+          ],
+          "mapping": "aiValidateSave through aiChooseProfileCta (25 keys). Profile save, catalog, key controls and account transitions. Save and Test are separate. Disabled accounts use the unavailable label. PrismSettingsSection L3877, L3940 and L3946 hard-code disable, enable and undo in Simplified Chinese or English. Fallback and undo logic does not supply the Dock series of named transition messages.",
+          "sha256": "8a9f2a2a38efe896ba8c4f7e4bdd9bb881aceb4a5c8089576d082c76239f8486"
+        },
+        {
+          "startLine": 11,
+          "endLine": 11,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/shared/settings-extension-copy.ts",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "wsPicker3dLockedHint through dlcStateCorrupted (11 keys). 3D prerequisites and repair, clearing all keys, per-module cache and new-key copy. The keyboard offers a high-load hint. Clear Key targets one profile and copy is offered only for a nonempty draft. No all-profile count confirmation or pack repair flow appears here.",
+          "sha256": "e85ef6c42e71ccd025a7bd9a1db165b15793c5905e2e594afa54bae3c91d905b"
+        },
+        {
+          "startLine": 12,
+          "endLine": 12,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/client.tsx",
+            "src/theme/shared/wallpaper-theme-copy.ts",
+            "src/theme/shared/settings-extension-copy.ts",
+            "tests/wallpaper-theme-pause.client.spec.ts"
+          ],
+          "mapping": "appUserBubbleStyle through modDescProjectPartitions (10 keys). Bubble style, permission colors, Light pause and return, effort slider and project groups. Appearance offers Aura and Duotone. The pause is opt-in and applies to an active wallpaper. Modules owns effort and Workspace exposes project partitions.",
+          "sha256": "c16aebd4097b9d38936397a90a784fb2ce9fa54908dbda96f11c3b76ff035e24"
+        },
+        {
+          "startLine": 13,
+          "endLine": 13,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/client/ui/motion-override-hints.ts",
+            "src/theme/client/runtime/host-i18n.ts",
+            "src/theme/client/ui/enhancer-settings-copy.ts",
+            "tests/appearance-search.client.spec.tsx",
+            "tests/host-i18n.client.spec.ts"
+          ],
+          "mapping": "appZoom through aiEffectiveModel (29 keys). Appearance, overrides, dependencies, packs, archival, import and AI notices. Native content size and per-effect hints replace desktop zoom and the theme-count link. Search names the blocking parent. Host translation has Chinese and Turkish branches. The profile editor shows the effective model and proxy options. There is no archive-and-restart action, pack repair or matching HTTP consent row.",
+          "sha256": "3b9cf5563fe5563e9ca3c889389d9489f3e890be1684c04d4586b243d44c7830"
+        },
+        {
+          "startLine": 14,
+          "endLine": 14,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/client/ui/CustomCssSettings.tsx",
+            "src/theme/client/ui/custom-css-template.ts",
+            "tests/native-appearance.client.spec.tsx",
+            "tests/custom-css-lifecycle.client.spec.ts"
+          ],
+          "mapping": "appUiFont through appCustomCssReloaded (13 keys). UI and terminal font families, custom inputs, Nerd Mono and custom.css. Native setters own both families. The inline CSS editor inserts a template into a draft and offers Save and Reload. It does not expose a Dock Open File action.",
+          "sha256": "dc43857b93d211c63dca1729c7103aa986a894538f3c07dda4a9826d912efc2b"
+        },
+        {
+          "startLine": 15,
+          "endLine": 15,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/client/ui/telemetry-settings-copy.ts",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/theme/client/runtime/composer-drafts.ts",
+            "src/client.tsx",
+            "tests/telemetry-settings.client.spec.tsx",
+            "tests/composer-drafts.client.spec.ts"
+          ],
+          "mapping": "wsTelSpeedCard through wsComposerDraftsDesc (21 keys). Speed card, metrics, context guard, vertical tabs and drafts. Native metric choices omit quota rows and reject removal of the last visible metric. RuntimeSettings L148 uses only two threshold labels. ComposerDraftsController cleans invisible deletion residue. Harness owns persistence and there is no Prism draft-autosave switch.",
+          "sha256": "2efb3ddc4a3eee560c80beda39c7eba705f168ba58804e779ad0b225bb5299e7"
+        },
+        {
+          "startLine": 16,
+          "endLine": 16,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/EnhancerSettings.tsx",
+            "src/theme/client/ui/enhancer-settings-copy.ts",
+            "src/theme/client/runtime/mascot-codex.ts",
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "tests/native-storage.client.spec.tsx",
+            "tests/enhancer-settings.client.spec.tsx",
+            "tests/mascot-settings.client.spec.tsx"
+          ],
+          "mapping": "dock.ai.promptEnhancer through dock.sys.hostPerfDesc (10 keys). Enhancer, Codex, storage and performance. The enhancer has its own editor. The Codex opens on demand and shows level and discovery count. Native storage checks session log sizes on demand with advisory thresholds. Host performance is an animation option.",
+          "sha256": "57c814ca321cfced9e61401ab6136f63047a6684383b701b8bea188e726a2a10"
+        },
+        {
+          "startLine": 17,
+          "endLine": 17,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/client/ui/appearance-group-copy.ts",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "tests/appearance-groups.spec.ts"
+          ],
+          "mapping": "wsTelCardOrder through wsDlcManage3d (15 keys). Card order and group labels. TelemetrySettings L55-61 offers six permutations instead of individual up and down actions. Both appearance group titles and descriptions match the pack. Prompt enhancement and context guard have separate controls. The keyboard selector has no pack management link.",
+          "sha256": "6e879e93e4a1276d03bf6e32651a1063f7e7ef718e68b54ca2a5ba8acf3dc646"
+        },
+        {
+          "startLine": 18,
+          "endLine": 18,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/client.tsx",
+            "tests/settings-concurrency.client.spec.tsx",
+            "tests/native-storage.client.spec.tsx"
+          ],
+          "mapping": "aiToolSum through sysExportedSaved (51 keys). Translation settings, cache, diagnostics, TTL, system tools, scene presets, battery, inline diff, focus and export. The translator shows one cache count. Config handles sanitized JSON and Prism snapshots. Log sizes do not expose language-server heap limits, archive scripts, purge or restart. Export feedback does not interpolate a filesystem path.",
+          "sha256": "ffc615c230049f2cf3e03014a72f2ef0512315f5df4f7b3dd0896d0a9a6e035f"
+        },
+        {
+          "startLine": 19,
+          "endLine": 20,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "tests/i18n.client.spec.ts"
+          ],
+          "mapping": "K ends with 307 distinct keys. R starts the locale arrays. Harness uses named PrismDictionary fields and component dictionaries. The locale test compares key sets within PRISM_LOCALES.",
+          "sha256": "dec967867268cad887c50bedb2689e268539ccf060848afc0cace9bf3db40ca1"
+        },
+        {
+          "startLine": 21,
+          "endLine": 22,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/mascot-roster-copy.spec.ts"
+          ],
+          "mapping": "en values for L5. All five roster subtitles match, including “Crab+Cat”. The whale chip uses “DeepSeek Whale” for “Abyssal Whale”. The profile prompt reads “What would you like to do with your changes to this service?”.",
+          "sha256": "dd5c842adc9d307beefa52730a11a335e2716f84bccdc6ecb8346b0221fa827e"
+        },
+        {
+          "startLine": 23,
+          "endLine": 23,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/ui/MascotRoster.tsx"
+          ],
+          "mapping": "en values for L6. The Modules tab uses “Modules” for “Modules & Packs”. Disabling a mascot exposes “Undo”. No shared module notice interpolates {name} or {size}.",
+          "sha256": "67eb2ffd736d7805a372d85765a7048ced6294f72d3b1430237d95ed7713ce7b"
+        },
+        {
+          "startLine": 24,
+          "endLine": 24,
+          "status": "partial",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "en values for L7. Config offers “Reset Defaults”. The Dock heading is “Factory Reset”. The 3D keyboard selector has no “Offline Import (.zip)” action.",
+          "sha256": "bc49cc1fedd2a0101e868735b5c2fa5ccf9f51e7e942a4d98be4ce94381474d3"
+        },
+        {
+          "startLine": 25,
+          "endLine": 25,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "tests/wallpaper-gallery-filter.client.spec.tsx"
+          ],
+          "mapping": "en values for L8. Gallery search uses “Search name or path” for “Search title or ID...”. Clearing filters uses “Clear filters” for “Clear Filters”. Scene properties use “Scene properties”.",
+          "sha256": "4132c3680b642f5c52e0dce24340ce4d4ce914a24cb364e61ac4134be5271835"
+        },
+        {
+          "startLine": 26,
+          "endLine": 26,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "en values for L9. Recent removal matches “Removed from Recent”. In v0.0.33, restoring cleared Undo without displaying the Dock message “Recent item restored”. See currentSourceComparison for v0.0.34 restore feedback.",
+          "sha256": "0059dde02a048cb8f09fe7ead7a782adb51055c2d485ae073eb2d8ada4198c30"
+        },
+        {
+          "startLine": 27,
+          "endLine": 27,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "tests/auxiliary-profiles-protocols.spec.ts"
+          ],
+          "mapping": "en values for L10. The disable button uses “Disable profile” for “Disable”. The enable button uses “Enable” plus the name. Undo reads “Undo last profile change”. The catalog filter uses “Filter models” for “Filter models...”.",
+          "sha256": "74e452bfe468905e1f3ec1b1d789645f0426e89858420c01303c27990497fd5f"
+        },
+        {
+          "startLine": 28,
+          "endLine": 28,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "en values for L11. The selected profile offers “Clear Key”. The Dock bulk action “Clear All API Keys” has no counterpart. Draft copy reads “Copy new key”.",
+          "sha256": "bd46163faf176bf65260a86c3a8d61309cc7797d0c5cd7174dd753a7efb5584f"
+        },
+        {
+          "startLine": 29,
+          "endLine": 29,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/client.tsx",
+            "src/theme/shared/wallpaper-theme-copy.ts",
+            "tests/wallpaper-theme-pause.client.spec.ts"
+          ],
+          "mapping": "en values for L12. The bubble row uses “User Message Bubble” for “User Bubble Style”. Permission color matches “Duotone”. The Light pause action uses “Restore wallpaper” for “Back to Wallpaper”.",
+          "sha256": "0edd3bd1b0c795d38e7732d25e1a58ceedb0b0502c552fcb494f77b402051e61"
+        },
+        {
+          "startLine": 30,
+          "endLine": 30,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/enhancer-settings-copy.ts"
+          ],
+          "mapping": "en values for L13. Search uses “Turn on “{parent}” first.” for “Enable switch above first” and substitutes the parent title. The effective model label uses “Current selection” for “Effective model”.",
+          "sha256": "c9f2ae641d5940494f280d5e637448ffb8a6e250c57c62887b6c7179997648eb"
+        },
+        {
+          "startLine": 31,
+          "endLine": 31,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/CustomCssSettings.tsx",
+            "src/theme/client/ui/custom-css-template.ts"
+          ],
+          "mapping": "en values for L14. The interface font uses “Native interface font” for “UI Font”. Terminal font uses “Terminal font” for “Terminal Font”. Template insertion uses “Insert template” for “Create Template”.",
+          "sha256": "d8ac2a587bec48d65c6d3bac4504b0e6d020b3120b922c956a11d61f69cf04f0"
+        },
+        {
+          "startLine": 32,
+          "endLine": 32,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/client/ui/telemetry-settings-copy.ts",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "tests/telemetry-settings.client.spec.tsx",
+            "src/theme/client/runtime/composer-drafts.ts"
+          ],
+          "mapping": "en values for L15. The last-metric alert matches “Keep at least 1 visible metric”. The threshold label uses “Auto-compact threshold” for “Compact Threshold”. There is no “Autosave Unsent Drafts” switch.",
+          "sha256": "4925d90138b502cc38c98da386b04c088a88544e6e2bd27ea20d55176a181ab5"
+        },
+        {
+          "startLine": 33,
+          "endLine": 33,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/runtime/mascot-codex.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/theme/client/ui/NativeStorageSettings.tsx"
+          ],
+          "mapping": "en values for L16. The roster defines the exact warning “Enable mascots first to load the interaction codex”. The progress display uses Lv. and a count. Storage uses “Read-only log sizes” for “Auto-Archive Reminder”.",
+          "sha256": "73f5fa7570498226b757a26cd0e5a640ce633785d4a9459e1bd7599ac7036b80"
+        },
+        {
+          "startLine": 34,
+          "endLine": 34,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/appearance-group-copy.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "en values for L17. Both group titles “Visual Accents” and “Custom Fonts & Styles” and their descriptions match. The order selector uses “Panel content order” for “Card Order”.",
+          "sha256": "e616a68e30ffcfb26a14ea33325c5e29a52aae05af2f2dbf7818c8eb98f7e617"
+        },
+        {
+          "startLine": 35,
+          "endLine": 36,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/RuntimeSettings.tsx"
+          ],
+          "mapping": "en values for L18. Translation style uses “Translation Style Preset” for “Style”. The Ultra preset uses “Full Visuals” for “Vivid”. Battery saver uses “Battery saver” for “Auto Battery Saver”. Export confirms “Sanitized configuration JSON copied/ready (secrets redacted)” without {path}.",
+          "sha256": "62a19b6149353c832395f5cc2746f0449dce90fb453e78659e5827b214521fb2"
+        },
+        {
+          "startLine": 37,
+          "endLine": 38,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/mascot-roster-copy.spec.ts"
+          ],
+          "mapping": "es values for L5. All five roster subtitles match, including “Cangrejo+Gato”. The whale chip uses “Ballena DeepSeek” for “Ballena abisal”. The profile prompt reads “¿Qué quieres hacer con los cambios de este servicio?”.",
+          "sha256": "194460ad930304aa54d5b4c98e8442394cd2526962555d76acdeabd501c55208"
+        },
+        {
+          "startLine": 39,
+          "endLine": 39,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/ui/MascotRoster.tsx"
+          ],
+          "mapping": "es values for L6. The Modules tab uses “Modulos” for “Módulos y paquetes”. Disabling a mascot exposes “Deshacer”. No shared module notice interpolates {name} or {size}.",
+          "sha256": "bde033dd0586a262693b8cbb6c6db054d24905c6f27010ef2942f5c230b72c8a"
+        },
+        {
+          "startLine": 40,
+          "endLine": 40,
+          "status": "partial",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "es values for L7. Config offers “Restablecer”. The Dock heading is “Restablecer”. The 3D keyboard selector has no “Importar ZIP” action.",
+          "sha256": "722ecf38e9ec53cbfb23fcdbff1dfddf6ebc528cdc8abd3bef4238a04e16040f"
+        },
+        {
+          "startLine": 41,
+          "endLine": 41,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "tests/wallpaper-gallery-filter.client.spec.tsx"
+          ],
+          "mapping": "es values for L8. Gallery search uses “Buscar nombre o ruta” for “Buscar título o ID...”. Clearing filters uses “Borrar filtros” for “Limpiar filtros”. Scene properties use “Propiedades de la escena”.",
+          "sha256": "f0c240afa423fd5b1fec32c2d3b7daad458884463c341fc71075325c37913cc8"
+        },
+        {
+          "startLine": 42,
+          "endLine": 42,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "es values for L9. Recent removal uses “Eliminado de recientes” for “Quitado de recientes”. In v0.0.33, restoring cleared Undo without displaying the Dock message “Elemento restaurado”. See currentSourceComparison for v0.0.34 restore feedback.",
+          "sha256": "c6a08ff457e05b422b4e905409f98071f7b8373d654af03559f26a22fd08bb0f"
+        },
+        {
+          "startLine": 43,
+          "endLine": 43,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "tests/auxiliary-profiles-protocols.spec.ts"
+          ],
+          "mapping": "es values for L10. The disable button uses “Disable profile” for “Desactivar”. The enable button uses “Enable” plus the name. Undo reads “Undo last profile change”. The catalog filter uses “Filtrar modelos” for “Filtrar modelos...”.",
+          "sha256": "3a567d25d12e0e6bbb2227a43fc32852d903c82fb162402daa6dbbbc94ad9714"
+        },
+        {
+          "startLine": 44,
+          "endLine": 44,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "es values for L11. The selected profile offers “Borrar clave”. The Dock bulk action “Borrar todas las claves” has no counterpart. Draft copy reads “Copiar clave nueva”.",
+          "sha256": "c1ae11081f88c84485e1dd1dff9a98adeea2c0f8d16c12c1a15bdf2ac16bc94c"
+        },
+        {
+          "startLine": 45,
+          "endLine": 45,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/client.tsx",
+            "src/theme/shared/wallpaper-theme-copy.ts",
+            "tests/wallpaper-theme-pause.client.spec.ts"
+          ],
+          "mapping": "es values for L12. The bubble row uses “Burbuja del Usuario” for “Estilo de burbuja”. Permission color matches “Duotono”. The Light pause action uses “Restaurar fondo” for “Volver a fondo”.",
+          "sha256": "e7c082fdeb8e5bc50b202b9a363bbf6fcc4952d91b9148ef5920bb16a969cf69"
+        },
+        {
+          "startLine": 46,
+          "endLine": 46,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/enhancer-settings-copy.ts"
+          ],
+          "mapping": "es values for L13. Search uses “Activa primero «{parent}».” for “Activa el interruptor superior” and substitutes the parent title. The effective model label uses “Selección actual” for “Modelo activo”.",
+          "sha256": "888d0b32faf1bc68cb0f0af2c8f67080301d8d32a41fd070c5bffa61c12cc291"
+        },
+        {
+          "startLine": 47,
+          "endLine": 47,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/CustomCssSettings.tsx",
+            "src/theme/client/ui/custom-css-template.ts"
+          ],
+          "mapping": "es values for L14. The interface font uses “Fuente de interfaz nativa” for “Fuente de interfaz”. Terminal font uses “Fuente del terminal” for “Fuente de terminal”. Template insertion uses “Insertar plantilla” for “Crear plantilla”.",
+          "sha256": "0cb62132f80a569cfd3da23823cd9f48a9ea1b88df2e72fda1dbae098178cf6c"
+        },
+        {
+          "startLine": 48,
+          "endLine": 48,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/client/ui/telemetry-settings-copy.ts",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "tests/telemetry-settings.client.spec.tsx",
+            "src/theme/client/runtime/composer-drafts.ts"
+          ],
+          "mapping": "es values for L15. The last-metric alert matches “Mantén al menos 1 métrica visible”. The threshold label uses “Auto-compact threshold” for “Umbral de compactación”. There is no “Guardar borradores sin enviar” switch.",
+          "sha256": "845567b4c28856272df603b5a978e2dc2f404365b9428fcbcada942bbea6a47a"
+        },
+        {
+          "startLine": 49,
+          "endLine": 49,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/runtime/mascot-codex.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/theme/client/ui/NativeStorageSettings.tsx"
+          ],
+          "mapping": "es values for L16. The roster defines the exact warning “Activa primero las mascotas para cargar el códice de interacción”. The progress display uses Lv. and a count. Storage uses “Tamaño de registros” for “Aviso de autoarchivo”.",
+          "sha256": "0c28921c115d360613be0bd78082a14fda8d6f81a9a1865ff2d085e9a2a3a5f6"
+        },
+        {
+          "startLine": 50,
+          "endLine": 50,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/appearance-group-copy.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "es values for L17. Both group titles “Acentos visuales” and “Fuentes y estilos” and their descriptions match. The order selector uses “Orden del panel” for “Orden de tarjetas”.",
+          "sha256": "1ab5e159871fc15e8afeec2047c9018c3bd997f484636c83e8ca4711c196260e"
+        },
+        {
+          "startLine": 51,
+          "endLine": 52,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/RuntimeSettings.tsx"
+          ],
+          "mapping": "es values for L18. Translation style uses “Estilo de Traduccion” for “Estilo”. The Ultra preset uses “Visuales Completos” for “Vívido”. Battery saver uses “Ahorro de batería” for “Ahorro automático en batería”. Export confirms “JSON exportado sin claves privadas” without {path}.",
+          "sha256": "1857ad39da25b77a9707d213c84df40e3f30daa8c1485d7c456c61d573ea465c"
+        },
+        {
+          "startLine": 53,
+          "endLine": 54,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/mascot-roster-copy.spec.ts"
+          ],
+          "mapping": "fr values for L5. All five roster subtitles match, including “Crabe+Chat”. The whale chip uses “Baleine DeepSeek” for “Baleine abyssale”. The profile prompt reads “Que faire des modifications de ce service ?”.",
+          "sha256": "0072c5e66443ea08fcfc96f7e502b5065cb017ec1ef35934b96cc1ba52f0ad70"
+        },
+        {
+          "startLine": 55,
+          "endLine": 55,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/ui/MascotRoster.tsx"
+          ],
+          "mapping": "fr values for L6. The Modules tab uses “Modules” for “Modules et packs”. Disabling a mascot exposes “Annuler”. No shared module notice interpolates {name} or {size}.",
+          "sha256": "363a34cfabae99ab38e43a4baadc485bfe26095b7b7af49d6be71d6228fe1fa5"
+        },
+        {
+          "startLine": 56,
+          "endLine": 56,
+          "status": "partial",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "fr values for L7. Config offers “Reinitialiser”. The Dock heading is “Réinitialiser”. The 3D keyboard selector has no “Importer ZIP” action.",
+          "sha256": "0e06bef4bf13660e72b5baf41b2057c2a6ab5054761c7c4625a1e165edd6cd1c"
+        },
+        {
+          "startLine": 57,
+          "endLine": 57,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "tests/wallpaper-gallery-filter.client.spec.tsx"
+          ],
+          "mapping": "fr values for L8. Gallery search uses “Rechercher un nom ou chemin” for “Rechercher titre ou ID...”. Clearing filters uses “Effacer les filtres” for “Effacer filtres”. Scene properties use “Propriétés de la scène”.",
+          "sha256": "8618b84eda3190a1b1822736a520788f84875a9bf37c3813a1fedffc25be72c8"
+        },
+        {
+          "startLine": 58,
+          "endLine": 58,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "fr values for L9. Recent removal matches “Retiré des récents”. In v0.0.33, restoring cleared Undo without displaying the Dock message “Élément restauré”. See currentSourceComparison for v0.0.34 restore feedback.",
+          "sha256": "797d6d299b3cdebdbc097b0dd105a88fcfcda866867ffba801a1ec3fd61b9285"
+        },
+        {
+          "startLine": 59,
+          "endLine": 59,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "tests/auxiliary-profiles-protocols.spec.ts"
+          ],
+          "mapping": "fr values for L10. The disable button uses “Disable profile” for “Désactiver”. The enable button uses “Enable” plus the name. Undo reads “Undo last profile change”. The catalog filter uses “Filtrer les modèles” for “Filtrer modèles...”.",
+          "sha256": "25bccd59478323da4c36dbb96327945479d0570d56de97ecd201480b01ba9790"
+        },
+        {
+          "startLine": 60,
+          "endLine": 60,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "fr values for L11. The selected profile offers “Effacer cle”. The Dock bulk action “Effacer toutes les clés” has no counterpart. Draft copy reads “Copier la nouvelle clé”.",
+          "sha256": "a75e04fa923cce9e92dae02fbba49de698e61bbfafc966d058f1fd6c763016fb"
+        },
+        {
+          "startLine": 61,
+          "endLine": 61,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/client.tsx",
+            "src/theme/shared/wallpaper-theme-copy.ts",
+            "tests/wallpaper-theme-pause.client.spec.ts"
+          ],
+          "mapping": "fr values for L12. The bubble row uses “Bulle Utilisateur” for “Style des bulles”. Permission color uses “Bicolores” for “Bicolore”. The Light pause action uses “Restaurer le fond” for “Retour au fond”.",
+          "sha256": "ba12aa0e9b8ecaca09778efa84208a2cb079496bf5baa95e38a71b41bfe7709f"
+        },
+        {
+          "startLine": 62,
+          "endLine": 62,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/enhancer-settings-copy.ts"
+          ],
+          "mapping": "fr values for L13. Search uses “Activez d’abord « {parent} ».” for “Activez l'interrupteur ci-dessus” and substitutes the parent title. The effective model label uses “Sélection actuelle” for “Modèle actif”.",
+          "sha256": "8b9b9f4d8fe0e0e479d668482c7918b653c77953669cb286f39c08ed8f018898"
+        },
+        {
+          "startLine": 63,
+          "endLine": 63,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/CustomCssSettings.tsx",
+            "src/theme/client/ui/custom-css-template.ts"
+          ],
+          "mapping": "fr values for L14. The interface font uses “Police de l’interface native” for “Police d'interface”. Terminal font matches “Police du terminal”. Template insertion uses “Insérer un modèle” for “Créer un modèle”.",
+          "sha256": "81a9d17b4232a07aa96ec7a4347526ca04ea7420f538d591847fba1ed74deaec"
+        },
+        {
+          "startLine": 64,
+          "endLine": 64,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/client/ui/telemetry-settings-copy.ts",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "tests/telemetry-settings.client.spec.tsx",
+            "src/theme/client/runtime/composer-drafts.ts"
+          ],
+          "mapping": "fr values for L15. The last-metric alert matches “Conservez au moins 1 indicateur”. The threshold label uses “Auto-compact threshold” for “Seuil de compaction”. There is no “Sauvegarde des brouillons” switch.",
+          "sha256": "d62d983a548ce28679c5d83a2fafbf14c661b95a59a0a574c43d45242544794e"
+        },
+        {
+          "startLine": 65,
+          "endLine": 65,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/runtime/mascot-codex.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/theme/client/ui/NativeStorageSettings.tsx"
+          ],
+          "mapping": "fr values for L16. The roster defines the exact warning “Activez d'abord les mascottes pour charger le codex d'interaction”. The progress display uses Lv. and a count. Storage uses “Taille des journaux” for “Rappel d'archivage auto”.",
+          "sha256": "f74c1dcdfda4bc8de2f9182c70172b14c228c5e6eeeb4d82d9c20303894a0e2b"
+        },
+        {
+          "startLine": 66,
+          "endLine": 66,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/appearance-group-copy.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "fr values for L17. Both group titles “Accents visuels” and “Polices et styles” and their descriptions match. The order selector uses “Ordre du panneau” for “Ordre des cartes”.",
+          "sha256": "3a592a36fdee108f50d5ed427d550c8c4bb2215466cccbb38d3885cab19c41db"
+        },
+        {
+          "startLine": 67,
+          "endLine": 68,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/RuntimeSettings.tsx"
+          ],
+          "mapping": "fr values for L18. Translation style uses “Style de Traduction” for “Style”. The Ultra preset uses “Effets Complets” for “Vif”. Battery saver uses “Économie de batterie” for “Économie auto sur batterie”. Export confirms “JSON exporte sans cles secretes” without {path}.",
+          "sha256": "d972efaa6a6b56c52d65f2e43045c0c2ba65903a076bc54154edd3c36a5e90c0"
+        },
+        {
+          "startLine": 69,
+          "endLine": 70,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/mascot-roster-copy.spec.ts"
+          ],
+          "mapping": "de values for L5. All five roster subtitles match, including “Krabbe+Katze”. The whale chip uses “DeepSeek-Wal” for “Tiefseewal”. The profile prompt reads “Was soll mit den Änderungen an diesem Dienst geschehen?”.",
+          "sha256": "eeb0732d87e1988150e8dab0e70af46d033942a286c3ea5417d52c9d9b6cb451"
+        },
+        {
+          "startLine": 71,
+          "endLine": 71,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/ui/MascotRoster.tsx"
+          ],
+          "mapping": "de values for L6. The Modules tab uses “Module” for “Module & Pakete”. Disabling a mascot exposes “Rückgängig”. No shared module notice interpolates {name} or {size}.",
+          "sha256": "399b2a8de289aa6d777fcd68caeb93fd4f2b20919601152e7f55a62a031785b8"
+        },
+        {
+          "startLine": 72,
+          "endLine": 72,
+          "status": "partial",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "de values for L7. Config offers “Zuruecksetzen”. The Dock heading is “Werkseinstellungen”. The 3D keyboard selector has no “ZIP importieren” action.",
+          "sha256": "2b805e69264b169cee4159a183cf00032db4480a4ba55bd771c1b52891e34e17"
+        },
+        {
+          "startLine": 73,
+          "endLine": 73,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "tests/wallpaper-gallery-filter.client.spec.tsx"
+          ],
+          "mapping": "de values for L8. Gallery search uses “Name oder Pfad suchen” for “Titel oder ID suchen...”. Clearing filters uses “Filter löschen” for “Filter leeren”. Scene properties use “Szeneneigenschaften”.",
+          "sha256": "5cff0883cc7d24838d38e107bec262436c9bbf669f0eccb5d9f4e32bde69fc0f"
+        },
+        {
+          "startLine": 74,
+          "endLine": 74,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "de values for L9. Recent removal uses “Aus „Zuletzt“ entfernt” for “Aus Verlauf entfernt”. In v0.0.33, restoring cleared Undo without displaying the Dock message “Eintrag wiederhergestellt”. See currentSourceComparison for v0.0.34 restore feedback.",
+          "sha256": "343ef0d42e16842fe70b1ee0be597c087b6de1d3d31874e98f31e5dc33e0bb24"
+        },
+        {
+          "startLine": 75,
+          "endLine": 75,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "tests/auxiliary-profiles-protocols.spec.ts"
+          ],
+          "mapping": "de values for L10. The disable button uses “Disable profile” for “Deaktivieren”. The enable button uses “Enable” plus the name. Undo reads “Undo last profile change”. The catalog filter uses “Modelle filtern” for “Modelle filtern...”.",
+          "sha256": "898533efb18657c74c4c7db14d71a4faeac4fcbd2ce417eda429623fdfca99a0"
+        },
+        {
+          "startLine": 76,
+          "endLine": 76,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "de values for L11. The selected profile offers “Schluessel leeren”. The Dock bulk action “Alle API-Schlüssel löschen” has no counterpart. Draft copy reads “Neuen Schlüssel kopieren”.",
+          "sha256": "56ae1b14ae18a2b5a64d6240e7847663cf72d038afc6e7700dbcdc54d4dc26a8"
+        },
+        {
+          "startLine": 77,
+          "endLine": 77,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/client.tsx",
+            "src/theme/shared/wallpaper-theme-copy.ts",
+            "tests/wallpaper-theme-pause.client.spec.ts"
+          ],
+          "mapping": "de values for L12. The bubble row uses “Benutzerblase” for “Blasen-Stil”. Permission color uses “Zweifarbig” for “Duoton”. The Light pause action uses “Hintergrund wiederherstellen” for “Zurück zu Hintergrund”.",
+          "sha256": "9524e2e8e4ca3343b2ca22cc46a10ffc85f435bc5684a4963e1a2f8770b791f6"
+        },
+        {
+          "startLine": 78,
+          "endLine": 78,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/enhancer-settings-copy.ts"
+          ],
+          "mapping": "de values for L13. Search uses “Aktiviere zuerst „{parent}“.” for “Erst oberen Schalter aktivieren” and substitutes the parent title. The effective model label uses “Aktuelle Auswahl” for “Aktives Modell”.",
+          "sha256": "4c64be8e574a8460756073033a442fad7ef29a6605965505f449f8b048437dc5"
+        },
+        {
+          "startLine": 79,
+          "endLine": 79,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/CustomCssSettings.tsx",
+            "src/theme/client/ui/custom-css-template.ts"
+          ],
+          "mapping": "de values for L14. The interface font uses “Native Oberflächenschrift” for “UI-Schriftart”. Terminal font uses “Terminalschrift” for “Terminal-Schriftart”. Template insertion uses “Vorlage einfügen” for “Vorlage erstellen”.",
+          "sha256": "c3712b6074a1367fa259d0cca0e64fab29dfee984dd8e747976c7c205e58e33c"
+        },
+        {
+          "startLine": 80,
+          "endLine": 80,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/client/ui/telemetry-settings-copy.ts",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "tests/telemetry-settings.client.spec.tsx",
+            "src/theme/client/runtime/composer-drafts.ts"
+          ],
+          "mapping": "de values for L15. The last-metric alert matches “Mindestens 1 Metrik muss aktiv bleiben”. The threshold label uses “Auto-compact threshold” for “Auslöseschwelle”. There is no “Entwürfe automatisch speichern” switch.",
+          "sha256": "85a6c71d9a0f3916ea43daef3bdf89e4294990214d50083febaf66bde0f44dbb"
+        },
+        {
+          "startLine": 81,
+          "endLine": 81,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/runtime/mascot-codex.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/theme/client/ui/NativeStorageSettings.tsx"
+          ],
+          "mapping": "de values for L16. The roster defines the exact warning “Aktiviere zuerst Maskottchen, um den Interaktions-Kodex zu laden”. The progress display uses Lv. and a count. Storage uses “Protokollgrößen lesen” for “Auto-Archiv-Hinweis”.",
+          "sha256": "77183b49bf2149e39bb7fc87e38173f53c1e053e3406145b914ab5f57c914dc7"
+        },
+        {
+          "startLine": 82,
+          "endLine": 82,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/appearance-group-copy.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "de values for L17. Both group titles “Visuelle Akzente” and “Eigene Schriften & Stile” and their descriptions match. The order selector uses “Reihenfolge im Panel” for “Kartenreihenfolge”.",
+          "sha256": "93d04c45e9252d4e3a8071ab3eb82ad6f20e062cd9e086dcb84b52c7fc7121a6"
+        },
+        {
+          "startLine": 83,
+          "endLine": 84,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/RuntimeSettings.tsx"
+          ],
+          "mapping": "de values for L18. Translation style uses “Uebersetzungsstil” for “Stil”. The Ultra preset uses “Volle Effekte” for “Lebhaft”. Battery saver uses “Akkusparmodus” for “Auto-Energiesparmodus (Akku)”. Export confirms “Bereinigtes JSON ohne Schluessel erstellt” without {path}.",
+          "sha256": "acea5f492341bc9e1d1ccf1b71d27d043e0ce6a87b34b3ed4ba647c5a3b7cea9"
+        },
+        {
+          "startLine": 85,
+          "endLine": 86,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/ui/MascotRoster.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/mascot-roster-copy.spec.ts"
+          ],
+          "mapping": "tr values for L5. All five roster subtitles match, including “Yengeç+Kedi”. The whale chip uses “DeepSeek Balinası” for “Derin Balina”. The profile prompt reads “Bu hizmetteki değişiklikler ne olsun?”.",
+          "sha256": "bedc07ff07b662b18e1415bbf256fb0358578680f5d592e42227a32877725af5"
+        },
+        {
+          "startLine": 87,
+          "endLine": 87,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/ui/MascotRoster.tsx"
+          ],
+          "mapping": "tr values for L6. The Modules tab uses “Modüller” for “Modüller ve Paketler”. Disabling a mascot exposes “Geri Al”. No shared module notice interpolates {name} or {size}.",
+          "sha256": "d196eed3d37377b33472669f9feea8c2b94d0e55d1982f40506b2fa363554393"
+        },
+        {
+          "startLine": 88,
+          "endLine": 88,
+          "status": "partial",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "tr values for L7. Config offers “Varsayılanlara sıfırla”. The Dock heading is “Fabrika Ayarları”. The 3D keyboard selector has no “ZIP İçe Aktar” action.",
+          "sha256": "97b2d595a572d9993f2f79289b4145c2960ec6eeecee2786c25308d8012384fd"
+        },
+        {
+          "startLine": 89,
+          "endLine": 89,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "tests/wallpaper-gallery-filter.client.spec.tsx"
+          ],
+          "mapping": "tr values for L8. Gallery search uses “Ad veya yol ara” for “Başlık veya ID ara...”. Clearing filters uses “Filtreleri temizle” for “Filtreleri Temizle”. Scene properties use “Sahne özellikleri”.",
+          "sha256": "3a92109dedfe4b971e5a2b76ee1e8b3fc3ceb87601768fa323dd5e384d829d39"
+        },
+        {
+          "startLine": 90,
+          "endLine": 90,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "tr values for L9. Recent removal matches “Son kullanılanlardan kaldırıldı”. In v0.0.33, restoring cleared Undo without displaying the Dock message “Öğe geri yüklendi”. See currentSourceComparison for v0.0.34 restore feedback.",
+          "sha256": "464a8290c66cb8cf45ee0e4812c50bddd2a644eda71d9943a5cb2cd44eb2c2a9"
+        },
+        {
+          "startLine": 91,
+          "endLine": 91,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "tests/auxiliary-profiles-protocols.spec.ts"
+          ],
+          "mapping": "tr values for L10. The disable button uses “Disable profile” for “Devre Dışı”. The enable button uses “Enable” plus the name. Undo reads “Undo last profile change”. The catalog filter uses “Modelleri filtrele” for “Modelleri filtrele...”.",
+          "sha256": "f82d746bd2976e01a0cfd42e1cbec5c9a35b17771c49a15221d895362b05a335"
+        },
+        {
+          "startLine": 92,
+          "endLine": 92,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "tr values for L11. The selected profile offers “Anahtarı sil”. The Dock bulk action “Tüm API Anahtarlarını Sil” has no counterpart. Draft copy reads “Yeni anahtarı kopyala”.",
+          "sha256": "baf83e8f6736fb70002d78f64b2e29e7c7c49a9d7743fadb3b2a5cd558400ce1"
+        },
+        {
+          "startLine": 93,
+          "endLine": 93,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/client.tsx",
+            "src/theme/shared/wallpaper-theme-copy.ts",
+            "tests/wallpaper-theme-pause.client.spec.ts"
+          ],
+          "mapping": "tr values for L12. The bubble row uses “Kullanıcı mesaj balonu” for “Balon Stili”. Permission color uses “Çift ton” for “Çift Ton”. The Light pause action uses “Duvar kâğıdını geri getir” for “Duvar kağıdına dön”.",
+          "sha256": "ab038581ef99b669cf7ee311ef0ba222553b30b00be6b12c52f085c261b32a29"
+        },
+        {
+          "startLine": 94,
+          "endLine": 94,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/enhancer-settings-copy.ts"
+          ],
+          "mapping": "tr values for L13. Search uses “Önce “{parent}” ayarını açın.” for “Önce üstteki anahtarı açın” and substitutes the parent title. The effective model label uses “Geçerli seçim” for “Etkin model”.",
+          "sha256": "f7162dad14c802fbb148ecf8d895491ca3284fed3e8eb942dc5ebd8c088f1454"
+        },
+        {
+          "startLine": 95,
+          "endLine": 95,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/CustomCssSettings.tsx",
+            "src/theme/client/ui/custom-css-template.ts"
+          ],
+          "mapping": "tr values for L14. The interface font uses “Harness arayüzünün yazı tipi” for “Arayüz Yazı Tipi”. Terminal font uses “Terminal yazı tipi” for “Terminal Yazı Tipi”. Template insertion uses “Şablon ekle” for “Şablon Oluştur”.",
+          "sha256": "9fe7b8996f5f795ebf5193477e4ddf18cc5fe53de6609777b7076698c61f28f8"
+        },
+        {
+          "startLine": 96,
+          "endLine": 96,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/client/ui/telemetry-settings-copy.ts",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "tests/telemetry-settings.client.spec.tsx",
+            "src/theme/client/runtime/composer-drafts.ts"
+          ],
+          "mapping": "tr values for L15. The last-metric alert matches “En az 1 görünür metrik bırakın”. The threshold label uses “Auto-compact threshold” for “Sıkıştırma Eşiği”. There is no “Gönderilmemiş taslakları sakla” switch.",
+          "sha256": "ec6877e90f025d20384b4ffa853e2ea2af9f3851f64c947183d1a36694cda0dc"
+        },
+        {
+          "startLine": 97,
+          "endLine": 97,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/mascot-roster-copy.ts",
+            "src/theme/client/runtime/mascot-codex.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/theme/client/ui/NativeStorageSettings.tsx"
+          ],
+          "mapping": "tr values for L16. The roster defines the exact warning “Etkileşim kodeksini yüklemek için önce maskotları etkinleştirin”. The progress display uses Lv. and a count. Storage uses “Günlük boyutlarını oku” for “Otomatik Arşiv Hatırlatıcısı”.",
+          "sha256": "84c0e01ae505e8014fa57d803caed456c921a9d7b7cbd96baf0ec758cc43bb12"
+        },
+        {
+          "startLine": 98,
+          "endLine": 98,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/appearance-group-copy.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "tr values for L17. Both group titles “Görsel Vurgular” and “Özel Yazı Tipleri ve Stiller” and their descriptions match. The order selector uses “Panel içerik sırası” for “Kart Sırası”.",
+          "sha256": "16348fdc0f5b55931766838952aeeda7bebb3799d1eae85edaa034be86defdd5"
+        },
+        {
+          "startLine": 99,
+          "endLine": 100,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/RuntimeSettings.tsx"
+          ],
+          "mapping": "tr values for L18. Translation style uses “Çeviri stili ön ayarı” for “Stil”. The Ultra preset uses “Tam görseller” for “Canlı”. Battery saver uses “Pil tasarrufu” for “Pilde Otomatik Tasarruf”. Export confirms “Yapılandırma JSON biçiminde hazırlandı. Gizli bilgiler çıkarıldı.” without {path}.",
+          "sha256": "d5507563781cb0347a5c3a4d40472565a57b3e49eb462ed4c2a1ce7ffba1f9ac"
+        },
+        {
+          "startLine": 101,
+          "endLine": 103,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "The pack closes R and initializes or repairs __agPrismDockI18n.packs. PRISM_LOCALES binds the nine dictionaries at module scope.",
+          "sha256": "1d258a8cc889cfc55474dc7abac2b7ba4c64922d83d5bd3eb1551115ae515587"
+        },
+        {
+          "startLine": 104,
+          "endLine": 104,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/appearance-group-copy.ts",
+            "tests/i18n.client.spec.ts"
+          ],
+          "mapping": "Registration assigns v[j] or an empty string to each key in an existing or new pack. All 5 rows of 307 values are populated. translatePrism looks up a named field directly. Appearance groups read a separate tuple for the same locale.",
+          "sha256": "06e2776dd087645dcd3ed5670ffbf3c24ec90fa509113c463e3589d0d3bf0785"
+        },
+        {
+          "startLine": 105,
+          "endLine": 107,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The Dock mirrors __agPrismDockI18n to window and exports it via CommonJS. No code in src consumes that registry. The settings section reads the store locale and calls translatePrism from the shared i18n module.",
+          "sha256": "f7a57c916dfe05f20248e8f096d5674a1624378cceef4ab1580558213d7488c2"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/appearance-groups.spec.ts",
+    "tests/appearance-search.client.spec.tsx",
+    "tests/auxiliary-profiles-protocols.spec.ts",
+    "tests/composer-drafts.client.spec.ts",
+    "tests/custom-css-lifecycle.client.spec.ts",
+    "tests/enhancer-settings.client.spec.tsx",
+    "tests/host-i18n.client.spec.ts",
+    "tests/i18n.client.spec.ts",
+    "tests/mascot-roster-copy.spec.ts",
+    "tests/mascot-settings.client.spec.tsx",
+    "tests/native-appearance.client.spec.tsx",
+    "tests/native-storage.client.spec.tsx",
+    "tests/settings-accessibility.client.spec.tsx",
+    "tests/settings-concurrency.client.spec.tsx",
+    "tests/telemetry-settings.client.spec.tsx",
+    "tests/wallpaper-gallery-filter.client.spec.tsx",
+    "tests/wallpaper-theme-pause.client.spec.ts"
+  ],
+  "limits": [
+    "Only dock-i18n-v2-cjk.js and dock-i18n-v2-latin.js contribute coverage. Whole-file SHA-256 covers the original Git bytes. Segments use inclusive one-based lines joined with LF without an added final LF.",
+    "Native behavior, line references and test assertions describe the v33 release snapshot (v0.0.33, commit eae73607056c35d19d02eac6131d459826b13e38). The separate currentSourceComparison records the v0.0.34 changes.",
+    "Both packs use the same 307 distinct keys in 14 groups. All nine locales provide 307 nonempty values each and preserve the English placeholder names and counts. Language segments point to the corresponding key line in the same file. Each comparison gives examples from that group.",
+    "Dictionary coverage does not imply UI coverage. Some controls are owned by Harness, others have no Dock equivalent in this plugin. Validation paths identify related test code inspected."
+  ],
+  "currentSourceComparison": {
+    "release": "v0.0.34",
+    "basis": "Static comparison of the v33 review with v0.0.34 profile controls, runtime settings, recent-wallpaper restore feedback and related test source. No installed Host or rendered UI was checked.",
+    "sourceFiles": [
+      "src/theme/client/ui/runtime-settings-copy.ts",
+      "src/theme/client/ui/RuntimeSettings.tsx",
+      "src/theme/client/ui/PrismSettingsSection.tsx",
+      "src/theme/client/ui/WallpaperGallery.tsx",
+      "src/theme/client/ui/wallpaper-gallery-copy.ts",
+      "tests/runtime-settings-copy.client.spec.tsx",
+      "tests/wallpaper-gallery-filter.client.spec.tsx"
+    ],
+    "findings": [
+      "Historical v33 finding (superseded): the auto-compact threshold label appeared to fall back to English. Current source selects the label from a nine-locale copy table, and RuntimeSettings uses it for the existing compactThreshold selector when contextGuard is enabled. The selector retains its existing values; changing the locale alone does not save a setting. Installed visual behavior remains unverified.",
+      "Historical v33 finding (superseded): profile-action labels appeared to fall back to English for several locales. Current profile controls use nine-locale copy for enabling a named profile, disabling the active endpoint, and undoing the last deactivation or deletion, wired in PrismSettingsSection. This covers action labels and their scope, not all profile status or protocol feedback. Installed visual behavior remains unverified.",
+      "tests/runtime-settings-copy.client.spec.tsx contains per-locale assertions for profile action wording, profile-name interpolation, the threshold label, and selector behavior. These test sources were inspected, not run.",
+      "The v0.0.33 finding about missing wpRecentRestored feedback is superseded. After Undo, PrismSettingsSection clears the undo token on a successful restore. WallpaperGallery shows a six-second status notice when the token clears and the previously absent item returns to Recent. wallpaper-gallery-copy.ts supplies the notice in all nine locales.",
+      "tests/wallpaper-gallery-filter.client.spec.tsx checks the notice text in all nine locales, an unchanged Recent list, timer replacement and cleanup on unmount. These assertions were inspected without running the tests."
+    ]
+  },
+  "installedValidation": {
+    "status": "not-run",
+    "scope": "Static comparison of pinned upstream sources with the v33 release code and test assertions. The segment audit verifies source coverage and hashes only. No installed Host or browser session was run. Installed behavior remains unverified.",
+    "remaining": [
+      "Historical v33 finding (superseded): profile disable, enable and undo and the compact threshold label were reported as falling back to English in several locales. Current source provides nine-locale labels and test-source assertions for profile actions and threshold behavior. Installed visual verification of these controls in Traditional Chinese, Japanese, Korean, Spanish, French, German and Turkish remains outstanding.",
+      "In the installed gallery, remove a recent wallpaper and choose Undo. Verify that the item returns and the localized notice appears for six seconds. Check that a failed restore shows no success notice."
+    ]
+  }
+}

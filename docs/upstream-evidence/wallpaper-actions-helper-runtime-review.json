@@ -1,0 +1,428 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "scope": "Picker lifetime and activation, Workshop authorization and scanning, library mutations and undo, optics resets, media clearing and preset removal. Unqualified native line numbers refer to src/theme/host/wallpaper-service.ts.",
+  "hashConvention": "The whole-file SHA-256 covers the exact pinned Git blob including its final LF. Each segment uses inclusive one-based UTF-8 lines joined with LF, preserving any CR and adding no final LF.",
+  "sourceFiles": [
+    {
+      "file": "vendor/wallpaper/wallpaper-actions-helper.mjs",
+      "gitBlob": "309da9805e545de4a8e43710dee9dd20e731e4bc",
+      "bytes": 15289,
+      "lines": 276,
+      "sha256": "810030971e168ef8ee541e8b52399135881d2698ba55c335b227c697799c1f78",
+      "segments": [
+        {
+          "id": "helper-imports",
+          "startLine": 1,
+          "endLine": 13,
+          "sha256": "b9db56ddd3c745aafac9dce338d91330c7021701acd9665792140dabe3df1aac",
+          "behavior": "Import picker utilities, media validation, recipe and preset storage, Steam scanning, key matching and UUID generation.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-config-file.ts",
+            "src/theme/shared/wallpaper-recipes.ts",
+            "src/theme/host/wallpaper-workshop.ts"
+          ],
+          "mapping": "WallpaperService validates paths and manages the library. wallpaper-config-file projects legacy keys, wallpaper-recipes defines defaults and wallpaper-workshop inspects Workshop entries. The Windows watcher is absent."
+        },
+        {
+          "id": "filters-and-reset-groups",
+          "startLine": 14,
+          "endLine": 19,
+          "sha256": "f1938bad8e740c9501be82d8e5c443f669a3ecf9c9183f3c25984a33aaa62a5e",
+          "behavior": "Define image and video filters, macOS type identifiers, both theme slots and the slot and global reset groups.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/shared/wallpaper-recipes.ts"
+          ],
+          "mapping": "spawnNativeMediaPicker (L2095-2134) lists the same eight extensions in one Windows filter and the same seven macOS types. WALLPAPER_FIELD_DEFAULTS lists flat reset fields. The service keeps one active source and legacy light metadata."
+        },
+        {
+          "id": "action-dependencies",
+          "startLine": 20,
+          "endLine": 29,
+          "sha256": "cf7e65f5dc72ff7701518cd8b098e7d0d91c3db5b9cfb3249e89f88a730fd6ac",
+          "behavior": "The factory receives platform, theme, write queue, switch epoch, disposal, configuration, cache, scene, stream and slot callbacks.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "WallpaperService (L740-765, L851-882, L949-961) owns state and writes the configuration atomically before publishing it. Individual actions check revisions and cancel work. There is no shared enqueueWrite or switch epoch."
+        },
+        {
+          "id": "picker-and-undo-lifetime",
+          "startLine": 30,
+          "endLine": 41,
+          "sha256": "74b13b489a22a610d4af93dd9fb8cb4c66b73512080ab7e24749dd1462cf4da1",
+          "behavior": "Keep the shared pick promise, active child and undo map. killPicker detaches the child and tries SIGTERM with a fallback kill.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "The service keeps a picker AbortController and a recentUndo map (L749-750). dispose aborts the picker and scan and stops the scene (L1861). Child termination follows the execFile signal. There is no separate killPicker API."
+        },
+        {
+          "id": "validate-or-preview",
+          "startLine": 42,
+          "endLine": 50,
+          "sha256": "37ac833df08442db9d2a5ddcfc6ecf5205b30feb6469bdfc7cfa5605a8684e3b",
+          "behavior": "Advance the switch epoch, queue validation and reject disposal or invalid media. With apply false return the real path, media type, MIME and unchanged configuration.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "pickMedia (L1266-1274) checks cancellation and validates the path. A valid selection always proceeds to activation. The RPC has no preview-only result with path and MIME."
+        },
+        {
+          "id": "apply-picked-file",
+          "startLine": 51,
+          "endLine": 59,
+          "sha256": "e2da24a92bfdc1ee967caf80aeceb323f71affb119c52b84fe73eb5f69802624",
+          "behavior": "Choose the target slot and Host theme. Save the real path, optionally preserve enabled state and request rotation on a path change. Include selection metadata in the reply.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "handleAction (L2024-2027, L2043-2044) checks the revision and passes the signal and mutation ID. pickMedia calls activateLocalWallpaper with autoEnable true (L1274, L1374-1388), restores artwork settings and records the recent file. The picker ignores autoEnable false, slot and theme routing and returns the flat configuration."
+        },
+        {
+          "id": "injected-picker-and-fallback",
+          "startLine": 60,
+          "endLine": 69,
+          "sha256": "526a5b45f8ff8403c56c99a00d3cddbb470693925ce018f3cb168f5b113d7aa4",
+          "behavior": "Check disposal around the injected picker. Distinguish cancellation, manual input and a chosen path. Request manual input outside Windows and macOS.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "pickMediaImpl receives a signal and returns a path or null (L735, L1259-1269). Blank or null returns ok false and cancelled true. Other platforms try zenity (L2129-2132). There is no manualRequired response."
+        },
+        {
+          "id": "track-dialog-process",
+          "startLine": 70,
+          "endLine": 74,
+          "sha256": "45bdeda2ceb5c0b327a2871f98ef81593586dcd56675e0cef30f7163ef8a1cba",
+          "behavior": "Keep the active child, terminate a late child after disposal and release only the matching child on completion.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "pickMedia combines request and operation signals and clears only its own controller (L1251-1257, L1275-1277). execFile receives the signal directly. The service does not keep a child handle."
+        },
+        {
+          "id": "windows-dialog",
+          "startLine": 75,
+          "endLine": 81,
+          "sha256": "40ad94da4b35c41a87886591e890f945042bc8bb3f1fcc2cea44ebb330923b21",
+          "behavior": "Resolve the watcher or request manual input. Run a hidden two-minute picker with a 1 MiB buffer, decode the base64 path and distinguish disposal from picker failure.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "spawnNativeMediaPicker (L2097-2118) runs a hidden PowerShell WinForms dialog with a 120-second timeout. Base64 encodes the command. The path comes from trimmed stdout. A child error yields null, losing the picker-failed distinction."
+        },
+        {
+          "id": "macos-dialog-and-result",
+          "startLine": 82,
+          "endLine": 94,
+          "sha256": "93908f9497d6e51dd499cc8fcf7aeb78c9b4fa432d88c4230671429b8af1a351",
+          "behavior": "Run osascript with a two-minute timeout. Recognize user cancellation including -128, report other failures and recheck disposal before finalizing nonempty output.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "The macOS branch (L2119-2128) uses the same choose-file prompt and timeout. It maps all child errors and empty output to null. pickMedia checks the signal after awaiting the result (L1261-1269)."
+        },
+        {
+          "id": "overlapping-picks",
+          "startLine": 95,
+          "endLine": 102,
+          "sha256": "f1b1713ff0984a443e22f4f246f019c466040e5ac7080f2eaa2b33da32d49a3f",
+          "behavior": "Reject disposed calls. Give concurrent callers the same pending promise and clear it only when that pick settles and still owns the reference.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "pickMedia (L1248-1277) aborts an earlier operation when a new pick starts. A successful save also aborts the pending pick (L880-881). A late result can report superseded. Callers do not share the first selection."
+        },
+        {
+          "id": "begin-steam-authorization",
+          "startLine": 103,
+          "endLine": 108,
+          "sha256": "f027b69a8462fe46315c96262db7c85a50de0cefee2f654d615c600828c2cf0f",
+          "behavior": "Queue a switch, check disposal and sanitize the configuration. A non-string path becomes an empty path.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "authorizeSteam (L1400-1407) checks the settings revision. A missing or non-string path returns invalid-steam-root. Only a string that trims to empty requests removal."
+        },
+        {
+          "id": "revoke-steam-root",
+          "startLine": 109,
+          "endLine": 118,
+          "sha256": "c509f34722d6493d32d04491aa0cb779c5c3d3bd344301c99027ffb439009708",
+          "behavior": "Removing authorization resets Steam sources in both slots to builtins, clears metadata and cache, closes the live scene and stops or deactivates streaming as needed. Return the Steam summary and server state.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "authorizeSteam (L1408-1415) saves the empty root. A root change cancels a scan and clears the catalog. saveConfig (L866-881) drops Workshop IDs and stops the scene on a root change. It can retain the active local media path and legacy light source. There is no two-slot fallback or serverRunning reply."
+        },
+        {
+          "id": "store-steam-root",
+          "startLine": 119,
+          "endLine": 128,
+          "sha256": "04ae521e45cdd8babc3026c3100597fd7e0cdec4ff53bae53331fb8e302ec8d9",
+          "behavior": "Validate the nonempty root, persist its real path, clear a cache belonging to a different root and return the authorized path and Steam summary.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-workshop.ts"
+          ],
+          "mapping": "resolveWorkshopDirectory (wallpaper-workshop L53-62) checks the directory and resolves its real path. authorizeSteam compares with the saved root, then invalidates the catalog and increments its version on change. getConfig exposes steamRoot. get-steam reads the catalog separately."
+        },
+        {
+          "id": "authorize-scan",
+          "startLine": 129,
+          "endLine": 134,
+          "sha256": "a25a74bf6669674632905e564fdfeb402aadc1560e7e2224160fc28b2364ea38",
+          "behavior": "Reject disposed or unauthorized scans. Scan the configured root and include an empty item list and statistics on failure.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-workshop.ts"
+          ],
+          "mapping": "scanSteam (L1418-1429) also requires the request root to equal the saved root and revalidates the directory. A new scan cancels its predecessor. Authorization, cancellation and read failures return separate codes without the statistics object."
+        },
+        {
+          "id": "publish-scan",
+          "startLine": 135,
+          "endLine": 138,
+          "sha256": "46fb2937af5047db45d26d7c425e8469ad1f3584b6b31a676c0e3d128d954b6f",
+          "behavior": "Cache root, public items, internal lookup, statistics and scan time. Return root, items and statistics.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-workshop.ts"
+          ],
+          "mapping": "scanWallpaperWorkshop (wallpaper-workshop L274-292) bounds traversal and sorts entries by kind and title. scanSteam checks cancellation before replacing the map and advancing the version (L1428-1440). getSteamCatalog (L1391-1398) returns the root, filter, version and items with media IDs. There are no category counts or scannedAt field."
+        },
+        {
+          "id": "toggle-favorite",
+          "startLine": 139,
+          "endLine": 151,
+          "sha256": "02789c5998cc601209fe307895955c18c17528d5486510e939026c8592793d82",
+          "behavior": "Trim the key or ID. Reject empty keys, control characters and keys over 128 characters. Remove an existing favorite or prepend a new one. Save up to 200 and return a copy.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-config-file.ts"
+          ],
+          "mapping": "toggleFavorite and saveLibrary (L1280-1300) use the same limit and order. They accept string fields only. A blank string key takes precedence over an ID. The service checks the revision and normalizes builtin and recent aliases when saving (L316-342)."
+        },
+        {
+          "id": "remove-recent",
+          "startLine": 152,
+          "endLine": 160,
+          "sha256": "48b6371324fc19b3196c285335cb9958c86c9ec5799a6a3cecb6ceb7604fb625",
+          "behavior": "Validate the recent ID, retain the matching index and entry, and write the resulting list even if the item was absent.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "removeRecent (L1302-1309) requires the recent- prefix and 24 lowercase hex digits (L244). The upstream pattern also accepts other IDs of 4 to 64 letters, digits, underscores or hyphens. A revision conflict stops the native save before it issues an undo token."
+        },
+        {
+          "id": "issue-undo-token",
+          "startLine": 161,
+          "endLine": 172,
+          "sha256": "6a77dbf4cb8b3d8c46543491d75c7887bd4507a7fdc301dd8381f83295e506f2",
+          "behavior": "Only a removed entry gets a UUID. Prune expired records and evict the oldest at 24 entries. Keep the entry and its position for 20 seconds. Return the removal state and updated list.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "removeRecent (L1310-1333) matches the UUID, expiry and eviction rules. It adds a timer for each record and returns expiresAt with the token. The updated list is in library.recent."
+        },
+        {
+          "id": "expire-undo",
+          "startLine": 173,
+          "endLine": 179,
+          "sha256": "b98d477d33dea6530dd85148ec7556d94ab878fe2026de6677451fb5df48a6df",
+          "behavior": "Look up the token. Delete a missing or expired token and return undo-expired when the deadline has passed or the record is absent.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "restoreRecent (L1335-1342) accepts string tokens, checks the same inclusive expiry boundary and cancels any remaining timer before deleting an expired record."
+        },
+        {
+          "id": "restore-recent",
+          "startLine": 180,
+          "endLine": 192,
+          "sha256": "a8cdbb3ee6f748e88d8cfac5a947b707481260cf4e693055c17e9212db526ca6",
+          "behavior": "Unless the ID is present, reinsert the entry near its saved index, trim to 24 and persist. Consume the token after success, including when the ID already exists.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "restoreRecent (L1343-1353) clamps the insertion index to the current length. It calls saveLibrary even for a duplicate, so a revision conflict can still reject restoration. A failed save leaves the token available until expiry. Success clears the timer and consumes the token."
+        },
+        {
+          "id": "resolve-optics-field",
+          "startLine": 193,
+          "endLine": 199,
+          "sha256": "d0cf578e6c863c504292b17de49ecadef0125e0928a285100a73143f5ab22aeb",
+          "behavior": "Queue a dark-slot reset, strip the wp. prefix, map opacity to exposure or strip advanced., then sanitize the dark defaults.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/shared/wallpaper-recipes.ts"
+          ],
+          "mapping": "guardOpticsReset checks the revision and expectedMediaKey before writing (L1127-1141). resolveWallpaperResetField (wallpaper-recipes L77-82) strips both prefixes in order, maps exposure to the native opacity field and checks a flat allowlist."
+        },
+        {
+          "id": "reset-overlay",
+          "startLine": 200,
+          "endLine": 202,
+          "sha256": "fb97204b72b9d58ea21996ffd572bfded2b69310097f5393cd90835275be56e3",
+          "behavior": "Save the dark smart preset value for dimOverlay or convOverlay directly.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/shared/wallpaper-recipes.ts"
+          ],
+          "mapping": "WALLPAPER_FIELD_DEFAULTS (wallpaper-recipes L56-72) sets dimOverlay to the same 0.45. For convOverlay the native reset sends null through setConfig (L1109-1112, L1141). The upstream dark preset specifies 0.52."
+        },
+        {
+          "id": "reset-slot-advanced-or-global",
+          "startLine": 203,
+          "endLine": 216,
+          "sha256": "f7f877fa21b4bfb0bd43b23119ccad72c91c8146a3b9aacc5a1551b43bf7fd3f",
+          "behavior": "Select a slot default with a top-level fallback, a nested advanced default or a global adaptiveTint or pauseOnBlur value. Reject unsupported fields and save the selected patch.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/shared/wallpaper-recipes.ts"
+          ],
+          "mapping": "resetOpticsField (L1136-1142) writes a single native default through setConfig and rejects unknown fields with invalid-optics-field. The explicit list includes both global fields and selected advanced fields. It omits scale, sat, focalX and focalY even though the preset model stores those framing values (wallpaper-recipes L32-37, L61-82)."
+        },
+        {
+          "id": "clear-media-scope",
+          "startLine": 217,
+          "endLine": 228,
+          "sha256": "2d0b55a4efecd1161c9b4ba57b6c95126a381d6eae2b3f65d27437ffb9f06cc0",
+          "behavior": "Always reset dark to its builtin. Presence of slot preserves light and keeps the enabled flag unless disable is true. With no slot, disable wallpaper, clear legacy path fields and reset light too.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "clearMedia (L1187-1199) checks the revision and uses the same slot-presence rule regardless of the supplied value. A scoped clear sets obsidian-caustics. A full clear resets an existing legacy light source to daylight-blinds and disables the wallpaper, but leaves the active source and builtinId fields in place. Both clear mediaPath and mediaType."
+        },
+        {
+          "id": "persist-clear-and-stop-scene",
+          "startLine": 229,
+          "endLine": 238,
+          "sha256": "e57af44d4a634cac973226975bc80b72ff200f5375c9004d0bb4006fff7cd050",
+          "behavior": "Refresh media before writing, revert that refresh on failure, then publish the config, stop the live scene without standby and resynchronize the stream. Return Steam and server state.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "saveConfig (L851-882) writes before publishing changes. On clear, disabling or changing the source, path or scene identity stops the scene. stopScene cancels baking and selection (L1530-1537). handleMediaRequest returns 404 for an empty path (L1882-1890). No dedicated stream restart or server status is exposed."
+        },
+        {
+          "id": "select-reset-key",
+          "startLine": 239,
+          "endLine": 247,
+          "sha256": "0e569363a476efe5f579ecdbd19e707a6ecd9262246bb7e0ee9a2d0fc7a460aa",
+          "behavior": "Queue the reset against dark. Validate an explicit trimmed media key or resolve the canonical key of the active slot.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/shared/wallpaper-recipes.ts"
+          ],
+          "mapping": "resetMediaPreset (L1155-1166) checks the expected revision and artwork, resolves known aliases and falls back to the current key. isWallpaperRecipeKey (wallpaper-recipes L163-166) accepts a wider range of keys up to 320 characters. It does not enforce the four upstream prefix patterns."
+        },
+        {
+          "id": "purge-artwork-aliases",
+          "startLine": 248,
+          "endLine": 256,
+          "sha256": "7eae6df7dd73f267bf3d6d1a91e6cb4ad17eeea08bfae1b2c76914db8e50ffdd",
+          "behavior": "Compare the target with slot recipe keys. For a match include all candidates in the purge. Delete the targeted presets and every matching own recipe entry.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-config-file.ts",
+            "src/theme/shared/wallpaper-recipes.ts"
+          ],
+          "mapping": "resolveSceneArtworkKey and resetMediaPreset (L1144-1177) use known local, active Workshop and legacy light identities. wallpaper-config-file maps scene, path and local aliases. Both maps receive a null deletion for the resolved key. An unrecognized historical alias need not collapse to that key."
+        },
+        {
+          "id": "restore-active-defaults",
+          "startLine": 257,
+          "endLine": 264,
+          "sha256": "66dfb3be1447aa81f7897fd1fa474bd18fc5a6430a5d99c892efd7f4c224a899",
+          "behavior": "For matching artwork apply the dark smart preset, reset focal mode and depth to auto, select swatch zero and mirror clamped exposure, blur and fit to the top level.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/shared/wallpaper-recipes.ts"
+          ],
+          "mapping": "For the current key the service removes legacy framing (L940-943) and applies WALLPAPER_SMART_PRESET (L1171-1177). This restores opacity 0.36, blur 0 and cover fit. It preserves the conversation overlay and drops explicit scale, saturation and focal coordinates. A matching or synchronized legacy light slot can also reset."
+        },
+        {
+          "id": "persist-preset-reset",
+          "startLine": 265,
+          "endLine": 271,
+          "sha256": "3fd336e00ab7612e69cb5cbf748b7c03d6f6b6ceae7729ef4b2311e254908ab8",
+          "behavior": "Write even if nothing matched. Return the dark slot, target key, removal flag, slot fields and configuration snapshot after persistence.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "resetMediaPreset (L1167-1179) skips a write for an absent inactive key unless light also needs resetting. It reports whether either map contained the resolved key and returns mediaKey and removed alongside the flat revisioned snapshot."
+        },
+        {
+          "id": "action-surface",
+          "startLine": 272,
+          "endLine": 276,
+          "sha256": "0842516d283da2e70f7daec8568c041acb8d39772671183e20dcea20c25afb18",
+          "behavior": "Expose media picking, two picker cleanup hooks, Steam authorization and scanning, favorite and recent actions, field reset, clear and preset reset.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "handleAction (L2023-2060) routes the nine user actions including authorize-steam and scan-steam. The service controls picker cancellation and cleanup through dispose, successful saves and the picker finally block. No public clearPickInFlight hook exists."
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/wallpaper-config-file.spec.ts",
+    "tests/wallpaper-gallery.client.spec.ts",
+    "tests/wallpaper-picker-lifetime.client.spec.ts",
+    "tests/wallpaper-recipes.spec.ts"
+  ],
+  "limits": [
+    "Only wallpaper-actions-helper.mjs contributes reviewed lines. Imported validators, limits and smart presets provide context. Their implementations and the callers of this helper are outside the reviewed ranges.",
+    "Native line references use the v33 snapshot (v0.0.33, commit eae73607056c35d19d02eac6131d459826b13e38). The mapped files and listed test sources matched that snapshot in the v0.0.34 working tree at review time. The validation paths identify inspected test sources. No test suites ran for this review.",
+    "The picker commits a valid choice and supersedes earlier requests. Preview-only selection, shared pending results, manual-input signaling and theme-specific activation remain different. Child errors can appear as cancellation.",
+    "Revocation invalidates the catalog but can retain selected media. The native API lacks the upstream scan statistics and stream state. Clearing all media and resetting individual optics fields also differ from the two-slot model.",
+    "Artwork reset depends on known identities. This review does not establish deletion of every historical alias or identical overlay and framing defaults."
+  ],
+  "installedValidation": {
+    "status": "not-run",
+    "scope": "Static source comparison only. No installed Host, browser, operating system picker or live Workshop session was exercised.",
+    "remaining": [
+      "Check overlapping picks, cancellation, non-ASCII paths and failed dialogs on each supported platform.",
+      "Revoke or change the Workshop root during a scan and during playback. Inspect the active path, light metadata, catalog and scene after reload.",
+      "Check undo around the 20-second deadline and a conflicting library edit. Compare scoped and full clears and reset active and inactive artwork through historical keys after restart."
+    ]
+  }
+}

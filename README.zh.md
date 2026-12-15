@@ -15,7 +15,7 @@
 [English](README.md) · [简体中文](README.zh.md)
 
 <p>
-  <a href="https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.33"><img src="https://img.shields.io/badge/release-v0.0.33-526EF0?style=flat-square" alt="v0.0.33"></a>
+  <a href="https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.34"><img src="https://img.shields.io/badge/release-v0.0.34-526EF0?style=flat-square" alt="v0.0.34"></a>
   <a href="docs/installation.zh.md"><img src="https://img.shields.io/badge/Harness-0.3.0--rc.2-1688BC?style=flat-square" alt="集成目标 Harness 0.3.0-rc.2"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-667085?style=flat-square" alt="GPL-3.0-only"></a>
   <a href="https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/plugin.yml"><img src="https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/plugin.yml/badge.svg" alt="插件检查"></a>
@@ -26,7 +26,7 @@
   <a href="https://github.com/RMvdesi/obsidian-prism"><img src="https://img.shields.io/badge/built%20upon-RMvdesi%2Fobsidian--prism-3D78C4?style=flat-square" alt="基于 RMvdesi/obsidian-prism"></a>
 </p>
 
-[已发布版本](https://github.com/daniei-chen/dsh-obsidian-prism/releases) · [安装与升级](#install) · [本版更新](#v0033) · [上游致谢](#credits)
+[已发布版本](https://github.com/daniei-chen/dsh-obsidian-prism/releases) · [安装与升级](#install) · [本版更新](#v0034) · [上游致谢](#credits)
 
 </div>
 
@@ -62,6 +62,18 @@
 ![原生浏览器起始页](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.17/docs/images/prism-browser.jpg)
 
 </details>
+
+<a id="v0034"></a>
+
+## v0.0.34 更新
+
+- 修复普通聊天中输入卡遮住底光的问题。开启「输入框棱镜卡片化」后，光带可柔和透过卡片；离开全屏浏览器时恢复对话光效。
+- 拖动壁纸透明度时实时预览，松手保存一次，拖回原值不写入。
+- “仅显示已修改”并排显示默认值和当前值。恢复原生主题时保留 Prism 配色。
+- 可读取上游 Dock 导出的主题偏好。鼠标悬停或键盘聚焦时，浅色暂停提示会等你操作。
+- 补齐九种语言的更新卡片、自动压缩阈值和账户操作文案。
+
+[版本说明与适配范围](docs/releases/v0.0.34.md#integration-status)
 
 <a id="v0033"></a>
 
@@ -261,7 +273,7 @@
 
 ## 安装与持续升级
 
-1. 下载 [dsh-obsidian-prism-0.0.33.tgz](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.33/dsh-obsidian-prism-0.0.33.tgz)。
+1. 下载 [dsh-obsidian-prism-0.0.34.tgz](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.34/dsh-obsidian-prism-0.0.34.tgz)。
 2. 在 **Harness → 插件 → 添加插件** 中选择文件或粘贴下载地址，然后启用 **Prism 主题**。
 3. 进入 **设置 → Prism 主题** 调整外观与伙伴。插件详情和主题设置顶部的升级卡会自动检查 GitHub，发现后续正式版后点击 **安装更新**，通过原生管理器原地升级。
 
@@ -272,7 +284,7 @@
 
 **从 v0.0.1 或 v0.0.2 升级？** 如果旧版按钮失败，在 **添加插件** 中粘贴已发布安装包的下载地址覆盖安装一次即可，保留现有主题和 profile 配置。自 v0.0.4 起已显式声明升级卡所需的 Remote 服务；已发布的旧版客户端无法事后获得该声明。是否需要刷新或重启，由 Harness 提示。
 
-集成目标为 **Harness 0.3.0-rc.2**，声明兼容范围为 `>=0.2.2-rc.5 <0.3.0 || 0.3.0-rc.1 || 0.3.0-rc.2`。配置仍由 Harness 的 profile 管理，需要刷新或重启时会提示。[安装详情](docs/installation.zh.md) · [SHA-256 校验文件](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.33/SHA256SUMS.txt)
+集成目标为 **Harness 0.3.0-rc.2**，声明兼容范围为 `>=0.2.2-rc.5 <0.3.0 || 0.3.0-rc.1 || 0.3.0-rc.2`。配置仍由 Harness 的 profile 管理，需要刷新或重启时会提示。[安装详情](docs/installation.zh.md) · [SHA-256 校验文件](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.34/SHA256SUMS.txt)
 
 ## 开发插件
 

@@ -28,6 +28,42 @@ describe('Prism release card on settings and native detail pages', () => {
     expect(install).toHaveBeenCalledWith(next)
   })
 
+  it.each([
+    ['ja', '更新を確認', '新しいバージョンの有効化に失敗しました'],
+    ['ko', '업데이트 확인', '새 버전 활성화 실패'],
+    ['es', 'Buscar actualizaciones', 'Error al activar la nueva versión'],
+    ['fr', 'Rechercher des mises à jour', 'Échec de l’activation de la nouvelle version'],
+    ['de', 'Nach Updates suchen', 'Aktivierung der neuen Version fehlgeschlagen'],
+    ['tr', 'Güncellemeleri denetle', 'Yeni sürüm etkinleştirilemedi'],
+  ] as const)('renders the check action and shared activation failure in %s', (locale, label, title) => {
+    const failure = new PrismUpdateError('permission', 'enable', 'EACCES')
+    const actions = { check: vi.fn(), install: vi.fn(), getFailure: () => failure }
+    const view = render(<PrismReleaseCard locale={locale} releaseActions={actions} />)
+    expect(view.getByRole('button', { name: label })).toBeTruthy()
+    expect(view.getByRole('alert').textContent).toContain(title)
+  })
+
+  it('shows French diagnostics, then offers an explicit install and restart after retry', async () => {
+    const candidate = { version: 'v0.0.5', downloadUrl: 'https://example.test/plugin.tgz' }
+    const check = vi.fn()
+      .mockRejectedValueOnce(new PrismUpdateError('network', 'check', 'offline', 'logs/update.log'))
+      .mockResolvedValueOnce({ candidate, pendingVersion: null, managed: true })
+    const install = vi.fn(async () => ({ version: candidate.version, restartRequired: true }))
+    const view = render(<PrismReleaseCard locale="fr" version="v0.0.4" releaseActions={{ check, install }} autoCheck />)
+    const alert = await view.findByRole('alert')
+    expect(alert.textContent).toContain('Échec de la recherche de mises à jour')
+    expect(alert.textContent).toContain('Impossible de joindre le serveur de mise à jour')
+    fireEvent.click(view.getByText('Détails du diagnostic'))
+    expect(alert.textContent).toContain('Journal d’installation logs/update.log')
+    fireEvent.click(view.getByRole('button', { name: 'Rechercher des mises à jour' }))
+    const button = await view.findByRole('button', { name: 'Installer la mise à jour' })
+    expect(view.queryByRole('alert')).toBeNull()
+    expect(install).not.toHaveBeenCalled()
+    fireEvent.click(button)
+    await waitFor(() => expect(view.getByRole('status').textContent).toContain('Redémarrez Harness'))
+    expect(install).toHaveBeenCalledWith(candidate.version)
+  })
+
   it('shows stable status and keeps checking available after a failed automatic read', async () => {
     const check = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ candidate: null, pendingVersion: null, managed: true })
     const view = render(<PrismReleaseCard locale="en" version="v0.0.1" releaseActions={{ check, install: vi.fn() }} autoCheck />)

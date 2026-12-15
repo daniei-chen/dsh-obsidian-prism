@@ -1,0 +1,710 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/wallpaper/wallpaper-settings-ui.js",
+      "bytes": 25972,
+      "lines": 333,
+      "sha256": "2929dfb0fbd2cbc640d8de89af98902f41a9e0e5126f58944900f0b1c7d067be",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 6,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The wrapper resolves a global object and exits without one. client.tsx L593-599 and L639-646 register PrismSettingsSection with the Harness settings slot. React owns the wallpaper subtree inside that section (PrismSettingsSection.tsx L4481-4493).",
+          "sha256": "6be2e711ac340f0a3755aa6fdbf5bf19da7fdd6fde4409bdbda744f114b1e2d0"
+        },
+        {
+          "startLine": 7,
+          "endLine": 14,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "tests/i18n.client.spec.ts"
+          ],
+          "mapping": "Upstream declares a style ID and translation exclusions, looks up the wallpaper language module globally or through require, then falls back to a small English pack. PrismSettingsSection.tsx L429 and L683 use the store locale and typed keys. i18n.ts L5436-5469 resolves nine locales and defaults to English. i18n.client.spec.ts L12 and L36 cover the dictionaries and locale aliases. The card has no separate module fallback.",
+          "sha256": "8f268252cdd136460f0f050320ab130ca7e216bad014351a3f801749f8bb000e"
+        },
+        {
+          "startLine": 15,
+          "endLine": 23,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The slot, card, header and metadata use a vertical stack with wrapping rows and explicit light backgrounds. PrismSettings.module.css L643-658 keeps the 10px margin and gap, 12px by 14px padding and 10px radius. Harness supplies the color tokens. PrismSettingsSection.tsx L4481-4492 renders a title without the separate Beta description.",
+          "sha256": "50b960ddbbc3261eeda797c4a7b80df87c4f8ff5ea6fdac25ca3c621e2c1a43b"
+        },
+        {
+          "startLine": 24,
+          "endLine": 32,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/WallpaperGallery.tsx"
+          ],
+          "mapping": "The compact summary styles a 38 by 24 gradient, an ellipsized name, subtitle and actions. WallpaperGallery.tsx L234-235 and L305-331 and PrismSettings.module.css L883-954 provide a grid of selectable cards with individual thumbnails. PrismSettings.module.css L822-838 places file actions beside the path. The single current-artwork strip is absent.",
+          "sha256": "5a9ef8e5407738efa5924047de25f7f6a5d6de6d7becfc2fb2add1e0290df7c4"
+        },
+        {
+          "startLine": 33,
+          "endLine": 40,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Upstream styles a dedicated HUD button, studio hint and status pill with ok, warn and error colors. PrismSettingsSection.tsx L4488-4492 uses the shared action button and an unreadable-config alert. L4686-4695 uses the shared Beta status text styled by PrismSettings.module.css L840-843. There is no matching hint or tone palette.",
+          "sha256": "cb53d543c5de3a0a445cce8adc7e85bf8ac433a57ec0c1bf80aeab99d4bf182f"
+        },
+        {
+          "startLine": 41,
+          "endLine": 49,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The fold toggle controls display of the compatibility panel. Upstream also specifies a light path field and a forced-colors Highlight focus ring. PrismSettingsSection.tsx L4561-4599 and PrismSettings.module.css L666-675 and L822-838 keep a wrapping path row visible. The native card lacks the data-open panel and its dedicated focus rules.",
+          "sha256": "a80eb3ebb5e1be3c9abb5ac1c384c7c40e7e0df0e49b6ecd42c617bf34c1a7f1"
+        },
+        {
+          "startLine": 50,
+          "endLine": 56,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperOpacitySlider.tsx"
+          ],
+          "mapping": "Upstream uses 160px auto-fit columns, pill values with tabular digits and accent-colored ranges. PrismSettings.module.css L315-323, L660-664 and L1041-1055 style resettable fields, a 180px grid and narrow inputs. WallpaperOpacitySlider.tsx L49-51 and PrismSettingsSection.tsx L4619-4664 put values in labels.",
+          "sha256": "f2bd1b22fb9e45bd7b3f3d7a9b168aab135044bfe5b3bb4a58c0478f078320b4"
+        },
+        {
+          "startLine": 57,
+          "endLine": 57,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "ERRS maps file, picker, bridge, stream and Blob failures to localized messages. wallpaper-service.ts L986-999 and L1266-1274 return validation errors. PrismSettingsSection.tsx L1860-1873 distinguishes revision conflicts and otherwise reports the supplied error or operationError. L4686-4695 lacks the per-code translation table.",
+          "sha256": "8797794cbfa436131f4cb190780cdc5399b864c07465272072f066f3c5535051"
+        },
+        {
+          "startLine": 58,
+          "endLine": 60,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/host/wallpaper-config-file.ts"
+          ],
+          "mapping": "WORLD_KEY names five worlds and seg wraps buttons in a group. WallpaperGallery.tsx L28-35 and WallpaperOpticsControls.tsx L73-88 offer three distinct built-ins. wallpaper-config-file.ts L21-27 aliases obsidian-facets to obsidian-caustics and monolith-meridian to liquid-mica. The native controls use selects and a separate preset group at L91-95 of WallpaperOpticsControls.tsx.",
+          "sha256": "6fdc5f52590b62884f534598f676a8d118544d3f0df9d37eea28ef04c05baa64"
+        },
+        {
+          "startLine": 61,
+          "endLine": 70,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "markOwned stamps translation exclusions and ownership. ensureCss inserts or refreshes one identified style element. PrismSettingsSection.tsx L85 imports PrismSettings.module.css and L4481-4489 uses its wbCard and wbTitle classes (CSS L643-658). The module supplies styles without a per-document injector or those ownership attributes.",
+          "sha256": "4d15e532fbb9afc3859fab127fcaad55a29230aa99fb99be13ed0d72da67aa30"
+        },
+        {
+          "startLine": 71,
+          "endLine": 72,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/client/ui/WallpaperGallery.tsx"
+          ],
+          "mapping": "baseName trims a path and accepts both slash styles. wallpaper-service.ts L321 and L346 use a supplied recent name or a platform basename. WallpaperGallery.tsx L323-331 renders the recent entry. A separate summary never recomputes the name from the current path draft.",
+          "sha256": "78099b3d14204bd72b5e873bcc5fdc27bf073cae1e68705bca04f0c3072f9dcd"
+        },
+        {
+          "startLine": 73,
+          "endLine": 79,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "mountWallpaperUi rejects a missing slot or document, resolves window and document from the context, and installs CSS. client.tsx L593-599 and L639-646 give Harness a React component factory. PrismSettingsSection.tsx L85 and L4481-4493 supply the styles and subtree within that mount. No external document parameter is exposed.",
+          "sha256": "e5bc0e9d513c3c62f5c228c61b74b814700d55bbe3e9874c85cd215100143b9f"
+        },
+        {
+          "startLine": 80,
+          "endLine": 83,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Upstream resolves a guarded DOM mutator, controller and bridge from globals. client.tsx L599, L621 and L639-643 inject ordered settings operations, HUD access and opacity preview. PrismSettingsSection.tsx L1848-1854 posts to the wallpaper RPC. React reconciles the DOM.",
+          "sha256": "e3ac943c75d2336ec0037e97dab03015007d44d3e8966bc73823d215be60462e"
+        },
+        {
+          "startLine": 84,
+          "endLine": 91,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "A repeat mount reuses the attached slot handle, updates its language and controller state, or destroys a stale handle. PrismSettingsSection.tsx L429, L971-974 and L1958-1974 track store locale, panel lifetime and revision-driven reads. React owns reuse and unmount. There is no slot property for re-entry.",
+          "sha256": "5ab166efa11488ae26f83ea11a5533f8e21826d5a414dbdaeac039367e1ce5d7"
+        },
+        {
+          "startLine": 92,
+          "endLine": 103,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "mk and btn generate DOM nodes, text, ignore markers, test IDs and optional caller-supplied button classes. PrismSettingsSection.tsx L4541-4559 and L4575-4598 use JSX, type=button, data-prism attributes and module classes. PrismSettings.module.css L385 styles the selected state. The upstream class override and test ID scheme are absent.",
+          "sha256": "00c325c4be4bc608d8bc315f6618a7f154c85d4409167b58129459de23b76a95"
+        },
+        {
+          "startLine": 104,
+          "endLine": 106,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/wallpaper-optics.ts",
+            "src/theme/shared/wallpaper-recipes.ts"
+          ],
+          "mapping": "The initial model is disabled with a dark built-in slot, exposure 0.36, blur 0, dim 0.45, automatic conversation overlay and bridge state. PrismSettingsSection.tsx L621-633 and wallpaper-optics.ts L2-6 start with a local source, opacity 0.28 and blur 4. wallpaper-recipes.ts L46-59 distinguishes these defaults from the 0.36 and 0 smart preset. The panel has no bridge-online flag.",
+          "sha256": "e1c353960fc596485aa8e7ea7b16aa4ff3b9beba0f3d40892a29a74546e77c42"
+        },
+        {
+          "startLine": 107,
+          "endLine": 113,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "tx falls through the current pack, the small fallback pack and an empty string. sw creates two buttons with a sliding thumb and switch metadata. PrismSettingsSection.tsx L683 and L4541-4559 use translatePrism (i18n.ts L5467-5469) and two pressed buttons for power. The thumb and reusable switch wrapper are absent.",
+          "sha256": "02010e9e42894518a0804242627af4854e9746b668976cdc7cffeed8d72e1ebf"
+        },
+        {
+          "startLine": 114,
+          "endLine": 116,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx"
+          ],
+          "mapping": "The title, description, power switch, summary thumbnail and Pick and Clear buttons share the compact header. PrismSettingsSection.tsx L4488-4499, L4541-4559 and L4583-4599 separate the gallery, power and file actions. WallpaperGallery.tsx L305-331 presents artwork choices in place of the header thumbnail.",
+          "sha256": "707b7e50f3f9bea1897f2e150257c3928f6e3db86cece66fd71f94f72fff93a1"
+        },
+        {
+          "startLine": 117,
+          "endLine": 125,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx"
+          ],
+          "mapping": "Upstream creates four mood buttons, a HUD entry, studio hint and permanent idle status. WallpaperOpticsControls.tsx L73-88 exposes Auto, Editorial, Focus and Immersive in a select. PrismSettingsSection.tsx L4490-4492 renders the optional HUD button and L4686-4695 conditionally renders shared Beta feedback. The independent hint and persistent status are missing.",
+          "sha256": "af898ef40bf8d99ffc0e239dface7e5807c7b52218c044c68883293ce1f75658"
+        },
+        {
+          "startLine": 126,
+          "endLine": 129,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The fold button precedes a text field with autocomplete and spellcheck off, Apply and a slider container. PrismSettingsSection.tsx L4561-4582 and L4606-4608 render a controlled path, Apply and an always available grid. There is no compatibility fold or explicit suppression of autocomplete and spellcheck on this field.",
+          "sha256": "e47f48a5be510d5551ed0210a628a18a7fe4f8a614e9d809195378d17447d3b5"
+        },
+        {
+          "startLine": 130,
+          "endLine": 136,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperOpacitySlider.tsx",
+            "src/theme/shared/wallpaper-recipes.ts"
+          ],
+          "mapping": "mkSl builds four labeled ranges. WallpaperOpacitySlider.tsx L49-51 and wallpaper-recipes.ts L41 retain opacity 0.05 to 0.95 in 0.01 steps. PrismSettingsSection.tsx L4619-4664 retains blur 0 to 24 by 1 and dim 0 to 0.85 by 0.01. Conversation overlay spans 0 to 1 in 0.05 steps instead of 0.01 and adds an Auto reset.",
+          "sha256": "891b143cf0986a2cf53515886ec3da64bb6e36e1c6ec4ed3a908cbec7ce82387"
+        },
+        {
+          "startLine": 137,
+          "endLine": 139,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The hidden compatibility panel includes Cover and Contain buttons and an initially enabled pause-on-blur switch. PrismSettingsSection.tsx L4665-4680 uses a fit select and reset. L4600-4605 explains visibility policy without offering a blur switch.",
+          "sha256": "c341f6fba70240241e3844435e9f74a7860b2e97de0cf8219fd728a995dd7e8a"
+        },
+        {
+          "startLine": 140,
+          "endLine": 146,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Upstream assembles one marked card with header, summary, mood and HUD row, hint, status, fold and hidden controls. PrismSettingsSection.tsx L4481-4499, L4529-4543 and L4682-4696 places the HUD, gallery, optics and direct controls in the Beta workbench, with preset reset and status at the end.",
+          "sha256": "8fee20b139f9025133551c32ef102f1ba703049be7bd477382afb0b33306bbcf"
+        },
+        {
+          "startLine": 147,
+          "endLine": 151,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "setPr mutates button state, applyCfg invokes the controller or merges locally, and errText and setSt prepare translated messages. PrismSettingsSection.tsx L4544-4557 derives pressed state from React. L1870-1883 applies confirmed replies and publishes them. client.tsx L535-541 forwards the configuration to the renderer. There is no fallback merge into a missing global controller.",
+          "sha256": "b49f035faa47e7f7e65a14b9b88d3293c03c789b1087b0e17bf57f341b8a124d"
+        },
+        {
+          "startLine": 152,
+          "endLine": 157,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "statusView gives a custom message priority over offline, media error and disabled states. PrismSettingsSection.tsx L1612-1618, L4488-4490 and L4540-4550 surface unreadable configuration, conflicts and power separately. L4686-4695 carries operation feedback without the bridge-online or disabled status sequence.",
+          "sha256": "565718d5773d3c82b6d78e1cdec08dff3452d532361c920deb850efc7a449422"
+        },
+        {
+          "startLine": 158,
+          "endLine": 162,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/wallpaper-studio.client.spec.ts"
+          ],
+          "mapping": "The remaining status branches report Blob recovery, built-in or fallback artwork, video, image or idle. wallpaper-controller.ts L667-689 marks a recovered image with data-render-mode. wallpaper-studio.client.spec.ts L133 covers a failed direct image load. PrismSettingsSection.tsx L4686-4695 does not turn renderer modes into card status messages.",
+          "sha256": "66075554309a7a0e1e1bc5035ef29678cddc7651123344016c3a467926c434cb"
+        },
+        {
+          "startLine": 163,
+          "endLine": 167,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/wallpaper-optics.ts",
+            "tests/wallpaper-config-file.spec.ts"
+          ],
+          "mapping": "render updates power and prefers slots.dark over activeSlot, with a caustics fallback for unknown worlds. PrismSettingsSection.tsx L1633-1642 and L4544-4557 render the flat service state. wallpaper-optics.ts L33-43 normalizes world identifiers. wallpaper-config-file.spec.ts L366 exercises dark-slot projection. The settings view does not choose between slots at render time.",
+          "sha256": "7e7ebd0963a46e879b68fc44233dcb72db1dda44cbc917b86b01d1325002ac33"
+        },
+        {
+          "startLine": 168,
+          "endLine": 181,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Upstream chooses a localized world, Steam number, local basename, explicit no-source text or a path fallback in that order. WallpaperGallery.tsx L305-331 and L344-358 label built-ins, recent media and Workshop entries separately. PrismSettingsSection.tsx L4561-4574 shows the editable path. The card has no single name field with this fallback order.",
+          "sha256": "d1cad2f8a0667f1d78cf1490d269401aeedb5a014b150af794419d652a12caa1"
+        },
+        {
+          "startLine": 182,
+          "endLine": 184,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/shared/wallpaper-optics.ts",
+            "src/theme/client/runtime/wallpaper-hud.ts",
+            "src/theme/client/runtime/wallpaper-controller.ts"
+          ],
+          "mapping": "The subtitle advertises Prism Dock and the first swatch recolors the thumbnail. WallpaperGallery.tsx L305-309 uses fixed built-in gradients. wallpaper-hud.ts L75 supplies swatches to the HUD. wallpaper-optics.ts L14 and wallpaper-controller.ts L153-179 use the advertised shortcut for peek. The card has no matching Dock caption or first-swatch gradient.",
+          "sha256": "dcece758af92532257247f072b3a7da417ab60794054a76a8f0638450ba715a4"
+        },
+        {
+          "startLine": 185,
+          "endLine": 189,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "The card selects a valid mood or Auto and updates only an unfocused path input, blanking non-local slots. WallpaperOpticsControls.tsx L73-88 reads the normalized mood. PrismSettingsSection.tsx L1066-1075, L1634-1642 and L4561-4574 protect dirty, pending or newer drafts and switch a nonempty draft to local. settings-concurrency.client.spec.tsx L991 and L1019 cover delayed reads.",
+          "sha256": "9de2f4eb751e7f8a34203e691e5fa18385383f8fc45ba69d2ac54f6f6aeb9cb7"
+        },
+        {
+          "startLine": 190,
+          "endLine": 198,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperOpacitySlider.tsx"
+          ],
+          "mapping": "Upstream prefers slot exposure and blur, defaults a null conversation overlay to 52% and rounds three labels to percentages. PrismSettingsSection.tsx L1645-1648 accepts finite flat fields. WallpaperOpacitySlider.tsx L49-51 displays two decimals. PrismSettingsSection.tsx L4620-4663 uses pixels, decimal dimming and an Auto label with 0.52 as the slider fallback.",
+          "sha256": "f610dffafc46474163090760abc42cf13793532d8b0e68552af0818080d71815"
+        },
+        {
+          "startLine": 199,
+          "endLine": 205,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "render marks fit and pause choices, disables Pick, Apply and Clear while busy and refreshes status tone and text. PrismSettingsSection.tsx L1649-1650 reads both preferences and L4665-4679 binds fit. L4575-4605 and L4686-4695 have no shared busy disablement, editable pause switch or status tone attribute.",
+          "sha256": "c6ebf9eba1f527d41ee2351abb1126986cf92de28482bdbe61fce0a32b61fd95"
+        },
+        {
+          "startLine": 206,
+          "endLine": 211,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "updateLang normalizes the requested language, consults navigator, falls back to English and clears custom status on a language change. client.tsx L368 and i18n.ts L5436-5459 resolve Auto against the Harness locale. PrismSettingsSection.tsx L429 subscribes to the store. There is no wallpaper-specific navigator fallback or status reset.",
+          "sha256": "b45cad1bd5ba77f54f710515f4c5fc51548716f26f567b557a62c3bbda50d9d5"
+        },
+        {
+          "startLine": 212,
+          "endLine": 219,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx"
+          ],
+          "mapping": "Upstream rewrites labels, language metadata, fold indicator and the path placeholder before rendering. PrismSettingsSection.tsx L683, L4488-4495, L4529 and L4562-4566 render translated text and pass locale to WallpaperOpticsControls.tsx L64-88 and WallpaperGallery.tsx L305-309. The Apply success message at PrismSettingsSection.tsx L1914 stays in English.",
+          "sha256": "db195010a95b2f2f49fa5c0e112f38356c6563b4382a69136f0f412ea80820f1"
+        },
+        {
+          "startLine": 220,
+          "endLine": 220,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "syncState shallow-merges incoming state. PrismSettingsSection.tsx L1066-1075 and L1612-1655 accept fresh service fields individually and preserve pending or dirty edits. settings-concurrency.client.spec.tsx L1019 covers merging untouched fields alongside a path edit.",
+          "sha256": "82529d0f6d2f75d82e44a26eb0a508f5eb34c0015786373c54128d2c667441ce"
+        },
+        {
+          "startLine": 221,
+          "endLine": 224,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "savePatch checks bridge availability and normally shows Saving before dispatch. PrismSettingsSection.tsx L1078-1101 and L1826-1853 submit a mutation ID and expected revision through an ordered operation. settings-concurrency.client.spec.tsx L182 covers writing during hydration. The card has no offline preflight or silentBusy display mode.",
+          "sha256": "bf68b49d17a0595453341655e432cddc1f8c5bfef31685c7f8d08bc88418391b"
+        },
+        {
+          "startLine": 225,
+          "endLine": 232,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "Upstream applies a successful config, merges any config returned on failure and always clears busy. PrismSettingsSection.tsx L1854-1887 distinguishes cancellation, conflict, failure and confirmed writes. L1719-1733 rereads after an uncertain failure. L1676-1697 publishes configuration to client.tsx L535-541. settings-concurrency.client.spec.tsx L243 checks preservation of a conflicting draft.",
+          "sha256": "6ae9870205d5010ad04500327d5ac865712299e4eda74e800e4c769858281df1"
+        },
+        {
+          "startLine": 233,
+          "endLine": 242,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/wallpaper-recipes.ts",
+            "src/theme/client/runtime/wallpaper-hud.ts",
+            "tests/wallpaper-recipes.spec.ts"
+          ],
+          "mapping": "buildRecipePatch prefers a curator key, Steam ID, local asset ID or lowercase path, then a built-in key. It rejects reserved names and keys longer than 512. PrismSettingsSection.tsx L1890 and wallpaper-recipes.ts L270-296 derive identity from flat artwork IDs and the current path or built-in. Empty local paths yield no key. L40 and L163-166 limit keys to 320 and reject control characters. wallpaper-hud.ts L107-113 checks curator identity separately. wallpaper-recipes.spec.ts L90 and L140 cover identity and key filtering.",
+          "sha256": "fa69bffef1faa79248a1fb9053deeac96e48d2a5a59c9d418c4f854a2a69e3d7"
+        },
+        {
+          "startLine": 243,
+          "endLine": 250,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/shared/wallpaper-recipes.ts",
+            "src/theme/shared/wallpaper-optics.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx"
+          ],
+          "mapping": "The recipe normalizes focal mode, director mood, stage and depth sandwich. wallpaper-recipes.ts L104-119 accepts flat and advanced values and L133-142 applies a fallback. wallpaper-optics.ts L2-6 supplies Melt and Auto. WallpaperOpticsControls.tsx L85-88, L107 and L129 expose these controls, with focal mode limited to local sources.",
+          "sha256": "8c9f68dc01c7e238ade34432be02d89faa8821b724a88d0f85c98bded7d2ddb8"
+        },
+        {
+          "startLine": 251,
+          "endLine": 260,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/wallpaper-recipes.ts",
+            "src/theme/host/wallpaper-service.ts",
+            "tests/wallpaper-recipes.spec.ts"
+          ],
+          "mapping": "Upstream clamps and rounds exposure, blur and swatch index, then stamps customized and updatedAt on the client. wallpaper-recipes.ts L120-129 accepts finite numeric opacity or exposure and floors the bounded swatch index. wallpaper-service.ts L1078-1088 builds and timestamps a customized recipe for a valid target after restoring it. wallpaper-recipes.spec.ts L101 and L305 exercise numeric handling and edit order.",
+          "sha256": "eec9a88630c3a245838160a6bd9602a7369c20c057d51386c9b3df146481d9c0"
+        },
+        {
+          "startLine": 261,
+          "endLine": 262,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The click listener switches the compatibility panel and its arrow between open and closed. PrismSettingsSection.tsx L4561-4608 keeps the path and fine tuning in the workbench without a fold control.",
+          "sha256": "83899563142888c2ca69d33e3f18e816245bb0fb3649a475480f58d5f5859893"
+        },
+        {
+          "startLine": 263,
+          "endLine": 264,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "Upstream On includes a changed nonempty path, while Off only disables. PrismSettingsSection.tsx L4544-4558 sends just enabled for either choice. L1902-1915 saves a dirty path through Apply. wallpaper-service.ts L1122-1124 disables an empty local source, so switching on alone cannot activate a typed but unapplied file.",
+          "sha256": "acc53c4ea5d7c8d9e93b7aee2e595406b4aed6eb947e4f803252cd0061b58af4"
+        },
+        {
+          "startLine": 265,
+          "endLine": 272,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "tests/wallpaper-optics.client.spec.tsx"
+          ],
+          "mapping": "Each mood click previews the choice and silently saves enabled=true, a dark slot and an optional recipe. WallpaperOpticsControls.tsx L73-88 and PrismSettingsSection.tsx L4529-4539 update React state and submit the changed field. wallpaper-service.ts L1078-1088 persists the recipe. wallpaper-optics.client.spec.tsx L42 covers persistence. The select does not force power on, target a dark slot or issue a separate renderer preview.",
+          "sha256": "00328bdeb26c4125106c5bcdab73f229f8991a10520a286cecdea71fa22afb4a"
+        },
+        {
+          "startLine": 273,
+          "endLine": 273,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/runtime/wallpaper-hud.ts",
+            "tests/wallpaper-hud.client.spec.ts"
+          ],
+          "mapping": "The HUD button tries the controller then dispatches open-hud through the bridge. PrismSettingsSection.tsx L4490-4492 awaits the injected opener, closes on resolution and reports rejection. client.tsx L290-305 loads the controller and wallpaper-hud.ts L223 refreshes before opening. There is no dispatch fallback. wallpaper-hud.client.spec.ts L137 checks the reverse handoff to settings.",
+          "sha256": "08aea6c0a5a7d132e429adafb7723a3c0b5a03be3eead5a71a5ff3a6bee3b442"
+        },
+        {
+          "startLine": 274,
+          "endLine": 279,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "tests/wallpaper-picker-lifetime.client.spec.ts"
+          ],
+          "mapping": "runB rejects overlapping actions, checks bridge state, optionally shows a message and releases busy in finally. PrismSettingsSection.tsx L1078-1101 and L1848-1854 order requests without a shared click lock. wallpaper-service.ts L1248-1277 cancels superseded pickers. wallpaper-picker-lifetime.client.spec.ts L51 and L91 cover replacement and intervening mutations.",
+          "sha256": "a4b8faac8c0e012107d0b2b7848974db68443a13d82ec06735bd5ff067ed76ff"
+        },
+        {
+          "startLine": 280,
+          "endLine": 286,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "Picking targets the dark slot, enables the result and distinguishes cancellation, manual Linux input, success and failure. wallpaper-service.ts L1258-1275 validates and activates a local selection. PrismSettingsSection.tsx L1855-1883 and L4583-4589 treat cancellation silently and accept the confirmed path. There is no manualRequired branch to expand or focus the input. settings-concurrency.client.spec.tsx L1589 covers late replies and cancellation.",
+          "sha256": "37e651baba90c1a8ef35c72f4ac4f5e1a430abc74fc5e1cd33661e6af90a8e55"
+        },
+        {
+          "startLine": 287,
+          "endLine": 288,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "Upstream Apply trims the input and enables or disables according to whether it is empty. Enter triggers that button. PrismSettingsSection.tsx L1902-1915 submits dirty, nonpending fields and derives enabled for a changed path. wallpaper-service.ts L986-999 trims and validates it. The input at PrismSettingsSection.tsx L4561-4582 lacks the Enter handler. settings-concurrency.client.spec.tsx L1019 checks the path-only write.",
+          "sha256": "e6d60d314e5437956ad5c39780023e0eee53ff8e832e07692c86ea176648faca"
+        },
+        {
+          "startLine": 289,
+          "endLine": 294,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "tests/wallpaper-config-file.spec.ts"
+          ],
+          "mapping": "Clear calls clearMedia, empties the path on success and shows a cleared message or translated error. PrismSettingsSection.tsx L4590-4598 sends clear-media without a slot. wallpaper-service.ts L1187-1200 clears the path and media type and disables playback. PrismSettingsSection.tsx L1874-1883 accepts the returned state without a dedicated success message. wallpaper-config-file.spec.ts L319 covers scoped and unscoped clearing.",
+          "sha256": "34c1b80c1a5dc7d2e6cfb9d2fd4c27e25ecdbfc94cd7e458f4b8e0e25852fe86"
+        },
+        {
+          "startLine": 295,
+          "endLine": 296,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperOpacitySlider.tsx",
+            "src/client.tsx",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "On input every upstream range updates its value label and previews a visual variable. WallpaperOpacitySlider.tsx L123-137 maintains an opacity draft and calls the preview hook. client.tsx L215-225 and L245-247 scope that preview to the enabled artwork. PrismSettingsSection.tsx L4619-4664 sends blur, dim and conversation overlay edits directly to mutateWallpaper. settings-concurrency.client.spec.tsx L1077 checks the opacity preview sequence.",
+          "sha256": "622895dd863f39a38ee136245e013ea8d90d1864c6d25e390d2f0b179104f171"
+        },
+        {
+          "startLine": 297,
+          "endLine": 305,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperOpacitySlider.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "tests/wallpaper-opacity-slider.client.spec.tsx",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "On change the card builds a recipe using the dark or active slot, substitutes exposure or blur and saves the changed field silently. WallpaperOpacitySlider.tsx L34-48 and L75-132 commits a changed gesture on release or keyboard blur, cancels interrupted drags and accepts standalone changes. PrismSettingsSection.tsx L4608-4616 submits opacity with the captured revision. wallpaper-service.ts L1078-1088 owns recipe writes. See wallpaper-opacity-slider.client.spec.tsx L12, L38 and L114 and settings-concurrency.client.spec.tsx L1159.",
+          "sha256": "00cea534293a9f4b88edbc2bcedc9adedb2e4aa9c3e2bd65b3fda4d0be152ad3"
+        },
+        {
+          "startLine": 306,
+          "endLine": 309,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperOpacitySlider.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "tests/wallpaper-recipes.spec.ts"
+          ],
+          "mapping": "The four bindings format opacity, dim and conversation overlay as percentages and blur as an integer. WallpaperOpacitySlider.tsx L49-51 and PrismSettingsSection.tsx L4619-4664 show decimals for opacity and dim, pixels for blur and Auto or a percentage for overlay. Only opacity defers gesture writes. wallpaper-service.ts L1084-1112 separates recipe edits, per-artwork framing and global overlay. wallpaper-recipes.spec.ts L264 checks this separation.",
+          "sha256": "1f9a1a98af56c8ddf2576e1336d359084b050e228c1e1be4530405fbf6d185a4"
+        },
+        {
+          "startLine": 310,
+          "endLine": 310,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "tests/wallpaper-recipes.spec.ts"
+          ],
+          "mapping": "Cover and Contain preview fit before a silent dark-slot write. PrismSettingsSection.tsx L4665-4680 updates the select and submits fit directly. wallpaper-service.ts L1089-1108 stores framing by artwork. wallpaper-recipes.spec.ts L264 checks fit restoration. There is no separate fit preview on the card.",
+          "sha256": "1d2b4e530be95a81d5ef86c657c4e3559f800c5552ecb9cb08e79cdfb0c452d3"
+        },
+        {
+          "startLine": 311,
+          "endLine": 312,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "tests/settings-concurrency.client.spec.tsx",
+            "tests/wallpaper-studio.client.spec.ts"
+          ],
+          "mapping": "The two blur buttons silently save pauseOnBlur. wallpaper-service.ts L1113-1115 retains the imported preference. PrismSettingsSection.tsx L4600-4605 explains the 80% coverage policy. wallpaper-controller.ts L278-286 keeps playback independent of focus. settings-concurrency.client.spec.tsx L1275 checks the missing switch and wallpaper-studio.client.spec.ts L302 and L481 cover blur and occlusion.",
+          "sha256": "b9ff6d6f0bdc42630a8dcb9a11dc9f9d8164f3e5b1aa29f3fc31743a3e5ee1ab"
+        },
+        {
+          "startLine": 313,
+          "endLine": 317,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Upstream seeds state from getState, subscribes to the controller and unsubscribes when the card disconnects. PrismSettingsSection.tsx L1917-1934 and L1958-1974 read service state on tab or service revision changes and ignore late replies after cleanup. client.tsx L535-541, L551 and L585 manage the runtime listener separately from the panel.",
+          "sha256": "7c092f7f3a550765a259e8fe9d8e800c4f7ac6437a1c716536b7ffb204145b84"
+        },
+        {
+          "startLine": 318,
+          "endLine": 320,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Upstream empties the slot, unhides it, appends the card and renders under the mutation guard. client.tsx L593-599 and L639-646 register the section. React renders the workbench in PrismSettingsSection.tsx L4481-4493 without clearing or unhiding the Harness container.",
+          "sha256": "64d6f06a8aa0028e3730b9880ada0b6c9012dc86c3cad101f3306635627a9fff"
+        },
+        {
+          "startLine": 321,
+          "endLine": 323,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "The bridge fetches configuration only when online, disabled and missing a path, then applies the reply through the controller if available. PrismSettingsSection.tsx L1932-1934 and L1958-1974 schedule get-config regardless of those flags and reconcile the reply against field versions. settings-concurrency.client.spec.tsx L182 and L991 exercise early writes and delayed reads.",
+          "sha256": "da63fc6d4f96d5d756ff6a270dde1484d9b54ccd49cdcb5c4796b5a4dbee8acf"
+        },
+        {
+          "startLine": 324,
+          "endLine": 328,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperOpacitySlider.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "The returned handle removes its subscription and root and clears the slot property only for the current owner. PrismSettingsSection.tsx L971-974 and L1970-1974 retire panel updates on cleanup. WallpaperOpacitySlider.tsx L44-48 restores a pending preview. client.tsx L551-556 removes the runtime listener and destroys the HUD on plugin teardown.",
+          "sha256": "c3ff4b196d198232e118254a7e851f1bfe63e4ba3f74213c47c205d62edaec62"
+        },
+        {
+          "startLine": 329,
+          "endLine": 333,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Upstream publishes the CSS, dictionary and mount function via global and window aliases and CommonJS. client.tsx L593-599 and L639-646 install the React section. PrismSettingsSection.tsx L85 and L397 import styles and export the component. The plugin provides no __prismMountWallpaperUi or __agPrismWallpaperSettingsUi global.",
+          "sha256": "b0bd4dc7d577048547741b2c1e63a3e7c061e8aaf44101101e7139ae45669c48"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/i18n.client.spec.ts",
+    "tests/settings-concurrency.client.spec.tsx",
+    "tests/wallpaper-config-file.spec.ts",
+    "tests/wallpaper-hud.client.spec.ts",
+    "tests/wallpaper-opacity-slider.client.spec.tsx",
+    "tests/wallpaper-optics.client.spec.tsx",
+    "tests/wallpaper-picker-lifetime.client.spec.ts",
+    "tests/wallpaper-recipes.spec.ts",
+    "tests/wallpaper-studio.client.spec.ts"
+  ],
+  "limits": [
+    "Only vendor/wallpaper/wallpaper-settings-ui.js contributes coverage. Its SHA-256 covers the raw Git blob 28b32f0f6faf3228bbd988ce23f037bf65110776 at the pinned commit. Each segment hashes the inclusive source lines joined with LF without an added terminal LF.",
+    "Native line numbers refer to the v0.0.34 working files at review time. Validation paths identify test sources inspected for relevant assertions. They do not establish installed behavior or coverage of the upstream dependencies.",
+    "The native gallery and workbench omit the compact summary, compatibility fold and dedicated localized status and error messages. The path field lacks Enter-to-apply and the Linux manual-entry focus fallback. Ordered operations do not impose the upstream shared busy lock.",
+    "Only opacity separates live preview from release-time saving. Mood changes do not force power on or target the dark slot. Recipe storage, world aliases and the visibility policy are native decisions. The settings card has no pause-on-blur switch."
+  ],
+  "installedValidation": {
+    "status": "not-run",
+    "scope": "Static comparison of the pinned settings UI with the native implementation and test sources. No installed Host or browser session was run.",
+    "remaining": [
+      "Check picker cancellation, manual entry, Apply and Clear with pending edits and late replies. Verify localized error and recovery feedback when the Host language changes.",
+      "Check opacity preview and cancellation, other slider writes, mood and fit persistence, and recipe restoration when switching artwork or reopening settings.",
+      "Verify HUD handoff, panel cleanup and playback during focus loss, occlusion and minimization."
+    ]
+  }
+}

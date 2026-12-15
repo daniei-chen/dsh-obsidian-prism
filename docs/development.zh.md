@@ -1,8 +1,91 @@
 # 插件开发
 
-[v0.0.33 安装结果](upstream-evidence/native-v0.0.33.json)列出受控输入和验证范围。打开应用页面前，在独立空白页生成并解码两段 VP8 视频。连续测试右键命令时，用键盘清空上一条草稿，并等待两个原生草稿标记清除。
+[v0.0.34 安装态实测](upstream-evidence/native-v0.0.34.json)：在 Harness 0.3.0-rc.2 上，Horizon 会话底光（`horizon3-horizon`）12 项通过，壁纸定向复测（`horizon3-drag`）2 项通过。后者检查启动导入和一次鼠标拖动。
+
+## 复测 v0.0.34 的设置变更
+
+以下是[设置改动](adaptation.zh.md)的验收标准。
+
+**无需启动 Host。** 在仓库根目录运行定向测试。若设置 `PRISM_TEST_TMP`，请指定所有 Git 仓库之外的目录，用于存放测试文件和壁纸素材。
+
+```sh
+pnpm test tests/wallpaper-opacity-slider.client.spec.tsx tests/settings-concurrency.client.spec.tsx tests/wallpaper-theme-pause.client.spec.ts tests/appearance-search.client.spec.tsx
+pnpm test tests/dock-config-import.client.spec.ts tests/runtime-settings-copy.client.spec.tsx
+pnpm test tests/release-card-copy.client.spec.ts tests/release-card.client.spec.tsx
+```
+
+- **透明度与恢复提示。** 拖回初始值或在拖动中卸载控件时应撤销预览。若另一窗口的保存引发冲突，应保留草稿供核对。让鼠标悬停和键盘焦点同时停在六秒恢复提示上，分别尝试两种移出顺序。只有最后一项离开后才按剩余时间继续倒计时，至少保留 800 毫秒。恢复操作等待确认时或提示被替换后，原计时器都不应重新启动。
+- **导入。** 对照仅含 `{"config":{"palette":"warm"}}` 的 JSON 和另含 `version: 1`、ISO 时间戳 `exportedAt` 的 Dock 导出文件。顶层混用 `config` 和 `settings`，或没有可用偏好时应拒绝导入。
+- **九种语言。** 逐一核对启用按钮是否原样显示端点名称，撤销文案是否指明停用或删除。开启上下文保护时切换语言，自动压缩阈值应不变。关闭保护后应隐藏选择器。更新卡片应区分检查和安装进度，仅在需要时提示重启，处理建议应对应失败步骤。诊断信息中的网址应保持脱敏。
+
+**复测已安装的候选包。** 准备 Playwright Chromium，在 `.artifacts/` 下使用已停机、可丢弃的 Harness 0.3.0-rc.2 测试主目录。在 `profiles/web` 中安装候选包，确保 `lib/*.js` 与本地构建逐字节一致。使用中文界面，启用 `ui-sidebar-browser` 和原生终端，关闭自动更新，仅使用 `http://127.0.0.1:5192` 上的模拟服务。准备至少两个标题以 `RC8 原生会话验收` 开头的已保存模拟会话。首个会话应有对话记录，输入框可编辑且草稿为空。不要提交提示词。将下例路径改为同一套 Harness 的安装路径和测试主目录。各脚本自行启停 Host，请串行运行（浏览器检查用 5193，壁纸检查用 5195）。每次在配置目录外另设输出目录。
+
+**启动等待。** rc.2 的侧栏外框先出现，此时打开设置，首批会话加载时可能会替换刚打开的面板。设置搜索、字体、更新、侧栏 FLIP、Horizon 和涟漪 Worker 测试都调用 [`waitForNativeSettingsBoot`](../tests/fixtures/native-settings-click.mjs)。它先在 `[data-sidebar-root]` 下等待原生会话行 `[data-row-key^="session:"]` 或 Prism 会话行 `[data-prism-org-session]`，行内文字须包含 `RC8`、`Prism queue fixture` 或 `Prism · 原生对话与工作区`，再等待 `[data-composer-card]`。两步只要求节点挂载到 DOM，隐藏行也算。若等待超时，先核对预置会话。
+
+```powershell
+$prismInstall = 'C:/Program Files/DeepSeek Harness'
+$env:PRISM_DESKTOP_EXECUTABLE = "$prismInstall/DeepSeek Harness.exe"
+$env:PRISM_DESKTOP_CLI = "$prismInstall/resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js"
+$env:PRISM_BROWSER_TEST_HOME = '.artifacts/v34-synthetic'
+$prismRun = ".artifacts/v34-$(Get-Date -Format yyyyMMdd-HHmmss)"
+foreach ($prismFlag in '--settings-search','--typography') {
+  $env:PRISM_BROWSER_OUTPUT = Join-Path $prismRun $prismFlag.Substring(2)
+  node tests/native-browser-isolated.mjs $prismFlag
+  if ($LASTEXITCODE -ne 0) { throw "Failed: $prismFlag" }
+}
+$env:PRISM_WALLPAPER_TEST_HOME = $env:PRISM_BROWSER_TEST_HOME
+$env:PRISM_WALLPAPER_OUTPUT = Join-Path $prismRun 'opacity-drag'
+node tests/native-wallpaper.mjs --opacity-drag
+if ($LASTEXITCODE -ne 0) { throw 'Failed: opacity-drag' }
+```
+
+确认各输出目录的 `result.json` 中 `errors` 数组为空，再逐项核对测试记录。
+
+- **`--settings-search`** 在 `settings-search.json` 中，`evidence.modifiedPair` 对应 `seasonalTouches` 的「开启 → 关闭」，`modifiedTheme` 对应「跟随系统 → 深色」。在 390 × 844 视口内应能完整看到对照和重置按钮。应有 `themeSearchWrites: 0`、`themeResetWrites: 1`、`settingsRestored: true`，且配色不变。将 `themeRestored` 与原生主题的初始偏好核对。
+- **`--typography`** 在 `native-typography.json` 的 `checks` 中查看 Dock 导入记录。导入和还原后分别重载，配色应依次为 `host → warm → host`，导出的原生外观和其他 Prism 设置均应与导入前的快照一致。
+- **`--opacity-drag`** 查看 `result.json` 的 `evidence.opacityDrag`。滑块从 `0.74` 起依次预览 `0.60 → 0.40 → 0.19`，可见 WebGL 层 `CANVAS` 的 CSS 计算透明度与各次滑块值相差均小于 `0.001`。拖动期间 `writesDuringDrag: 0`，已保存的透明度和修订号不变。松手、失焦再等待 350 毫秒后仅有 `releaseWrites: [0.19]`。还原测试初值是另一次编辑：`restoreWrites: [0.74]`，`restored: 0.74`。
+
+[拖动脚本](../tests/native-wallpaper.mjs)核对图层样式和壁纸 `set-config` 请求，不测截图像素或手势中断。取消拖动、键盘输入和保存冲突由上方滑块及并发测试覆盖。若要检查浅色模式下恢复壁纸及拒绝过期修订，另设新输出目录，不带参数运行 `pnpm run test:native:wallpaper`，查看 `evidence.lightThemePause`。
+
+### 核对原生设置中的 Prism 导航点击
+
+沿用上面的环境，分别运行 `node tests/native-browser-isolated.mjs --update-check` 和 `node tests/native-browser-isolated.mjs --sidebar-followup`。每次为 `PRISM_BROWSER_OUTPUT` 指定新目录，等前一项退出再运行下一项。
+
+- 在 `update-check.json` 中查看 `evidence.settingsClick`。`evidence.trustedClick` 单独记录手动点击「检查更新」的结果。查看 `evidence.catalogs` 时，区分实际读取的 `github` 和模拟空目录 `controlled-empty-catalog`。
+- `--sidebar-followup` 依次运行侧栏 FLIP 和浏览器冒烟测试。在 `port-followup.json` 的 `attempts` 中找到通过的 `sidebar-flip` 记录，打开对应目录下的 `sidebar-flip.json`，逐项核对 `evidence.settingsClicks`。
+
+[`clickNativePrismSettings`](../tests/fixtures/native-settings-click.mjs) 在设置面板重新布局时用 `elementFromPoint` 查找能命中「Prism 主题」或「Prism Theme」按钮的位置，找到后调用一次 `page.mouse.click`。
+
+逐条检查 `pointerdown` 和 `click`。两者必须命中同一个按钮，且对话框内只有这一个同名可见按钮。两者的 `buttonId` 应一致，`expected` 和 `trusted` 均应为 `true`，`button` 均应为 `0`。`pointerdown.pointerType` 应为 `mouse`。将两个事件的坐标与采样点 `point` 两两比较，横纵坐标的偏差均不得超过 1 个 CSS 像素。
+
+## 复测 v0.0.34 的会话底光
+
+**运行 `--horizon` 前关闭 Prism 壁纸。** 使用带有 `.ag-cs-conv-aura-host` 的普通原生会话，输入卡不能处于浮层布局。[安装态脚本](../tests/native-horizon.mjs)先导出原始设置，再开启「输入框棱镜卡片化」`composerRestyle`，从首次采样到 WebGL 恢复检查都保持开启。无需手动修改开关。卡内透光和连续性阈值仅适用于开启时的半透明输入卡。关闭开关后应恢复原生背景。
+
+沿用上方已停机的测试主目录和仅限本地的模拟服务。在 `.artifacts/` 下为 `PRISM_BROWSER_OUTPUT` 指定新的输出目录，与测试配置分开。等其他检查退出后，在仓库根目录运行以下命令。
+
+```powershell
+$env:PRISM_BROWSER_OUTPUT = Join-Path $prismRun 'horizon'
+node tests/native-browser-isolated.mjs --horizon
+if ($LASTEXITCODE -ne 0) { throw 'Failed: horizon' }
+```
+
+外层脚本核对已安装的 `lib/*.js` 与本地构建是否逐字节一致，在 5193 端口启动隔离 Host，结束时停止 Host 并还原配置补丁。会话底光测试拦截提示词提交，还原原始 Prism 设置并重新导出核对。检查 `horizon.json` 和 `result.json`，确认 `errors` 为空、`evidence.blockedPrompts` 为 `0`、`evidence.settingsRestored` 为 `true`。
+
+- **局部像素。** `evidence.pixels.<label>` 依次记录输入卡左侧外部、右侧外部、视口底边上方 8 像素处和卡内高度 62% 处的差值。后两处均对准输入卡水平中心。对比底光可见与隐藏的截图，每个 32×6 像素区域先将 RGB 各通道均值四舍五入，再取各通道差值绝对值中的最大值。前三处均须 ≥5，半透明卡内须 ≥2。
+- **卡内连续性。** 对照同一组截图，查看 `evidence.composerField.<label>` 的 5 行 17 列采样。每格取 11×9 像素内 RGB 通道差值绝对值的平均数，保留两位小数。每列五格的中位数（`columnMedians`）≥0.65 即计为有效。要求 `activeColumns` ≥14，连续无效列数的最大值 `longestGap` ≤2。
+
+**实测结果。** 12 项检查共记录 13 组截图对照。卡内差值为 9–21，每组均有 17 列有效，`longestGap` 为 0。`browser-hidden` 复测注入当前会话的 rc.2 全屏浏览器面板结构，显示标签页时将底光画布移到宿主外。控制器清除了移走的画布，仅用 CSS 隐藏标签页后恢复了 1 张已绘制的画布（`evidence.fullscreen`）。此项未操作真实浏览器标签页。
+
+在默认输入卡、画布重新挂回、多行输入、长内容滚动到顶部、中部和底部、遮挡恢复、`subtle` 动效及加宽视口后，逐项核对这两组数据。长内容高度和可见性响应由脚本模拟，视口依次为 2048×1114、1680×970 和 2560×1392。切回 `standard` 动效后，检查 `evidence.rim` 中描边画布顶部六行的采样。指针移到左右两侧时，所在一侧均须至少有 16 个彩色像素，且不少于另一侧的两倍。
+
+常规对照隐藏整个底光宿主，WebGL 恢复对照只隐藏实时画布。对 `webgl-baseline`、`webgl-recovered-1` 和 `webgl-recovered-2` 核对相同的像素和连续性阈值。脚本在 `performance` 模式下禁用 `OffscreenCanvas` 和画布转移，用 `WEBGL_lose_context` 两次强制丢失上下文。`evidence.webglRecovery.losses` 记录了两次可信事件，均在新画布上完成 WebGL2 直接绘制。局部采样无法证明整卡亮度均匀、整帧像素一致，也未验证真实 GPU 故障或系统窗口遮挡。
+
+**单独复测关闭开关。** 运行 `pnpm test tests/horizon-mask.chromium.spec.ts`。这项[离线 Chromium 测试](../tests/horizon-mask.chromium.spec.ts)找不到可执行文件时会跳过。它让编辑器保持焦点，先记录原生样式，再将 `data-ag-cs-composer` 从 `on` 切到 `off`。开启时应移除背景图并应用 8px 背景模糊，关闭时背景色、背景图和背景滤镜应恢复原值，焦点仍在编辑器。测试还分别检查输入卡浮层、启用壁纸和缺少底光宿主时不应用透光样式。
 
 ## v0.0.33 在 Harness 0.3.0-rc.2 上的验收标准
+
+[v0.0.33 安装结果](upstream-evidence/native-v0.0.33.json)列出受控输入和验证范围。打开应用页面前，在独立空白页生成并解码两段 VP8 视频。连续测试右键命令时，用键盘清空上一条草稿，并等待两个原生草稿标记清除。
 
 验收 [v0.0.33 的改动](releases/v0.0.33.md)时，沿用下节的隔离环境配置，安装候选包，另设 `v33` 测试目录和输出目录。三项浏览器检查分别运行 `node tests/native-browser-isolated.mjs`，每次附加下文中的一个参数。创意工坊检查单独设置 `PRISM_WALLPAPER_TEST_HOME` 和 `PRISM_WALLPAPER_OUTPUT`，运行 `pnpm run test:native:wallpaper`，使用端口 **5195**。
 
@@ -531,7 +614,7 @@ Escape 返回滑块且保留原生模型菜单、恢复默认后重载和 390px 
 
 同步更新 `package.json`、`src/theme/shared/prism-release.ts` 和语言描述中的版本。运行 `pnpm run pack:plugin`，核对归档清单、版本及 Harness 兼容范围。
 
-v0.0.31 的公开安装包必须命名为 `dsh-obsidian-prism-0.0.31.tgz`。核对下载地址并随包发布 `SHA256SUMS.txt`，保持已发布的版本标签和资产不变。
+按 `package.json` 中的版本号命名公开安装包：`dsh-obsidian-prism-<version>.tgz`。核对下载地址并随包发布 `SHA256SUMS.txt`，保持已发布的版本标签和资产不变。
 
 新增验收：`test:native:runtime` 验证原版增强/还原/冲突、焦点、上下文保护及不发送模型请求的可编辑重开摘要；`test:native:power` 验证模拟电池状态；`test:native:custom-css` 验证实际样式、热更新和冲突。`test:native:desktop-attachments` 在 Windows 独立桌面配置开启防抢焦点功能后运行真实资源管理器拖拽，覆盖八种组合及引用草稿的切换和整次重启恢复。不要与日常应用共用配置。
 

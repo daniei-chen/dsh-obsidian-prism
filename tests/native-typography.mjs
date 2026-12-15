@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
+import { waitForNativeSettingsBoot } from './fixtures/native-settings-click.mjs'
 import { revealDemonstrationChats } from './fixtures/native-navigation.mjs'
 
 const url = process.env.PRISM_PROBE_URL
@@ -78,9 +79,9 @@ async function restore(payload) {
 }
 try {
   await page.goto(url, { waitUntil: 'domcontentloaded' })
-  await page.locator('[data-sidebar-root]').waitFor()
+  await waitForNativeSettingsBoot(page)
   await revealDemonstrationChats(page)
-  await page.locator('[data-row-key^="session:"]').filter({ hasText: /RC8/ }).first().click()
+  await page.locator('[data-row-key^="session:"]:visible, [data-prism-org-session]:visible').filter({ hasText: /RC8/ }).first().click()
   original = await backup()
   await restore({ settings: { chatFont: 'default', codeFont: 'default', language: 'auto',
     ambientIntensity:'100', darkAuraStyle:'prism', palette:'host', accentTone:'follow', motionLevel:'standard', performanceMode:'quality', userBubbleStyle:'aura', permissionIconTone:'duotone', customCss:'off' },
@@ -353,6 +354,7 @@ try {
   assert.equal(exported.nativeAppearance.fontSizes.text, 16)
   await close()
   await page.reload({ waitUntil: 'domcontentloaded' })
+  await waitForNativeSettingsBoot(page)
   await settings()
   assert.equal(await dialog.locator('[data-prism-native-font="text"]').inputValue(), 'inter')
   assert.equal(await dialog.locator('[data-prism-native-font="terminal"]').inputValue(), 'custom')
@@ -375,6 +377,26 @@ try {
   await close()
   await page.waitForFunction(() => getComputedStyle(document.body).getPropertyValue('--dsh-font-family-terminal').includes('Courier New'))
   checks.push('original upstream font-only configuration imports through the native API and a backup restores exact native appearance')
+  const beforeDock = await backup()
+  await close()
+  assert.equal(beforeDock.settings.palette, 'host')
+  const checkPaletteImport = async (payload, expected) => {
+    await saved(() => restore(payload), 'palette')
+    await close()
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await waitForNativeSettingsBoot(page)
+    await page.waitForFunction(value => document.documentElement.getAttribute('data-ag-cs-palette') === value, expected)
+    await settings('appearance')
+    await dialog.locator(`[data-prism-palette-opt="${expected}"][aria-pressed="true"]`).waitFor()
+    const current = await backup()
+    await close()
+    assert.deepEqual(current.nativeAppearance, beforeDock.nativeAppearance)
+    assert.deepEqual(current.settings, { ...beforeDock.settings, palette: expected })
+  }
+  // beta.10 test/prism-dock-export-config.test.mjs clipboard payload.
+  await checkPaletteImport({ version: 1, exportedAt: '2026-12-06T09:00:00.000Z', config: { palette: 'warm' } }, 'warm')
+  await checkPaletteImport({ settings: { palette: beforeDock.settings.palette } }, beforeDock.settings.palette)
+  checks.push('Dock beta.10 import switches Host to Warm and a palette-only restore returns to Host across reloads, preserving native appearance and all other Prism preferences.')
   await restore(original)
   await close()
   assert.deepEqual(errors, [])

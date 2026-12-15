@@ -17,6 +17,9 @@
   box-shadow: 0 10px 26px #0f172a18;
   font-size: 12px;
 }
+.prism-wallpaper-theme-toast:is(:hover, :focus-within) {
+  border-color: #1c64cb;
+}
 .prism-wallpaper-theme-toast button {
   flex: none;
   border: 0;
@@ -26,5 +29,6 @@
   color: white;
   cursor: pointer;
 }
+.prism-wallpaper-theme-toast button:enabled:hover { background: #1c54af; }
 .prism-wallpaper-theme-toast button:focus-visible { outline: 2px solid #1c64cb; outline-offset: 2px; }
 .prism-wallpaper-theme-toast button:disabled { opacity: .65; cursor: default; }

@@ -81,6 +81,15 @@ export const RUNTIME_REVIEW_DOCUMENTS = [
   'dock-shell-runtime-review',
   'dock-host-trigger-runtime-review',
   'dock-ui-kit-runtime-review',
+  'dock-bridges-runtime-review',
+  'dock-i18n-runtime-review',
+  'dock-i18n-v2-runtime-review',
+  'dock-system-runtime-review',
+  'wallpaper-media-i18n-runtime-review',
+  'dock-tokens-runtime-review',
+  'wallpaper-settings-ui-runtime-review',
+  'wallpaper-actions-helper-runtime-review',
+  'overlay-scrollbar-clip-runtime-review',
 ]
 // This is an explicit evidence allowlist, independent of channel/requirement status.
 export const REVIEW_DOCUMENTS = [

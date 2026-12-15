@@ -131,6 +131,19 @@ html[data-ag-cs-style][data-ag-prism-native][data-ag-prism-wallpaper="on"] [data
   background-color: color-mix(in srgb, var(--prism-native-main-surface, var(--dsw-alias-bg-base)) var(--ag-prism-wp-conv-scrim, 0%), transparent);
 }
 html[data-ag-cs-style][data-ag-prism-native] [data-prism-conversation-surface] > .ag-prism-wallpaper-root { position: absolute; }
+/* Let the lower horizon reach the composer itself. The card retains almost all
+   of its native surface color for text contrast, while a small transparent
+   fraction reveals the glow that would otherwise stop sharply at its border. */
+html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-composer="on"]:not([data-ag-prism-wallpaper="on"])
+  [data-prism-conversation-surface]:has(> .ag-cs-conv-aura-host)
+  [data-conversation-content][data-content-phase="active"] [data-conversation-scroll]:not(:has([data-conversation-composer-overlay]))
+  > [data-composer-seat] [data-composer-card] {
+  /* The upstream sheen is nearly opaque in light mode. Remove it here so the
+     translucent surface can actually reveal the live horizon below. */
+  background-color: color-mix(in srgb, var(--ag-cs-composer-bg, var(--dsw-specific-input-major)) 78%, transparent) !important;
+  background-image: none !important;
+  backdrop-filter: blur(8px) !important;
+}
 html[data-ag-cs-style][data-ag-prism-native] [data-chat-flow-kind="context"],
 html[data-ag-cs-style][data-ag-prism-native] [data-process-activity="context"],
 html[data-ag-cs-style][data-ag-prism-native] [data-chat-running] > span[aria-hidden="true"] { display: none; }

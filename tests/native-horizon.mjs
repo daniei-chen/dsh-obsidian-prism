@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
+import { clickNativePrismSettings, waitForNativeSettingsBoot } from './fixtures/native-settings-click.mjs'
 import { revealDemonstrationChats } from './fixtures/native-navigation.mjs'
 
 const url = new URL(process.env.PRISM_PROBE_URL)
@@ -41,8 +42,13 @@ async function config() {
     await page.getByRole('button', { name: '账号菜单', exact: true }).click()
     await page.getByRole('menuitem', { name: '设置', exact: true }).click()
   }
-  await dialog.getByRole('button', { name: 'Prism 主题', exact: true }).click()
-  await dialog.locator('[data-prism-tab="config"]').click()
+  const configTab = dialog.locator('[data-prism-tab="config"]')
+  if (!await configTab.isVisible()) {
+    const click = await clickNativePrismSettings(page, dialog)
+    evidence.settingsClick ??= click
+  }
+  if (await configTab.getAttribute('aria-selected') !== 'true') await configTab.press('Enter')
+  await dialog.locator('[data-prism-tab="config"][aria-selected="true"]').waitFor()
 }
 async function read() {
   await config()
@@ -65,9 +71,14 @@ async function pixels(label, { page, seat, input, glow } = main, hide = '.ag-cs-
   assert.ok(Math.abs(box.y + box.height - height) < 2 && box.width > width / 2)
   const card = await seat.locator('[data-composer-card]:visible').first().boundingBox()
   const left = card.x - clip.x, right = left + card.width
+  const top = card.y - clip.y
   assert.ok(left > 64 && clip.width - right > 64 && height - card.y - card.height > 12)
-  // The native card can be asymmetric after a resize. Stay outside its shadow.
-  const samples = [[left / 2, 48], [(right + clip.width) / 2, 48], [(left + right) / 2, 8]]
+  // The native card can be asymmetric after a resize. Keep three samples
+  // outside its shadow and one in its empty lower editor band: the live aura
+  // should softly reach the composer instead of ending at an opaque border.
+  const cardCenterX = (left + right) / 2
+  const cardGlowBottom = height - (card.y + card.height * 0.62)
+  const samples = [[left / 2, 48], [(right + clip.width) / 2, 48], [cardCenterX, 8], [cardCenterX, cardGlowBottom]]
   const on = await page.screenshot({ clip, path: join(output, label + '.png') })
   // This temporary style is confined to the negative control screenshot.
   const control = await page.addStyleTag({ content: `${hide} { visibility:hidden !important; }` })
@@ -95,7 +106,87 @@ async function pixels(label, { page, seat, input, glow } = main, hide = '.ag-cs-
     return avg[0].map((rgb, i) => Math.max(...rgb.map((v, c) => Math.abs(v - avg[1][i][c]))))
   }, { shots: [on, off].map(bytes => bytes.toString('base64')), samples })
   evidence.pixels[label] = delta
-  assert.ok(delta.every(d => d >= 5), `${label} must visibly change left, right and bottom pixels: ${delta}`)
+  assert.ok(delta.slice(0, 3).every(d => d >= 5), `${label} must visibly change left, right and bottom pixels: ${delta}`)
+  assert.ok(delta[3] >= 2, `${label} must softly reveal the horizon inside the translucent composer: ${delta}`)
+  // Dense spatial control: compare the actual compositor with the same frame
+  // with only its live aura hidden. The grid catches broad flat strips or gaps
+  // that four hand-picked patches cannot see.
+  const field = await page.evaluate(async ({ shots, card }) => {
+    const images = await Promise.all(shots.map(source => new Promise((resolve, reject) => {
+      const image = new Image()
+      image.onload = () => resolve(image)
+      image.onerror = reject
+      image.src = 'data:image/png;base64,' + source
+    })))
+    const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true })
+    canvas.width = images[0].width; canvas.height = images[0].height
+    const buffers = images.map(image => { ctx.drawImage(image, 0, 0); return ctx.getImageData(0, 0, canvas.width, canvas.height).data })
+    const xs = Array.from({ length: 17 }, (_, i) => .05 + i * .9 / 16), ys = [.18, .34, .5, .66, .82]
+    const rows = ys.map(fy => xs.map(fx => {
+      const x0 = Math.round(card.x + card.width * fx - 5), y0 = Math.round(card.y + card.height * fy - 4)
+      let total = 0
+      for (let y = y0; y < y0 + 9; y++) for (let x = x0; x < x0 + 11; x++) {
+        const offset = (y * canvas.width + x) * 4
+        total += Math.abs(buffers[0][offset] - buffers[1][offset])
+          + Math.abs(buffers[0][offset + 1] - buffers[1][offset + 1])
+          + Math.abs(buffers[0][offset + 2] - buffers[1][offset + 2])
+      }
+      return Math.round(total / (11 * 9 * 3) * 100) / 100
+    }))
+    return rows
+  }, { shots: [on, off].map(bytes => bytes.toString('base64')), card: { x: left, y: top, width: card.width, height: card.height } })
+  // A cursor blink or an updating toolbar label cannot light a whole column.
+  const columnMedians = Array.from({ length: 17 }, (_, i) => field.map(row => row[i]).sort((a, b) => a - b)[2])
+  const active = columnMedians.map(value => value >= 0.65)
+  let longestGap = 0, gap = 0
+  for (const visible of active) { gap = visible ? 0 : gap + 1; longestGap = Math.max(longestGap, gap) }
+  evidence.composerField ??= {}
+  evidence.composerField[label] = { rows: field, columnMedians, activeColumns: active.filter(Boolean).length, longestGap }
+  assert.ok(active.filter(Boolean).length >= 14 && longestGap <= 2,
+    `${label} must keep the aura continuous across the composer width: ${JSON.stringify(evidence.composerField[label])}`)
+}
+// Supply only the rc.2 panel markup. The real installed controller must
+// notice CSS-only visibility changes and clean up any moved canvas itself.
+async function checkFullscreenRecovery() {
+  const panel = await page.evaluateHandle(() => {
+    const session = document.querySelector('[data-conversation-content][data-content-phase="active"]')
+      ?.getAttribute('data-conversation-session')
+    if (!session) throw new Error('Missing active conversation')
+    const panel = document.createElement('section')
+    panel.dataset.sidebarRightPanel = 'fullscreen'
+    panel.dataset.sidebarRightOpen = ''
+    panel.dataset.sidebarRightSession = session
+    const tab = document.createElement('div')
+    tab.style.display = 'none'
+    const frame = document.createElement('iframe')
+    frame.dataset.sidebarBrowserFrame = 'iframe'
+    tab.append(frame)
+    panel.append(tab)
+    document.body.append(panel)
+    return panel
+  })
+  try {
+    await page.evaluate(async panel => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      // Reparent the connected canvas at exactly the same time as opening the tab.
+      const canvas = document.querySelector('.ag-cs-conv-aura-host .ag-cs-conv-glow')
+      if (!canvas) throw new Error('Inactive browser tab must preserve the aura')
+      document.body.append(canvas)
+      panel.firstElementChild.style.display = 'block'
+    }, panel)
+    await glow.waitFor({ state: 'detached' })
+    assert.equal(await page.locator('.ag-cs-conv-glow').count(), 0, 'Moved backing canvas must also retire')
+    await panel.evaluate(el => { el.firstElementChild.style.display = 'none' })
+    await glow.locator('.ag-cs-conv-glow').first().waitFor({ state: 'visible' })
+    await page.waitForTimeout(1100)
+    assert.equal(await page.locator('.ag-cs-conv-glow').count(), 1)
+    await pixels('browser-hidden')
+    evidence.fullscreen = { controlledPanel: true, retiredCanvasesRemaining: 0, restoredCanvases: 1 }
+    checks.push('Controlled rc.2 fullscreen browser tab retires the moved canvas and CSS-only hiding restores a single painted horizon')
+  } finally {
+    await panel.evaluate(el => el.remove())
+    await panel.dispose()
+  }
 }
 async function checkRim() {
   const card = seat.locator('[data-composer-card]:visible').first()
@@ -186,7 +277,7 @@ async function checkDirectLoss() {
     probe = await horizonPage(context)
     const { page, chats } = probe
     await page.goto(url.href, { waitUntil: 'domcontentloaded' })
-    await page.locator('[data-sidebar-root]').waitFor()
+    await waitForNativeSettingsBoot(page)
     await page.locator('html[data-ag-cs-perf-mode="performance"]').waitFor({ state: 'attached' })
     recovery.environment = await page.evaluate(() => ({
       mode: document.documentElement.dataset.agCsPerfMode,
@@ -252,11 +343,11 @@ async function checkDirectLoss() {
 let original
 try {
   await page.goto(url.href, { waitUntil: 'domcontentloaded' })
-  await page.locator('[data-sidebar-root]').waitFor()
+  await waitForNativeSettingsBoot(page)
   evidence.harness = await page.evaluate(() => window.__DSH_BOOT__?.release?.version)
   original = await read()
   assert.ok(original)
-  const options = { enabled: true, convRipple: 'off', ambientIntensity: '100', performanceMode: 'quality', batterySaver: 'off', mascot: 'quad-minis' }
+  const options = { enabled: true, composerRestyle: true, convRipple: 'off', ambientIntensity: '100', performanceMode: 'quality', batterySaver: 'off', mascot: 'quad-minis' }
   await apply({ ...options, motionLevel: 'standard' })
   await page.locator('[data-sidebar-new-session]').first().click()
   await page.locator('[data-phase="hero"]').waitFor({ state: 'visible' })
@@ -282,6 +373,8 @@ try {
     await pixels('reattached')
     checks.push('Controlled removal of the live canvas recovers the same painted node without navigation or resize')
   } finally { await detached.dispose() }
+
+  await checkFullscreenRecovery()
 
   const before = await seat.boundingBox()
   assert.equal((await input.innerText()).trim(), '')

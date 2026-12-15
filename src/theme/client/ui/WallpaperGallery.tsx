@@ -4,6 +4,7 @@ import type { WallpaperWorkshopFilter, WallpaperWorkshopItem } from '../../share
 import { buildPrismApiUrl, callPrismApi } from '../runtime/prism-api.ts'
 import { createWallpaperThumbnailPool } from '../runtime/wallpaper-thumbnail-pool.ts'
 import { GALLERY_FILTER_COPY, galleryMatcher, matchesWorkshopSource, recentTitle, type WallpaperGallerySource } from './wallpaper-gallery-filter.ts'
+import { WALLPAPER_GALLERY_RESTORED_COPY } from './wallpaper-gallery-copy.ts'
 import { WORKSHOP_COPY } from './wallpaper-workshop-copy.ts'
 import { WallpaperSceneProperties } from './WallpaperSceneProperties.tsx'
 import css from './PrismSettings.module.css'
@@ -117,6 +118,36 @@ export function WallpaperGallery({
   const [workshopBusy, setWorkshopBusy] = useState(false)
   const [workshopFailed, setWorkshopFailed] = useState(false)
   const request = useRef<AbortController | undefined>(undefined)
+  const [restoreNoticeGeneration, setRestoreNoticeGeneration] = useState(0)
+  const pendingRestore = useRef<{ token: string; id: string; wasRecent: boolean } | undefined>(undefined)
+  const restoreNoticeTimer = useRef<ReturnType<typeof window.setTimeout> | undefined>(undefined)
+  const restoreNoticeSequence = useRef(0)
+  useEffect(() => {
+    const pending = pendingRestore.current
+    if (pending === undefined || undo?.token === pending.token) return
+    if (undo !== undefined) {
+      pendingRestore.current = undefined
+      return
+    }
+    const restored = library.recent.some(item => item.id === pending.id)
+    pendingRestore.current = undefined
+    if (pending.wasRecent || !restored) return
+
+    if (restoreNoticeTimer.current !== undefined) window.clearTimeout(restoreNoticeTimer.current)
+    const sequence = ++restoreNoticeSequence.current
+    setRestoreNoticeGeneration(sequence)
+    restoreNoticeTimer.current = window.setTimeout(() => {
+      if (restoreNoticeSequence.current !== sequence) return
+      setRestoreNoticeGeneration(0)
+      restoreNoticeTimer.current = undefined
+    }, 6_000)
+  }, [library.recent, undo])
+  useEffect(() => () => {
+    restoreNoticeSequence.current++
+    if (restoreNoticeTimer.current !== undefined) window.clearTimeout(restoreNoticeTimer.current)
+    restoreNoticeTimer.current = undefined
+    pendingRestore.current = undefined
+  }, [])
   const [thumbnailPool] = useState(createWallpaperThumbnailPool)
   const fetchWorkshop = useCallback((action: 'get-steam' | 'detect-steam' | 'scan-steam', root: string) => {
     request.current?.abort()
@@ -346,6 +377,16 @@ export function WallpaperGallery({
         resetSearch()
       }}>{clearFilters}</button>
     </div>}
-    {undo !== undefined && <div className={css.wallpaperGalleryUndo} role="status"><span>{removed}</span><button type="button" className={css.actionBtn} onClick={() => onRestoreRecent(undo.token)}>{copy.undo}</button></div>}
+    {undo !== undefined && <div className={css.wallpaperGalleryUndo} role="status" data-prism-wallpaper-gallery-undo=""><span>{removed}</span><button type="button" className={css.actionBtn} onClick={() => {
+      pendingRestore.current = {
+        token: undo.token,
+        id: undo.id,
+        wasRecent: library.recent.some(item => item.id === undo.id),
+      }
+      onRestoreRecent(undo.token)
+    }}>{copy.undo}</button></div>}
+    {restoreNoticeGeneration !== 0 && <div className={css.wallpaperGalleryUndo} role="status" data-prism-wallpaper-gallery-restored="">
+      {WALLPAPER_GALLERY_RESTORED_COPY[locale] ?? WALLPAPER_GALLERY_RESTORED_COPY.en}
+    </div>}
   </div>
 }

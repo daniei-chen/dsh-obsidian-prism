@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
+import { clickNativePrismSettings, waitForNativeSettingsBoot } from './fixtures/native-settings-click.mjs'
 
 const url = new URL(process.env.PRISM_PROBE_URL)
 assert.equal(url.origin, 'http://127.0.0.1:5193')
@@ -99,7 +100,7 @@ try {
   })
   await page.route(u => u.origin === url.origin && /^\/api\/pluginManager\/(installBundle|updateBundle|removeBundle)$|^\/prism-api\/update\/install$/.test(u.pathname), route => route.abort())
   await page.goto(url.href, { waitUntil: 'domcontentloaded' })
-  await page.locator('[data-sidebar-root]').waitFor()
+  await waitForNativeSettingsBoot(page)
   evidence.hostVersion = await page.evaluate(() => window.__DSH_BOOT__?.release?.version)
   assert.ok(['0.3.0-rc.1', '0.3.0-rc.2'].includes(evidence.hostVersion), `Unexpected Harness version: ${evidence.hostVersion}`)
   await page.locator('html[data-ag-prism-native]').waitFor({ state: 'attached' })
@@ -128,7 +129,7 @@ try {
   checks.push(`${evidence.hostVersion} Inspector launcher markup is hidden with and without unread count; unrelated menu launcher stays visible`)
   await page.getByRole('button', { name: '账号菜单', exact: true }).click()
   await page.getByRole('menuitem', { name: '设置', exact: true }).click()
-  await dialog.getByRole('button', { name: 'Prism 主题', exact: true }).click()
+  evidence.settingsClick = await clickNativePrismSettings(page, dialog)
   await card.waitFor()
   assert.equal(await card.locator('[data-prism-release]').innerText(), `v${version}`)
   evidence.entryStatus = await settled()

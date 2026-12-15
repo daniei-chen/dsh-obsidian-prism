@@ -442,6 +442,30 @@ describe('native conversation WebGL2 to Worker handoff', () => {
     expect(direct.paint).toHaveReturnedWith(true)
   })
 
+  it('removes a moved canvas when suppression wins the race with repair and a Worker upgrade', () => {
+    const conversation = mountConversation()
+    const { controller, seat, direct, worker, firstFrame, fail } = stageUpgrade(conversation)
+    const other = document.body.appendChild(document.createElement('aside'))
+    const unrelated = other.appendChild(document.createElement('canvas'))
+    other.append(direct.canvas)
+    conversation.settings.enabled = false
+    controller.sync()
+    expect(direct.glow.dispose).toHaveBeenCalledOnce()
+    expect(worker.glow.dispose).toHaveBeenCalledOnce()
+    expect(document.querySelectorAll('.ag-cs-conv-glow')).toHaveLength(0)
+    expect(unrelated.isConnected).toBe(true)
+
+    conversation.settings.enabled = true
+    controller.sync()
+    firstFrame()
+    fail()
+    expect(document.querySelectorAll('.ag-cs-conv-glow')).toHaveLength(1)
+    expect(seat.querySelector('canvas')).toBe(controller.getInstance().canvas)
+    other.append(controller.getInstance().canvas)
+    controller.unmount()
+    expect([...other.children]).toEqual([unrelated])
+  })
+
   it('disposes both canvases on unmount and ignores late frame and failure callbacks', () => {
     const { controller, seat, mounts, direct, worker, firstFrame, fail } = stageUpgrade()
     controller.unmount()

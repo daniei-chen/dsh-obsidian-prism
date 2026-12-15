@@ -9,6 +9,7 @@ import { wallpaperOpticalPresetPatch } from '../../shared/wallpaper-optical-pres
 
 type Config = Record<string, unknown>
 type WallpaperCommand = { command?: string; preset?: string; index?: number }
+const THEME_EDIT_PREPARE_MS = 15_000
 export interface WallpaperHudOptions {
   doc: Document
   win: Window
@@ -26,6 +27,7 @@ export class WallpaperHudController {
   private confirmed: Config
   private preview: Config
   private destroyed = false
+  private readonly lifetime = new AbortController()
   private editSequence = 0
   private pending = new Map<number, Config>()
   private peek = false
@@ -141,16 +143,17 @@ export class WallpaperHudController {
 
   private notify(): void { for (const listener of this.listeners) listener(this.getState()) }
 
-  private async persist(patch: Config, expectedRevision?: string, stillWanted = () => true, resetRecipeKey?: string): Promise<Config> {
+  private async persist(patch: Config, expectedRevision?: string, beginWrite = () => true, resetRecipeKey?: string): Promise<Config> {
     const { lane, doc } = this.options
     const baseline = lane.revisions.captureServiceRevision('wallpaper')
     const edit = ++this.editSequence
     if (expectedRevision === undefined) this.pending.set(edit, patch)
     const mutationId = this.options.win.crypto.randomUUID()
     let result: Config = { ok: false }
+    let conflict = false
     try {
       await lane.run(async signal => {
-        if (!stillWanted()) return
+        if (!beginWrite()) return
         const rebased = lane.revisions.beginServiceWrite('wallpaper', baseline)
         const response = await callPrismApi<Config>('/prism-api/wallpaper/rpc', { doc, signal,
           body: { action: 'set-config', params: { ...patch, mutationId, expectedRevision: expectedRevision ?? rebased,
@@ -158,6 +161,7 @@ export class WallpaperHudController {
         if (signal.aborted) return
         if (response.ok !== true) {
           if (response.code === 'settings-conflict') {
+            conflict = true
             lane.revisions.conflictServiceWrite('wallpaper', response.revision as string)
             this.configure(response); this.options.confirm(response)
           }
@@ -169,8 +173,11 @@ export class WallpaperHudController {
         this.options.confirm(response)
         result = { ok: true, config: this.getState(), revision: response.revision }
       }, ['wallpaper'])
-    } catch {
+    } catch (error) {
       this.pending.delete(edit)
+      // The conflict response already supplied the current state. A guarded
+      // theme edit has no optimistic preview to roll back or retry.
+      if (expectedRevision !== undefined && conflict) return result
       // A lost response may follow a durable write. Re-read before restoring the visible state.
       await lane.run(async signal => {
         try {
@@ -189,6 +196,7 @@ export class WallpaperHudController {
         for (const pending of this.pending.values()) Object.assign(this.preview, pending)
         this.options.preview(this.preview)
         this.notify()
+        if (expectedRevision !== undefined) throw error
         result = { ok: false, error: this.options.errorText() }
       }
     }
@@ -196,9 +204,11 @@ export class WallpaperHudController {
     return result
   }
 
-  private async refresh(): Promise<void> {
+  private async refresh(preparation?: AbortSignal): Promise<void> {
     const { lane, doc } = this.options
-    await lane.run(async signal => {
+    await lane.run(async lifetime => {
+      const signal = preparation ? AbortSignal.any([lifetime, preparation]) : lifetime
+      if (signal.aborted) return
       const read = lane.revisions.beginServiceRead('wallpaper')
       const state = await callPrismApi<Config>('/prism-api/wallpaper/rpc', { doc, signal, body: { action: 'get-config' } })
       if (this.destroyed || signal.aborted) return
@@ -232,13 +242,38 @@ export class WallpaperHudController {
 
   /** Theme actions apply only to the exact wallpaper state that authorized them. */
   async editIf(build: (state: Config) => Config | undefined, stillWanted: () => boolean): Promise<string | undefined> {
-    await this.refresh()
     if (this.destroyed || !stillWanted()) return undefined
-    const revision = this.confirmed.revision
-    const patch = build(this.confirmed)
-    if (typeof revision !== 'string' || !revision || !patch) return undefined
-    const result = await this.persist(patch, revision, stillWanted)
-    return result.ok === true && typeof result.revision === 'string' ? result.revision : undefined
+    // Bound both queue waits and the read. Once dispatched, a write may already
+    // be durable, so it must keep its original receipt and reconciliation path.
+    const deadline = new AbortController()
+    const signal = AbortSignal.any([this.lifetime.signal, deadline.signal])
+    const stop = Promise.withResolvers<never>()
+    const cancelDeadline = () => stop.reject(deadline.signal.reason)
+    const cancelLifetime = () => stop.reject(this.lifetime.signal.reason)
+    deadline.signal.addEventListener('abort', cancelDeadline, { once: true })
+    this.lifetime.signal.addEventListener('abort', cancelLifetime, { once: true })
+    const timer = setTimeout(() => deadline.abort(new DOMException(this.options.errorText(), 'TimeoutError')), THEME_EDIT_PREPARE_MS)
+    const beginWrite = () => {
+      clearTimeout(timer)
+      deadline.signal.removeEventListener('abort', cancelDeadline)
+      return !signal.aborted && stillWanted()
+    }
+    try {
+      await Promise.race([this.refresh(signal), stop.promise])
+      if (signal.aborted || !stillWanted()) return undefined
+      const revision = this.confirmed.revision
+      const patch = build(this.confirmed)
+      if (typeof revision !== 'string' || !revision || !patch) return undefined
+      const result = await Promise.race([this.persist(patch, revision, beginWrite), stop.promise])
+      return result.ok === true && typeof result.revision === 'string' ? result.revision : undefined
+    } catch (error) {
+      if (this.lifetime.signal.aborted) return undefined
+      throw error
+    } finally {
+      clearTimeout(timer)
+      deadline.signal.removeEventListener('abort', cancelDeadline)
+      this.lifetime.signal.removeEventListener('abort', cancelLifetime)
+    }
   }
 
   private readonly telemetry = (): void => this.notify()
@@ -252,6 +287,7 @@ export class WallpaperHudController {
   destroy(): void {
     if (this.destroyed) return
     this.destroyed = true
+    this.lifetime.abort()
     this.hud.destroy()
     this.setPeek(false)
     this.options.win.removeEventListener('dsh:prism:wallpaper-curator', this.telemetry)

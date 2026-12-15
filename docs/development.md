@@ -1,8 +1,91 @@
 # Plugin development
 
-[v0.0.33 installed results](upstream-evidence/native-v0.0.33.json) include the controlled inputs and limits. Generate and decode the VP8 clips in a blank context before opening the application. For consecutive command checks, clear the previous draft via keyboard and wait for both native draft indicators to clear.
+[v0.0.34 installed results](upstream-evidence/native-v0.0.34.json) record 12 passing Horizon checks (`horizon3-horizon`) and two passing checks in the focused wallpaper run (`horizon3-drag`) on Harness 0.3.0-rc.2. The latter covers startup import and one mouse drag.
+
+## Retest settings in v0.0.34
+
+Use these criteria to retest the [settings changes](adaptation.md).
+
+**Without a Host**, run the focused tests from the repository root. If you set `PRISM_TEST_TMP`, use a directory outside all Git repositories for test files and wallpaper media.
+
+```sh
+pnpm test tests/wallpaper-opacity-slider.client.spec.tsx tests/settings-concurrency.client.spec.tsx tests/wallpaper-theme-pause.client.spec.ts tests/appearance-search.client.spec.tsx
+pnpm test tests/dock-config-import.client.spec.ts tests/runtime-settings-copy.client.spec.tsx
+pnpm test tests/release-card-copy.client.spec.ts tests/release-card.client.spec.tsx
+```
+
+- **Opacity and restore.** Check that returning the slider to its starting value or unmounting during a drag discards the preview. A conflicting save in another window must leave the draft available for review. For the six-second Restore notification, overlap hover and keyboard focus, then release them in either order. Only the last exit should resume the remaining time (minimum 800 ms). A pending restore or a replaced notification must not restart its timer.
+- **Import.** Compare a bare `{"config":{"palette":"warm"}}` with a Dock export that also includes `version: 1` and an ISO `exportedAt` timestamp. Reject mixed `config` and `settings` roots and inputs without usable preferences.
+- **Nine languages.** Check that Enable preserves the literal profile name and Undo specifies deactivation or deletion. With context guard on, switching languages must leave the auto-compact threshold unchanged. With the guard off, the selector should be hidden. On the update card, distinguish check and install progress, show the restart prompt only when required and match recovery advice to the failed step. Diagnostic URLs should remain redacted.
+
+**Installed candidate.** Use Playwright Chromium and a stopped, disposable Harness 0.3.0-rc.2 home under `.artifacts/`. Install the candidate in `profiles/web` with `lib/*.js` matching the local build byte for byte. Use a Chinese UI, enable `ui-sidebar-browser` and the native terminal, disable auto-update and allow only the synthetic provider at `http://127.0.0.1:5192`. Seed at least two saved synthetic chats with titles starting with `RC8 原生会话验收`. The first needs a transcript and an editable composer with an empty draft. Do not submit prompts. Adjust the paths below to the same Harness installation and your test home. Run the checks serially because each runner starts and stops its own Host on port 5193 for browser checks or 5195 for wallpaper. Keep fresh output outside the profile.
+
+**Startup.** On rc.2, the initial session list can replace a settings dialog opened as soon as the sidebar appears. The settings search, typography, update, sidebar FLIP, Horizon and ripple Worker tests use [`waitForNativeSettingsBoot`](../tests/fixtures/native-settings-click.mjs). Under `[data-sidebar-root]` it waits for a native `[data-row-key^="session:"]` or Prism `[data-prism-org-session]` row matching `RC8`, `Prism queue fixture` or `Prism · 原生对话与工作区`, then for `[data-composer-card]`. Both waits check DOM attachment, so a hidden row qualifies. If the wait times out, check the seeded chats first.
+
+```powershell
+$prismInstall = 'C:/Program Files/DeepSeek Harness'
+$env:PRISM_DESKTOP_EXECUTABLE = "$prismInstall/DeepSeek Harness.exe"
+$env:PRISM_DESKTOP_CLI = "$prismInstall/resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js"
+$env:PRISM_BROWSER_TEST_HOME = '.artifacts/v34-synthetic'
+$prismRun = ".artifacts/v34-$(Get-Date -Format yyyyMMdd-HHmmss)"
+foreach ($prismFlag in '--settings-search','--typography') {
+  $env:PRISM_BROWSER_OUTPUT = Join-Path $prismRun $prismFlag.Substring(2)
+  node tests/native-browser-isolated.mjs $prismFlag
+  if ($LASTEXITCODE -ne 0) { throw "Failed: $prismFlag" }
+}
+$env:PRISM_WALLPAPER_TEST_HOME = $env:PRISM_BROWSER_TEST_HOME
+$env:PRISM_WALLPAPER_OUTPUT = Join-Path $prismRun 'opacity-drag'
+node tests/native-wallpaper.mjs --opacity-drag
+if ($LASTEXITCODE -ne 0) { throw 'Failed: opacity-drag' }
+```
+
+Check that `errors` is empty in each output directory’s `result.json`, then review the evidence for each run.
+
+- **`--settings-search`** In `settings-search.json`, `evidence.modifiedPair` should read `开启 → 关闭` for `seasonalTouches` and `modifiedTheme` should read `跟随系统 → 深色`. At 390 × 844 the comparison and reset button must fit. Expect `themeSearchWrites: 0`, `themeResetWrites: 1`, an unchanged palette and `settingsRestored: true`. Check `themeRestored` against the original native preference.
+- **`--typography`** In `native-typography.json`, check the Dock import entry in `checks`. Reload after import and again after restoring the palette. Expect `host → warm → host`. The exported native appearance and all other Prism settings must match the pre-import snapshot.
+- **`--opacity-drag`** In `result.json` → `evidence.opacityDrag`, the slider started at `0.74` and previewed `0.60 → 0.40 → 0.19` on the visible WebGL `CANVAS`. Each computed CSS opacity differed from the slider value by less than `0.001`. During the drag, `writesDuringDrag: 0` and the saved opacity and revision stayed unchanged. Release, blur and a further 350 ms produced just `releaseWrites: [0.19]`. Resetting the fixture was a separate edit: `restoreWrites: [0.74]`, `restored: 0.74`.
+
+The [drag test](../tests/native-wallpaper.mjs) checks layer styles and wallpaper `set-config` requests, not screenshot pixels or interrupted gestures. Use the focused slider and concurrency tests above for cancellation, keyboard input and conflicting saves. For Light-mode restore and stale revisions, run `pnpm run test:native:wallpaper` without the flag in a fresh output directory and inspect `evidence.lightThemePause`.
+
+### Verify the click that opens Prism settings
+
+With the same setup, run `node tests/native-browser-isolated.mjs --update-check` and `node tests/native-browser-isolated.mjs --sidebar-followup` separately. Give each run a fresh `PRISM_BROWSER_OUTPUT` and wait for it to exit before starting the next.
+
+- In `update-check.json`, inspect `evidence.settingsClick`. The separate `evidence.trustedClick` records the manual Check for updates action. In `evidence.catalogs`, distinguish a live `github` read from a `controlled-empty-catalog` fallback.
+- `--sidebar-followup` runs sidebar FLIP followed by the browser smoke test. Find the accepted `sidebar-flip` attempt in `port-followup.json` under `attempts`. Open `sidebar-flip.json` in that attempt’s directory and inspect every entry in `evidence.settingsClicks`.
+
+[`clickNativePrismSettings`](../tests/fixtures/native-settings-click.mjs) uses `elementFromPoint` to find a point on the `Prism 主题` or `Prism Theme` button even while the settings panel is moving. It then calls `page.mouse.click` once.
+
+For each record, check that `pointerdown` and `click` reached the same button and that it was the only visible button with that name in the dialog. Both events must have the same `buttonId`, with `expected` and `trusted` both `true` and `button` equal to `0`. Require `pointerdown.pointerType` to be `mouse`. Compare the two event positions with `point` and with each other. Each pair must differ by at most 1 CSS pixel on each axis.
+
+## Retest the conversation horizon in v0.0.34
+
+**Turn off Prism wallpaper before running `--horizon`.** Use an ordinary native chat with a live `.ag-cs-conv-aura-host` and no composer overlay. The [installed test](../tests/native-horizon.mjs) exports the original settings, then enables Faceted Composer Card (`composerRestyle`) before the first sample and keeps it on through WebGL recovery. No manual toggle is needed. The in-card glow and continuity thresholds apply only to the translucent card with this switch on. Switching it off restores the native surface.
+
+Reuse the stopped test home and local provider from the setup above. Give `PRISM_BROWSER_OUTPUT` a fresh directory under `.artifacts/` outside the profile. Wait for the other checks to exit, then run the wrapper from the repository root.
+
+```powershell
+$env:PRISM_BROWSER_OUTPUT = Join-Path $prismRun 'horizon'
+node tests/native-browser-isolated.mjs --horizon
+if ($LASTEXITCODE -ne 0) { throw 'Failed: horizon' }
+```
+
+The wrapper compares the installed `lib/*.js` with the local build byte for byte, starts the isolated Host on port 5193, then stops it and restores the profile patch on exit. The horizon test blocks prompt submission and verifies the restored Prism settings by exporting them again. In `horizon.json` and `result.json`, require empty `errors`, `evidence.blockedPrompts` equal to `0` and `evidence.settingsRestored` equal to `true`.
+
+- **Local pixels.** `evidence.pixels.<label>` lists four 32×6 patches in order. The first two lie outside the card on the left and right. The other two align with the card’s horizontal center, one 8 pixels above the viewport bottom and one inside the card at 62% of its height. Compare the rounded mean RGB channels with the glow visible and hidden. The largest absolute channel difference must be ≥5 in each of the first three patches and ≥2 inside the translucent card.
+- **Continuity across the card.** In `evidence.composerField.<label>`, each cell of the 5×17 grid averages absolute RGB differences over 11×9 pixels, rounded to two decimals. A column is active if the median of its five cells (`columnMedians`) is ≥0.65. Require `activeColumns` ≥14 and `longestGap` ≤2 consecutive inactive columns.
+
+**Recorded results.** The 12 checks produced 13 screenshot pairs. In-card differences ranged from 9 to 21. Every grid had 17 active columns and `longestGap: 0`. For `browser-hidden`, the test injected rc.2 fullscreen panel markup for the active session and moved the canvas out of its host as the browser tab became visible. The controller removed the moved canvas and restored one painted canvas after CSS alone hid the tab (`evidence.fullscreen`). This exercises the controller with simulated markup, not a live browser tab.
+
+Check both sets of measurements for the default composer, canvas reattachment, multiline input, the top, middle and bottom of a long scroll, recovery from occlusion, `subtle` motion and the wide viewport. The test simulates scroll content height and visibility replies. It uses viewports of 2048×1114, 1680×970 and 2560×1392. After switching back to `standard` motion, inspect `evidence.rim` for both pointer positions. In the top six rows of the rim canvas, the pointer side needs at least 16 colored pixels and at least twice as many as the opposite side.
+
+The regular control hides the whole aura host. The WebGL recovery control hides only the live canvas. Apply the same thresholds to `webgl-baseline`, `webgl-recovered-1` and `webgl-recovered-2`. In `performance` mode the test disabled `OffscreenCanvas` and canvas transfer, then forced two losses with `WEBGL_lose_context`. Both entries in `evidence.webglRecovery.losses` show a trusted event followed by a direct WebGL2 draw on a new canvas. Local samples cannot establish uniform brightness or full-frame pixel parity. Physical GPU faults and OS window occlusion were not tested.
+
+**Retest the off state separately.** Run `pnpm test tests/horizon-mask.chromium.spec.ts`. This [offline Chromium test](../tests/horizon-mask.chromium.spec.ts) skips if it cannot find a browser executable. It records the focused card’s native styles and switches `data-ag-cs-composer` from `on` to `off`. Expect no background image and an 8px backdrop blur while on. Switching off must restore the original background color, image and backdrop filter while keeping the editor focused. The fixture also checks that an overlay, active wallpaper or a missing aura host each excludes the translucent treatment.
 
 ## Acceptance criteria for v0.0.33 on Harness 0.3.0-rc.2
+
+[v0.0.33 installed results](upstream-evidence/native-v0.0.33.json) include the controlled inputs and limits. Generate and decode the VP8 clips in a blank context before opening the application. For consecutive command checks, clear the previous draft via keyboard and wait for both native draft indicators to clear.
 
 For the [v0.0.33 changes](releases/v0.0.33.md), follow the isolated setup below with the candidate package and fresh `v33` profile and output paths. Run the three browser checks separately with `node tests/native-browser-isolated.mjs` and the indicated flag. For Workshop, set `PRISM_WALLPAPER_TEST_HOME` and `PRISM_WALLPAPER_OUTPUT`, then run `pnpm run test:native:wallpaper` separately on port **5195**.
 
@@ -690,7 +773,7 @@ coordinate evidence stay in `.artifacts/companion-baseline`.
 
 Align the version in `package.json`, `src/theme/shared/prism-release.ts` and locale descriptions. Run `pnpm run pack:plugin` and verify the archive manifest, version and Harness engine range.
 
-Publish `dsh-obsidian-prism-0.0.31.tgz` with `SHA256SUMS.txt`. Verify the exact public download URL and preserve existing release tags and assets.
+Read the version from `package.json` and publish `dsh-obsidian-prism-<version>.tgz` with `SHA256SUMS.txt`. Verify the exact public download URL and preserve existing release tags and assets.
 
 Additional acceptance: `test:native:runtime` exercises original enhancement/restore/conflict, focus, context safeguards and editable clean-restart briefs without model requests; `test:native:power` uses deterministic battery signals; `test:native:custom-css` checks actual styling, hot reload and conflicts. `test:native:desktop-attachments` enables strict input focus and performs eight real Explorer OLE drops plus route/restart reference-draft recovery in an isolated Windows desktop profile. Never share its profile with the daily application.
 

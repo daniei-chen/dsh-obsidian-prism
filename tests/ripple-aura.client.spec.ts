@@ -101,7 +101,7 @@ describe('Feature #16: ASCII Matrix Ripple & 32% Conversation Horizon Aura', () 
     root.setAttribute('data-ag-cs-style', '1')
     root.setAttribute('data-ag-cs-motion', 'standard')
     document.body.innerHTML = '<main><div data-conversation-content data-content-phase="active"></div></main>'
-    const controller = new ConvAuraController(document, undefined, undefined, true)
+    const controller = new ConvAuraController(document, undefined, undefined, true, () => 'active')
     const canvas = () => document.querySelector('.ag-cs-conv-glow')
     try {
       controller.attach()
@@ -114,6 +114,33 @@ describe('Feature #16: ASCII Matrix Ripple & 32% Conversation Horizon Aura', () 
         await vi.advanceTimersByTimeAsync(50)
         expect(canvas()).not.toBeNull()
       }
+      const nativeBrowser = document.createElement('section')
+      nativeBrowser.setAttribute('data-sidebar-right-panel', 'fullscreen')
+      nativeBrowser.setAttribute('data-sidebar-right-open', '')
+      nativeBrowser.setAttribute('data-sidebar-right-session', 'active')
+      const browserTab = document.createElement('div')
+      browserTab.setAttribute('data-sidebar-right-tab', '')
+      const browserFrame = document.createElement('iframe')
+      browserTab.append(browserFrame)
+      nativeBrowser.append(browserTab)
+      document.body.append(nativeBrowser)
+      await vi.advanceTimersByTimeAsync(50)
+      expect(canvas()).not.toBeNull() // An unrelated preview iframe is not a browser tab.
+      browserFrame.setAttribute('data-sidebar-browser-frame', 'iframe')
+      await vi.advanceTimersByTimeAsync(50)
+      expect(canvas()).toBeNull()
+      browserTab.setAttribute('aria-hidden', 'true')
+      await vi.advanceTimersByTimeAsync(50)
+      expect(canvas()).not.toBeNull()
+      browserTab.removeAttribute('aria-hidden')
+      await vi.advanceTimersByTimeAsync(50)
+      expect(canvas()).toBeNull()
+      nativeBrowser.setAttribute('data-sidebar-right-session', 'other-session')
+      await vi.advanceTimersByTimeAsync(50)
+      expect(canvas()).not.toBeNull()
+      nativeBrowser.remove()
+      await vi.advanceTimersByTimeAsync(50)
+
       const first = canvas()
       expect(first).not.toBeNull()
       root.setAttribute('data-ag-cs-wallpaper', 'true')
@@ -135,6 +162,105 @@ describe('Feature #16: ASCII Matrix Ripple & 32% Conversation Horizon Aura', () 
     } finally {
       controller.destroy()
       for (const key of ['data-ag-cs-style', 'data-ag-cs-motion', 'data-ag-cs-wallpaper', 'data-prism-wallpaper-bottom-aura']) root.removeAttribute(key)
+    }
+  })
+
+  it.each([true, false])('tracks CSS visibility only along fullscreen browser paths (native=%s)', async native => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    const observe = vi.spyOn(MutationObserver.prototype, 'observe')
+    const root = document.documentElement
+    root.setAttribute('data-ag-cs-style', '1')
+    document.body.innerHTML = '<style>.hidden-tab { display: none }</style>' +
+      '<main data-phase="active" data-conversation-content data-content-phase="active" data-conversation-session="a"></main>' +
+      '<section data-sidebar-right-panel="fullscreen" data-sidebar-right-open data-sidebar-right-session="a">' +
+      '<div><iframe data-sidebar-browser-frame></iframe></div><aside></aside></section>'
+    const panel = document.querySelector('section')!
+    const frame = document.querySelector('iframe')!
+    const tab = frame.parentElement!
+    const controller = new ConvAuraController(document, undefined, undefined, native, () => 'a')
+    const check = async (mounted: boolean) => {
+      await vi.advanceTimersByTimeAsync(50)
+      expect(document.querySelectorAll('.ag-cs-conv-glow')).toHaveLength(mounted ? 1 : 0)
+    }
+    try {
+      controller.attach()
+      await check(false)
+      const sync = vi.spyOn(controller, 'syncState')
+      tab.classList.add('unrelated')
+      await check(false)
+      expect(sync).not.toHaveBeenCalled()
+      tab.classList.add('hidden-tab')
+      await check(true)
+      tab.classList.remove('hidden-tab')
+      await check(false)
+      frame.style.visibility = 'hidden'
+      await check(true)
+      frame.style.visibility = ''
+      await check(false)
+      panel.style.opacity = '0'
+      await check(true)
+      for (const [target, options] of observe.mock.calls) {
+        if (!options?.attributeFilter?.some(key => key === 'class' || key === 'style')) continue
+        expect([frame, tab, panel]).toContain(target)
+        expect(options.subtree).toBeFalsy()
+      }
+      panel.removeAttribute('data-sidebar-right-open')
+      await check(true)
+      sync.mockClear()
+      panel.style.opacity = '1'
+      await check(true)
+      expect(sync).not.toHaveBeenCalled()
+      panel.setAttribute('data-sidebar-right-open', '')
+      await check(false)
+      tab.classList.add('hidden-tab')
+      await check(true)
+    } finally {
+      controller.destroy()
+      root.removeAttribute('data-ag-cs-style')
+    }
+  })
+
+  it('reconciles native aura when the active session changes during its loading gap', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    const root = document.documentElement
+    root.setAttribute('data-ag-cs-style', '1')
+    root.setAttribute('data-ag-cs-motion', 'standard')
+    document.body.innerHTML = '<main data-prism-conversation-surface><div data-conversation-content data-content-phase="active" data-conversation-session="a"></div></main>' +
+      '<section data-sidebar-right-panel="fullscreen" data-sidebar-right-open data-sidebar-right-session="a">' +
+      '<iframe data-sidebar-browser-frame></iframe></section>'
+    let activeSession = 'a'
+    const controller = new ConvAuraController(document, undefined, undefined, true, () => activeSession)
+    try {
+      controller.attach()
+      await vi.advanceTimersByTimeAsync(50)
+      expect(controller.isMounted()).toBe(false)
+
+      const sync = vi.spyOn(controller, 'syncState')
+      controller.syncActiveSession() // Same-session model/effort notification.
+      expect(sync).not.toHaveBeenCalled()
+      activeSession = 'b'
+      controller.syncActiveSession() // The B view has not mounted yet.
+      expect(controller.isMounted()).toBe(true)
+      const canvas = document.querySelector('main .ag-cs-conv-glow')
+      expect(canvas).not.toBeNull()
+      const bSeat = document.createElement('main')
+      bSeat.setAttribute('data-prism-conversation-surface', '')
+      bSeat.innerHTML = '<div data-conversation-content data-content-phase="active" data-conversation-session="b"></div>'
+      document.body.append(bSeat)
+      await vi.advanceTimersByTimeAsync(50)
+      expect(bSeat.querySelector('.ag-cs-conv-glow')).toBe(canvas)
+      expect(document.querySelectorAll('.ag-cs-conv-glow')).toHaveLength(1)
+
+      activeSession = 'a'
+      controller.syncActiveSession()
+      expect(controller.isMounted()).toBe(false)
+      document.querySelector('iframe')!.style.display = 'none'
+      await vi.advanceTimersByTimeAsync(50)
+      expect(controller.isMounted()).toBe(true)
+    } finally {
+      controller.destroy()
+      root.removeAttribute('data-ag-cs-style')
+      root.removeAttribute('data-ag-cs-motion')
     }
   })
 
@@ -738,6 +864,37 @@ describe('Feature #16: ASCII Matrix Ripple & 32% Conversation Horizon Aura', () 
     ctrl.syncState()
     expect(ctrl.isMounted()).toBe(false)
     holeChild.remove()
+
+    // Harness rc.2 uses the same fullscreen side pane for non-browser panels. Only an actual
+    // visible browser surface in the active session should pause the conversation aura.
+    const browserPane = document.createElement('section')
+    browserPane.setAttribute('data-sidebar-right-panel', 'fullscreen')
+    browserPane.setAttribute('data-sidebar-right-open', '')
+    browserPane.setAttribute('data-sidebar-right-session', 'active')
+    document.body.appendChild(browserPane)
+    ctrl.configure({ enabled: true, ambientMul: 1, motionLevel: 'standard', osReducedMotion: false })
+    ctrl.syncState()
+    expect(ctrl.isMounted()).toBe(true)
+    const frame = document.createElement('iframe')
+    frame.setAttribute('data-sidebar-browser-frame', 'iframe')
+    browserPane.append(frame)
+    ctrl.syncState()
+    expect(ctrl.isMounted()).toBe(false)
+    browserPane.setAttribute('aria-hidden', 'true')
+    ctrl.syncState()
+    expect(ctrl.isMounted()).toBe(true)
+    browserPane.removeAttribute('aria-hidden')
+    ctrl.syncState()
+    expect(ctrl.isMounted()).toBe(false)
+    browserPane.setAttribute('data-sidebar-right-session', 'inactive')
+    ctrl.syncState()
+    // With no active-session resolver, a visible browser panel remains conservatively active.
+    expect(ctrl.isMounted()).toBe(false)
+    browserPane.setAttribute('data-sidebar-right-session', 'active')
+    frame.setAttribute('hidden', '')
+    ctrl.syncState()
+    expect(ctrl.isMounted()).toBe(true)
+    browserPane.remove()
 
     document.documentElement.setAttribute('data-ag-cs-wallpaper', 'true')
     ctrl.syncState()

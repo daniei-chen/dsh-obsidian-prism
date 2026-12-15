@@ -424,6 +424,9 @@
       a.ro?.disconnect();
       a.uW?.();
       try { a.glow?.dispose?.(); } catch {}
+      // A DOM repair can lose the race with suppression or route teardown.
+      // The renderer canvas remains ours even if another owner moved it.
+      a.canvas?.remove?.();
       a.host?.remove();
       convAura = null;
     }

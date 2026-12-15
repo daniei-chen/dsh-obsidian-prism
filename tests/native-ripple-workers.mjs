@@ -4,6 +4,7 @@ import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
 import { revealDemonstrationChats } from './fixtures/native-navigation.mjs'
+import { clickNativePrismSettings, waitForNativeSettingsBoot } from './fixtures/native-settings-click.mjs'
 
 const url = new URL(process.env.PRISM_PROBE_URL)
 assert.equal(url.origin, 'http://127.0.0.1:5193')
@@ -162,8 +163,10 @@ async function config() {
     await page.getByRole('button', { name: '账号菜单', exact: true }).click()
     await page.getByRole('menuitem', { name: '设置', exact: true }).click()
   }
-  await dialog.getByRole('button', { name: 'Prism 主题', exact: true }).click()
-  await dialog.locator('[data-prism-tab="config"]').click()
+  const configTab = dialog.locator('[data-prism-tab="config"]')
+  if (!await configTab.isVisible()) await clickNativePrismSettings(page, dialog)
+  if (await configTab.getAttribute('aria-selected') !== 'true') await configTab.press('Enter')
+  await dialog.locator('[data-prism-tab="config"][aria-selected="true"]').waitFor()
   return dialog
 }
 async function importSettings(settings) {
@@ -284,6 +287,7 @@ function assertContinues(before, after, label) {
 }
 try {
   await page.goto(url.href, { waitUntil: 'domcontentloaded' })
+  await waitForNativeSettingsBoot(page)
   const dialog = await config()
   await dialog.locator('[data-prism-export]').click()
   original = JSON.parse(await dialog.locator('textarea').inputValue()).settings

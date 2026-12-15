@@ -1,0 +1,457 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/wallpaper/media-blob-reader.mjs",
+      "bytes": 2915,
+      "lines": 68,
+      "sha256": "59a367c83e2b9eb061a8bc763c4c12cbd421b1e493ee275686830bfed8cf9a8c",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 9,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/path-guard.ts",
+            "tests/m3c-host-deep.client.spec.ts"
+          ],
+          "mapping": "The reader imports the Blob budget, path helpers and media signature check from media-security.mjs. wallpaper-service.ts L81-88, L221-230 and L498-566 define the native 8 MiB Blob budget, separate 64 MiB image and 512 MiB video limits, format table, signature checks and asynchronous read. Path utilities live in path-guard.ts. m3c-host-deep.client.spec.ts L284-297 exercises format recognition.",
+          "sha256": "c9c5b0b1d8ae70b74f86e5eb9f7da386a20c436e95d258aba06f140557297684"
+        },
+        {
+          "startLine": 10,
+          "endLine": 12,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/prism-gateway.ts",
+            "tests/wallpaper-slot-selection.spec.ts"
+          ],
+          "mapping": "readBlobFileAsync takes a checked file, request revision, filesystem implementation and validation options. prism-gateway.ts L438-440 forwards the operation signal. wallpaper-service.ts L2041-2042 and L1208-1220 read the configured mediaPath with an optional expected path, return media-path-mismatch or no-media before opening and track cancellation. wallpaper-slot-selection.spec.ts L82-89 rejects the old path and compares the new PNG payload.",
+          "sha256": "2bffa469af22b3f7ec76018184a48f5fc3107f6e20b295c33d32c5f1273bbb3e"
+        },
+        {
+          "startLine": 13,
+          "endLine": 18,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/path-guard.ts",
+            "tests/m3c-host-services.client.spec.ts",
+            "tests/m3c-host-deep.client.spec.ts"
+          ],
+          "mapping": "Upstream re-resolves the supplied real path before opening and groups failures under blocked-sensitive-path. wallpaper-service.ts L572-575 and L595-682 validate the configured path through expansion, resolution and canonicalization, with distinct failure codes. See path-guard.ts L141-156 and L173-203. m3c-host-services.client.spec.ts L303-311 covers empty, UNC and missing inputs and no configured media. m3c-host-deep.client.spec.ts L302-309 covers a junction ancestor.",
+          "sha256": "c685fb8919c63ebfb007691eea29c61c0de762232cb938896e2852909cf48e4c"
+        },
+        {
+          "startLine": 19,
+          "endLine": 25,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/path-guard.ts",
+            "tests/m3c-host-deep.client.spec.ts"
+          ],
+          "mapping": "Upstream opens read-only through fsPromisesImpl and repeats its path checks. wallpaper-service.ts L645-698 checks links, opens synchronously with O_NOFOLLOW where supported on POSIX, and compares the open descriptor's device and inode with the earlier stat plus a fresh canonical path. The junction assertion in m3c-host-deep.client.spec.ts L302-309 uses an existing link and does not exercise a change during open.",
+          "sha256": "a7db1f4a8a49ad04886b3162ff014f5a4c25adcd7bd48fa38b84a3c6b29c7bc2"
+        },
+        {
+          "startLine": 26,
+          "endLine": 29,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "Upstream returns file-unreadable for a non-file or empty handle. wallpaper-service.ts L655-657 and L693-702 reject non-regular files as not-a-regular-file. A zero length shares the file-too-large branch with media over the general size limit. No assertion in the inspected Blob cases checks this error translation.",
+          "sha256": "07e12f35e684ad62b8f94c5b360a52309e2974f2c29c8528fdfc96b838899035"
+        },
+        {
+          "startLine": 30,
+          "endLine": 39,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "tests/m3c-host-deep.client.spec.ts"
+          ],
+          "mapping": "For a stat size above 8 MiB, upstream returns blob-size-limit-exceeded with maxBytes and size. wallpaper-service.ts L1222-1224 returns blob-too-large with a message and neither numeric field after the general media checks. m3c-host-deep.client.spec.ts L311-318 accepts an 8 MiB + 10 byte PNG as wallpaper and expects that Blob refusal.",
+          "sha256": "1a3954d7c942143b9ec7a5b4a14e93b7519663cf739102a9505ec9dbf0166345"
+        },
+        {
+          "startLine": 40,
+          "endLine": 47,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "tests/m3c-host-services.client.spec.ts"
+          ],
+          "mapping": "Both loops extend a positional read until the measured length is filled. Upstream allocates an unsafe buffer and carries the read prefix forward on early EOF. wallpaper-service.ts L1225-1233 uses a zero-filled buffer, checks cancellation and selection, and returns file-unreadable if a read yields zero before completion. m3c-host-services.client.spec.ts L323-328 compares complete JPEG base64 and aborts another request. It does not force early EOF.",
+          "sha256": "7d04b5cf5e85b6860edb2551ae701be0575dd554198802ea3d21fa89d8bd5b53"
+        },
+        {
+          "startLine": 48,
+          "endLine": 56,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "tests/wallpaper-studio.client.spec.ts"
+          ],
+          "mapping": "Upstream checks the resulting byte count against the Blob limit a second time. wallpaper-service.ts L1222-1234 encodes only a fully populated fixed buffer whose size was already capped. wallpaper-controller.ts L62, L552-569 and L680-686 bound the ordinary response and Blob size, and separately bound RPC base64 length and decoded bytes. wallpaper-studio.client.spec.ts L260-299 exercises the small-image URL lifecycle, not a second Host size error.",
+          "sha256": "43b4e8ae314791bbdb9c752fa20d2c1d599bb75eb7a9567f6569065068e9801d"
+        },
+        {
+          "startLine": 57,
+          "endLine": 59,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "tests/m3c-host-deep.client.spec.ts"
+          ],
+          "mapping": "Upstream validates up to 64 bytes of the actual output buffer before encoding it. wallpaper-service.ts L703-706 checks a separate 64-byte header read from the same descriptor before the asynchronous body read at L1225-1234. Both report invalid-magic-bytes. m3c-host-deep.client.spec.ts L397-398 changes the file before the request, so it does not establish a final-buffer check.",
+          "sha256": "6a90a490629d0bb72710eadd51955df31a97b640c0867a59ad03d5cfde01a07e"
+        },
+        {
+          "startLine": 60,
+          "endLine": 60,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "tests/wallpaper-studio.client.spec.ts",
+            "tests/native-wallpaper.mjs"
+          ],
+          "mapping": "Upstream returns ok, mimeType, size, base64 and the caller's rev. wallpaper-service.ts L1234 returns ok, mimeType, mediaType and base64 without size or rev. wallpaper-controller.ts L600-613 and L667-696 attempts one image recovery, requires mediaType image and image MIME, and marks the new object URL blob-fallback. wallpaper-studio.client.spec.ts L133-155 checks one recovery and URL release. native-wallpaper.mjs L681-692 and L1951-1961 check PNG data, HEAD, image decoding and rejection of an old selection.",
+          "sha256": "7f4bba83c27f07b721d3ef9d8394d30b5bf6ca11df9c93a17cba43f77a4c84cd"
+        },
+        {
+          "startLine": 61,
+          "endLine": 62,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "tests/m3c-host-services.client.spec.ts"
+          ],
+          "mapping": "Upstream catches unexpected failures as file-unreadable with one message. wallpaper-service.ts L720-722 and L1235-1236 distinguish open and body-read messages under that code. Explicit cancellation has its own reply at L1216-1218 and L1228-1233, asserted in m3c-host-services.client.spec.ts L325-328.",
+          "sha256": "94816a4d54ce296cbc71c76ae0c31addbaafc71964d3b26603e3aacc5833ebc5"
+        },
+        {
+          "startLine": 63,
+          "endLine": 68,
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "Upstream awaits a best-effort close in finally. wallpaper-service.ts L708-725 either hands the descriptor to the caller or closes it on failure. getMediaBlob closes it in finally at L1237-1240 on success, refusal, cancellation or failure. closeWallpaperFile at L568-570 catches close errors. Descriptor release here is based on control flow, with no direct close-count assertion in the inspected cases.",
+          "sha256": "8d6ef86e6e8c603deb880050b4318f93d29490dc30bd49a1dd0872f8aa4f4758"
+        }
+      ]
+    },
+    {
+      "file": "vendor/wallpaper/settings-ui-i18n.js",
+      "bytes": 18321,
+      "lines": 79,
+      "sha256": "1214553aea90d5c577f1488de0ee44929b52294ef0031d3e8dd55d9b3121cd16",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 6,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/upstream-channels.spec.ts"
+          ],
+          "mapping": "The standalone Ch7 dictionary runs inside a strict closure and exits without a usable global. Harness imports TypeScript locale data from i18n.ts L12-17 and L5366-5377. PrismSettingsSection.tsx L424 and L678 read the store locale and translate keys. upstream-channels.spec.ts L85-95 records the upstream file in channel order without evaluating its dictionary.",
+          "sha256": "b0ed088eb5f7ec61ebc00f4d55096160f842dcb7eb4ba96353fe46f75229a9eb"
+        },
+        {
+          "startLine": 7,
+          "endLine": 11,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "tests/i18n.client.spec.ts"
+          ],
+          "mapping": "The pipe schema has 58 keys: settings and motion (1-18), statuses (19-30), errors (31-39), stages, HUD and studio hint (40-44), five worlds (45-49), four moods (50-53), then no source, three slot labels and the fold (54-58). i18n.ts L457-477 and L508-509 define 18 wallpaper keys alongside shared labels. WallpaperOpticsControls.tsx L9-19 and L70-88 use nine rows of 24 base labels. WallpaperGallery.tsx L27-46 owns world and filter copy. i18n.client.spec.ts L12-32 compares the native dictionaries with each other.",
+          "sha256": "4cc5b4f992b7d888a98d87e7abc0b063a08aacc525a9c4b92936f3203fc57fa7"
+        },
+        {
+          "startLine": 12,
+          "endLine": 14,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "tests/wallpaper-gallery-filter.client.spec.tsx"
+          ],
+          "mapping": "zh-CN: 自定义静态 / 动态背景壁纸 (Beta) and 换图 / 选视频 become 自定义壁纸工作室 (Beta) and 选择文件 in i18n.ts L995-1014 and L1045-1046. PrismSettingsSection.tsx L4466-4470 and L4507-4577 exposes the HUD, optics, path, apply, picker and clear controls directly. The Dock studio hint and 路径与微调 fold have no matching step. WallpaperOpticsControls.tsx L11 supplies the stage and mood choices. The empty filter message in WallpaperGallery.tsx L291 and L341-342 concerns search results. wallpaper-gallery-filter.client.spec.tsx L68-78 checks 清除搜索, a different state from noSource.",
+          "sha256": "40dd4933aed244ccd3aa24f0d417d9ff357faafa49260ab947d36ea5165815f1"
+        },
+        {
+          "startLine": 15,
+          "endLine": 16,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "tests/wallpaper-studio.client.spec.ts"
+          ],
+          "mapping": "zh-TW: upstream 失焦自動省電 describes immediate pause on focus loss. i18n.ts L1530-1549 and L1581 describe 視窗可見性動效, continuing on blur and pausing at 80% measured coverage or minimization. PrismSettingsSection.tsx L4578-4583 shows a read-only policy. WallpaperOpticsControls.tsx L12 supplies Traditional Chinese choices. wallpaper-controller.ts L278-279 retains the imported field for compatibility. wallpaper-studio.client.spec.ts L302-321 and L481-509 distinguish blur from occlusion, including a saved pauseOnBlur value.",
+          "sha256": "c7070dc2fb6309c96fd903480007d5fd484a77642290700bb13a1901bf2643c0"
+        },
+        {
+          "startLine": 17,
+          "endLine": 18,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/shared/wallpaper-optics.ts",
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "tests/native-wallpaper.mjs"
+          ],
+          "mapping": "en: Reveal, Softness, Shield and Chat Scrim map to Wallpaper Opacity, Gaussian Blur (px), Dark Scrim Dim and Conversation scrim in i18n.ts L2065-2084. PrismSettingsSection.tsx L4584-4663 adds resets, Follow theme and cover/contain. WallpaperOpticsControls.tsx L10 supplies the optical choices. The upstream hint sends Alt+Shift+P to the studio. wallpaper-optics.ts L14 and wallpaper-controller.ts L168-179 assign it to peek. native-wallpaper.mjs L825-830 opens the floating HUD from the button at PrismSettingsSection.tsx L4468-4470.",
+          "sha256": "d7a58439c10e786738c45d17e6eaa4e4ad053186b9bef1da6c6bff9e25118db4"
+        },
+        {
+          "startLine": 19,
+          "endLine": 20,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/shared/wallpaper-optics.ts",
+            "tests/wallpaper-optics.client.spec.tsx"
+          ],
+          "mapping": "ja: i18n.ts L2600-2619 covers the media controls. Upstream 融溶, ペーパー島 and 額縁窓 correspond to 融合, アイランド and 開口 in WallpaperOpticsControls.tsx L13. wallpaper-optics.ts L4-6 and L36-37 retain three stage and four director mood choices. wallpaper-optics.client.spec.tsx L167-188 iterates all locales, checks five selects, nine checkboxes and populated options, and selects aperture and static. It does not require identical Japanese words.",
+          "sha256": "676256a978f662f5ae2251f5381f37141b8a8b2a116e459c1c8eed59b45f4a9a"
+        },
+        {
+          "startLine": 21,
+          "endLine": 22,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/shared/wallpaper-optics.ts",
+            "tests/wallpaper-optics.client.spec.tsx",
+            "tests/wallpaper-config-file.spec.ts"
+          ],
+          "mapping": "ko: the row names five worlds including 흑요석 결정 and 자오선 프리즘. i18n.ts L3135-3154 supplies media controls. WallpaperOpticsControls.tsx L14 and WallpaperGallery.tsx L27-34 offer three distinct worlds. wallpaper-optics.ts L36-42 maps obsidian-facets to obsidian-caustics and monolith-meridian to liquid-mica. wallpaper-optics.client.spec.tsx L55-57 and wallpaper-config-file.spec.ts L366-386 check alias normalization and projection. Two upstream names have no separate native choice.",
+          "sha256": "29885fcd9d576e2c18a6a693adc2260d753426d4d8fb1523d1d4354ec373c2d8"
+        },
+        {
+          "startLine": 23,
+          "endLine": 24,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/wallpaper-picker-lifetime.client.spec.ts"
+          ],
+          "mapping": "es: Elegir archivo maps to Elegir Archivo in i18n.ts L3670-3689 with optics in WallpaperOpticsControls.tsx L16. Upstream includes advice to paste a Linux path and Selección cancelada. wallpaper-service.ts L1248-1271 and L2129-2132 treat an empty picker result or zenity failure as cancellation. PrismSettingsSection.tsx L1849-1854 finishes silently, though L4543-4559 allows manual input. wallpaper-picker-lifetime.client.spec.ts L51-99 checks replacement and cancellation without checking these messages.",
+          "sha256": "704b83b00005901cac99a9896814c385bc8317ad252b6449bb16dbdb698c01e3"
+        },
+        {
+          "startLine": 25,
+          "endLine": 26,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "tests/settings-concurrency.client.spec.tsx"
+          ],
+          "mapping": "fr: upstream distinguishes nine messages including Contenu incompatible avec l’extension. and the Blob size limit. i18n.ts L4204-4224 and WallpaperOpticsControls.tsx L17 localize settings. PrismSettingsSection.tsx L4467 and L4518 distinguish unreadable config and conflicts. L1654-1657, L1855-1868 and L4674-4675 pair operationError with the supplied detail, which can remain English (wallpaper-service.ts L705-706 and L1222-1224). settings-concurrency.client.spec.tsx L1167-1192 checks the generic label, raw detail and retained draft.",
+          "sha256": "66cdd228eeee722b158a8e550956c185209df4e01167f0315388e587ae4bd5a7"
+        },
+        {
+          "startLine": 27,
+          "endLine": 28,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/wallpaper-config-file.ts",
+            "tests/wallpaper-config-file.spec.ts"
+          ],
+          "mapping": "de: Dunkel, Hell and Geteilt label upstream slots. i18n.ts L4740-4759 and WallpaperOpticsControls.tsx L15 provide German controls. PrismSettingsSection.tsx L4507-4577 edits a single active selection without those three slot controls. wallpaper-config-file.ts L165-185 and L196-222 projects the dark slot, handles migration and retains inactive light data. wallpaper-config-file.spec.ts L65-89 and L366-411 checks retained artwork, projection and one-time migration.",
+          "sha256": "71c0659e80a1f544056787686c1f0474fb8317d0b52d8fcd507449a5c9c9d703"
+        },
+        {
+          "startLine": 29,
+          "endLine": 32,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "tests/wallpaper-studio.client.spec.ts"
+          ],
+          "mapping": "tr: Medya Seç and Sohbet Perdesi map to Medya seç and Sohbet perdesi in i18n.ts L5275-5294 with optical choices in WallpaperOpticsControls.tsx L18. The row also explains image fallback and video restriction. wallpaper-controller.ts L689 and L751-757 marks blob-fallback and video-stream-blocked. The settings card at PrismSettingsSection.tsx L4466-4675 lacks the corresponding localized notices. wallpaper-studio.client.spec.ts L65-88 and L133-155 checks video replacement, image recovery and URL cleanup, without asserting Turkish messages.",
+          "sha256": "7e5fc1991994175b52211c96feeed38031f5c0e5ee09d87b8a98d0f302ce944b"
+        },
+        {
+          "startLine": 33,
+          "endLine": 41,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "tests/i18n.client.spec.ts",
+            "tests/wallpaper-optics.client.spec.tsx"
+          ],
+          "mapping": "Object.fromEntries zips each pipe row to the keys, substituting an empty string for a missing value. All nine pinned rows contain 58 nonempty values (522 total). i18n.ts L5366-5377 and L5421-5423 index typed dictionaries directly. WallpaperOpticsControls.tsx L9-19 has a separate local index order. i18n.client.spec.ts L12-32 checks key sets, nonempty values and CJK leakage. wallpaper-optics.client.spec.tsx L167-188 checks rendered options. Neither compares all 522 values.",
+          "sha256": "dfdded66cee49bf4960aa2b617aacdc10be6d051126be8212f84145ff8435d23"
+        },
+        {
+          "startLine": 42,
+          "endLine": 44,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "tests/i18n-upstream-parity.spec.ts"
+          ],
+          "mapping": "normalizeLang trims, lowercases and converts underscores before returning an empty sentinel for blank or auto. resolvePrismLocale in i18n.ts L5390-5396 and L5412 substitutes the host only for the exact input auto, also strips . and @ suffixes, and returns en for unresolved input. i18n-upstream-parity.spec.ts L84-101 checks explicit and automatic resolution and empty or unknown inputs.",
+          "sha256": "0fa704b2e5d05e5c6b527271530ec0e24fced56b3e3797629f5f07bd86d0edb2"
+        },
+        {
+          "startLine": 45,
+          "endLine": 47,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "tests/i18n-upstream-parity.spec.ts"
+          ],
+          "mapping": "Both route yue, zh-yue and Cantonese aliases to zh-CN and recognize TW, HK, MO, Hant, tw and hant for zh-TW. The upstream prefix expression accepts zh-Hantish as Traditional Chinese. i18n.ts L5403-5411 requires a complete subtag and resolves that input to zh-CN. i18n-upstream-parity.spec.ts L43-47 and L84-91 explicitly cover this case in the native resolver.",
+          "sha256": "21c13282160e32f367e6c0ef9feb2f2e31e6139df875fad08f6e59bcec8c6c5c"
+        },
+        {
+          "startLine": 48,
+          "endLine": 49,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "tests/i18n-upstream-parity.spec.ts",
+            "tests/i18n.client.spec.ts"
+          ],
+          "mapping": "Both support ja, ko, the short jp and kr aliases and the English names. The upstream word boundary also accepts jp-JP and kr-KR. i18n.ts L5397-5398 and L5412 permit regional tags for ja and ko but only bare jp and kr, so those two nonstandard regional aliases fall back to en. i18n-upstream-parity.spec.ts L37-38 and L84-91 and i18n.client.spec.ts L40-41 cover short aliases and standard tags.",
+          "sha256": "ba7d02305030a3f53e2cfed3f2d88a1eb11f9f40b0715be48effa9a3831770d6"
+        },
+        {
+          "startLine": 50,
+          "endLine": 56,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "tests/i18n-upstream-parity.spec.ts",
+            "tests/i18n.client.spec.ts"
+          ],
+          "mapping": "Both recognize es, fr, de, tr, en, their English names and türkçe. i18n.ts L5396 and L5399-5402 also accepts español, espanol, français, francais, deutsch and turkce. Unknown input ends native resolution in English instead of yielding an empty candidate. i18n-upstream-parity.spec.ts L35-42 and L84-101 and i18n.client.spec.ts L36-47 cover aliases, regional tags and fallback.",
+          "sha256": "c1a807834c630131e624304421dd66a167aa13242b92575b3afdc99db5bcfa8a"
+        },
+        {
+          "startLine": 57,
+          "endLine": 60,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/store.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "tests/i18n.client.spec.ts"
+          ],
+          "mapping": "resolveLang tries ctx.lang, then a callable ctx.getLang if no supported language emerged. client.tsx L351 resolves the saved language against the active Harness locale and L549 subscribes to locale changes. store.ts L86-88 records the result for PrismSettingsSection.tsx L424 and L678. i18n.client.spec.ts L36-47 checks explicit preference and auto at the resolver level. There is no wallpaper-specific callback chain.",
+          "sha256": "8a5da6524fd8979af113156dbd12cb2823888206dc73723320ce7685ade88789"
+        },
+        {
+          "startLine": 61,
+          "endLine": 66,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/store.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/i18n-upstream-parity.spec.ts"
+          ],
+          "mapping": "The upstream document fallback reads data-ag-cs-lang before data-ag-prism-lang on the root. Native settings consume localeCode via client.tsx L351, store.ts L71 and L86-88 and PrismSettingsSection.tsx L424. Neither attribute supplies this value. i18n-upstream-parity.spec.ts L104-124 checks that resolving aliases leaves document attributes, chrome and observation ownership unchanged. It does not exercise upstream attribute precedence.",
+          "sha256": "5b50861a64c97383d3c54988cc2d2a565a09294c330e99fe5dd9982d31ef4c1c"
+        },
+        {
+          "startLine": 67,
+          "endLine": 74,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/shared/i18n.ts",
+            "tests/i18n.client.spec.ts",
+            "tests/i18n-upstream-parity.spec.ts"
+          ],
+          "mapping": "Upstream looks for navigator.language via the context window, document view or globals, catches lookup failures and defaults to en. client.tsx L351 and L549 use the subscribed Host snapshot. i18n.ts L5390-5396 and L5412 default to English without a browser lookup. i18n.client.spec.ts L36-47 and i18n-upstream-parity.spec.ts L93-101 cover missing or unsupported Host locales.",
+          "sha256": "756364b0e98340b59038bf6630ffb15c2bfc06f791a1a6ba6b639ffe92256976"
+        },
+        {
+          "startLine": 75,
+          "endLine": 79,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/upstream-channels.spec.ts"
+          ],
+          "mapping": "Upstream publishes I18N_KEYS, WALLPAPER_I18N, normalizeLang and resolveLang through __agPrismWallpaperSettingsI18n on the global and window plus CommonJS exports. Native code imports the typed helpers in i18n.ts L5366-5423 and renders via PrismSettingsSection.tsx L678. It exposes no equivalent wallpaper global. upstream-channels.spec.ts L85-95 records source order only.",
+          "sha256": "9b677dce6d6947979221676d9c3c4925b5622accbc7d2b89750a56fc19d4cf92"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/i18n-upstream-parity.spec.ts",
+    "tests/i18n.client.spec.ts",
+    "tests/m3c-host-deep.client.spec.ts",
+    "tests/m3c-host-services.client.spec.ts",
+    "tests/native-wallpaper.mjs",
+    "tests/settings-concurrency.client.spec.tsx",
+    "tests/upstream-channels.spec.ts",
+    "tests/wallpaper-config-file.spec.ts",
+    "tests/wallpaper-gallery-filter.client.spec.tsx",
+    "tests/wallpaper-optics.client.spec.tsx",
+    "tests/wallpaper-picker-lifetime.client.spec.ts",
+    "tests/wallpaper-slot-selection.spec.ts",
+    "tests/wallpaper-studio.client.spec.ts"
+  ],
+  "limits": [
+    "Only vendor/wallpaper/media-blob-reader.mjs and vendor/wallpaper/settings-ui-i18n.js contribute source coverage. Each whole-file SHA-256 covers the raw pinned Git blob. Each segment covers inclusive lines joined with LF without an added terminal LF. Validation paths identify inspected test sources. Imported helpers and upstream consumers are outside these ranges.",
+    "Native behavior, line references and test assertions describe the v33 release snapshot (v0.0.33, commit eae73607056c35d19d02eac6131d459826b13e38). Later changes are outside this static review.",
+    "The native Blob RPC serves the current selection. Its fields, error codes, early EOF handling and signature check timing differ from readBlobFileAsync. The 8 MiB limit agrees. The inspected cases do not force a partial read ending at EOF or assert descriptor close counts.",
+    "All nine upstream rows are populated. Native dictionaries, optics and gallery controls divide the copy differently. The settings card lacks a full translation for the twelve upstream statuses and nine error cases. Picker cancellation can be silent, recovery can be visible only through renderer state, and failure details can remain in English. These differences apply across locales. The row mappings give examples, not an assertion of exact text parity.",
+    "Native policy keeps motion on blur, uses Alt+Shift+P for peek and follows the Harness locale. The card has no separate dark, light and shared slot selector. Legacy slot data and two additional world names are handled through configuration compatibility. Upstream labels alone do not prove renderer behavior.",
+    "The alias tests cover the native resolver and separate upstream i18n-core evidence. They do not execute this wallpaper dictionary's context, document, navigator or global export paths."
+  ],
+  "installedValidation": {
+    "status": "not-run",
+    "scope": "Static comparison of pinned upstream sources with the v33 release code and test assertions. The segment audit verifies source coverage and hashes only. No installed Host or browser session was run. Installed behavior remains unverified.",
+    "remaining": [
+      "Check recovery of a small image after a direct stream failure, behavior at and above 8 MiB, cancellation during a selection change and release of the recovered URL.",
+      "Check visible settings feedback for an invalid file, picker cancellation, image recovery and blocked video across the nine locales, including a live change of the Host language.",
+      "Verify blur, occlusion, minimization, peek and HUD behavior and how imported light artwork and legacy world aliases appear in the installed gallery."
+    ]
+  }
+}

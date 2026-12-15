@@ -412,6 +412,13 @@ dock-we-props-parser.js, steam-selection.mjs and slot-media-resolver.mjs.
 Native settings, model identities, editor selection and media authorization
 remain under Harness control. Existing component notices continue to apply.
 
+The v0.0.34 adaptations use RMvdesi / Obsidian Prism 1.0.9-beta.10,
+commit 6a8919dd41ee5db907692d79cbf7094f18787456, GPL-3.0-only:
+Dock modified values, slider preview and toast timing (dock-host-trigger.js,
+dock-ui-kit.js, dock-tab-wallpaper-optics.js, dock-bridges.js), compatible
+preference imports (prism-dock-reset.mjs) and Dock localization references.
+Native Harness retains theme, profile and configuration ownership.
+
 The v0.0.33 adaptations use RMvdesi / Obsidian Prism 1.0.9-beta.10,
 commit 6a8919dd41ee5db907692d79cbf7094f18787456 (GPL-3.0-only):
 conv-aura.js and ripple-core.js resolution and GL backing-store controls,

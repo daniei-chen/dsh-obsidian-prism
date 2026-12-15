@@ -84,7 +84,7 @@ try {
   }
   for (const [label, key, press] of [['壁纸透明度', 'opacity', 'End'], ['高斯模糊 (px)', 'blurPx', 'Home'], ['深色遮罩浓度', 'dimOverlay', 'Home']]) {
     const control = dialog.getByRole('slider', { name: new RegExp(`^${label.replace(/[()]/g, '\\$&')}`) })
-    const target = key === 'opacity' ? '0.85' : '0'
+    const target = key === 'opacity' ? '0.95' : '0'
     if (await control.inputValue() !== target) await save('wallpaper', key, () => control.press(press))
   }
   await closeSettings()
@@ -92,7 +92,7 @@ try {
   await page.waitForFunction(() => document.querySelector('#ag-prism-wallpaper-root img')?.naturalWidth === 960)
   evidence.image = await media.evaluate(element => ({ opacity: getComputedStyle(element).opacity,
     filter: getComputedStyle(element).filter, parent: element.parentElement.parentElement.hasAttribute('data-prism-conversation-surface') }))
-  assert.deepEqual(evidence.image, { opacity: '0.85', filter: 'none', parent: true })
+  assert.deepEqual(evidence.image, { opacity: '0.95', filter: 'none', parent: true })
   assert.equal(await page.locator('html').evaluate(root => root.style.getPropertyValue('--ag-prism-wp-conv-scrim')), '100%')
   const scrim = await page.locator('[data-conversation-content]').first().evaluate(element => getComputedStyle(element).backgroundColor)
   assert.notEqual(scrim, 'rgba(0, 0, 0, 0)', 'the independent conversation scrim must paint above the wallpaper')
