@@ -9,6 +9,7 @@ import { OmniController } from '../src/theme/client/runtime/omni-client.ts'
 import { ThoughtTranslatorController } from '../src/theme/client/runtime/thought-translator.ts'
 import { GhostSuggesterController } from '../src/theme/client/runtime/prompt-suggester.ts'
 import { WallpaperController } from '../src/theme/client/runtime/wallpaper-controller.ts'
+import { wallpaperVisualPreview } from '../src/theme/client/runtime/wallpaper-visual-preview.ts'
 import { DEFAULT_PRISM_SETTINGS, type PrismSettings } from '../src/theme/shared/schema.ts'
 import * as contextMenuFactory from '../src/theme/client/deferred/context-menu.ts'
 import * as diffFactory from '../src/theme/client/deferred/inline-diff.ts'
@@ -30,6 +31,7 @@ const { Base, faults } = vi.hoisted(() => {
       faults.live.add(this)
     }
     attach() {}
+    getPhase() { return 'idle' }
     destroy() {
       faults.live.delete(this)
       if (faults.throwOnDestroy) throw new Error('injected engine disposal failure')
@@ -334,6 +336,30 @@ describe('Prism optional engine allocation', () => {
     engines.configureWallpaper({ enabled: false })
     engines.destroy()
     expect(destroy).toHaveBeenCalledOnce()
+  })
+
+  it('replays an active studio preview when the deferred wallpaper controller becomes ready', async () => {
+    const configure = vi.spyOn(WallpaperController.prototype, 'configure')
+    const betaState: PrismBetaEngineState = {
+      wallpaper: { enabled: true, source: 'builtin', builtinId: 'obsidian-caustics', opacity: 0.55 },
+    }
+    let engines: PrismEngines | undefined
+    let ready!: () => void
+    const announced = new Promise<void>(resolve => { ready = resolve })
+    const studio = wallpaperVisualPreview(() => betaState.wallpaper, patch => engines?.previewWallpaperVisual(patch))
+    engines = makeEngines(betaState, {
+      onWallpaperControllerReady: () => {
+        if (betaState.wallpaper) studio.reapply(betaState.wallpaper)
+        ready()
+      },
+    })
+    studio.preview('opacity', 0.32)
+    engines.configureWallpaper(betaState.wallpaper!)
+    expect(configure).not.toHaveBeenCalled()
+    await announced
+    await vi.waitFor(() => expect(configure).toHaveBeenLastCalledWith({ opacity: 0.32 }))
+    expect(configure.mock.calls[0]?.[0]).toMatchObject({ enabled: true, opacity: 0.55 })
+    engines.destroy()
   })
 
   it.each(['disable', 'unmount'] as const)('does not restore a translated overlay from a late response after %s', async (action) => {

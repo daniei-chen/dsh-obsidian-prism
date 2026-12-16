@@ -12,7 +12,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { NativePrismLayout } from '../src/native-layout.ts'
 import { createDuotonePermSvg } from '../src/theme/client/runtime/upstream-permission-artwork.ts'
 import { createPrismSettingsMutationLane } from '../src/theme/client/runtime/settings-mutation-lane.ts'
-import { createPrismStore } from '../src/theme/client/store.ts'
+import { createReadyPrismTestStore } from './prism-test-store.ts'
 import { syncPrismRootAttributes } from '../src/theme/client/theme-tokens.ts'
 import { PrismSettingsSection } from '../src/theme/client/ui/PrismSettingsSection.tsx'
 import { DEFAULT_PRISM_SETTINGS } from '../src/theme/shared/schema.ts'
@@ -152,7 +152,7 @@ describe('native visual accents runtime and styles', () => {
   it('dispatches all visual choices and reflects confirmed native settings in the UI and root attributes', () => {
     const lane = createPrismSettingsMutationLane()
     lanes.push(lane)
-    const instance = createPrismStore().create()
+    const instance = createReadyPrismTestStore()
     instance.actions.syncEnvironment('en', 'dark')
     instance.actions.syncSettings(DEFAULT_PRISM_SETTINGS, 'memory', 1)
     const props = {

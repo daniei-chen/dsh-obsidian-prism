@@ -316,3 +316,11 @@ orch-crystal-panel.js and style.css knob geometry and pointer light,
 dock-shell.js and dock-host-trigger.js dependent search navigation.
 Prism retains the Harness conversation seat, native model selection and
 Workshop media authorization. Existing component notices continue to apply.
+
+The v0.0.35 adaptations use RMvdesi / Obsidian Prism 1.0.9-beta.10,
+commit 6a8919dd41ee5db907692d79cbf7094f18787456 (GPL-3.0-only):
+dock-ui-kit.js, dock-tab-wallpaper-optics.js and wallpaper-settings-ui.js
+for local slider preview and single-commit release behavior, plus
+src/runtime/settings-ext-beta4.js for settings relevance and recovery
+presentation. Native Harness retains settings snapshots, permissions,
+language sources and write ownership.

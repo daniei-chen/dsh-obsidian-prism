@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { createPrismStore } from '../src/theme/client/store.ts'
+import { createReadyPrismTestStore } from './prism-test-store.ts'
 import { PrismSettingsSection } from '../src/theme/client/ui/PrismSettingsSection.tsx'
 import { DEFAULT_PRISM_SETTINGS, MAX_CONFIG_IMPORT_BYTES } from '../src/theme/shared/schema.ts'
 import { translatePrism } from '../src/theme/shared/i18n.ts'
@@ -28,7 +28,7 @@ afterEach(() => {
 function settingsProps() {
   const lane = createPrismSettingsMutationLane()
   lanes.push(lane)
-  const instance = createPrismStore().create()
+  const instance = createReadyPrismTestStore()
   instance.actions.syncEnvironment('en', 'dark')
   return {
     runSettingsOperation: lane.run,

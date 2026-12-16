@@ -1,6 +1,10 @@
 # 插件开发
 
+设置就绪回归只使用隔离 Host profile：首次 `/api/settings/describe` 受控延迟时确认 Prism 不显示开关、不写配置；Host 恢复后再确认真实快照。另一项仅覆盖描述响应的夹具检查 `enabled:false` 仍显示关闭且没有 mutation。设置 `PRISM_BROWSER_TEST_HOME` 与 `PRISM_BROWSER_OUTPUT` 到 `.artifacts` 下的隔离路径，再运行 `pnpm run test:native:settings-readiness:isolated`。
+
 [v0.0.34 安装态实测](upstream-evidence/native-v0.0.34.json)：在 Harness 0.3.0-rc.2 上，Horizon 会话底光（`horizon3-horizon`）12 项通过，壁纸定向复测（`horizon3-drag`）2 项通过。后者检查启动导入和一次鼠标拖动。
+
+[v0.0.35 安装态证据](upstream-evidence/native-v0.0.35.json)记录同一隔离 Harness 版本上的 42 项不重复功能检查和 4 项添加插件/冷启动检查：7 项设置就绪（加载、受控 503 恢复、畸形 descriptor 重试、保留视图读取失败、响应层关闭快照与真实 `writable:false`）、6 项原生侧栏/浏览器、1 项共享旧配置导入、透明度与光学滑杆预览，以及 26 项冷启动 Host 服务检查。18 个 JavaScript 文件与最终归档一致，两个功能配置和安装主目录中的全部 30 个文件均匹配。固定上游夹具下 243 个测试文件、3,633 项测试通过。可用 `pnpm run test:native:settings-readiness:isolated` 复测设置，用 `node tests/native-browser-isolated.mjs` 复测侧栏/浏览器，再用 `node tests/native-wallpaper.mjs --opacity-drag` 与 `--optics-drag` 复测壁纸滑杆，全部使用 `.artifacts` 下的隔离配置。
 
 ## 复测 v0.0.34 的设置变更
 

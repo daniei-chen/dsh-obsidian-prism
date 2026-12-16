@@ -1,0 +1,158 @@
+{
+  "date": "2026-12-16",
+  "version": "0.0.35",
+  "harness": "0.3.0-rc.2",
+  "completeParity": false,
+  "fullCheck": {
+    "files": 243,
+    "tests": 3633,
+    "pinnedFixtureRequired": true,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true
+  },
+  "nativeFunctionalChecks": 42,
+  "nativeGroups": {
+    "settingsReadiness": 7,
+    "nativeBrowser": 6,
+    "legacyConfigImport": 1,
+    "wallpaperOpacity": 1,
+    "wallpaperOptics": 1,
+    "enhancerHost": 26
+  },
+  "nativeInstallation": [
+    {
+      "phase": "add-plugin",
+      "checks": [
+        "Native Add Plugin installs the complete archive without manual extraction",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    },
+    {
+      "phase": "cold-restart",
+      "checks": [
+        "Cold restart activates the package with no stale path or locale diagnostic",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    }
+  ],
+  "limits": [
+    "All profiles and outputs were isolated under .artifacts. Host runners used hidden Electron with web --no-open; headless Chromium ran the browser checks. No everyday profile was accessed.",
+    "The synthetic provider was restricted to 127.0.0.1:5192 and session prompt submissions were blocked. No external Wallpaper Engine or WGC capture was involved.",
+    "The first settings describe requested a controlled HTTP 503 before the real isolated Host response. The disabled snapshot, malformed descriptor, held-view failure and delayed retry timers were response fixtures; recovered reads and the writable=false snapshot came from the real Host, with no corrective writes.",
+    "Wallpaper media, imported legacy assets and stored preferences were synthetic local fixtures. Opacity, blur, dim and conversation-overlay pointer previews and held-key blur previews ran installed; pointer-blur cancellation and keyboard-blur commit are covered by focused tests.",
+    "All 18 archived JavaScript files matched the tested installations, while Add Plugin and cold restart verified all 30 archive files. Cold-start Host service checks are counted once. Complete upstream beta.10 parity is not claimed."
+  ],
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "sourceReview": {
+    "trackedPaths": 750,
+    "bytes": 38928443,
+    "textFiles": 741,
+    "binaryFiles": 9,
+    "textLines": 542477,
+    "reviewedFiles": 143,
+    "partiallyReviewedFiles": 11,
+    "unreviewedFiles": 596,
+    "reviewedSegments": 4062,
+    "reviewedLines": 60533,
+    "unreviewedLines": 481944
+  },
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 52776,
+      "sha256": "d657792815c5a34eadbd7ea0bb0f1c74557e2ca86d4a6dd1bcfae7197a09dae7"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28780,
+      "sha256": "1cdbe094209c34a222d479a986a16117f754c88279d5fc871424f4ad1d176946"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 67160,
+      "sha256": "99e9c45710f33fe7f43cc72bac37a19650b4d721cddbbaf8c0c7d9e7e0c2ee22"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8752,
+      "sha256": "1712472e499ec03d3501f364ae19ac3b8003ab682dca05343b1acf18ae4159f7"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 293298,
+      "sha256": "7549d7d4563efb78d1c520204c585cb6866d78d3425ad324dda1692791c96511"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 313269,
+      "sha256": "7fe33f8f9a6195307255cff2f662ad8b422cb904cc6c50a2cde154cdbdce4d15"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3504284,
+      "sha256": "f9eddaa7684bb4900e9d79a869450ccb32863255efe8951c3d1bdb6def677256"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 47823,
+      "sha256": "1032c1f4fba028f6d38b302a9c805f46c77d509f52b0c7b1f11fb3f93a79ea52"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30727,
+      "sha256": "c9957be5292699ed75e9f19f8c09bd10c50bfeac0b96308338b193f1ae3c73b9"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 302016,
+      "sha256": "004be4cf8a72138d262ec1efb37c1d8082612112a18e30f361a1a85b81a6f239"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 314220,
+      "sha256": "94d181589fc83812f4932148a45601de7e7690882e7c9b7dd82a98aa73883bd1"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 352613,
+      "sha256": "be2d751ef1851438bb1ec2331d37ac383537f69b04320b7144fc14549c6241f9"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1761964,
+      "sha256": "957d1a772a06daa206df4ce64b6a5620177cf6e0e884976173d682addd675839"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 316568,
+      "sha256": "8ee773611a4ca1afe7c0f5c6c388ed9dbd360ffe3ba93deb5ac27c8505b2bdef"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 320759,
+      "sha256": "ec8e520b09e3d33271df0e1f67e4ea06cdd703991435bd94dc5e5aa7c4bac6de"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 888580,
+      "sha256": "486bbfb350185b843b363874fea2d0c46884edc959f6d19ed1010e2820cd1a19"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 617507,
+      "sha256": "a7fc4b1defa6bb3e9ee52c929b8e1f48a1b1ce58c02109e658e9d7a8fe066d96"
+    }
+  ],
+  "sha256": "6ea54aedcd2a6a205b16590511025b8e291c5c01c5f61790d8e4ba812729331c",
+  "bytes": 2636156,
+  "files": 30,
+  "nativeFunctionalEvidence": "docs/upstream-evidence/native-v0.0.35.json"
+}

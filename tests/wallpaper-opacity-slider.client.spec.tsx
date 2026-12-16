@@ -177,4 +177,38 @@ describe('WallpaperOpacitySlider interrupted gestures', () => {
     expect(commit).toHaveBeenCalledOnce()
     expect(commit).toHaveBeenCalledWith(0.42, revision)
   })
+
+  it('cancels an active pointer or keyboard gesture when settings become read-only', async () => {
+    const revision = { revision: 'before-lock', source: 2 }
+    const restore = vi.fn()
+    const preview = vi.fn(() => restore)
+    const commit = vi.fn(async () => {})
+    const renderSlider = (locked: boolean) => <WallpaperOpacitySlider value={0.28} title="Opacity" className="slider"
+      capture={() => revision} preview={preview} commit={commit} locked={locked} />
+    const view = render(renderSlider(false))
+    const slider = view.container.querySelector<HTMLInputElement>('input[type="range"]')!
+
+    fireEvent.pointerDown(slider, pointer)
+    fireEvent.input(slider, { target: { value: '0.51' } })
+    expect(slider.value).toBe('0.51')
+    view.rerender(renderSlider(true))
+    expect(slider.value).toBe('0.28')
+    expect(restore).toHaveBeenCalledOnce()
+    fireEvent.pointerUp(slider, pointer)
+    fireEvent.blur(slider)
+    fireEvent.change(slider, { target: { value: '0.55' } })
+    expect(commit).not.toHaveBeenCalled()
+
+    view.rerender(renderSlider(false))
+    fireEvent.keyDown(slider, key)
+    fireEvent.input(slider, { target: { value: '0.62' } })
+    expect(slider.value).toBe('0.62')
+    view.rerender(renderSlider(true))
+    expect(slider.value).toBe('0.28')
+    expect(restore).toHaveBeenCalledTimes(2)
+    fireEvent.keyUp(slider, key)
+    fireEvent.blur(slider)
+    await act(async () => {})
+    expect(commit).not.toHaveBeenCalled()
+  })
 })

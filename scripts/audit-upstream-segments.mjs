@@ -90,6 +90,9 @@ export const RUNTIME_REVIEW_DOCUMENTS = [
   'wallpaper-settings-ui-runtime-review',
   'wallpaper-actions-helper-runtime-review',
   'overlay-scrollbar-clip-runtime-review',
+  'dock-components-runtime-review',
+  'dock-layout-runtime-review',
+  'dock-we-props-runtime-review',
 ]
 // This is an explicit evidence allowlist, independent of channel/requirement status.
 export const REVIEW_DOCUMENTS = [

@@ -28,6 +28,8 @@ export class ConditionalController<Config extends { enabled: boolean }, Controll
       onUpdate?: (update: Partial<Config>) => void
       /** Must invalidate pending controller work and release its resources exactly once. */
       release?: (controller: Controller) => void
+      /** Invoked after a factory instance becomes current, including deferred module arrival. */
+      onInstance?: (controller: Controller) => void
       onLoadError?: (error: unknown) => void
     } = {},
   ) {}
@@ -122,6 +124,8 @@ export class ConditionalController<Config extends { enabled: boolean }, Controll
 
   private instantiate(factory: ControllerFactory<Config, Controller>): void {
     try { this.instance = factory(this.config) }
+    catch (error) { this.report(error); return }
+    try { this.options.onInstance?.(this.instance) }
     catch (error) { this.report(error) }
   }
 

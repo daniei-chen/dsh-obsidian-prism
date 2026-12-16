@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createPrismSettingsMutationLane } from '../src/theme/client/runtime/settings-mutation-lane.ts'
-import { createPrismStore } from '../src/theme/client/store.ts'
+import { createReadyPrismTestStore } from './prism-test-store.ts'
 import { PrismSettingsSection } from '../src/theme/client/ui/PrismSettingsSection.tsx'
 import { translatePrism } from '../src/theme/shared/i18n.ts'
 
@@ -33,7 +33,7 @@ it.for(['video', 'scene'] as const)('keeps the path draft but does not carry %s 
   })
   const lane = createPrismSettingsMutationLane()
   onTestFinished(lane.dispose)
-  const instance = createPrismStore().create()
+  const instance = createReadyPrismTestStore()
   instance.actions.syncEnvironment('en', 'dark')
   render(<PrismSettingsSection {...lane.revisions} runSettingsOperation={lane.run}
     useStore={((select: (state: ReturnType<typeof instance.store.getSnapshot>) => unknown) => select(instance.store.getSnapshot())) as never}

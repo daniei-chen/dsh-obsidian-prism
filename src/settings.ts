@@ -14,7 +14,7 @@ export interface NativeForm {
 
 /** Keep edits atomic and report Host refusals to the existing Prism controls. */
 export class NativePrismSettings {
-  constructor(readonly form: NativeForm) {}
+  constructor(readonly form: NativeForm, private readonly canWrite: () => boolean = () => true) {}
 
   getSettings(): PrismSettings {
     const value = this.form.getSnapshot().value
@@ -25,7 +25,9 @@ export class NativePrismSettings {
 
   async patch(patch: Partial<PrismSettings>): Promise<void> {
     const snapshot = this.form.getSnapshot()
-    if (snapshot.status !== 'ready' || !snapshot.writable) throw new Error('Prism settings are not writable in this Harness profile.')
+    if (snapshot.status !== 'ready' || !snapshot.writable || !this.canWrite()) {
+      throw new Error('Prism settings are not writable in this Harness profile.')
+    }
     const ops = Object.entries(expandAliasPatch(patch)).map(([key, value]) => ({ op: 'set' as const, path: [key], value }))
     if (!ops.length) return
     if (!await this.form.mutate(ops)) throw new Error('Harness did not accept the Prism settings change. Reload and retry.')

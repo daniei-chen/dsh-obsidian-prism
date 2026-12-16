@@ -53,7 +53,8 @@ import type { MascotStageModule } from '../deferred/mascot-stage.ts'
 import type { MascotStagePanel } from '../runtime/upstream-mascot-stage-panel.cjs'
 import { normalizeWallpaperOptics, WALLPAPER_OPTICS_DEFAULTS, WALLPAPER_OPTICS_KEYS, type WallpaperOptics } from '../../shared/wallpaper-optics.ts'
 import { computeWallpaperMediaKey, isWallpaperRecipeKey, resolveWallpaperResetField, WALLPAPER_FIELD_DEFAULTS, WALLPAPER_SMART_PRESET, type WallpaperResetField } from '../../shared/wallpaper-recipes.ts'
-import { WallpaperOpacitySlider } from './WallpaperOpacitySlider.tsx'
+import type { WallpaperVisualField } from '../runtime/wallpaper-visual-preview.ts'
+import { WallpaperVisualSlider } from './WallpaperOpacitySlider.tsx'
 import { WALLPAPER_RESET_PRESET_LABEL } from '../../shared/wallpaper-reset-copy.ts'
 import { wallpaperOpticalPresetPatch } from '../../shared/wallpaper-optical-presets.ts'
 import { WallpaperOpticsControls } from './WallpaperOpticsControls.tsx'
@@ -64,6 +65,7 @@ import { isScenePresetActive, type createPrismStore } from '../store.ts'
 import { resolveEffectiveMotionLevel } from '../theme-tokens.ts'
 import { AnimatedIcon } from './AnimatedIcon.tsx'
 import { PrismWhaleEmblem } from './PrismWhaleEmblem.tsx'
+import { SettingsReadinessNotice } from './SettingsReadinessNotice.tsx'
 import { TelemetrySettings } from './TelemetrySettings.tsx'
 import { EnhancerSettings } from './EnhancerSettings.tsx'
 import { enhancerCopy } from './enhancer-settings-copy.ts'
@@ -88,7 +90,7 @@ import css from './PrismSettings.module.css'
 export interface PrismSettingsInjected extends PrismSettingsRevisionCallbacks {
   openWallpaperHud?: (() => Promise<void>) | undefined
   wallpaperReturn?: (() => void) | undefined
-  previewWallpaperOpacity?: ((opacity: number) => (() => void) | undefined) | undefined
+  previewWallpaperVisual?: ((field: WallpaperVisualField, value: number) => (() => void) | undefined) | undefined
   /** Optional native chunk loader; receives this client's private Bond dependencies. */
   loadMascotCodex?: MascotCodexLoader
   /** Optional beta.10 casting theater; its full upstream panel is fetched on explicit use. */
@@ -121,6 +123,7 @@ export interface PrismSettingsInjected extends PrismSettingsRevisionCallbacks {
   /** Query local fonts with native status, or accept a prefiltered list from an injected provider. */
   previewFont?: PreviewFont
   loadLocalFonts: () => Promise<LocalFontQueryResult | string[]>
+  retrySettings?: () => void
 }
 
 /** Full props for {@link PrismSettingsSection}. */
@@ -422,11 +425,18 @@ export function PrismSettingsSection({
   loadMascotStage,
   openWallpaperHud,
   wallpaperReturn,
-  previewWallpaperOpacity,
+  previewWallpaperVisual,
+  retrySettings,
   close,
 }: PrismSettingsSectionComponentProps) {
   const settings = useStore(s => s.settings)
   const locale = useStore(s => s.localeCode)
+  const hostLocale = useStore(s => s.hostLocaleCode)
+  const settingsStatus = useStore(s => s.settingsStatus)
+  const settingsWritable = useStore(s => s.settingsWritable)
+  const settingsHasConfirmedValue = useStore(s => s.settingsHasConfirmedValue)
+  const settingsRetryable = useStore(s => s.settingsRetryable)
+  const settingsLocked = settingsStatus !== 'ready' || !settingsWritable
   const extension = EXTENSION_COPY[locale]
   const colorScheme = useStore(s => s.colorScheme)
   const osReducedMotion = useStore(s => s.osReducedMotion)
@@ -458,6 +468,7 @@ export function PrismSettingsSection({
   const assetsOn = assetsEnabled(assets)
   const [searchTree, setSearchTree] = useState<SettingsSearchTree | null>(null)
   const sectionRef = useRef<HTMLDivElement | null>(null)
+  const settingsContentRef = useRef<HTMLDivElement | null>(null)
   useLayoutEffect(() => {
     if (!wallpaperReturn) return
     if (tab !== 'beta') { setTab('beta'); return }
@@ -470,7 +481,7 @@ export function PrismSettingsSection({
       wallpaperReturn()
     })
     return () => cancelAnimationFrame(frame)
-  }, [wallpaperReturn, tab])
+  }, [wallpaperReturn, tab, settingsStatus, settingsHasConfirmedValue])
   const searchFocusTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const searchFocusRow = useRef<HTMLElement | null>(null)
   const pendingSearchFocus = useRef<{ child: keyof PrismSettings; parent: SearchParent } | null>(null)
@@ -913,6 +924,7 @@ export function PrismSettingsSection({
   }
 
   const persistSetting = (persist: () => void | Promise<void>): void => {
+    if (settingsLocked) return
     const version = ++saveFeedbackVersion.current
     const report = (failed: boolean): void => {
       if (operations.current.active && version === saveFeedbackVersion.current) setSaveError(failed)
@@ -936,7 +948,7 @@ export function PrismSettingsSection({
     const enabled = visual ? visualOn : assetsOn
     const id = `${tabGroupId}-${group}`
     const toggle = () => {
-      if (groupPending) return
+      if (settingsLocked || groupPending) return
       setGroupPending(group)
       persistSetting(async () => {
         try {
@@ -1829,6 +1841,7 @@ export function PrismSettingsSection({
     success?: string,
     onResult?: (result: WallpaperRpcState) => void,
   ): Promise<void> => {
+    if (settingsLocked) return Promise.resolve()
     const mutationId = crypto.randomUUID()
     const revisions = operations.current.revisions
     const baseline = action === 'set-config'
@@ -1898,6 +1911,18 @@ export function PrismSettingsSection({
     return <button type="button" className={css.actionBtn} aria-label={`${caption} · ${label}`}
       data-prism-wallpaper-reset-field={field} onClick={() => resetWallpaperField(field)}>{caption}</button>
   }
+
+  const wallpaperSlider = (key: WallpaperVisualField, title: string, value: number, set: (value: number) => void, automatic?: string) => (
+    <WallpaperVisualSlider className={css.wbStatus} field={key} title={title} value={value} automatic={automatic} locked={settingsLocked}
+      capture={() => operations.current.revisions.capture('wallpaper')} preview={next => previewWallpaperVisual?.(key, next)}
+      commit={(next, revision) => {
+        if (settingsLocked) return Promise.resolve()
+        editBetaField('wallpaper', key)
+        betaField('wallpaper', key).revision = revision
+        set(next)
+        return mutateWallpaper('set-config', { [key]: next })
+      }} />
+  )
 
   const applyWallpaperDraft = (): void => {
     const values: WallpaperConfigPatch = {
@@ -2114,6 +2139,7 @@ export function PrismSettingsSection({
   }
 
   const applyImportedText = (source: string | (() => Promise<string>)): void => {
+    if (settingsLocked) return
     const mutationId = crypto.randomUUID()
     const revisions = operations.current.revisions
     const baseline = revisions.capture('thought')
@@ -2168,6 +2194,7 @@ export function PrismSettingsSection({
   }
 
   const onReset = (): void => {
+    if (settingsLocked) return
     enqueueOperation(['config'], async (ticket, signal) => {
       await resetDefaults(signal)
       if (signal.aborted) return
@@ -2190,6 +2217,7 @@ export function PrismSettingsSection({
   }
 
   const createConfigSnapshot = async (reason = 'manual'): Promise<ConfigSnapshotSummary> => {
+    if (settingsLocked) throw new Error(t('settingsReadOnly'))
     const result = await callPrismApi<{ ok?: boolean; id?: string; createdAt?: string; reason?: string; bytes?: number; error?: string }>(
       '/prism-api/config-snapshots/rpc', { method: 'POST', body: { action: 'create', params: { settings, reason } } },
     )
@@ -2234,6 +2262,7 @@ export function PrismSettingsSection({
   }
 
   const restoreConfigSnapshot = (): void => {
+    if (settingsLocked) return
     if (!configSnapshotPreview || !window.confirm(SNAPSHOT_COPY[locale][8])) return
     setConfigSnapshotBusy(true)
     setConfigSnapshotStatus('')
@@ -2318,8 +2347,37 @@ export function PrismSettingsSection({
 
   const showKeylessBadge = !thoughtHasApiKey && KEYLESS_LOCAL_RE.test(thoughtBaseUrl.trim())
 
+  useLayoutEffect(() => {
+    const content = settingsContentRef.current
+    if (!content) return
+    const sync = (): void => {
+      for (const node of content.querySelectorAll<HTMLElement>('[data-prism-settings-write]')) {
+        if (settingsLocked) node.setAttribute('inert', '')
+        else node.removeAttribute('inert')
+      }
+    }
+    sync()
+    if (!settingsLocked) return
+    const observer = new MutationObserver(sync)
+    observer.observe(content, { childList: true, subtree: true })
+    return () => observer.disconnect()
+  }, [settingsLocked, settingsHasConfirmedValue, settingsStatus])
+  useEffect(() => {
+    if (settingsLocked && mascotTheaterOpen) setMascotTheaterOpen(false)
+  }, [settingsLocked, mascotTheaterOpen])
+
+  if (settingsStatus !== 'ready' && !settingsHasConfirmedValue) {
+    return <div ref={sectionRef} className={css.section} data-ag-prism-root="settings" data-prism-settings-section=""
+      aria-disabled="true">
+      <SettingsReadinessNotice locale={locale} status={settingsStatus} hasConfirmedValue={settingsHasConfirmedValue}
+        retryable={settingsRetryable && typeof retrySettings === 'function'} onRetry={retrySettings} />
+    </div>
+  }
+
   return (
     <div ref={sectionRef} className={css.section} data-ag-prism-root="settings" data-prism-settings-section=""
+      aria-busy={settingsStatus === 'loading' || undefined}
+      data-prism-settings-locked={settingsLocked ? '' : undefined}
       onKeyDown={event => {
         if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.nativeEvent.isComposing || event.keyCode === 229) return
         const target = event.target as HTMLElement
@@ -2338,6 +2396,10 @@ export function PrismSettingsSection({
           tabButtons.current[next]?.focus()
         }
       }}>
+      {settingsStatus !== 'ready' ? <SettingsReadinessNotice locale={locale} status={settingsStatus} hasConfirmedValue={settingsHasConfirmedValue}
+        retryable={settingsRetryable && typeof retrySettings === 'function'} onRetry={retrySettings} />
+        : !settingsWritable ? <p className={css.rowHint} role="status" data-prism-settings-readonly="">{t('settingsReadOnly')}</p> : null}
+      <div ref={settingsContentRef} className={css.settingsContent} data-prism-settings-controls="">
       {saveError && <div className={css.statusMsg} role="alert">{t('operationError')}</div>}
       <div className={css.headerCard}>
         <div className={css.headerTop}>
@@ -2359,13 +2421,21 @@ export function PrismSettingsSection({
             className={clsx(css.segBtn, settings.enabled && css.segBtnActive)}
             aria-pressed={settings.enabled}
             data-prism-setting="enabled"
+            data-prism-settings-write=""
             data-prism-setting-value={String(settings.enabled)}
+            aria-describedby={settings.enabled ? undefined : tabGroupId + '-paused'}
+            title={t(settings.enabled ? 'visualsDisableAction' : 'visualsEnableAction')}
             onClick={() => { setField('enabled', !settings.enabled) }}
           >
             {settings.enabled ? t('quickEnable') : t('quickDisable')}
           </button>
         </div>
 
+        {!settings.enabled && <div id={tabGroupId + '-paused'} data-prism-visuals-paused="" className={css.rowHint}>{t('visualsPausedHint')}</div>}
+        {settings.language !== 'auto' && hostLocale && hostLocale !== locale && !settingsLocked && (
+          <div><button type="button" className={css.actionBtn} lang={hostLocale} data-prism-follow-language="" data-prism-settings-write=""
+            onClick={() => { setField('language', 'auto') }}>{translatePrism(hostLocale, 'followHostLanguage')}</button></div>
+        )}
         <div className={css.settingsSearch}>
           <label className={css.settingsSearchLabel} htmlFor={`${tabGroupId}-settings-search`}>{t('settingsSearchTitle')}</label>
           <div className={css.searchBox}>
@@ -2420,7 +2490,7 @@ export function PrismSettingsSection({
                   <span>{t('settingsCurrentValue')}: <bdi>{values[1]}</bdi></span>
                 </span>}</span><code>{field.target ? (field.key === 'mascot' ? `mascot:${field.target}` : field.target) : field.key}</code>
               </button>
-              {field.modified && (!field.target || resetTheme) && <button type="button" className={css.actionBtn} data-prism-field-reset={field.target ?? field.key}
+              {field.modified && (!field.target || resetTheme) && <button type="button" className={css.actionBtn} data-prism-field-reset={field.target ?? field.key} data-prism-settings-write=""
                 title={values ? `${t('settingsResetField')}: ${values[0]}` : undefined}
                 aria-label={t('settingsResetField') + ': ' + field.label} onClick={() => {
                   if (resetTheme) persistSetting(() => resetTheme('system'))
@@ -2431,7 +2501,7 @@ export function PrismSettingsSection({
             </li>})}
           </ul>}
         </div>}
-        <div className={css.presetRow} role="group" aria-label={t('presetGroupTitle')}>
+        <div className={css.presetRow} role="group" aria-label={t('presetGroupTitle')} data-prism-settings-write="">
           <span className={css.presetLabel}>{t('presetGroupTitle')}</span>
           {(['ultra', 'focus', 'eco'] as const).map((preset) => {
             const labelKey = preset === 'ultra' ? 'presetUltra' : preset === 'focus' ? 'presetFocus' : 'presetEco'
@@ -2455,7 +2525,7 @@ export function PrismSettingsSection({
       </div>
 
       <PrismReleaseCard locale={locale} version={pluginVersion} releaseActions={pluginUpdates} autoCheck={pluginUpdates !== undefined} />
-      {pluginUpdates && <div className={css.wbCard} data-prism-update-preferences="">
+      {pluginUpdates && <div className={css.wbCard} data-prism-update-preferences="" data-prism-settings-write="">
         <div className={css.row}>
           <span className={css.rowTitle}>{t('updateChannelTitle')}</span>
           <div className={css.segmented}>
@@ -2520,7 +2590,7 @@ export function PrismSettingsSection({
         className={css.tabPanel}
       >
         {show('appearance') && (
-          <div className={css.tabBody}>
+          <div className={css.tabBody} data-prism-settings-write="">
             <div className={css.previewCard} style={previewStyle.card} data-prism-live-preview="">
               <div className={css.previewHead}>
                 <span className={css.brandCluster}>
@@ -3052,7 +3122,7 @@ export function PrismSettingsSection({
               >
                 {PRISM_LANGUAGES.map(langOpt => (
                   <option key={langOpt} value={langOpt}>
-                    {langOpt === 'auto' ? t('languageAuto') : langOpt}
+                    {langOpt === 'auto' ? t('followHostLanguage') : langOpt}
                   </option>
                 ))}
               </select>
@@ -3086,7 +3156,7 @@ export function PrismSettingsSection({
         )}
 
         {show('workspace') && (
-          <div className={css.tabBody}>
+          <div className={css.tabBody} data-prism-settings-write="">
             <RuntimeSettings settings={settings} locale={locale} setField={setField} nativeHost={nativeHost} />
             {nativeHost && <NativeStorageSettings storageGuard={settings.enabled ? settings.storageGuard : 'off'} visible={show('workspace')} locale={locale} />}
             {nativeHost && settings.promptEnhancer === 'on' && <EnhancerSettings locale={locale}
@@ -3550,7 +3620,7 @@ export function PrismSettingsSection({
         )}
 
         {show('modules') && (
-          <div className={css.tabBody}>
+          <div className={css.tabBody} data-prism-settings-write="">
             <div className={css.row}>
               <span className={css.rowTitle}>{t('telemetryModuleTitle')}</span>
               <div className={css.segmented}>
@@ -3722,7 +3792,7 @@ export function PrismSettingsSection({
         )}
 
         {show('thought') && (
-          <div className={css.tabBody} data-prism-thought-workbench="" onChangeCapture={event => {
+          <div className={css.tabBody} data-prism-thought-workbench="" data-prism-settings-write="" onChangeCapture={event => {
             if (!(event.target as HTMLElement).closest('[data-prism-thought-binding], [data-prism-thought-prompt], [data-prism-thought-style], [data-prism-thought-filter], [data-prism-thought-profile-select]')) markEdited('thought')
           }}>
             <div className={css.noticeBanner}>{t('thoughtPrivacyHint')}</div>
@@ -4310,7 +4380,7 @@ export function PrismSettingsSection({
         )}
 
         {show('beta') && (
-          <div className={css.tabBody} data-prism-beta-workbench="">
+          <div className={css.tabBody} data-prism-beta-workbench="" data-prism-settings-write="">
             <div className={css.noticeBanner} data-prism-beta-notice="">{t('betaPlaceholderNotice')}</div>
 
             <div className={css.wbCard} onChangeCapture={() => { markEdited('suggester') }}
@@ -4564,6 +4634,11 @@ export function PrismSettingsSection({
                   className={css.wbInput}
                   placeholder={t('wallpaperPathTitle')}
                   value={wallpaperPath}
+                  onKeyDown={event => {
+                    if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
+                    event.preventDefault()
+                    if (!event.repeat) applyWallpaperDraft()
+                  }}
                   onChange={(e) => {
                     editBetaField('wallpaper', 'mediaPath'); setWallpaperPath(e.target.value)
                     if (e.target.value.trim() && wallpaperOptics.source !== 'local') {
@@ -4605,63 +4680,23 @@ export function PrismSettingsSection({
               </div>
               <div className={css.wbGrid}>
                 <div className={css.wallpaperResettableField}>
-                  <WallpaperOpacitySlider className={css.wbStatus} value={wallpaperOpacity} title={t('wallpaperOpacityTitle')}
-                    capture={() => operations.current.revisions.capture('wallpaper')} preview={previewWallpaperOpacity}
-                    commit={(next, revision) => {
-                      const field = betaField('wallpaper', 'opacity')
-                      editBetaField('wallpaper', 'opacity')
-                      field.revision = revision
-                      setWallpaperOpacity(next)
-                      return mutateWallpaper('set-config', { opacity: next })
-                    }} />
+                  {wallpaperSlider('opacity', t('wallpaperOpacityTitle'), wallpaperOpacity, setWallpaperOpacity)}
                   {renderWallpaperReset('opacity', wallpaperOpacity, t('wallpaperOpacityTitle'))}
                 </div>
                 <div className={css.wallpaperResettableField}>
-                  <label className={css.wbStatus}>
-                    {`${t('wallpaperBlurTitle')}: ${wallpaperBlur}px`}
-                    <input
-                      type="range"
-                      aria-label={t('wallpaperBlurTitle')}
-                      data-prism-wallpaper-blur=""
-                      min={0}
-                      max={24}
-                      step={1}
-                      value={wallpaperBlur}
-                      onChange={(e) => {
-                        const next = Number(e.target.value)
-                        setWallpaperBlur(next)
-                        mutateWallpaper('set-config', { blurPx: next })
-                      }}
-                    />
-                  </label>
+                  {wallpaperSlider('blurPx', t('wallpaperBlurTitle'), wallpaperBlur, setWallpaperBlur)}
                   {renderWallpaperReset('blurPx', wallpaperBlur, t('wallpaperBlurTitle'))}
                 </div>
                 <div className={css.wallpaperResettableField}>
-                  <label className={css.wbStatus}>
-                    {`${t('wallpaperDimTitle')}: ${wallpaperDim.toFixed(2)}`}
-                    <input
-                      type="range"
-                      min={0}
-                      max={0.85}
-                      step={0.01}
-                      value={wallpaperDim}
-                      onChange={(e) => {
-                        const next = Number(e.target.value)
-                        setWallpaperDim(next)
-                        mutateWallpaper('set-config', { dimOverlay: next })
-                      }}
-                    />
-                  </label>
+                  {wallpaperSlider('dimOverlay', t('wallpaperDimTitle'), wallpaperDim, setWallpaperDim)}
                   {renderWallpaperReset('dimOverlay', wallpaperDim, t('wallpaperDimTitle'))}
                 </div>
-                <label className={css.wbStatus}>
-                  {t('wallpaperConversationOverlay')}: {wallpaperConvOverlay === null ? t('wallpaperOverlayAuto') : `${Math.round(wallpaperConvOverlay * 100)}%`}
-                  <input type="range" min={0} max={1} step={0.05} value={wallpaperConvOverlay ?? 0.52}
-                    aria-label={t('wallpaperConversationOverlay')} data-prism-wallpaper-conv-overlay=""
-                    onChange={event => { const value = Number(event.target.value); setWallpaperConvOverlay(value); mutateWallpaper('set-config', { convOverlay: value }) }} />
+                <div className={css.wallpaperResettableField}>
+                  {wallpaperSlider('convOverlay', t('wallpaperConversationOverlay'), wallpaperConvOverlay ?? 0.52,
+                    setWallpaperConvOverlay, wallpaperConvOverlay === null ? t('wallpaperOverlayAuto') : undefined)}
                   <button type="button" className={css.actionBtn} disabled={wallpaperConvOverlay === null}
                     onClick={() => resetWallpaperField('convOverlay')}>{t('wallpaperOverlayAuto')}</button>
-                </label>
+                </div>
                 <div className={css.wallpaperResettableField}>
                   <select
                     className={css.wbSelect}
@@ -4705,7 +4740,7 @@ export function PrismSettingsSection({
               <div className={css.wbTitle}>{SNAPSHOT_COPY[locale][0]}</div>
               <div className={css.rowHint}>{locale.startsWith('zh') ? '仅保存脱敏后的 Prism 设置，最多保留 5 份；不会读取端点密钥或 Harness 会话。' : 'Only redacted Prism settings are stored, with a five snapshot limit. Endpoint keys and Harness sessions are excluded.'}</div>
               <div className={css.actionRow}>
-                <button type="button" className={css.actionBtn} data-prism-snapshot-create=""
+                <button type="button" className={css.actionBtn} data-prism-snapshot-create="" data-prism-settings-write=""
                   disabled={configSnapshotBusy} onClick={() => {
                     setConfigSnapshotBusy(true); setConfigSnapshotStatus('')
                     void createConfigSnapshot('manual').then(() => setConfigSnapshotStatus(locale.startsWith('zh') ? '快照已创建。' : 'Snapshot created.'))
@@ -4724,7 +4759,7 @@ export function PrismSettingsSection({
                   onClick={() => { void previewConfigSnapshot() }}>{SNAPSHOT_COPY[locale][4]}</button>
                 <button type="button" className={css.actionBtn} data-prism-snapshot-diff="" disabled={configSnapshotBusy || !configSnapshotId}
                   onClick={() => { void compareConfigSnapshot() }}>{SNAPSHOT_COPY[locale][3]}</button>
-                <button type="button" className={css.actionBtn} data-prism-snapshot-restore="" disabled={configSnapshotBusy || configSnapshotPreview === null}
+                <button type="button" className={css.actionBtn} data-prism-snapshot-restore="" data-prism-settings-write="" disabled={configSnapshotBusy || configSnapshotPreview === null}
                   onClick={restoreConfigSnapshot}>{SNAPSHOT_COPY[locale][5]}</button>
               </div>
               {configSnapshotPreview && <pre className={css.jsonArea} data-prism-snapshot-preview-body="">{JSON.stringify(configSnapshotPreview.settings, null, 2)}</pre>}
@@ -4742,7 +4777,7 @@ export function PrismSettingsSection({
               <button type="button" className={css.actionBtn} data-prism-download-json="" onClick={onDownloadJson}>
                 <span>{t('downloadJsonBtn')}</span>
               </button>
-              <label className={css.fileInputLabel}>
+              <label className={css.fileInputLabel} data-prism-settings-write="">
                 <span>{t('importFileBtn')}</span>
                 <input
                   type="file"
@@ -4764,10 +4799,10 @@ export function PrismSettingsSection({
                   }}
                 />
               </label>
-              <button type="button" className={css.actionBtn} data-prism-import="" onClick={onImport}>
+              <button type="button" className={css.actionBtn} data-prism-import="" data-prism-settings-write="" onClick={onImport}>
                 <span>{t('importApplyBtn')}</span>
               </button>
-              <button type="button" className={css.actionBtn} data-prism-reset="" onClick={onReset}>
+              <button type="button" className={css.actionBtn} data-prism-reset="" data-prism-settings-write="" onClick={onReset}>
                 <AnimatedIcon name="trash-sweep" size={13} motionLevel={effectiveMotion} />
                 <span>{t('resetConfigBtn')}</span>
               </button>
@@ -4827,6 +4862,7 @@ export function PrismSettingsSection({
         {mascotTheaterLoadFailed && <MascotLiteStage value={settings.mascot} onChange={next => setField('mascot', next)} locale={locale} />}
         <div ref={mascotTheaterHostRef} className={css.mascotTheaterHost} data-prism-mascot-theater-host="" />
       </dialog>
+      </div>
     </div>
   )
 }

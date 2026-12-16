@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { createPrismStore } from '../src/theme/client/store.ts'
+import { createReadyPrismTestStore } from './prism-test-store.ts'
 import { PrismSettingsSection } from '../src/theme/client/ui/PrismSettingsSection.tsx'
 import { translatePrism } from '../src/theme/shared/i18n.ts'
 import { createPrismSettingsMutationLane } from '../src/theme/client/runtime/settings-mutation-lane.ts'
@@ -27,7 +27,7 @@ const t = (key: Parameters<typeof translatePrism>[1]): string => translatePrism(
 function mountSettings(manualHydration = false, withImport = false, telemetryModule: 'auto' | 'on' | 'off' = 'auto', nativeHost = false, thoughtTranslate: 'ai'|'machine'|'off' = 'off') {
   const lane = createPrismSettingsMutationLane()
   lanes.push(lane)
-  const instance = createPrismStore().create()
+  const instance = createReadyPrismTestStore()
   instance.actions.syncEnvironment('en', 'dark')
   instance.actions.syncSettings({ ...instance.store.getSnapshot().settings, telemetryModule, thoughtTranslate }, 'memory', 0)
   const requests: Array<{
@@ -51,7 +51,7 @@ function mountSettings(manualHydration = false, withImport = false, telemetryMod
   const resetDefaults = vi.fn(async () => {})
   const props = {
     nativeHost,
-    previewWallpaperOpacity: vi.fn((_opacity: number) => vi.fn()),
+    previewWallpaperVisual: vi.fn((_field: string, _value: number) => vi.fn()),
     runSettingsOperation: lane.run,
     ...lane.revisions,
     useStore: (<T,>(select: (state: ReturnType<typeof instance.store.getSnapshot>) => T) => select(instance.store.getSnapshot())) as never,
@@ -1074,15 +1074,77 @@ describe('Prism Beta write ordering', () => {
     expect(document.querySelector('[data-prism-wallpaper-opt="true"]')!.getAttribute('aria-pressed')).toBe('true')
   })
 
+  it('applies the wallpaper path on Enter but ignores IME confirmation and repeated keys', async () => {
+    const fixture = mountSettings()
+    await hydrateBeta()
+    const path = wallpaperPath()
+    const mediaPath = 'D:/draft.png'
+    fireEvent.change(path, { target: { value: mediaPath } })
+    fireEvent.compositionStart(path)
+    fireEvent.keyDown(path, { key: 'Enter', isComposing: true })
+    fireEvent.compositionEnd(path)
+    fireEvent.keyDown(path, { key: 'Enter', keyCode: 229 })
+    fireEvent.keyDown(path, { key: 'Enter', repeat: true })
+    await act(async () => {})
+    expect(fixture.mutations()).toHaveLength(0)
+
+    fireEvent.keyDown(path, { key: 'Enter' })
+    await waitFor(() => expect(fixture.mutations()).toHaveLength(1))
+    const request = fixture.mutations()[0]!
+    expect(request.route).toContain('/wallpaper/')
+    expect(request.action).toBe('set-config')
+    expect(request.params).toEqual({ mediaPath, enabled: true, expectedRevision: '', mutationId: mutationIdMatcher })
+    await settle(request, { ...savedWallpaper, enabled: true, mediaPath, revision: 'applied' })
+    expect(screen.getByRole('status').textContent).toBe('Wallpaper applied')
+    applyWallpaper()
+    await act(async () => {})
+    expect(fixture.mutations()).toHaveLength(1)
+  })
+
+  it('saves wallpaper blur once on key release and keeps the gesture revision through a peer edit', async () => {
+    const fixture = mountSettings()
+    await hydrateBeta()
+    const slider = document.querySelector<HTMLInputElement>('[data-prism-wallpaper-blur]')!
+    fixture.props.commitServiceWrite('wallpaper', 'before-keys')
+    fireEvent.keyDown(slider, { key: 'ArrowRight' })
+    fireEvent.input(slider, { target: { value: '5' } })
+    expect(fixture.props.acceptServiceRead('wallpaper', fixture.props.beginServiceRead('wallpaper'), 'peer')).toBe(true)
+    for (const value of ['6', '7', '8']) {
+      fireEvent.keyDown(slider, { key: 'ArrowRight', repeat: true })
+      fireEvent.input(slider, { target: { value } })
+    }
+    await act(async () => {})
+    expect(slider.value).toBe('8')
+    expect(fixture.mutations()).toHaveLength(0)
+
+    fireEvent.keyUp(slider, { key: 'ArrowRight' })
+    await waitFor(() => expect(fixture.mutations()).toHaveLength(1))
+    const request = fixture.mutations()[0]!
+    expect(request.route).toContain('/wallpaper/')
+    expect(request.action).toBe('set-config')
+    expect(request.params).toEqual({ blurPx: 8, expectedRevision: 'before-keys', mutationId: mutationIdMatcher })
+    fireEvent.blur(slider)
+    await settle(request, { ...savedWallpaper, ok: false, code: 'settings-conflict', blurPx: 12, revision: 'conflict' })
+    expect(slider.value).toBe('8')
+    expect(fixture.mutations()).toHaveLength(1)
+
+    applyWallpaper()
+    await waitFor(() => expect(fixture.mutations()).toHaveLength(2))
+    const retry = fixture.mutations()[1]!
+    expect(retry.params).toEqual({ blurPx: 8, expectedRevision: 'conflict', mutationId: mutationIdMatcher })
+    await settle(retry, { ...savedWallpaper, blurPx: 8, revision: 'saved' })
+    expect(fixture.mutations()).toHaveLength(2)
+  })
+
   it('previews 30 changes locally and submits once across pointer release, blur and Apply', async () => {
     const fixture = mountSettings()
     await hydrateBeta()
     const slider = wallpaperRange('wallpaperOpacityTitle')
-    const preview = fixture.props.previewWallpaperOpacity
+    const preview = fixture.props.previewWallpaperVisual
     fireEvent.pointerDown(slider, { isPrimary: true, button: 0 })
     for (let i = 30; i < 60; i++) fireEvent.input(slider, { target: { value: String(i / 100) } })
     await act(async () => {})
-    expect(preview).toHaveBeenLastCalledWith(0.59)
+    expect(preview).toHaveBeenLastCalledWith('opacity', 0.59)
     expect(fixture.mutations()).toHaveLength(0)
     fireEvent.pointerUp(slider)
     fireEvent.blur(slider)
@@ -1107,7 +1169,7 @@ describe('Prism Beta write ordering', () => {
     fireEvent.input(slider, { target: { value: '0.32' } })
     fireEvent.input(slider, { target: { value: '0.51' } })
     fireEvent.pointerCancel(slider)
-    expect(fixture.props.previewWallpaperOpacity.mock.results.at(-1)!.value).toHaveBeenCalledOnce()
+    expect(fixture.props.previewWallpaperVisual.mock.results.at(-1)!.value).toHaveBeenCalledOnce()
     expect(fixture.mutations()).toHaveLength(1)
     applyWallpaper()
     await waitFor(() => expect(fixture.mutations()).toHaveLength(2))
@@ -1116,7 +1178,7 @@ describe('Prism Beta write ordering', () => {
     fireEvent.pointerDown(slider, { isPrimary: true, button: 0 })
     fireEvent.input(slider, { target: { value: '0.43' } })
     fixture.unmount()
-    expect(fixture.props.previewWallpaperOpacity.mock.results.at(-1)!.value).toHaveBeenCalledOnce()
+    expect(fixture.props.previewWallpaperVisual.mock.results.at(-1)!.value).toHaveBeenCalledOnce()
     expect(fixture.mutations()).toHaveLength(2)
   })
 
@@ -1134,7 +1196,7 @@ describe('Prism Beta write ordering', () => {
     expect(fixture.mutations()[0]!.params).toMatchObject({ opacity: 0.32, expectedRevision: 'before-drag' })
     await settle(fixture.mutations()[0]!, { ...savedWallpaper, ok: false, code: 'settings-conflict', revision: 'peer' })
     expect(slider.value).toBe('0.32')
-    expect(fixture.props.previewWallpaperOpacity.mock.results.at(-1)!.value).toHaveBeenCalledOnce()
+    expect(fixture.props.previewWallpaperVisual.mock.results.at(-1)!.value).toHaveBeenCalledOnce()
     expect(fixture.mutations()).toHaveLength(1)
   })
 
@@ -1166,7 +1228,7 @@ describe('Prism Beta write ordering', () => {
       interrupt(slider)
       fireEvent.blur(slider)
       await act(async () => {})
-      expect(fixture.props.previewWallpaperOpacity.mock.results.at(-1)!.value).toHaveBeenCalledOnce()
+      expect(fixture.props.previewWallpaperVisual.mock.results.at(-1)!.value).toHaveBeenCalledOnce()
       expect(slider.value).toBe('0.28')
       expect(fixture.mutations()).toHaveLength(0)
     }
@@ -1182,7 +1244,32 @@ describe('Prism Beta write ordering', () => {
     fireEvent.pointerUp(slider)
     await act(async () => {})
     expect(slider.value).toBe('0.28')
-    expect(fixture.props.previewWallpaperOpacity.mock.results.at(-1)!.value).toHaveBeenCalledOnce()
+    expect(fixture.props.previewWallpaperVisual.mock.results.at(-1)!.value).toHaveBeenCalledOnce()
+    expect(fixture.mutations()).toHaveLength(0)
+  })
+
+  it('cancels and rolls back an active opacity gesture when the settings mirror becomes read-only', async () => {
+    const fixture = mountSettings()
+    await hydrateBeta()
+    const slider = wallpaperRange('wallpaperOpacityTitle')
+    fireEvent.pointerDown(slider, { isPrimary: true, button: 0 })
+    fireEvent.input(slider, { target: { value: '0.63' } })
+    const restore = fixture.props.previewWallpaperVisual.mock.results.at(-1)!.value
+    expect(slider.value).toBe('0.63')
+
+    act(() => fixture.props.actions.syncSettingsStatus('error', false, true, true))
+    fixture.rerender(<PrismSettingsSection {...fixture.props} />)
+    await act(async () => {})
+    expect(slider.value).toBe('0.28')
+    expect(restore).toHaveBeenCalledOnce()
+    expect(fixture.mutations()).toHaveLength(0)
+
+    fireEvent.pointerUp(slider)
+    fireEvent.blur(slider)
+    act(() => fixture.props.actions.syncSettingsStatus('ready', true, true, false))
+    fixture.rerender(<PrismSettingsSection {...fixture.props} />)
+    applyWallpaper()
+    await act(async () => {})
     expect(fixture.mutations()).toHaveLength(0)
   })
 
@@ -1215,7 +1302,7 @@ describe('Prism Beta write ordering', () => {
     await act(async () => {})
     expect(fixture.mutations()).toHaveLength(0)
     expect(slider.value).toBe('0.72')
-    expect(fixture.props.previewWallpaperOpacity.mock.results[0]!.value).toHaveBeenCalledOnce()
+    expect(fixture.props.previewWallpaperVisual.mock.results[0]!.value).toHaveBeenCalledOnce()
 
     fireEvent.change(slider, { target: { value: '0.73' } })
     await waitFor(() => expect(fixture.mutations()).toHaveLength(1))

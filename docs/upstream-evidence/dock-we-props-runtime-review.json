@@ -1,0 +1,972 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/prism-dock/dock-we-props.js",
+      "bytes": 36944,
+      "lines": 554,
+      "sha256": "62d75f71ec090f8e38bd9bd58ecdc7f03b480e6c9c1e04329840cd15fabea1e2",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 6,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock resolves a global root and exits if absent. WallpaperGallery.tsx L9 and L367-371 import and mount the React export from WallpaperSceneProperties.tsx L92-100 without a global wrapper.",
+          "sha256": "d5efc9c5f32b70801860711c687d2e8674e1cf08c3a7475656c2778c1d083d4c"
+        },
+        {
+          "startLine": 7,
+          "endLine": 11,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "Dock names the scene DLC, sets silent and skip-refresh defaults and loads parser helpers from a global or require. WallpaperSceneProperties.tsx L1-7 and L155-157 use static imports and typed RPC. wallpaper-service.ts L68-70 imports the shared schema functions.",
+          "sha256": "90ea1170e4ef9d153c79e5be9255ac8166afa3089138899dc003280dc0d9d0d9"
+        },
+        {
+          "startLine": 12,
+          "endLine": 15,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock falls back from translated keys to supplied copy and from context language to config or zh-CN. WallpaperSceneProperties.tsx L9-19, L33-62 and L101 index locale tables directly. React handles child removal and L112-130 owns the poll timer.",
+          "sha256": "99f628c6adc3dcbf57d72ac0d65cc576ef6ef9336a9ffd2c97109952cf534f79"
+        },
+        {
+          "startLine": 16,
+          "endLine": 17,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/shared/wallpaper-scene-properties.mjs"
+          ],
+          "mapping": "Dock recognizes unknown actions by message and rejects three prototype keys. wallpaper-scene-properties.mjs L640-644 and wallpaper-service.ts L160-168 filter keys before display and storage. L2068-2072 dispatch explicit actions without text matching.",
+          "sha256": "2ad4b7e0db9ee9aefbf4f3c3ff5c738e33567d20c83ccdda18f2346cd03a7572"
+        },
+        {
+          "startLine": 18,
+          "endLine": 21,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx"
+          ],
+          "mapping": "Dock keeps dirty values, last errors, promise chains and outstanding save counts by Workshop ID. WallpaperGallery.tsx L367-371 keys the editor by ID but WallpaperSceneProperties.tsx L102-111 and L150 keep request and error state inside that mount.",
+          "sha256": "7db027d8eb373b2d3e4cb534b62864cad434e2f885d6bc7b29d12dafc0b63798"
+        },
+        {
+          "startLine": 22,
+          "endLine": 26,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock reuses a per-ID draft with dirtySeq and editSeq. WallpaperSceneProperties.tsx L104 and L184-186 replace values by key in one draft without tracking which generation changed.",
+          "sha256": "ca7b854aadda4ecdb4784528bcb7381e9e58d504c5410b3603d0e4c83ce02902"
+        },
+        {
+          "startLine": 27,
+          "endLine": 34,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Dock chains each task after success or failure and removes only the last settled chain. WallpaperSceneProperties.tsx L164-170 ignores a second mutation while busy. PrismSettingsSection.tsx L1841-1853 queues playback operations separately from property writes.",
+          "sha256": "1fd131f1e6ebed8ec734046fc28673321ce78140032dd4c1b1c2e171e5c81889"
+        },
+        {
+          "startLine": 35,
+          "endLine": 48,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock detects bridge_disposed and preserves code, humanError, offline and timeout. WallpaperSceneProperties.tsx L21-31 and L171-177 discard failed response details and suppress updates for aborted requests.",
+          "sha256": "56f83011fbf868f2a2db7dd98364ffb8f5db7628c56306026d4eed1d8b739c32"
+        },
+        {
+          "startLine": 49,
+          "endLine": 57,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Dock tries context and bridge human-error handlers before a formatted toast. WallpaperSceneProperties.tsx L159-161 and L173-176 show one local string. PrismSettingsSection.tsx L1860-1873 handles playback conflicts and errors separately.",
+          "sha256": "2e067acfdfa0ca9b8bb0ed2fa63a24c0d9c072a4ebffad4c162db9b727e53b9c"
+        },
+        {
+          "startLine": 58,
+          "endLine": 74,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock constructs nodes via an injected factory or document, sets attributes, classes and boolean properties and appends children. WallpaperSceneProperties.tsx L64-90 and L179-208 declare those controls and their children in JSX.",
+          "sha256": "650dc9bf307a41f0295b9e4e231f0a3c078a4d4e4979bd3a9038db8beb7fc183"
+        },
+        {
+          "startLine": 75,
+          "endLine": 79,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-live-scene.ts"
+          ],
+          "mapping": "Dock binds button clicks and accepts an unknown platform as Windows. WallpaperSceneProperties.tsx L187-200 binds React handlers. wallpaper-live-scene.ts L71-84 checks Windows for rendering and Windows x64 plus bridge configuration for live playback.",
+          "sha256": "b67c76175717ffc4e573c57f966da56a8618ee9ecb8aadfa64e01a4f9c047ae0"
+        },
+        {
+          "startLine": 80,
+          "endLine": 87,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock accepts platform and download overrides, trims a ZIP path and warns on blank input. WallpaperGallery.tsx L367-371 supplies scene callbacks only. WallpaperSceneProperties.tsx L179-202 has no pack path field or ZIP validation.",
+          "sha256": "2bb74582afa8d61896f8919eb4ca30ee7b57acd0febd0897d744993caee3b037"
+        },
+        {
+          "startLine": 88,
+          "endLine": 94,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "Dock invokes dlc-import-zip, reports the result, calls onInstalled and refreshes. The import button in WallpaperSceneProperties.tsx L190-192 invokes import-scene-properties, which reads matching values in wallpaper-service.ts L1706-1709 and L1726-1729, not a package.",
+          "sha256": "5d351fdbaa2f630a325ef63979346882c69e10b39c783a66aae7d5abe1aba879"
+        },
+        {
+          "startLine": 95,
+          "endLine": 99,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-live-scene.ts"
+          ],
+          "mapping": "Dock gates Install on Windows and download visibility, falls back to Modules and locks the button. wallpaper-live-scene.ts L71-84 exposes local capabilities. WallpaperSceneProperties.tsx L193-200 gates playback buttons without an installation action.",
+          "sha256": "c71984d2ccb65cbfe5e2c0e3e6ede9c253a921e7e48919e1e815f160606b8179"
+        },
+        {
+          "startLine": 100,
+          "endLine": 107,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "Dock submits dlc-install with localBridge, handles success or failure and restores the button. PrismSettingsSection.tsx L4502-4507 and wallpaper-service.ts L2068-2087 connect the scene panel to property and playback actions only.",
+          "sha256": "412a4e88ececc676a6ea97b9ae9b028d66a0e1724c9b77f25a0c364b52270bf0"
+        },
+        {
+          "startLine": 108,
+          "endLine": 109,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock offers Modules navigation through shuttle or switchTab and optional dismissal. WallpaperGallery.tsx L367-371 passes neither route nor dismissal. WallpaperSceneProperties.tsx L180-181 only toggles the inline editor.",
+          "sha256": "11a295623f3c049ee380120128194d44fd24a6305971838a254c9d1e77e27711"
+        },
+        {
+          "startLine": 110,
+          "endLine": 118,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/host/wallpaper-live-scene.ts"
+          ],
+          "mapping": "Dock shows a titled warning, platform or hidden-download guidance and a Windows ZIP row even when downloads are hidden. WallpaperGallery.tsx L367-371 and WallpaperSceneProperties.tsx L193-200 omit a capability explanation when actions are absent. wallpaper-live-scene.ts L71-84 distinguishes recording, rendering and live support.",
+          "sha256": "c0cb2f3b453686b14ae50fad85d4ffc9869d03f22aecb8f296a7273ae602b6d0"
+        },
+        {
+          "startLine": 119,
+          "endLine": 126,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "Dock requires an item ID and callWp, reads slot context and disposes the previous panel. WallpaperGallery.tsx L367-371 keys the component by steamSceneId. WallpaperSceneProperties.tsx L111 aborts mutations on unmount and wallpaper-service.ts L1690-1702 checks selected identity across project lookup.",
+          "sha256": "c1653a2f5dae0a56da5654eda0b81889f97bca29edf0b2ab81016a04d69e18b2"
+        },
+        {
+          "startLine": 127,
+          "endLine": 132,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock binds locale, lifetime flags, visibility and a workshopId RPC helper. WallpaperSceneProperties.tsx L112-130 and L151-163 use effect cleanup and send id and lang on reads. L182-203 conditionally render the body.",
+          "sha256": "70aea5b152846640075f25a5b474dd452e131c28e1e3ba1f7d9ace082e712bd5"
+        },
+        {
+          "startLine": 133,
+          "endLine": 139,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock initializes loop, cache and source badges, a WGC hint and disabled sync/reset buttons. WallpaperSceneProperties.tsx L182-200 waits for state before rendering actions and has no initial mode or provenance strip.",
+          "sha256": "acd292f4ccef3aa6781b0b2448df1724660865f42f5876bd72b75215c262a649"
+        },
+        {
+          "startLine": 140,
+          "endLine": 150,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock builds a role=alert card with cause, remedy, Retry and an accessible Close button. WallpaperSceneProperties.tsx L188-192 and L207 offer another manual action and role=status text without dedicated retry or dismissal.",
+          "sha256": "968433f30732daf5a4324f0489c4d8ca7d6634601239607cfdf082d516e3729b"
+        },
+        {
+          "startLine": 151,
+          "endLine": 165,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock preserves supplied human copy or formats what, why and action with scene-specific fallbacks for unknown or write errors. WallpaperSceneProperties.tsx L9-19 and L171-176 distinguish deferred application from generic failure only.",
+          "sha256": "bc2bffcb386001fbb9152e42b8b7e868d3283c35d568cf2a8a5208262759463c"
+        },
+        {
+          "startLine": 166,
+          "endLine": 175,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock fills three error fields, reveals a previously hidden card and returns the display error. WallpaperSceneProperties.tsx L150-154 and L207 clear or render one status string without retaining a structured error.",
+          "sha256": "0fa72ec71b6b3b3d71e9ce272ef81cf6feae88def9a6336f49ae284c8c7401b1"
+        },
+        {
+          "startLine": 176,
+          "endLine": 183,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock creates a loading placeholder, mode text, progress track and separate live, baked and render buttons. WallpaperSceneProperties.tsx L151-160 and L193-206 omit the loading and mode labels but provide recording, reuse, resume, progress and cancel controls.",
+          "sha256": "6d9d79b303e217cce562759ed382b1d4649d5f19b1014578f4da0497768bd68a"
+        },
+        {
+          "startLine": 184,
+          "endLine": 196,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock labels the panel with the item title or Steam number and embeds the Workshop ID, header actions and playback footer. WallpaperGallery.tsx L367-371 passes the ID but no title. WallpaperSceneProperties.tsx L179-202 uses a generic disclosure and one action row.",
+          "sha256": "e17f4d5ff04c6e97e252270546cb9443ef415d07440cb538249f52f9a75c1cc7"
+        },
+        {
+          "startLine": 197,
+          "endLine": 205,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock separates reusable dirty references from transient groups, control references, defaults, mode and source. WallpaperSceneProperties.tsx L21-31 and L102-110 hold capability flags and one local value map without shared edit history.",
+          "sha256": "74a2edc4986c6a575911d93b4c3c6ab1a3fcc18f7a7ed4bb6529b570e82ac125"
+        },
+        {
+          "startLine": 206,
+          "endLine": 211,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "Dock styles default, Prism and WE-imported sources separately when properties exist. wallpaper-service.ts L1735-1750 saves normalized values and returns nativeOverrides, not the origin of those values. WallpaperSceneProperties.tsx L21-31 has no source field.",
+          "sha256": "b3f95736c945364df7efc36906f235212bce92c1b0adc4dbe4c06d6e14dcc54e"
+        },
+        {
+          "startLine": 212,
+          "endLine": 215,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-scene-overrides.ts"
+          ],
+          "mapping": "Dock keeps Sync visible with availability text and disables it for empty, busy or unmatched scenes. wallpaper-scene-overrides.ts L37-49 extracts matching scalar values. WallpaperSceneProperties.tsx L183-192 hides Import without overrides and has no unavailable tooltip.",
+          "sha256": "88702f34cc9878506c916db517a70f5e1bd72181e761fb98a59ab47925bc756d"
+        },
+        {
+          "startLine": 216,
+          "endLine": 222,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock cancels the debounce, counts each queued flush and serializes it by item. WallpaperSceneProperties.tsx L164-169 sets a single component lock for an explicit action.",
+          "sha256": "e3ef3587035761964b3cf415e7d46be4646b6466a18612f45553619c81d98b8d"
+        },
+        {
+          "startLine": 223,
+          "endLine": 228,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "An empty Dock flush clears the recorded error and returns skipped. WallpaperSceneProperties.tsx L164-170 and L188 allow Apply even when no field changed.",
+          "sha256": "9145b079eb51c19de79e337c95ab223378b8d0784d7a7ea69d9cfe9ba50e5cd6"
+        },
+        {
+          "startLine": 229,
+          "endLine": 233,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "Dock snapshots dirty keys and their sequences, adding liveProps, livePreview and a 100 ms delay in live mode. WallpaperSceneProperties.tsx L169-170 sends the full draft and expectedRevision. wallpaper-service.ts L1735-1743 merges the patch, persists it and attempts live application for image media.",
+          "sha256": "dca16a7bd75b44c732e2a375b1d3455ec9347277159850c51bad5180cda12bb3"
+        },
+        {
+          "startLine": 234,
+          "endLine": 245,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock remembers failures by ID and may notify after panel disposal if the bridge and Dock remain available. WallpaperSceneProperties.tsx L110-111 and L171-177 abort on unmount and retain no failure outside the editor.",
+          "sha256": "519a4f4282a61285ed164dc9c59b7d0b0a24c0e0f2516585503f757b68071150"
+        },
+        {
+          "startLine": 246,
+          "endLine": 255,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "Dock acknowledges only unchanged key sequences, clears errors when clean and updates the source. WallpaperSceneProperties.tsx L172-175 replaces the entire draft on success. wallpaper-service.ts L1723-1725 checks a configuration revision rather than per-key edit sequences.",
+          "sha256": "193cf3d15225c41847cc664578f7397f44cbd807923218738ac7ad3fdc39d8b2"
+        },
+        {
+          "startLine": 256,
+          "endLine": 266,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock handles rejection and failed results alike and decrements the outstanding count in finally. WallpaperSceneProperties.tsx L171-177 handles both failures and releases a single lock for a non-aborted request.",
+          "sha256": "94e793b924e15aee8705d35050404a613711853c4a65bee8249420d61803bed6"
+        },
+        {
+          "startLine": 267,
+          "endLine": 268,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock retries the flush on demand and reschedules saves at 100 ms live or 320 ms otherwise. WallpaperSceneProperties.tsx L184-188 updates draft state on edit and waits for Apply without a debounce or Retry command.",
+          "sha256": "7fb09531b8e6dbdf1a7caaec2c9c31ac453740cb74bebd6a1ddeef0d312193b0"
+        },
+        {
+          "startLine": 269,
+          "endLine": 272,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock flushes on pagehide and document hidden. WallpaperSceneProperties.tsx L110-112 and L151-163 have request cleanup but neither visibility listener, so a pending draft has no hide-time save.",
+          "sha256": "c3fe255608c3705eeedd98abbd47b895d2ee2bd467c7ed6492b99a45fa629cef"
+        },
+        {
+          "startLine": 273,
+          "endLine": 279,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock flushes before marking the panel dead, cancelling timers and removing listeners. WallpaperSceneProperties.tsx L111, L126-130 and L162-163 abort requests and stop polling without a final write.",
+          "sha256": "ae9be2cf52390227a3a81cf893db07cde756365a5ee76a14937652b853282ff7"
+        },
+        {
+          "startLine": 280,
+          "endLine": 288,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "Dock marks live mode and WGC readiness, hides cache hints and offers only the switch to baked playback. wallpaper-service.ts L1710-1721 returns capabilities. WallpaperSceneProperties.tsx L193-200 gates each button independently without a live-running label.",
+          "sha256": "73c96fab941a4f66b6b42062d20fbed4f6550f314c2495874f897e10d03e0751"
+        },
+        {
+          "startLine": 289,
+          "endLine": 292,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "Dock displays Ready or Needs Render and marks an uncached render button. wallpaper-service.ts L1713-1720 checks the current recording hash for image media. WallpaperSceneProperties.tsx L196-197 offers reuse on a hit but no pending badge on a miss.",
+          "sha256": "c526675313870f06ce92aad72f27f958bf4a7d4bcd8fe733711b252e8a26e7c1"
+        },
+        {
+          "startLine": 293,
+          "endLine": 297,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock switches between a WGC hint and current loop text, exposing Live and demoting Render when ready. WallpaperSceneProperties.tsx L193-200 uses the same action style for recording and resume with no missing-capability hint.",
+          "sha256": "e468e5d493d0b22eb4041fa84e43555fd7dc8040841233603915a7ac6e48bed7"
+        },
+        {
+          "startLine": 298,
+          "endLine": 301,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/shared/wallpaper-scene-properties.mjs"
+          ],
+          "mapping": "Dock evaluates row conditions, then each group condition and member visibility. WallpaperSceneProperties.tsx L184-186 calls wallpaper-scene-properties.mjs L486-505 for each flat entry. Hiding a heading does not hide its children, and a group with all children hidden can leave a heading.",
+          "sha256": "4f174fb6f57b37d8d0c2800c5cc2d9e8894cc691bb930d4514f47e96fd6eabba"
+        },
+        {
+          "startLine": 302,
+          "endLine": 302,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/wallpaper-scene-properties.mjs",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock rejects bad keys before updating values, recording a dirty sequence, refreshing conditions and scheduling a save. wallpaper-scene-properties.mjs L640-644 filters keys at parse time. WallpaperSceneProperties.tsx L184-186 recomputes visibility on edit but creates no save sequence.",
+          "sha256": "46bbe620640261106e7f7e7c0f80ed9ad4989d12bb212613bbd11150707b0e42"
+        },
+        {
+          "startLine": 303,
+          "endLine": 311,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/shared/wallpaper-scene-properties.mjs"
+          ],
+          "mapping": "Dock skips newer edits and display rows, resolves defaults, normalizes colors and updates controls. wallpaper-scene-properties.mjs L716-738 normalizes value rows. WallpaperSceneProperties.tsx L174 and L184-186 use the returned draft wholesale without a newer-edit check.",
+          "sha256": "e3977166d17f5a3c65268510ca95bb4c2da5d0db29b861fc776f2a87c7dd8e5d"
+        },
+        {
+          "startLine": 312,
+          "endLine": 319,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock optionally clears all dirty entries, refreshes source and conditions and hides the error only when clean. WallpaperSceneProperties.tsx L173-176 and L183-186 recompute fields and set deferred or empty status on any successful mutation.",
+          "sha256": "1685c8c697869b5440b36f0b5f632782b0b0a8fbc11441e08d3217738aa2d301"
+        },
+        {
+          "startLine": 320,
+          "endLine": 324,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock supports stacked rows, optional notes even after a divider and explicit control labels. WallpaperSceneProperties.tsx L69-70 and L87-89 wrap inputs in labels but return only an hr for dividers, dropping any associated note.",
+          "sha256": "e6baaf0872e923befd05ce51e47f02fd6c5bb63b2fe515fb2fee765a33fbe0c1"
+        },
+        {
+          "startLine": 325,
+          "endLine": 330,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock toggles a role=switch button, aria-checked and is-on styling. WallpaperSceneProperties.tsx L72-73 and L87-89 use a labeled native checkbox controlled by a strict boolean.",
+          "sha256": "ba278c6a323f54cd936362a7b160faed26e60d98ad4cf79fa8d557198956f586"
+        },
+        {
+          "startLine": 331,
+          "endLine": 338,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/wallpaper-scene-properties.mjs",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock chooses numeric defaults, rounds edits immediately and formats fixed decimal places on hydration. wallpaper-scene-properties.mjs L558-574 derives step and precision and normalizes numbers. WallpaperSceneProperties.tsx L80-82 uses valueAsNumber and raw output, so trailing zeros are lost.",
+          "sha256": "2eaa5370fd2e710e8e2beb4223d9d4b8e016ed67edf66130949845087033c160"
+        },
+        {
+          "startLine": 339,
+          "endLine": 346,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/shared/wallpaper-scene-properties.mjs"
+          ],
+          "mapping": "Dock indexes options to preserve typed values and falls back to string matching. WallpaperSceneProperties.tsx L74-79 uses strict matching and indexed edits. wallpaper-scene-properties.mjs L594-607 handles string and default fallback before rendering.",
+          "sha256": "d99eaeab7903f946eb6bdbb2049b0b8c1a742789fd1095f0815aa917d94e7d69"
+        },
+        {
+          "startLine": 347,
+          "endLine": 352,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/shared/wallpaper-scene-properties.mjs",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "Dock displays a hex readout and converts edits back to WE RGB. WallpaperSceneProperties.tsx L83-85 keeps a hex input without a readout. wallpaper-scene-properties.mjs L735-748 normalizes hex and converts to WE format for wallpaper-service.ts L189-197.",
+          "sha256": "fec8505603281bfed42497c130724ecf96b2638dc35cf6aab39b539adca78c04"
+        },
+        {
+          "startLine": 353,
+          "endLine": 358,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "Dock uses a stacked text fallback with autocomplete and spellcheck off. WallpaperSceneProperties.tsx L83-89 caps text at 512 characters without those flags. wallpaper-service.ts L1730-1734 also checks asset inputs before accepting them.",
+          "sha256": "de9e7db224ea8a0e015b6a7771651d532008cea3b3b94b083c5553f4f086d529"
+        },
+        {
+          "startLine": 359,
+          "endLine": 363,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "Dock clears control registries, explains empty schemas and counts editable rows for folding above 30. wallpaper-service.ts L171-174 limits the whole schema to 48 entries. WallpaperSceneProperties.tsx L183-192 has neither an empty message nor a fold threshold.",
+          "sha256": "9e025989e01dc260c95e4bb9ae35653858786cec1a2bd185366af590418197ad"
+        },
+        {
+          "startLine": 364,
+          "endLine": 370,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/shared/wallpaper-scene-properties.mjs"
+          ],
+          "mapping": "Dock creates details groups with summary labels, opening only the first in long forms. wallpaper-scene-properties.mjs L680-701 preserves ordered descriptors. WallpaperSceneProperties.tsx L69-70 and L184-186 render display rows inline without expandable containers.",
+          "sha256": "11176e998656171f70641e5a920209f11252e948431175bd878dae74fea37996"
+        },
+        {
+          "startLine": 371,
+          "endLine": 377,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock attaches subsequent rows to the current group and reevaluates conditions after drawing. WallpaperSceneProperties.tsx L184-186 filters a single list, so rows have no parent visibility or expansion state.",
+          "sha256": "c38ffea68b7dcab4640fd64eacf2f0b8a3df1a18966045e5c4cc421916653d46"
+        },
+        {
+          "startLine": 378,
+          "endLine": 385,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock cancels pending saves, marks the initiating button busy and captures an edit sequence inside the queue. WallpaperSceneProperties.tsx L164-170 and L180-183 lock the whole fieldset and submit the loaded revision instead.",
+          "sha256": "8229931668347bad7b80c57060bea8cdf41a0d510ede5ba2373b4228de4fdc68"
+        },
+        {
+          "startLine": 386,
+          "endLine": 389,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "Dock requests immediate live preview and retries unknown reset or sync actions through the setter. WallpaperSceneProperties.tsx L164-170 sends dedicated actions. wallpaper-service.ts L1726-1743 selects defaults or native values and attempts live application without a compatibility retry.",
+          "sha256": "8251a3d93ea93897b7c3a4f427f97500404f51a784ac07d9a2d8a46c8d712a62"
+        },
+        {
+          "startLine": 390,
+          "endLine": 396,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "After disposal Dock still acknowledges older edits on success while preserving newer ones. WallpaperSceneProperties.tsx L110-111 and L172-174 abort or ignore the response and have no shared dirty state to reconcile.",
+          "sha256": "eda6fa0503735693b4bc5b0ee18294b29ebec4a21a094eb9881d2c25826e6481"
+        },
+        {
+          "startLine": 397,
+          "endLine": 400,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock hydrates controls, updates the source and confirms sync or reset by toast. WallpaperSceneProperties.tsx L173-175 adopts returned values and reports the revision, showing a message only for deferred application.",
+          "sha256": "a88d64a227bfca2ac4f56df655f294ee55721b56bc0b420dc71c168c033ca7f0"
+        },
+        {
+          "startLine": 401,
+          "endLine": 407,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock treats missing WE overrides as a warning, disables further sync and presents other errors separately. wallpaper-service.ts L1727 returns native-scene-properties-unavailable. WallpaperSceneProperties.tsx L173-176 and L190-192 do not clear stale import availability on that failure.",
+          "sha256": "80149f8be61318913287a2b4bf98b101dc37aacf93eef5eb981f31d617416aaf"
+        },
+        {
+          "startLine": 408,
+          "endLine": 415,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock reports thrown failures while mounted and restores button state according to schema or override availability. WallpaperSceneProperties.tsx L176-183 releases the request lock and enables the fieldset after a generic failure unless aborted.",
+          "sha256": "97626e6d7df62f6f24ac63120051ab7a3682a7f979be8158c243bb4ecb8ae7a4"
+        },
+        {
+          "startLine": 416,
+          "endLine": 418,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "Dock binds Sync from WE and Reset with legacy patch aliases. WallpaperSceneProperties.tsx L188-192 binds import-scene-properties and reset-scene-properties. wallpaper-service.ts L1726-1740 imports matching values or removes the saved scene entry.",
+          "sha256": "c462b925aaaae3a9c94a4f68d969da3098ed3550053f0fd410e6c10ffe85672e"
+        },
+        {
+          "startLine": 419,
+          "endLine": 425,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "Dock clamps and rounds progress and prints a localized stage and percentage. wallpaper-service.ts L1809 and L2081-2083 expose numeric progress. WallpaperSceneProperties.tsx L121-124 and L203-206 display a labeled progress element without stage text or a numeric caption.",
+          "sha256": "52248fbf2cd0fb55169fa28bb38927ef1c931126bfebe4885a976ece9c34f21a"
+        },
+        {
+          "startLine": 426,
+          "endLine": 430,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Dock marks a successful loop cached, shows 100 percent, toasts and refreshes, or hides failed progress. WallpaperSceneProperties.tsx L131-137 ends progress when the callback settles. PrismSettingsSection.tsx L1855-1882 handles cancellation, errors and publishing updated state.",
+          "sha256": "dbcae9ccb66ab803019e72a2fe6f2a3018ff72dd4b48a5e8770ba3bc872a32eb"
+        },
+        {
+          "startLine": 431,
+          "endLine": 436,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "Dock polls by job ID after 500 ms and checks disposal around each request. WallpaperSceneProperties.tsx L112-130 polls immediately and then every 500 ms with effect cleanup. wallpaper-service.ts L2081-2083 matches the current job by scene ID.",
+          "sha256": "25c3d20d482ce29bd4cd1a7d56de7e00d5187bdc0acb16091d7ecb5eddb0f8aa"
+        },
+        {
+          "startLine": 437,
+          "endLine": 442,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "Dock reads nested or flat job status and ends polling on completion, failure or cancellation. WallpaperSceneProperties.tsx L118-140 retries dropped reads, enables cancellation from active and awaits the bake promise for completion. wallpaper-service.ts L2084-2087 cancels by scene.",
+          "sha256": "fed5e541349de44f022e226ea6eef788c0ea563ae78d7d7e17d3178e2336bf30"
+        },
+        {
+          "startLine": 443,
+          "endLine": 448,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock starts at 5 percent and stops recording startup if the dirty flush fails. WallpaperSceneProperties.tsx L131-136 and L183-195 block an active write but start at zero without applying a pending draft.",
+          "sha256": "a74910890db2e426a48a5efe8ddf5594a593e7a89c1c71abc93c6bb422061e44"
+        },
+        {
+          "startLine": 449,
+          "endLine": 450,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "Dock passes a full value snapshot, both slot names with dark fallback and autoEnable. PrismSettingsSection.tsx L4505 submits the ID with revision metadata from L1849-1853. wallpaper-service.ts L1794-1796 hashes saved properties, excluding unapplied edits.",
+          "sha256": "477fe5630b86556d4c1adf13766bbc9d7e934e8809b549de3efc945f52f898c9"
+        },
+        {
+          "startLine": 451,
+          "endLine": 456,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock accepts cached, completed or applied replies immediately, otherwise polling the returned job or latest. wallpaper-service.ts L1798-1802 and L1810-1838 returns activated cached or newly recorded media. WallpaperSceneProperties.tsx L112-137 polls during that request without a latest-job fallback.",
+          "sha256": "371d8c65f2a1318996d24199e5150dc2ac306322bfeac7500e26a814b260ab26"
+        },
+        {
+          "startLine": 457,
+          "endLine": 458,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "Dock binds Render and Switch to baked-loop separately. PrismSettingsSection.tsx L4505-4507 offers bake-scene and apply-baked-scene. wallpaper-service.ts L2073-2080 also accepts baked-loop but routes it to the same bake handler.",
+          "sha256": "c3fc97cc2fac09ca97917c2345fb957a4f632fd2dfcc5c5c68cd4e450812c2c9"
+        },
+        {
+          "startLine": 459,
+          "endLine": 464,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock locks the Live button and requires a successful save before resuming. WallpaperSceneProperties.tsx L142-149 and L198-200 guard concurrent playback changes but call onResume directly even when edits are pending.",
+          "sha256": "41e841aa569741af6ca152924c00337a61bd3e4156e8f7154fd3da0190dda7a4"
+        },
+        {
+          "startLine": 465,
+          "endLine": 466,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "Dock sends live-wgc, slot aliases, current values and autoEnable. PrismSettingsSection.tsx L4506 sends id and mode. wallpaper-service.ts L1642-1649 checks revision and video selection and L1670 starts the scene with saved properties.",
+          "sha256": "73b33d06ac5d38992db40059f99d29bf3b5fe781ff0e205fab0a5f87d7c1abb4"
+        },
+        {
+          "startLine": 467,
+          "endLine": 473,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Dock sets live readiness, removes progress, confirms success and refreshes before unlocking. PrismSettingsSection.tsx L1873-1882 publishes the returned wallpaper. WallpaperSceneProperties.tsx L142-163 unlocks and reads properties again on media path change without a live-started toast.",
+          "sha256": "5ae84000185de2436e17547734586290565a19957bbcda180eb3cb0616c68b1d"
+        },
+        {
+          "startLine": 474,
+          "endLine": 476,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock restores an earlier flush error for a dirty item when no save remains in flight. WallpaperSceneProperties.tsx L150-154 clears status whenever the editor starts a new read.",
+          "sha256": "add4da5abb6daf52013c4e7ca5ce5028b521ba344d12eaffb6aa9ae040e307a2"
+        },
+        {
+          "startLine": 477,
+          "endLine": 478,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock waits for the item save chain to settle before fetching properties. WallpaperSceneProperties.tsx L151-165 starts a read on open, ID, media path or locale change without awaiting the mutation ref.",
+          "sha256": "e27700daa57755d6d85f1885b6637ff976f67226c0c24e80c93b2e7574cd0358"
+        },
+        {
+          "startLine": 479,
+          "endLine": 481,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "Dock reads properties and environment in parallel, tolerates environment failure and ignores dead panels. WallpaperSceneProperties.tsx L153-162 aborts stale reads. wallpaper-service.ts L1703-1721 returns capability flags with the schema in one response.",
+          "sha256": "08da7f5f7b5aaf37f33ae86750f1c84d506772284edba4177f6461e1efb99f57"
+        },
+        {
+          "startLine": 482,
+          "endLine": 488,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock restores pending save errors and chooses a human error card or no-properties message on read failure. WallpaperSceneProperties.tsx L154-161 and L207 show a generic status with no retained edit context.",
+          "sha256": "640fef2fa42c754acc7db77dabb74a731b73bdf58b7d13f63e4dfe6c348468f3"
+        },
+        {
+          "startLine": 489,
+          "endLine": 493,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Dock matches the live slot or environment ID, combines readiness signals and records mode, cache, origin and override availability. PrismSettingsSection.tsx L1693-1694 handles live descriptors for wallpaper state. wallpaper-service.ts L1710-1721 returns action availability and cache presence to the editor without active mode or origin.",
+          "sha256": "ae40d5984182520243a6f30a99f062987dbe8036755a523c3b09de43cf0f9f66"
+        },
+        {
+          "startLine": 494,
+          "endLine": 497,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/shared/wallpaper-scene-properties.mjs"
+          ],
+          "mapping": "Dock normalizes schema or properties and separate defaults in the client. wallpaper-service.ts L171-174 and L1703-1705 use wallpaper-scene-properties.mjs L669-703 to produce ordered descriptors with defaults before sending the filtered schema.",
+          "sha256": "eefa2ffc904d374ac2cdca7c3d29f284e544599e87b6e1ca1e70b4bf8b11da3c"
+        },
+        {
+          "startLine": 498,
+          "endLine": 502,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/wallpaper-scene-properties.mjs",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock prefers dirty values over server values, defaults and descriptor values and normalizes colors for editable rows. wallpaper-scene-properties.mjs L716-738 normalizes supplied values against descriptors. WallpaperSceneProperties.tsx L160 and L184-186 replace the local draft on load, losing that first priority.",
+          "sha256": "add4606d19e38f4f0d17610be99fd315f7db8f56a67938cad6afa01f38151e0c"
+        },
+        {
+          "startLine": 503,
+          "endLine": 509,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock disables Reset on empty schemas, redraws and restores unresolved errors. WallpaperSceneProperties.tsx L179-192 renders Reset even for a successful empty schema and has no prior flush error to redisplay.",
+          "sha256": "1c77f4a48607f62c004810111672398dd189971efd6cba0833913b7d2138974c"
+        },
+        {
+          "startLine": 510,
+          "endLine": 511,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-live-scene.ts"
+          ],
+          "mapping": "Dock checks packs or the installed fallback list for an enabled, awake, uncorrupted scene engine. wallpaper-live-scene.ts L71-84 checks the actual recorder, renderer and bridge configuration separately, without a pack registry.",
+          "sha256": "5d19bf4d6fe8649b8d101de258526ab99d76716afdeb9add70ad2ed99b1d8a45"
+        },
+        {
+          "startLine": 512,
+          "endLine": 518,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "Dock requests dlc-state, marks the first check, clears a resolved banner and notifies on change. WallpaperSceneProperties.tsx L151-163 refreshes wallpaper-service.ts L1710-1721 capability flags on property loads without a DLC change callback.",
+          "sha256": "3b370a62d4f2c86e661fc5281dfe6be732da8bbc06a1fd2b68ac141154a749b5"
+        },
+        {
+          "startLine": 519,
+          "endLine": 525,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock disposes and removes the old slot before choosing a banner or installed panel. WallpaperGallery.tsx L367-371 replaces the keyed editor when the ID changes. WallpaperSceneProperties.tsx L111 and L129 handle cleanup without a banner branch.",
+          "sha256": "23d3853b93ae917617508acd164fdf2b2cfdeb06143004973b171b878e7e3617"
+        },
+        {
+          "startLine": 526,
+          "endLine": 529,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx"
+          ],
+          "mapping": "Dock resolves selectedSceneId or a Steam source ID against scene items and forwards slot context. WallpaperGallery.tsx L201-206 distinguishes scene and artwork matches, but L367-371 mounts from steamSceneId and the save callback without a catalog match requirement.",
+          "sha256": "bb4b716c341affb7f1eddf7f507224b59c80edefbd27268f9a0e926db515d374"
+        },
+        {
+          "startLine": 530,
+          "endLine": 532,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx"
+          ],
+          "mapping": "Dock appends only populated slots and can smoothly scroll the slot into view. WallpaperGallery.tsx L365-372 places the editor after the Workshop pagination control without an editor scroll request.",
+          "sha256": "fdd8bcf1a51ff8b82c0d6bd44b75c5911b8676b2649259ec02f406780a1949cd"
+        },
+        {
+          "startLine": 533,
+          "endLine": 539,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Dock clears the prior tab disposer and builds a dedicated flat or centered scene subtab. WallpaperGallery.tsx L367-371 embeds the editor in the gallery and WallpaperSceneProperties.tsx L179-182 uses an inline disclosure.",
+          "sha256": "7e3debf23d116e007ea6bc5e406a2d52f8abaabd94b35c82e55276b6b1842609"
+        },
+        {
+          "startLine": 540,
+          "endLine": 545,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx"
+          ],
+          "mapping": "Dock chooses a centered requirement banner, an active editor or a no-active-scene explanation. WallpaperGallery.tsx L367-375 omits the editor without a selected ID. Its empty state describes gallery results rather than scene selection.",
+          "sha256": "936bd890575813308468924f373c3cebf63d27f62f6eea1d42e4d14296860d23"
+        },
+        {
+          "startLine": 546,
+          "endLine": 549,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/client/ui/WallpaperGallery.tsx"
+          ],
+          "mapping": "Dock exposes active disposal and lookup of dirty keys and last error by ID. WallpaperGallery.tsx L367-371 owns the keyed mount and WallpaperSceneProperties.tsx L102-111 and L150 keep draft and status private without external inspection.",
+          "sha256": "b9c587d3b8282076c4c7be84ca9d2e690628687c9407cbe2f1b66972aa9c2d4c"
+        },
+        {
+          "startLine": 550,
+          "endLine": 554,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/shared/wallpaper-scene-properties.mjs"
+          ],
+          "mapping": "Dock freezes and publishes a global, window and CommonJS API including a mount wrapper that registers the active disposer. WallpaperGallery.tsx L9 imports the React export from WallpaperSceneProperties.tsx L92. wallpaper-scene-properties.mjs L63-81, L186 and L486 exports helper functions separately.",
+          "sha256": "e0ec5e1c393d6c9a079bcc50e06596808a275b212b158e6946604cc1c8ecc005"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/settings-concurrency.client.spec.tsx",
+    "tests/wallpaper-scene-bake.spec.ts",
+    "tests/wallpaper-scene-properties.spec.ts"
+  ],
+  "limits": [
+    "Only vendor/prism-dock/dock-we-props.js contributes coverage. Its SHA-256 covers raw Git blob c3f6ae9eb3ccea77fc80f72a1677e82dbd6069d1 at the pinned commit. Segment hashes cover inclusive source lines joined with LF without an added terminal LF.",
+    "Native references describe working files at review time. Test sources were inspected only. settings-concurrency.client.spec.tsx L112-153 describes resume and recording reuse, wallpaper-scene-bake.spec.ts L84-97 and L186-196 cover cache changes and cancellation, and wallpaper-scene-properties.spec.ts L39-72 covers defaults, display rows and typed options.",
+    "A portable first step is to keep changed keys per selected scene, await a revision-checked Apply before recording or resuming, and stop on failure. Retain failed edits for retry and prevent a late read from replacing newer edits.",
+    "The editor could group ordered rows under their heading, evaluate group visibility before child visibility, collapse later groups above 30 editable rows and explain empty or unavailable states. It also lacks a visible color code, fixed precision readouts, source and mode badges, and localized progress stages.",
+    "Pack installation, Dock globals and tab routing are host-specific. Local capability flags can support availability guidance without introducing Dock package management. Import availability alone cannot identify the source of saved values."
+  ],
+  "installedValidation": {
+    "status": "not-run",
+    "scope": "Static comparison of the pinned scene editor with local source and focused test assertions. No Host, browser or runtime tests were run.",
+    "remaining": [
+      "Use synthetic scene fixtures to check rapid edits, late reads, close and reopen, failed writes and retry. Check whether recording and live resume consume the last edited values.",
+      "Check group conditions with all children hidden, 30 versus 31 editable rows, empty schemas, fractional slider output, color display and typed options.",
+      "Check missing overrides during import, reset and deferred application, recording cache invalidation, cancellation and progress cleanup on scene changes."
+    ]
+  }
+}

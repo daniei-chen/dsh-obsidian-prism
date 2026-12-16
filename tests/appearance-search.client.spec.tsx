@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { useSyncExternalStore } from 'react'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createPrismStore } from '../src/theme/client/store.ts'
+import { createReadyPrismTestStore } from './prism-test-store.ts'
 import { createPrismSettingsMutationLane } from '../src/theme/client/runtime/settings-mutation-lane.ts'
 import { PrismSettingsSection } from '../src/theme/client/ui/PrismSettingsSection.tsx'
 import { APPEARANCE_KEYWORDS } from '../src/theme/client/ui/appearance-search.ts'
@@ -21,7 +21,7 @@ afterEach(() => {
 function panel() {
   const lane = createPrismSettingsMutationLane()
   releases.push(lane.dispose)
-  const instance = createPrismStore().create()
+  const instance = createReadyPrismTestStore()
   instance.actions.syncEnvironment('en', 'dark')
   instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, ...SCENE_PRESETS.focus, chatFont: 'custom',
     chatFontCustom: 'Example Chat', codeFont: 'custom', codeFontCustom: 'Example Code' }, 'memory', 1)

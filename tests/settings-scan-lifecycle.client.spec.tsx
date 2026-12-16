@@ -2,7 +2,7 @@
 import { StrictMode, useSyncExternalStore } from 'react'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createPrismStore } from '../src/theme/client/store.ts'
+import { createReadyPrismTestStore } from './prism-test-store.ts'
 import { createPrismSettingsMutationLane } from '../src/theme/client/runtime/settings-mutation-lane.ts'
 import { PrismSettingsSection } from '../src/theme/client/ui/PrismSettingsSection.tsx'
 import { DEFAULT_PRISM_SETTINGS, type PrismSettings } from '../src/theme/shared/schema.ts'
@@ -15,7 +15,7 @@ const t = (key: Parameters<typeof translatePrism>[1]) => translatePrism('en', ke
 function panel(initial: Partial<PrismSettings> = {}) {
   const lane = createPrismSettingsMutationLane()
   disposers.push(lane.dispose)
-  const instance = createPrismStore().create()
+  const instance = createReadyPrismTestStore()
   instance.actions.syncEnvironment('en', 'dark')
   let revision = 0
   instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, mascot: 'off', motionLevel: 'off', ...initial }, 'memory', revision)

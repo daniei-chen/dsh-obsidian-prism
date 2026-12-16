@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createPrismStore } from '../src/theme/client/store.ts'
+import { createReadyPrismTestStore } from './prism-test-store.ts'
 import { NativePrismSettings } from '../src/settings.ts'
 import { createPrismSettingsMutationLane } from '../src/theme/client/runtime/settings-mutation-lane.ts'
 import { createMascotCastingStage, mountDualMascotStage } from '../src/theme/client/runtime/upstream-dual-mascot-rig.js'
@@ -38,7 +38,7 @@ function settingsPanel(initial: Partial<PrismSettings> = {}) {
       return true
     },
   })
-  const instance = createPrismStore().create()
+  const instance = createReadyPrismTestStore()
   let revision = 0
   instance.actions.syncEnvironment('en', 'light')
   instance.actions.syncSettings(controller.getSettings(), 'memory', revision)

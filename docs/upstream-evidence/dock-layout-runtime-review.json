@@ -1,0 +1,713 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/prism-dock/dock-layout.css",
+      "bytes": 15580,
+      "lines": 481,
+      "sha256": "aa67c60a684940fee71438a5b97cee58119c5112cee9cb2561e24513e9538cb2",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 4,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The preamble describes a Shadow DOM stylesheet with selector restrictions. PrismSettingsSection.tsx L85 and L2322 use a CSS Module on a React div. PrismSettings.module.css L15-18 and L1015-1018 use global theme selectors and a child wildcard; there is no equivalent shadow boundary.",
+          "sha256": "f59307e60bdefe3a6c3991a04c68e25bfe407e7b1ad00bd1fc06f02c8bfb4443"
+        },
+        {
+          "startLine": 5,
+          "endLine": 6,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/appearance-search.client.spec.tsx"
+          ],
+          "mapping": "Upstream forces every hidden element out of layout. PrismSettings.module.css L33-34 and L220 target hidden appearance groups and filtered results. PrismSettingsSection.tsx L2883 supplies hidden; appearance-search.client.spec.tsx L76-97 checks focused controls have no hidden ancestor.",
+          "sha256": "921dfa5e00224702bbaadefb7e121135f283fa9bb058a86e3fc4266f0ea01f46"
+        },
+        {
+          "startLine": 7,
+          "endLine": 12,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismOverlay.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The overlay host fills the viewport at z-index 9992 and passes pointer events through. PrismSettings.module.css L614-618 has similar geometry only for the empty aria-hidden node in PrismOverlay.tsx L35-47. client.tsx L593-595 registers settings separately.",
+          "sha256": "7ab33500ab7d8fc7538832c2bf12e8d907af91328b43b8f829a0b846a6a413c0"
+        },
+        {
+          "startLine": 13,
+          "endLine": 22,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Pinned mode reserves a nonshrinking flex column, default 400px, floor 340px, capped by 560px and remaining viewport space. Closing removes that column. client.tsx L593-595 and L639-646 mount a Harness section; PrismSettings.module.css L1-13 accepts the allotted width without reserving workspace space.",
+          "sha256": "12af73411a0ebb6ef94caae52bc40d710e9081a7dc68460d8254b9b6bef4401c"
+        },
+        {
+          "startLine": 23,
+          "endLine": 29,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Drawer mode makes the host relative, interactive and full size. The settings root at PrismSettingsSection.tsx L2322 and PrismSettings.module.css L1-13 is a content column with no drawer attribute, percentage height or pointer override.",
+          "sha256": "251143aabe54e75b8bfc9a9a9f3e2fa93242b16f68f7c2a3d1debef9d3c8e9ad"
+        },
+        {
+          "startLine": 30,
+          "endLine": 41,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismOverlay.tsx",
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The transparent z-9990 scrim appears for open overlays or is-open but stays pointer-transparent. PrismOverlay.tsx L37-47 and PrismSettings.module.css L614-618 have no settings scrim toggle. PrismSettingsSection.tsx L4804-4811 handles backdrop clicks only for the theater dialog; the CSS comment alone cannot establish outside-click handling.",
+          "sha256": "1a1fcfd0881461396137578c45acaa86f9b3dbf45dd885dc347f2ac7f8854881"
+        },
+        {
+          "startLine": 42,
+          "endLine": 51,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The fixed right shell subtracts the titlebar inset and right offset, bounding width by 92vw and an 8px viewport margin. client.tsx L639-646 supplies a section component. PrismSettings.module.css L1-13 lets its parent place it without viewport offsets.",
+          "sha256": "3e43e09ce29fba1c4b8ae5ab2670b04a0c63aa583f08077bede62ab9553d6ed1"
+        },
+        {
+          "startLine": 52,
+          "endLine": 56,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The rounded top-left corner and head/main grid share the right rail across two rows. PrismSettingsSection.tsx L2342, L2479 and L2515-2523 put header, tabs and panel in flow. PrismSettings.module.css L1-13 and L119-127 round the header card on all sides and stack the section vertically.",
+          "sha256": "ad7c6dfbfc38dfa4439b8750c93ba643d58c0ed96b6fde7c33641c15664563f5"
+        },
+        {
+          "startLine": 57,
+          "endLine": 64,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The dock owns a blurred, shadowed, clipped surface with pointer hits and desktop no-drag regions. PrismSettings.module.css L119-127 paints a bordered layer behind the header at PrismSettingsSection.tsx L2342. The section does not set desktop drag regions or clip the host dialog.",
+          "sha256": "f8d5279f0ec2b0d391ded9db5891a7465d584b9e9127aea23b703f0717132871"
+        },
+        {
+          "startLine": 65,
+          "endLine": 72,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/client.tsx"
+          ],
+          "mapping": "The shell starts fully opaque at zero translation, animating transform for 220ms, opacity/background for 180ms and width for 200ms. PrismSettings.module.css L1-13 has no corresponding section transitions. client.tsx L593-595 delegates the presentation of settings to Harness.",
+          "sha256": "cbe4c9e24e660bbc6c7d7aaf238b45c5ed7f3c08b25fe817a332fd72f2752efb"
+        },
+        {
+          "startLine": 73,
+          "endLine": 78,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Yielding an overlay rounds the exposed top-right edge and adds a 1px right shadow while retaining the timing. client.tsx L593-595 and PrismSettings.module.css L119-127 have a constant header radius and border, with no yielded edge state.",
+          "sha256": "f2d91730eb598f3efc53f60e8bc7e44676a831b66be68cb54aa58f14653437c6"
+        },
+        {
+          "startLine": 79,
+          "endLine": 92,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "A pointer-transparent 1px gradient spans the top up to the rail, with tokenized opacity. PrismSettingsSection.tsx L2342-2356 and PrismSettings.module.css L119-151 use a brand badge and plain border. A header-local sheen is missing and could stop at the card edges.",
+          "sha256": "13b1df8c34d8ce5027d94ad41939d7a6fc1d4d6eb1849017b776923e71d88007"
+        },
+        {
+          "startLine": 93,
+          "endLine": 103,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The pinned shell clears fixed offsets, fills its column, squares the corner and replaces elevation with a left hairline. The section registered in client.tsx L593-595 keeps the same column and header border in PrismSettings.module.css L1-13 and L119-127; no pin override exists.",
+          "sha256": "739f34857a208af21edd058e195c665f089f498dc871924c76fb0926feaecd88"
+        },
+        {
+          "startLine": 104,
+          "endLine": 109,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Pinned header and rail add 6px and 12px respectively to the pin or titlebar inset. PrismSettings.module.css L119-135 and L237-243 use card padding and a tab divider without reading either window inset.",
+          "sha256": "e17080f258833fed5c937e7efa825ec7de33499be12ecdf9cfe2eff64c6922a3"
+        },
+        {
+          "startLine": 110,
+          "endLine": 121,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The inner drawer resets offsets, max-width, radius and shadow to fit a parent. PrismSettingsSection.tsx L2322 and PrismSettings.module.css L997-1009 instead compact card padding and allow brand wrapping at a 480px container width. No drawer shell is mounted.",
+          "sha256": "4d81cae669b974b25388e10f70fecb6886f3f9f03560c8dbfbb022e47d71c57a"
+        },
+        {
+          "startLine": 122,
+          "endLine": 127,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Closing shifts the dock 28px right and drops opacity and hit testing before display:none. client.tsx L639-646 mounts the settings section; PrismSettingsSection.tsx L4490-4492 invokes the supplied close callback after opening the wallpaper HUD without adding exit classes.",
+          "sha256": "bb4302c4cbb277f263b4d7b3ed55827fc8971f9688f85fc53054186d385284f1"
+        },
+        {
+          "startLine": 128,
+          "endLine": 135,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Inactive shells clear app-region; resizing disables transitions and text selection. PrismSettingsSection.tsx L2322-2340 handles local keyboard shortcuts and PrismSettings.module.css L1-13 sets no resizing or desktop hit-test state on that root.",
+          "sha256": "222844131666a7afaea4321a0786a84c2d70edec2b058a43925e21e69a047882"
+        },
+        {
+          "startLine": 136,
+          "endLine": 147,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "A 6px transparent left target requests an east-west cursor and disables touch gestures. The 380-560px range is a comment, not a clamp in this rule. PrismSettingsSection.tsx L2322-2343 renders no edge handle; PrismSettings.module.css L997-1033 adapts to width rather than dragging the settings window.",
+          "sha256": "3ec5dcab97504cc7f720470fe584692ce5025ad741e7162075505da10ffb65ca"
+        },
+        {
+          "startLine": 148,
+          "endLine": 165,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The handle gets a glowing 2px inset blade, fading to 0.92 on hover, visible focus or drag in lieu of an outline. PrismSettings.module.css L259-264 keeps a 2px focus outline for actual tabs and panel; there is no splitter or drag feedback surface.",
+          "sha256": "eae1b286d8cad67c655f6d1d603dc741db79cabc88324c86087dc3f4db205b42"
+        },
+        {
+          "startLine": 166,
+          "endLine": 176,
+          "status": "partial",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/WallpaperOpacitySlider.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Ghost and peek remove background, blur, shadow and top sheen. WallpaperOpacitySlider.tsx L123-136 drives the wallpaper preview in client.tsx L215-225. The header surface in PrismSettings.module.css L119-127 never enters a transparent preview state.",
+          "sha256": "cd3dd24c7b8c3fa7f7b70a02b3f4212ea6cc22b026c99b2270887e8e9e27c05c"
+        },
+        {
+          "startLine": 177,
+          "endLine": 189,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Ghosting fades header, rail, footers, subtabs and non-anchor cards to 0.12 in 120ms. PrismSettingsSection.tsx L2810 uses rowDimmed for the motion-off condition. PrismSettings.module.css L301-303 sets 0.55 there, independent of slider gestures.",
+          "sha256": "4f8554c5f685393ffb5a5d09e8ed809bcff59a533bbe7be1db4849b26614acc8"
+        },
+        {
+          "startLine": 190,
+          "endLine": 200,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Inside the anchor group the background clears while the heading and sibling rows fade. PrismSettingsSection.tsx L4481-4493 and L4606-4620 keep opacity and blur in the wallpaper workbench. PrismSettings.module.css L643-664 has no active-group styling to isolate those siblings.",
+          "sha256": "4d79ec8d2b6da9fe4ce655be81ed47902af7bee79c68c0fa8f15450fd5c42abe"
+        },
+        {
+          "startLine": 201,
+          "endLine": 212,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperOpacitySlider.tsx",
+            "src/theme/client/ui/PrismSettings.module.css",
+            "tests/wallpaper-opacity-slider.client.spec.tsx"
+          ],
+          "mapping": "The anchor row stays at 0.96 with a solid 12px-radius plate, negative margins, shadow and z-index 8. PrismSettingsSection.tsx L4606-4618 and PrismSettings.module.css L315-325 keep the slider and reset in a grid. WallpaperOpacitySlider.tsx L49-65 exposes no drag class; wallpaper-opacity-slider.client.spec.tsx L99-126 checks cancellation, not row elevation.",
+          "sha256": "1cd7576d4871a4932277ddb095d8d90aa52cd7daca603ba5e7c2c4875c6f1063"
+        },
+        {
+          "startLine": 213,
+          "endLine": 221,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Holding peek fades the main area, rail, search, title and other actions to 0.12. PrismSettingsSection.tsx L2342-2372 and L2479-2521 render those regions as header, search, tabs and panel. PrismSettings.module.css L119-135 and L237-257 have no coordinated hold state.",
+          "sha256": "9f1c06cbdea27db18ea556cafde72c81d4debf62ad5947c602cd464c6786cf90"
+        },
+        {
+          "startLine": 222,
+          "endLine": 227,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The peek button alone keeps 0.96 opacity and accent contrast. The button in PrismSettingsSection.tsx L2357-2366 toggles persistent enablement with segBtnActive (PrismSettings.module.css L385-389). There is no momentary preview button; reusing enablement would change settings.",
+          "sha256": "220107cdecdad75f17a025c125621250e72022419108c7527098a15923b8bd06"
+        },
+        {
+          "startLine": 228,
+          "endLine": 240,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The rail occupies a dedicated grid area with vertical spacing and its own background. PrismSettingsSection.tsx L2479-2491 and PrismSettings.module.css L237-243 and L1024-1033 use a horizontal tablist that wraps, then scrolls on one line at widths up to 480px.",
+          "sha256": "73c20f375c047a0f0d0ec4896a53d5a26a1c9faac3d4a3bfb96571a88a9cfa9e"
+        },
+        {
+          "startLine": 241,
+          "endLine": 248,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Top and bottom rail groups center icons with 8px gaps. PrismSettingsSection.tsx L135-143 and L2479-2485 map seven entries into one list. PrismSettings.module.css L237-243 uses a 6px gap without a bottom utility group.",
+          "sha256": "80563c1586626b39e28be70d5950a155642d422857438877b2387b15961b372f"
+        },
+        {
+          "startLine": 249,
+          "endLine": 259,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Rail buttons are 36px squares with 10px corners and 140ms color transitions. PrismSettingsSection.tsx L2509-2510 pairs a 13px animated icon with text; PrismSettings.module.css L266-278 sizes the button by padding and uses 8px corners.",
+          "sha256": "1800a8eed82fc393ba60ebba34904f50a1a47556120c5695372672c6b2d1e7ea"
+        },
+        {
+          "startLine": 260,
+          "endLine": 264,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Hover and selection change fill and ink; light mode adds a rail divider and an inset and drop shadow to selection. PrismSettings.module.css L237-243 and L280-289 use a bottom divider and shared hover, layer and border tokens. PrismSettingsSection.tsx L2487-2491 assigns the selected class without a light-only shadow.",
+          "sha256": "9d0ad733c9f99f3a5ef3f5e0eb8bdaface153d03ace6060b1c4cf00ce698a87b"
+        },
+        {
+          "startLine": 265,
+          "endLine": 276,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/settings-accessibility.client.spec.tsx"
+          ],
+          "mapping": "The selected rail icon has a glowing 2px blade offset 6px to the left. PrismSettingsSection.tsx L2487-2490 exposes aria-selected, but PrismSettings.module.css L285-289 lacks an indicator. A lower edge inside the horizontal tab would avoid clipping. settings-accessibility.client.spec.tsx L172-188 checks selection and keyboard focus.",
+          "sha256": "0a4c48a7ece437de75e164a3c7dafbf99a5667d7b08509b4197834386de91649"
+        },
+        {
+          "startLine": 277,
+          "endLine": 286,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The smaller Add button brightens on hover, and hidden modules leave layout. PrismSettingsSection.tsx L135-143 and L2479-2513 render a fixed tab array including All. There is no Add affordance, visibility picker or hidden-module class in that loop.",
+          "sha256": "9cadfbb736abc431fc9427cccefa2a225925d473092ffe2f0df3107d9bc45d83"
+        },
+        {
+          "startLine": 287,
+          "endLine": 299,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The fixed z-10020 tooltip is a single noninteractive line on a solid shadowed surface. PrismSettingsSection.tsx L2509-2510 renders the localized label inline. PrismSettings.module.css L1030-1033 keeps it on one line on narrow panels instead of floating a duplicate.",
+          "sha256": "ce4b18e5445f7975058376dc70e0b9684077e1f7a65199f06f68b47aa7cfeb25"
+        },
+        {
+          "startLine": 300,
+          "endLine": 305,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The tooltip slides 6px and fades in over 110ms. The stated 120ms hover delay is only a comment here. The tab content in PrismSettingsSection.tsx L2509-2511 has no tooltip node or visibility class; PrismSettings.module.css L280-283 styles the hovered button itself.",
+          "sha256": "0725562d0c26fb17e52d94f5d2370a41cfc190b43f4a4e2df3ca579b2456f84c"
+        },
+        {
+          "startLine": 306,
+          "endLine": 316,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The header grid fixes title and search rows at 46px and 34px with a 4px gap and 10px vertical padding. PrismSettings.module.css L119-127 stacks content with a 10px gap. Results and presets in PrismSettingsSection.tsx L2405-2455 can grow the header.",
+          "sha256": "32873fd93d8811a8a893f7d0421e466d3484bb4a1eabbf84685de5ed7c7e1f3f"
+        },
+        {
+          "startLine": 317,
+          "endLine": 323,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The top row aligns actions opposite the title with an 8px gap and min-width:0. PrismSettingsSection.tsx L2343-2367 and PrismSettings.module.css L129-135 use space-between with 12px spacing and wrapping, allowing the toggle to move below the brand.",
+          "sha256": "644c2544c035ab3cfe9dad568d94ba276f4e69165a0c1a6916a13a2bd54488ad"
+        },
+        {
+          "startLine": 324,
+          "endLine": 335,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Upstream truncates a single 16px semibold title and prevents the action strip shrinking. PrismSettingsSection.tsx L2344-2366 includes a subtitle and enable button. PrismSettings.module.css L154-163 and L1006-1018 retain 16px/600 with wrapping instead of ellipsis.",
+          "sha256": "e674ac602f43ffe7a417878e90e6e5e408845c4c893439e5d26e7ee327a7d997"
+        },
+        {
+          "startLine": 336,
+          "endLine": 348,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Header controls are 30px rounded squares with hover and active tints. PrismSettingsSection.tsx L2357-2366 uses a labeled aria-pressed button. PrismSettings.module.css L367-389 gives it content padding, 7px corners and a solid selected fill.",
+          "sha256": "c0e15f74293217eea5f97d8f254964efbd5c88dfa666f9f17778dfa5bae33198"
+        },
+        {
+          "startLine": 349,
+          "endLine": 360,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The 34px recessed flex row encloses the search controls with 6px gaps. PrismSettingsSection.tsx L2369-2374 and PrismSettings.module.css L165-187 put the height on the input and wrap its label, flexible search box and filter with 8px gaps.",
+          "sha256": "9763af6e42c400265753c4d4ef1ee0e60896f9bd5a9cdcbebeaf6b2375a4be01"
+        },
+        {
+          "startLine": 361,
+          "endLine": 369,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The light wrapper gains an inset hairline at rest and switches fill, border and halo on focus-within. PrismSettings.module.css L177-187 and L201-204 outline individually focused controls. Moving from input to clear has no common wrapper highlight.",
+          "sha256": "7b5b0271748c0dd514d5d4e87d8233d7b073a677a087abf03b4db51375c2862e"
+        },
+        {
+          "startLine": 370,
+          "endLine": 380,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The upstream input is transparent, borderless and 12px with a muted placeholder. PrismSettings.module.css L177-188 uses inherited type, a bordered layer and 34px right padding. PrismSettingsSection.tsx L2372-2379 provides the localized placeholder and composition draft without a dedicated placeholder color.",
+          "sha256": "91abc0783fc286e7e43ec3badfa3f76260638d2a5604d041f55589433402d818"
+        },
+        {
+          "startLine": 381,
+          "endLine": 392,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "A nonshrinking 20px clear control changes ink and background on hover. PrismSettingsSection.tsx L2396-2398 conditionally renders a labeled clear button and returns focus to search. PrismSettings.module.css L188-210 hides the WebKit cancel button and overlays a 28px target with brand hover and focus feedback.",
+          "sha256": "741398bca571a78c9a08738ba238dfb620e63654841219622e214280dea3ab9f"
+        },
+        {
+          "startLine": 393,
+          "endLine": 407,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css",
+            "tests/appearance-search.client.spec.tsx"
+          ],
+          "mapping": "The 22px pill reserves space for tabular numerals in a nonwrapping label. PrismSettingsSection.tsx L2400-2422 uses the general actionBtn with a text label and separate comparison rows. PrismSettings.module.css L424-435 lacks a compact numeric badge. appearance-search.client.spec.tsx L44-65 checks compared values, not a count.",
+          "sha256": "26c2668ed27f48d8bce8adbf80f93e6808179d9ac664d9f2248a9ce5abcb0a48"
+        },
+        {
+          "startLine": 408,
+          "endLine": 414,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The pill has hover, active, light-outline and hidden variants. PrismSettingsSection.tsx L2400-2406 always mounts the aria-pressed toggle and renders an empty-result message when applicable. PrismSettings.module.css L385-389 and L424-439 define generic active and action styles, without a dedicated light or hidden filter state.",
+          "sha256": "6e30a911e6cf13f43e28b47e03356a62046ef1d07636be7af62f6bf1ca54d21e"
+        },
+        {
+          "startLine": 415,
+          "endLine": 426,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The main cell owns vertical scrolling, clips horizontal overflow and adds 14/16/26px padding. PrismSettings.module.css L1-13 makes the section a 16px-gap column with 8/0/24px padding. Only the results list at L205-206 has its own bounded vertical scroll here; PrismSettingsSection.tsx L787 scrolls the target into view.",
+          "sha256": "e42a042a431b68571ea5e6c5905dd3167db97d5185883ab4c2d77c66b1ab9da0"
+        },
+        {
+          "startLine": 427,
+          "endLine": 432,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The named dock-main query container requests thin tinted scrollbars and an opacity transition. PrismSettings.module.css L1-13 exposes prism-settings inline-size containment and Harness scrollbar variables. L729-735 and L997-1004 consume that width; the root sets neither scrollbar-width nor the fade.",
+          "sha256": "c5c4376f95289906a0c3fb7ceb50379b8581d3eb25ed2a409de525a0f98bb92a"
+        },
+        {
+          "startLine": 433,
+          "endLine": 435,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Upstream panel and subpanel aliases share a 16px vertical gap. The named tabpanel and nested tabBody at PrismSettingsSection.tsx L2515-2524 use separate rules in PrismSettings.module.css L245-257, with 16px between bodies and 6px within each.",
+          "sha256": "2b9637d360697f45873e0426dac2fa24b35db83226fc897bef334a67ec897a05"
+        },
+        {
+          "startLine": 436,
+          "endLine": 440,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Dock groups and cards share 15px by 16px padding, 13px gaps and surface/opacity transitions. The wallpaper wbCard in PrismSettingsSection.tsx L4481-4493 uses PrismSettings.module.css L643-652 with 12px by 14px padding, a 10px gap and no transition.",
+          "sha256": "00943dbc72b8eb4927cd00a4547a441fc330bee542cf32bd7de7137fe7d2dd4e"
+        },
+        {
+          "startLine": 441,
+          "endLine": 447,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Light mode adds a hairline, low shadow and inset highlight to all four card/group aliases. PrismSettings.module.css L119-127, L464-474 and L643-652 use layer and border aliases in both themes. The paired light-only shadows are absent.",
+          "sha256": "5316cf0b5b0162923a938cc857ccff20388ae1ed6fc25252868ec1d50e4c3c6d"
+        },
+        {
+          "startLine": 448,
+          "endLine": 448,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Featured cards receive an inset accent outline. PrismSettingsSection.tsx L2524-2535 colors the preview badge; PrismSettings.module.css L487-494 and L505-509 give the card and badge separate borders. There is no reusable featured-card modifier.",
+          "sha256": "ef7870e39b09aadfb5cfa04c751d1cf8483266f13bfef4fc52e90e57e7853056"
+        },
+        {
+          "startLine": 449,
+          "endLine": 449,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css",
+            "tests/settings-accessibility.client.spec.tsx"
+          ],
+          "mapping": "The groupFlash declaration requests an 1100ms card animation. PrismSettingsSection.tsx L781-795 instead marks and focuses a result row for 1600ms. PrismSettings.module.css L35-39 and L221 use outlines and tint. settings-accessibility.client.spec.tsx L120-132 checks focus and the marker, not animation frames.",
+          "sha256": "02dbcf2ba5ac7350ce80ca0688303035652a8a1bdc485b9dbea95eb2a0f70532"
+        },
+        {
+          "startLine": 450,
+          "endLine": 450,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Subdominant groups reduce padding to 12px by 14px. PrismSettings.module.css L464-471 and L643-648 use those dimensions as defaults for About and workbench cards. L997-1004 reduces padding by width rather than visual priority.",
+          "sha256": "b15852ac784a0e66fb720a1949471bc600023ec27b2ddbd3b6e11fc8f75aa77a"
+        },
+        {
+          "startLine": 451,
+          "endLine": 452,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Upstream uses a space-between header with an 8px gap, 20px minimum height and a separate 10px-gap body. PrismSettings.module.css L496-503 and L1011-1013 wrap the preview heading when narrow. PrismSettingsSection.tsx L4488-4493 places the wallpaper title and actions directly in the card.",
+          "sha256": "53b46b61062c764d8db515f9f9b4efd987056412ecddd1ea72da57d43ebbad61"
+        },
+        {
+          "startLine": 453,
+          "endLine": 455,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Group titles use 12px semibold secondary ink, 1.4 line height and tracked letters. PrismSettings.module.css L654-658 uses 13px semibold primary ink for the wallpaper title in PrismSettingsSection.tsx L4488 without setting tracking.",
+          "sha256": "60de3c935c2d3fd2cffee38a4f1066745ab6310ac48a86f36f90759fb0a7c140"
+        },
+        {
+          "startLine": 456,
+          "endLine": 457,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Group metadata stays on one line and subsection captions use muted 11px semibold text. PrismSettingsSection.tsx L2534-2535 and L3848-3849 use preview badges. PrismSettings.module.css L505-509 supplies 11px badge text and L231-235 a 12px preset label, without that metadata/subheading pair.",
+          "sha256": "83e4a620d60360679554af10efd35a5d37df24240872633687af543ca502d8da"
+        },
+        {
+          "startLine": 458,
+          "endLine": 460,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The 12px recessed notice has a separate warning fill. PrismSettings.module.css L532-540 defines a bordered neutral banner with 1.45 line height; L459-462 colors warning text only. PrismSettingsSection.tsx L4314 and L4540 separate the Beta notice and wallpaper conflict alert without a warning surface.",
+          "sha256": "250eb399e50250f7bf7193a3632f0ff194f3a150f4941a133cbc98a68a34b2bf"
+        },
+        {
+          "startLine": 461,
+          "endLine": 465,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "A quiet deactivation footer stacks muted 11.5px text with 8px gaps. PrismSettingsSection.tsx L2357-2366 puts enablement in the header. Its About content at L4783-4789 uses a 12.5px bordered card (PrismSettings.module.css L464-474), not a footer control.",
+          "sha256": "dc263fdaaec6b09317649e3efde98a591e20715f1a94ae2f4cb2442d405fe80e"
+        },
+        {
+          "startLine": 466,
+          "endLine": 472,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Full-width subtabs share space equally with 30px minimum height and recessed fills. PrismSettingsSection.tsx L2460-2465 presents channel choices as pressed buttons. PrismSettings.module.css L356-378 wraps content-sized segments with 4px gaps and no equal-width subtab track.",
+          "sha256": "20d92e2598ab85d11d334603fe28330821884d19ef5adb6b3cae50fb54c0ac60"
+        },
+        {
+          "startLine": 473,
+          "endLine": 474,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The subtab hover changes text and the active state adds a segmented shadow. PrismSettings.module.css L380-389 changes hover fill and uses a solid brand background for segBtnActive. PrismSettingsSection.tsx L2470-2475 derives that class from the selected preference.",
+          "sha256": "569148d1a63aec4f1c284b7391815aaa4a2af5aee1e4a654314d43801d2a8b28"
+        },
+        {
+          "startLine": 475,
+          "endLine": 475,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Dock slots are 10px-gap columns. PrismSettingsSection.tsx L3519-3524 and L4828 provide distinct casting and theater mounts. PrismSettings.module.css L41-43 and L74-76 only set min-width:0 on those hosts, leaving child spacing to each component.",
+          "sha256": "a8a9f416d84988391a99460ee4881de85bb23a5e75c94ecd1c7ec53d3e46d129"
+        },
+        {
+          "startLine": 476,
+          "endLine": 477,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The fixed z-10040 modal layer passes through hits and clears its no-drag region when hidden. PrismSettingsSection.tsx L1180-1182 and L4804-4811 uses dialog.showModal with an open fallback and cancel/close handlers. PrismSettings.module.css L45-62 styles a bounded dialog and its own backdrop.",
+          "sha256": "d8a506c8c94e481b21518d84f63f0579ba487994ced042fd81a206c6ccc9ce3a"
+        },
+        {
+          "startLine": 478,
+          "endLine": 481,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/wallpaper-theme-pause.ts",
+            "src/theme/client/styles/wallpaper-theme-pause.css",
+            "tests/wallpaper-theme-pause.client.spec.ts"
+          ],
+          "mapping": "Upstream stacks noninteractive toasts at 20px above the bottom, z-index 10050. PrismSettingsSection.tsx L4687-4688 shows inline status. A separate restore action mounts on body (wallpaper-theme-pause.ts L72-103) at z-index 1000 with a safe-area offset (wallpaper-theme-pause.css L1-23). wallpaper-theme-pause.client.spec.ts L147-159 checks focus on that action, not a shared stack.",
+          "sha256": "06e674cce40ef3b0bf266bfaed5585e4ff6c6ca4fbdc9ca6e3f4d3789303891c"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/appearance-search.client.spec.tsx",
+    "tests/settings-accessibility.client.spec.tsx",
+    "tests/wallpaper-opacity-slider.client.spec.tsx",
+    "tests/wallpaper-theme-pause.client.spec.ts"
+  ],
+  "limits": [
+    "Only vendor/prism-dock/dock-layout.css is covered. The file SHA-256 uses the raw Git blob fb476bce51a0bc7f54ce624cf5168efd25818811. Each range hashes its inclusive lines joined with LF, without appending a terminator.",
+    "Native line references describe the working tree at review time. The validation paths point to test assertions read as source. CSS declarations do not establish timing in the shell controller, computed styles, hit testing or installed behavior.",
+    "Harness owns settings placement, resizing and dismissal. The separate shell overlay, theater dialog and wallpaper notification illustrate ownership boundaries; none implements a second settings dock.",
+    "Portable gaps: isolate the active slider and its reset during preview, dim unrelated groups only while dragging and clear the treatment on cancellation, blur and unmount. A momentary peek action would need its own release and keyboard handling without changing enablement.",
+    "Portable styling gaps: add a selected-tab edge inside the horizontal scroll area, a shared search focus ring, a compact modified-count treatment and a distinct warning surface. Preserve visible focus, readable labels and the ability to clear an empty filter."
+  ],
+  "installedValidation": {
+    "status": "not-run",
+    "scope": "Static source comparison only. No test suite, installed Host or browser was run for this review.",
+    "remaining": [
+      "Inspect tab scrolling, keyboard focus, translated titles and search controls in narrow and wide settings sections under both color schemes.",
+      "Check drag, release, loss of capture and keyboard recovery with a visible wallpaper, including focus on the adjacent reset control.",
+      "Check theater dialog dismissal, focus return and restore notification placement when the host settings window changes size."
+    ]
+  }
+}

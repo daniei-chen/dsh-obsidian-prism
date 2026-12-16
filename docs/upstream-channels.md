@@ -1,8 +1,10 @@
 # beta.10 上游通道覆盖审计
 
+**已验证的 v0.0.35 构建。** [安装证据](upstream-evidence/native-v0.0.35.json)在 Harness 0.3.0-rc.2 上通过 42 项不重复功能检查和 4 项安装检查：7 项设置就绪覆盖本地语言加载占位、受控首次 503 后的真实 Host 恢复、畸形 descriptor 显式重试、保留视图读取失败、响应层关闭快照，以及真实 `writable:false` 下 13 个写区域锁定而导航、搜索和导出仍可用；6 项原生侧栏/浏览器；共享旧槽导入、透明度预览和模糊/压暗/会话覆盖预览共 3 项壁纸检查；冷启动另有 26 项 Host 服务检查。固定上游夹具下 243 个文件、3,633 项测试通过。这不代表所有上游设置或壁纸行为均已完成。
+
 **v0.0.34。** [安装验证](upstream-evidence/native-v0.0.34.json)在 Harness 0.3.0-rc.2 上通过 155 项不重复的功能检查和 4 项安装检查。输入卡的 13 组底光对照中，每组 17 列均有响应。全屏浏览器使用受控面板测试底光恢复，侧栏另行打开了真实原生浏览器。壁纸透明度拖动期间未写入，松手只保存一次。
 
-新增[Dock 样式](upstream-evidence/dock-tokens-runtime-review.json)、[壁纸设置](upstream-evidence/wallpaper-settings-ui-runtime-review.json)、[壁纸操作](upstream-evidence/wallpaper-actions-helper-runtime-review.json)和[滚动条裁剪](upstream-evidence/overlay-scrollbar-clip-runtime-review.json)源码记录。固定上游 750 个路径中，140 个已完整审查、11 个部分审查、599 个待审。累计 3,825 段、59,021 行。统计包含工具和文档，不表示功能完成率。
+新增[Dock 组件](upstream-evidence/dock-components-runtime-review.json)、[Dock 布局](upstream-evidence/dock-layout-runtime-review.json)与[作品属性编辑器](upstream-evidence/dock-we-props-runtime-review.json)源码记录，共 1,512 行、237 段；连同 v0.0.34 的[Dock 样式](upstream-evidence/dock-tokens-runtime-review.json)、[壁纸设置](upstream-evidence/wallpaper-settings-ui-runtime-review.json)、[壁纸操作](upstream-evidence/wallpaper-actions-helper-runtime-review.json)和[滚动条裁剪](upstream-evidence/overlay-scrollbar-clip-runtime-review.json)记录。固定上游 750 个路径中，143 个已完整审查、11 个部分审查、596 个待审。累计 4,062 段、60,533 行。统计包含工具和文档，不表示功能完成率；三份新增记录仅做静态对照，不表示安装态验收。
 
 **v0.0.33。** [安装验证](upstream-evidence/native-v0.0.33.json)覆盖原画布重挂、长对话滚动、性能模式连续两次 WebGL2 中断后的画布替换和三处像素对比，以及水晶滑块、设置搜索和创意工坊视频回退。测试在 Chromium 内主动触发中断。切换会话时同步丢失上下文、节能模式与仅设备像素比变化由回归测试覆盖。
 
@@ -435,6 +437,6 @@ JSON 的 `baseRuntime` 单独列出电池、DOM 观察、字体、节日雪景�
 本次清单覆盖固定 beta.10 来源；v0.0.12 的命令菜单与 HostI18n 定向单测属于历史验证。冻结的 v0.0.18 基线包含已完成的阅读／季节输入修正，通过 full check（166 文件／1,905 测试）、typecheck 和 build，随后独立 `verify` 通过。**同一组 18 个 JavaScript 文件通过 109 项安装态功能检查：设置 11、控件 8、节能策略 3、原生侧栏／浏览器 6、性能 10、宠物 8、壁纸 49、阅读 14。原生添加插件和冷启动另通过四项，30 个安装文件与归档逐一一致，profile 配置保持不变。**[本构建安装回执](upstream-evidence/native-v0.0.18.json)与[归档回执](upstream-evidence/release-v0.0.18.json)记录确切字节和夹具边界。JSON runtime records 及[验证文档](verification.md)中的历史结果只适用于各自构建，本轮具名 native 套件另有精确构建回执。上文所列历史队列夹具的两条本地合成 prompt 与其余阻止模型提交的套件分别记录。
 
 
-通道账本审计日期：2026-12-12。
+通道账本审计日期：2026-12-16。
 
 历史环境记录中，12 月 10 日只读检查通过注册表发现 Wallpaper Engine 2.8.42；当时上游探测路径未找到 FFmpeg，fixture DLC 中没有 WGC 可执行文件，本机也没有 .NET SDK。随后固定源码的独立采集桥构建有十四项真实场景安装态检查，缓存和恢复有八项无界面专项测试；这些记录不代表本轮安装验证已完成。[实时场景验收](upstream-evidence/native-wallpaper-live-scene.json) · [无界面录制验证](upstream-evidence/wallpaper-scene-bake-headless.json) · [环境记录](upstream-evidence/wallpaper-live-scene-environment.json) · [档位设置记录](upstream-evidence/native-effort-settings.json)

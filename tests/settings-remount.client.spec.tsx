@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { createPrismStore } from '../src/theme/client/store.ts'
+import { createReadyPrismTestStore } from './prism-test-store.ts'
 import { createPrismSettingsMutationLane } from '../src/theme/client/runtime/settings-mutation-lane.ts'
 import { PrismSettingsSection } from '../src/theme/client/ui/PrismSettingsSection.tsx'
 import { translatePrism } from '../src/theme/shared/i18n.ts'
@@ -25,7 +25,7 @@ const opacityInput = () => screen.getByRole<HTMLInputElement>('slider', { name: 
 function plugin(withRevisions = false) {
   const lane = createPrismSettingsMutationLane()
   lanes.push(lane)
-  const instance = createPrismStore().create()
+  const instance = createReadyPrismTestStore()
   instance.actions.syncEnvironment('en', 'dark')
   const host: Record<Area, Record<string, unknown>> = {
     thought: { ok: true, profiles: [profile], activeProfileId: 'a', translateTitles: false, translateToolSummaries: false },

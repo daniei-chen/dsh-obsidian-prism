@@ -12,6 +12,8 @@
   color: var(--dsw-alias-label-primary);
 }
 
+.settingsContent { display: contents; }
+
 :global(html[data-ag-cs-ui-font-size="12px"]) .section { --prism-panel-font-size: 12px; }
 :global(html[data-ag-cs-ui-font-size="14px"]) .section { --prism-panel-font-size: 14px; }
 :global(html[data-ag-cs-ui-font-size="16px"]) .section { --prism-panel-font-size: 16px; }

@@ -5,7 +5,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-api-remotes/types'
 import type {} from '@deepseek-ai/dsh-commands/remote'
 import type {} from '@deepseek-ai/dsh-plugin-manager/remote'
-import { createPrismStore } from './theme/client/store.ts'
+import { createPrismStore, type PrismHostSnapshot } from './theme/client/store.ts'
 import { PrismSettingsSection } from './theme/client/ui/PrismSettingsSection.tsx'
 import { PrismPluginTab, PrismReleaseCard } from './theme/client/ui/PrismPluginTab.tsx'
 import { PrismGeneralRow } from './theme/client/ui/PrismGeneralRow.tsx'
@@ -51,6 +51,8 @@ import { NativeSessionActivity } from './theme/client/ui/NativeSessionActivity.t
 import { NativeThemeToggle } from './theme/client/ui/NativeThemeToggle.tsx'
 import { NativeThemeTransition } from './theme/client/runtime/native-theme-transition.ts'
 import { WallpaperThemePause } from './theme/client/runtime/wallpaper-theme-pause.ts'
+import { wallpaperVisualPreview } from './theme/client/runtime/wallpaper-visual-preview.ts'
+import { NativeSettingsReadiness } from './theme/client/runtime/native-settings-readiness.ts'
 import { WALLPAPER_THEME_COPY } from './theme/shared/wallpaper-theme-copy.ts'
 import './theme/client/styles/wallpaper-theme-pause.css'
 import { NativeOrganization, createNativeOrganizationStore } from './native-organization.tsx'
@@ -158,9 +160,24 @@ export function apply(ctx: Context): void {
 
 function applyOwned(ctx: Context, startup: PrismResourceScope): void {
   const { slots, theme, locale } = ctx
+  const readHostLocale = () => locale.getSnapshot().active || document.documentElement.lang.trim() || navigator.language
+  const resolvePluginLocale = (language: string) => resolvePrismLocale(language, readHostLocale())
+  const resolveHostLocale = () => resolvePrismLocale('auto', readHostLocale())
   const form = ctx.configForms.get('ui-prism')
-  const settings = new NativePrismSettings(form)
+  const settingsReadiness = startup.own(new NativeSettingsReadiness(form, ctx.configForms.describe(), 'ui-prism'))
+  const isSettingsReady = () => settingsReadiness.getSnapshot().status === 'ready'
+  const assertSettingsWritable = () => {
+    if (!settingsReadiness.getSnapshot().writable) throw new Error('Prism settings are not ready or writable.')
+  }
+  function requireSettingsWrite<T>(operation: () => T | Promise<T>): Promise<T> {
+    assertSettingsWritable()
+    return Promise.resolve().then(operation)
+  }
+  const initialHostLocale = resolveHostLocale()
+  const settings = new NativePrismSettings(form, () => settingsReadiness.getSnapshot().writable)
   const applyAppearanceGroup = createAppearanceGroups(settings, theme)
+  const guardedApplyAppearanceGroup: typeof applyAppearanceGroup = change =>
+    requireSettingsWrite(() => applyAppearanceGroup(change))
   const customCss = startup.own(new CustomCssController(document))
   const layout = new NativePrismLayout(document, () => {
     ctx.get('pluginNavigation')?.openBundle('@deepseek-ai/dsh-experimental-auto-review')
@@ -173,9 +190,10 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
     getSnapshot: () => theme.getTheme(),
     subscribe: listener => ctx.on('theme/change', () => listener()),
   }
-  const store = createPrismStore()
-  const themeToggleStore = createPrismStore()
-  const telemetryStore = createPrismStore()
+  const createViewStore = () => createPrismStore({ hostLocaleCode: initialHostLocale })
+  const store = createViewStore()
+  const themeToggleStore = createViewStore()
+  const telemetryStore = createViewStore()
   const nativeRateSources = new WeakMap()
   const rateSourceFor = sessionId => {
     const feed = ctx.sessions.binding(sessionId).eventSource
@@ -183,8 +201,8 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
     if (!source) { source = createNativeRateSource(feed); nativeRateSources.set(feed, source) }
     return source
   }
-  const homeStore = createPrismStore()
-  const modelStore = createPrismStore()
+  const homeStore = createViewStore()
+  const modelStore = createViewStore()
   const current = ctx.uiSession.adapter.current
   const currentId = () => current.getSnapshot().key
   const commandAvailability = createNativeCommandAvailability(async sessionId => {
@@ -209,21 +227,8 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
   const terminalGlyphs = startup.own(new TerminalFontGlyphStyle(document))
   let wallpaperHud: WallpaperHudController | undefined
   let wallpaperConfirmed: Record<string, unknown> = {}
-  // A studio drag affects only this window. A newer gesture owns the preview
-  // even if an older save finishes while the thumb is still moving.
-  let opacityPreview: { opacity: number; mediaPath: string | undefined } | undefined
-  const previewWallpaperOpacity = (opacity: number) => {
-    const state = betaState.wallpaper
-    if (disposed || !state?.enabled) return
-    const owner = { opacity, mediaPath: state.mediaPath }
-    opacityPreview = owner
-    engines?.previewWallpaperOpacity(opacity)
-    return () => {
-      if (opacityPreview !== owner) return
-      opacityPreview = undefined
-      if (!disposed && betaState.wallpaper?.enabled) engines?.previewWallpaperOpacity(betaState.wallpaper.opacity ?? 0.28)
-    }
-  }
+  const studioPreview = wallpaperVisualPreview(() => disposed ? undefined : betaState.wallpaper,
+    patch => engines?.previewWallpaperVisual(patch))
   const applyWallpaperRuntime = (state: Record<string, unknown>, confirmed = true) => {
     const next: NonNullable<PrismBetaEngineState['wallpaper']> = { ...normalizeWallpaperOptics(state), enabled: state.enabled === true,
       mediaPath: typeof state.mediaPath === 'string' ? state.mediaPath : '', mediaRecipes: state.mediaRecipes,
@@ -242,9 +247,8 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
       wallpaperConfirmed = { ...wallpaperConfirmed, ...state }
       betaState.wallpaper = next
     }
-    if (!next.enabled || next.mediaPath !== opacityPreview?.mediaPath) opacityPreview = undefined
     engines?.configureWallpaper(next)
-    if (opacityPreview) engines?.previewWallpaperOpacity(opacityPreview.opacity)
+    studioPreview.reapply(next)
     if (confirmed) wallpaperHud?.configure(wallpaperConfirmed)
   }
   const serviceRuntime = createPrismServiceRuntimeSync<Record<string, unknown>>({
@@ -255,7 +259,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
       if (area === 'thought') {
         betaState.thought = { toolSummaries: state.translateToolSummaries === true, titles: state.translateTitles === true,
           revision: typeof state.revision === 'string' ? state.revision : undefined }
-        engines?.configureOptional(settings.getSettings(), resolvePrismLocale(settings.getSettings().language, locale.getSnapshot().active))
+        engines?.configureOptional(settings.getSettings(), resolvePluginLocale(settings.getSettings().language))
       } else if (area === 'suggester') {
         const next = { enabled: state.enabled === true,
           ...(typeof state.ttlMinutes === 'number' && Number.isFinite(state.ttlMinutes) ? { ttlMinutes: state.ttlMinutes } : {}) }
@@ -292,11 +296,11 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
     const factory = await loadModule('wallpaper') as typeof import('./theme/client/deferred/wallpaper.ts')
     if (disposed || !settings.getSettings().enabled) return
     wallpaperHud ??= factory.createHud({ doc: document, win: window, lane: mutations, initial: wallpaperConfirmed,
-      locale: resolvePrismLocale(settings.getSettings().language, locale.getSnapshot().active),
+      locale: resolvePluginLocale(settings.getSettings().language),
       openStudio: slots.entries('sidebar.settings')[0]?.store?.create ? openWallpaperStudio : undefined,
       preview: state => applyWallpaperRuntime(state, false),
       confirm: state => { serviceRuntime.confirmed('wallpaper', wallpaperRuntimeVersion(state.revision, state.liveScene)); applyWallpaperRuntime(state) },
-      errorText: () => translatePrism(resolvePrismLocale(settings.getSettings().language, locale.getSnapshot().active), 'operationError'),
+      errorText: () => translatePrism(resolvePluginLocale(settings.getSettings().language), 'operationError'),
     })
     return wallpaperHud
   }
@@ -304,11 +308,12 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
     await (await ensureWallpaperHud())?.open()
   })().finally(() => { wallpaperHudLoading = undefined })
   const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-  const actionRefs = new Set<WeakRef<{ syncSettings: Function; syncEnvironment: Function; invalidateServices?: Function }>>()
+  const actionRefs = new Set<WeakRef<{ syncHost: (snapshot: PrismHostSnapshot) => void; invalidateServices?: Function }>>()
   const knownActions = new WeakSet<object>()
   let removeTokens: (() => void) | undefined
   let tokenKey = ''
   let syncing = false
+  let syncQueued = false
   let disposed = false
   let nativeDraft: NativeDraftContext | undefined
   let nativeAdaptation: NativeAdaptation | undefined
@@ -347,34 +352,49 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
     edit: async (build, stillWanted) => (await ensureWallpaperHud())?.editIf(build, stillWanted),
     restoreTheme: preference => themeTransition.set(preference),
     copy: () => {
-      const [, paused, restore] = WALLPAPER_THEME_COPY[resolvePrismLocale(settings.getSettings().language, locale.getSnapshot().active)]
+      const [, paused, restore] = WALLPAPER_THEME_COPY[resolvePluginLocale(settings.getSettings().language)]
       return { paused, restore }
     },
     error: reportError,
   })
   startup.add(() => wallpaperThemePause.clear())
   const usage = new NativeHomeUsageCache({ getList: () => ctx.sessions.list.getSnapshot(), getActiveCwd: workspace,
-    isCacheEnabled: () => form.getSnapshot().status === 'ready' && settings.getSettings().enabled && settings.getSettings().homeLayout === 'studio' })
+    isCacheEnabled: () => isSettingsReady() && settings.getSettings().enabled && settings.getSettings().homeLayout === 'studio' })
   startup.add(() => usage.dispose())
 
+  // Slots can remount while the shared settings mirror is reconnecting.
+  let lastConfirmed: PrismHostSnapshot['settings']
+  const readHostSnapshot = (): PrismHostSnapshot => {
+    const { status, writable, retryable } = settingsReadiness.getSnapshot()
+    if (status === 'ready') lastConfirmed = settings.getSettings()
+    return {
+      status, writable, retryable, revision, settings: lastConfirmed, hostLocaleCode: resolveHostLocale(),
+      colorScheme: theme.getTheme().active.colorScheme, osReducedMotion: media.matches, batterySaving: battery.isSaving(),
+    }
+  }
   const syncActions = actions => {
     if (actions && !knownActions.has(actions)) {
       knownActions.add(actions)
       actionRefs.add(new WeakRef(actions))
     }
-    if (!actions || form.getSnapshot().status !== 'ready') return
-    const values = settings.getSettings()
-    actions.syncSettings(values, 'host', revision)
-    actions.syncEnvironment(resolvePrismLocale(values.language, locale.getSnapshot().active), theme.getTheme().active.colorScheme, media.matches, battery.isSaving())
+    actions?.syncHost(readHostSnapshot())
   }
   const syncUsage = usage.sync
 
   const sync = () => {
-    if (disposed || syncing || form.getSnapshot().status !== 'ready') return
+    if (disposed) return
+    if (syncing) { syncQueued = true; return }
     syncing = true
     try {
-      revision++
-      const preferences = settings.getSettings()
+      const snapshot = readHostSnapshot()
+      if (snapshot.status === 'ready') snapshot.revision = ++revision
+      for (const reference of actionRefs) {
+        const actions = reference.deref()
+        if (actions) actions.syncHost(snapshot)
+        else actionRefs.delete(reference)
+      }
+      if (snapshot.status !== 'ready' || !snapshot.settings) return
+      const preferences = snapshot.settings
       draftCleanup.setEnabled(preferences.enabled)
       usage.sync()
       customCss.configure(preferences.enabled && preferences.customCss === 'on', preferences.pollIntervalMs)
@@ -386,8 +406,8 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
       if (releaseActions.getChannel() !== values.updateChannel) autoUpdater.configure(false)
       releaseActions.configure({ channel: values.updateChannel })
       autoUpdater.configure(values.enabled && values.autoUpdate === 'on')
-      const hostLocale = locale.getSnapshot().active
-      const language = resolvePrismLocale(values.language, hostLocale)
+      const hostLocale = readHostLocale()
+      const language = resolvePluginLocale(values.language)
       wallpaperHud?.setLocale(language)
       terminalGlyphs.configure(values.enabled, theme.getTheme().fontFamilies?.terminal)
       const needsAdaptation = values.enabled && [values.promptEnhancer, values.contextGuard, values.strictInputFocus, values.hostPerf].includes('on')
@@ -402,7 +422,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
           nativeAdaptation = factory.create({ doc: document, win: window, read: readDraftContext, settings: latest,
             hasCommand: (name: string) => commandAvailability.has(currentId(), name),
             onError: reportError,
-            locale: resolvePrismLocale(latest.language, locale.getSnapshot().active),
+            locale: resolvePluginLocale(latest.language),
             restart: (prompt: string) => ctx.get('uiWorkspace')?.startSession(undefined, { prompt, whenDraftExists: 'keep' }),
           })
         }).catch(reportError).finally(() => { adaptationLoading = false })
@@ -450,6 +470,9 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
           onWallpaperEdit: patch => {
             void ensureWallpaperHud().then(hud => hud?.edit(patch)).catch(reportError)
           },
+          onWallpaperControllerReady: () => {
+            if (betaState.wallpaper) studioPreview.reapply(betaState.wallpaper)
+          },
         })
         const active = engines
         const animated = motion === 'standard' || motion === 'ultra'
@@ -475,22 +498,23 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
         active.configureOptional(values, language)
         if (attach) active.attach()
       }
-      for (const reference of actionRefs) {
-        const actions = reference.deref()
-        if (actions) syncActions(actions)
-        else actionRefs.delete(reference)
-      }
     } catch (error) {
       engines?.destroy(); engines = undefined
       reportError(error)
-    } finally { syncing = false }
+    } finally {
+      syncing = false
+      if (syncQueued) {
+        syncQueued = false
+        queueMicrotask(sync)
+      }
+    }
   }
 
   installPrismStyles(ctx)
   ctx.effect(() => {
     const syncCommands = () => {
       const values = settings.getSettings()
-      const active = form.getSnapshot().status === 'ready' && values.enabled && (values.contextMenu || values.contextGuard === 'on')
+      const active = isSettingsReady() && values.enabled && (values.contextMenu || values.contextGuard === 'on')
       commandAvailability.setSession(active ? currentId() : undefined)
     }
     const lifetime = new PrismResourceScope(reportError)
@@ -514,7 +538,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
       if (Object.keys(flags).length) {
         serviceRuntime.confirmed('thought', flags.revision)
         betaState.thought = { ...betaState.thought, ...flags }
-        engines?.configureOptional(settings.getSettings(), resolvePrismLocale(settings.getSettings().language, locale.getSnapshot().active))
+        engines?.configureOptional(settings.getSettings(), resolvePluginLocale(settings.getSettings().language))
       }
       // A new revision already cancels requests and refreshes all three caches in place.
       if (update.clearCache && previousRevision === betaState.thought?.revision) engines?.clearThoughtCache()
@@ -563,6 +587,10 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
     startup.add(cleanup)
     try {
       lifetime.add(form.subscribe(() => { sync(); syncCommands() }))
+      lifetime.add(settingsReadiness.subscribe(() => {
+        sync()
+        syncCommands()
+      }))
       lifetime.add(locale.subscribe(sync))
       lifetime.add(ctx.on('theme/change', sync))
       lifetime.add(current.subscribe(() => {
@@ -584,6 +612,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
       window.addEventListener('dsh:prism:suggester-config', suggester)
       window.addEventListener('dsh:prism:wallpaper-config', wallpaper)
       media.addEventListener('change', sync)
+      settingsReadiness.start()
       sync(); syncUsage(); syncCommands()
 
     } catch (error) { cleanup(); throw error }
@@ -592,30 +621,32 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
 
   slots.inject('settings.section', () => slots.register({
     name: 'settings.section', id: 'prism', order: 20, store,
-    label: () => translatePrism(resolvePrismLocale(settings.getSettings().language, locale.getSnapshot().active), 'navTitle'),
+    label: () => translatePrism(resolvePluginLocale(settings.getSettings().language), 'navTitle'),
     inject: actions => {
       syncActions(actions)
       return {
         runSettingsOperation: mutations.run, ...mutations.revisions,
-        applyAppearanceGroup,
-        setField: (key, value) => settings.setField(key, value), applyPreset: preset => settings.applyPreset(preset),
+        applyAppearanceGroup: guardedApplyAppearanceGroup,
+        retrySettings: () => settingsReadiness.retry(),
+        setField: (key, value) => requireSettingsWrite(() => settings.setField(key, value)),
+        applyPreset: preset => requireSettingsWrite(() => settings.applyPreset(preset)),
         exportConfig: thought => JSON.stringify({ ...JSON.parse(settings.exportConfig(thought)), nativeAppearance: sanitizeNativeAppearance(theme.getTheme()) }, null, 2),
-        importConfig: async text => {
+        importConfig: text => requireSettingsWrite(async () => {
           const result = await settings.importConfig(text)
           if (result.ok && result.nativeAppearance) applyNativeAppearance(theme, result.nativeAppearance)
           return result
-        },
-        resetDefaults: async signal => {
+        }),
+        resetDefaults: signal => requireSettingsWrite(async () => {
           const current = settings.getSettings()
           const snapshot = await callPrismApi<{ ok?: boolean }>('/prism-api/config-snapshots/rpc', {
             body: { action: 'create', params: { settings: current, reason: 'before-reset' } }, signal,
           })
           signal?.throwIfAborted()
           if (!snapshot.ok || JSON.stringify(current) !== JSON.stringify(settings.getSettings())) {
-            throw new Error(translatePrism(resolvePrismLocale(current.language, locale.getSnapshot().active), 'operationError'))
+            throw new Error(translatePrism(resolvePluginLocale(current.language), 'operationError'))
           }
           await settings.resetDefaults()
-        },
+        }),
         loadLocalFonts: () => queryLocalFontFamilies(window), previewFont: fontPreview.preview, pluginVersion: VERSION,
         nativeHost: true,
         openWallpaperHud,
@@ -628,18 +659,27 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
           return module.create()
         },
         hooks: { nativeTheme },
-        setHostTheme: preference => {
+        setHostTheme: preference => requireSettingsWrite(() => {
           const anchor = document.activeElement
           const rect = anchor && anchor !== document.body ? anchor.getBoundingClientRect() : undefined
           return themeTransition.set(preference, rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : undefined)
+        }),
+        nativeTypography: {
+          setFamily: (role, family) => {
+            assertSettingsWritable()
+            return theme.setFontFamily(role, family)
+          },
+          setSize: (role, size) => {
+            assertSettingsWritable()
+            theme.setFontSize(role, size)
+          },
         },
-        nativeTypography: { setFamily: (role, family) => theme.setFontFamily(role, family), setSize: (role, size) => theme.setFontSize(role, size) },
       }
     },
   }, props => createElement(PrismSettingsSection, {
     ...props,
     wallpaperReturn: studioReturn?.resolve,
-    previewWallpaperOpacity,
+    previewWallpaperVisual: studioPreview.preview,
     hostThemePreference: props.useNativeTheme(snapshot => snapshot.preference),
     nativeAppearance: props.useNativeTheme(snapshot => snapshot),
     pluginUpdates: releaseActions,
@@ -648,7 +688,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
     name: 'settings.plugins.tab',
     id: 'prism-updates',
     order: 20,
-    label: () => translatePrism(resolvePrismLocale(settings.getSettings().language, locale.getSnapshot().active), 'navTitle'),
+    label: () => translatePrism(resolvePluginLocale(settings.getSettings().language), 'navTitle'),
     store,
     inject: actions => { syncActions(actions); return { releaseActions } },
   }, PrismPluginTab))
@@ -661,13 +701,18 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
     inject: actions => { syncActions(actions); return { releaseActions } },
   }, props => props.subject.kind === 'row' ? createElement(NativeReleaseDetails, props) : null))
   slots.inject('settings.general.item', () => slots.register({ name: 'settings.general.item', id: 'prism-quick', order: 15, store,
-    inject: actions => { syncActions(actions); return { setEnabled: enabled => settings.setField('enabled', enabled), applyPreset: preset => settings.applyPreset(preset) } },
+    inject: actions => { syncActions(actions); return {
+      setEnabled: enabled => requireSettingsWrite(() => settings.setField('enabled', enabled)),
+      applyPreset: preset => requireSettingsWrite(() => settings.applyPreset(preset)),
+      retrySettings: () => settingsReadiness.retry(),
+    } },
   }, PrismGeneralRow))
   slots.inject('conversation.session.header.utilities', () => slots.register({
     name: 'conversation.session.header.utilities', id: 'prism-theme-toggle', order: 75, store: themeToggleStore,
     inject: (_sessionId, actions) => { syncActions(actions); return { hooks: { nativeTheme }, transition: themeTransition } },
   }, NativeThemeToggle))
   const saveTelemetryField: SaveTelemetryField = (key, value, previous) => mutations.run(async () => {
+    assertSettingsWritable()
     const current = settings.getSettings()
     if (current[key] === value) return
     if (current[key] !== previous) throw new Error('Telemetry preference changed in another view')
@@ -730,9 +775,13 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
   })
   let sidebarPreferenceCache: NativeSidebarPreferences | undefined
   const sidebarPreferences = {
-    subscribe: listener => form.subscribe(listener),
+    subscribe: listener => {
+      const offForm = form.subscribe(listener)
+      const offReadiness = settingsReadiness.subscribe(listener)
+      return () => { offForm(); offReadiness() }
+    },
     getSnapshot: () => {
-      const values = settings.getSettings(), state = form.getSnapshot()
+      const values = settings.getSettings(), state = settingsReadiness.getSnapshot()
       const next: NativeSidebarPreferences = { sidePanelVerticalTabs: values.sidePanelVerticalTabs, hiddenDockTabs: values.hiddenDockTabs,
         sidePanelHoverExpand: values.sidePanelHoverExpand,
         writable: state.status === 'ready' && state.writable }
@@ -743,7 +792,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
     },
   }
   const sidebarLanguage = {
-    getSnapshot: () => resolvePrismLocale(settings.getSettings().language, locale.getSnapshot().active),
+    getSnapshot: () => resolvePluginLocale(settings.getSettings().language),
     subscribe: listener => { const offForm = form.subscribe(listener), offLocale = locale.subscribe(listener); return () => { offForm(); offLocale() } },
   }
   ctx.inject(['sidebarRight'], scope => {
@@ -753,7 +802,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
       native.effect(() => sessionStatus.attach(native.uiSession.sessionStatus), 'Prism native tab status')
     })
     const navActions = { ...bridge.actions, sessionStatus,
-      setHoverExpand: (value: 'on' | 'off') => settings.setField('sidePanelHoverExpand', value),
+      setHoverExpand: (value: 'on' | 'off') => requireSettingsWrite(() => settings.setField('sidePanelHoverExpand', value)),
       sessionList: {
         subscribe: (listener: () => void) => ctx.sessions.list.subscribe(listener),
         getSnapshot: () => ctx.sessions.list.getSnapshot(),
@@ -768,15 +817,16 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
     return scope.slots.inject('conversation.session.header.utilities', () => {
       let remove: (() => void) | undefined
       const reconcile = () => {
-        if (form.getSnapshot().status === 'ready' && settings.getSettings().enabled) remove ??= scope.slots.register({
+        if (isSettingsReady() && settings.getSettings().enabled) remove ??= scope.slots.register({
           name: 'conversation.session.header.utilities', id: 'prism-native-tab-navigation', order: 80,
           inject: () => ({ hooks: { nativeSidebar: bridge.source, sidebarPreferences, language: sidebarLanguage }, actions: navActions }),
         }, NativeSidebar)
         else { remove?.(); remove = undefined }
       }
       const off = form.subscribe(reconcile)
+      const offReadiness = settingsReadiness.subscribe(reconcile)
       reconcile()
-      return () => { off(); remove?.() }
+      return () => { off(); offReadiness(); remove?.() }
     })
   })
   ctx.inject(['sidebarRight', 'sidebarRightTabs'], scope => scope.slots.inject('sidebar.right.tab.guide', () => {
@@ -787,7 +837,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
       // The guide is a native chain. Withdrawing our entry restores the owner's
       // provider cards, pin store and plugin actions without remounting the dock.
       const current = settings.getSettings()
-      if (form.getSnapshot().status === 'ready' && current.enabled && current.nativeSidebarGuide !== 'on') remove ??= scope.slots.register({
+      if (isSettingsReady() && current.enabled && current.nativeSidebarGuide !== 'on') remove ??= scope.slots.register({
         name: 'sidebar.right.tab.guide', id: 'prism-browser-start', select: () => ({}), locale: 'sidebarTerminal',
         inject: sessionId => ({
           sessionId, getWebTerminals,
@@ -797,7 +847,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
             language: sidebarLanguage,
             sidebarPreferences,
           },
-          setHiddenDockTabs: value => settings.setField('hiddenDockTabs', value),
+          setHiddenDockTabs: value => requireSettingsWrite(() => settings.setField('hiddenDockTabs', value)),
           canBrowse: () => scope.sidebarRightTabs.get('browser') !== undefined,
           openExternal: url => window.open(url, '_blank', 'noopener,noreferrer'),
         }),
@@ -805,8 +855,9 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
       else { remove?.(); remove = undefined }
     }
     const off = form.subscribe(reconcile)
+    const offReadiness = settingsReadiness.subscribe(reconcile)
     reconcile()
-    return () => { off(); remove?.() }
+    return () => { off(); offReadiness(); remove?.() }
   }))
   ctx.inject(['modelDirectories'], scope => scope.slots.inject('conversation.input.model.options', () => scope.slots.register({
     name: 'conversation.input.model.options', id: 'prism-model-catalog', order: -100, store: modelStore,
@@ -841,7 +892,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
       loading = Promise.all([directory.load(), loadModule(`@deepseek-ai/dsh-client-ui-prism/deferred/${mode === 'standard' ? 'periodic-2d' : 'periodic'}`)]).then(([, module]) => {
         if (!alive || epoch !== ticket || currentId() !== sessionId || !settings.getSettings().enabled || settings.getSettings().periodicModelPicker !== mode) return
         picker = module.create({ doc: document, win: window, sessionId,
-          getLocale: () => resolvePrismLocale(settings.getSettings().language, locale.getSnapshot().active),
+          getLocale: () => resolvePluginLocale(settings.getSettings().language),
           getState: () => directory.store.getSnapshot(),
           select: selection => currentId() === sessionId ? directory.select(selection) : Promise.resolve({ ok: false, error: { message: 'The active session changed.' } }),
           onError: error => { reportError(error); ctx.contextMenus.notify(error instanceof Error ? error.message : String(error)) },
@@ -907,7 +958,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
     },
   }), 'Prism views in native session menu')
   slots.inject('conversation.input.dock', () => slots.register({ name: 'conversation.input.dock', id: 'prism-home', order: 0, store: homeStore,
-    inject: (_sessionId, actions) => { syncActions(actions); return { hooks: { usage }, closeDashboard: () => settings.setField('homeLayout', 'classic') } },
+    inject: (_sessionId, actions) => { syncActions(actions); return { hooks: { usage }, closeDashboard: () => requireSettingsWrite(() => settings.setField('homeLayout', 'classic')) } },
   }, NativeHome))
   slots.inject('shell.overlay', () => slots.register({ name: 'shell.overlay', id: 'prism-overlay', order: 10, store,
     inject: actions => { syncActions(actions); return { loadModule, onModuleError: reportError, onOmniReady: ready => handoff.setReady(ready) } },
@@ -915,13 +966,14 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
   for (const seat of ['sidebar.brand.mark', 'conversation.hero.brand.mark']) slots.inject(seat, () => {
     let remove
     const reconcile = () => {
-      if (form.getSnapshot().status === 'ready' && settings.getSettings().enabled) remove ??= slots.register({ name: seat, priority: -10, store,
+      if (isSettingsReady() && settings.getSettings().enabled) remove ??= slots.register({ name: seat, priority: -10, store,
         inject: actions => { syncActions(actions); return {} },
       }, NativeBrand)
       else { remove?.(); remove = undefined }
     }
     const off = form.subscribe(reconcile)
+    const offReadiness = settingsReadiness.subscribe(reconcile)
     reconcile()
-    return () => { off(); remove?.() }
+    return () => { off(); offReadiness(); remove?.() }
   })
 }

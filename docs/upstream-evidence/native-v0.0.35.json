@@ -1,0 +1,489 @@
+{
+  "date": "2026-12-16",
+  "version": "0.0.35",
+  "harness": "0.3.0-rc.2",
+  "completeParity": false,
+  "fullCheck": {
+    "files": 243,
+    "tests": 3633,
+    "pinnedFixtureRequired": true,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true
+  },
+  "nativeFunctionalChecks": 42,
+  "nativeGroups": {
+    "settingsReadiness": 7,
+    "nativeBrowser": 6,
+    "legacyConfigImport": 1,
+    "wallpaperOpacity": 1,
+    "wallpaperOptics": 1,
+    "enhancerHost": 26
+  },
+  "nativeInstallation": [
+    {
+      "phase": "add-plugin",
+      "checks": [
+        "Native Add Plugin installs the complete archive without manual extraction",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    },
+    {
+      "phase": "cold-restart",
+      "checks": [
+        "Cold restart activates the package with no stale path or locale diagnostic",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    }
+  ],
+  "limits": [
+    "All profiles and outputs were isolated under .artifacts. Host runners used hidden Electron with web --no-open; headless Chromium ran the browser checks. No everyday profile was accessed.",
+    "The synthetic provider was restricted to 127.0.0.1:5192 and session prompt submissions were blocked. No external Wallpaper Engine or WGC capture was involved.",
+    "The first settings describe requested a controlled HTTP 503 before the real isolated Host response. The disabled snapshot, malformed descriptor, held-view failure and delayed retry timers were response fixtures; recovered reads and the writable=false snapshot came from the real Host, with no corrective writes.",
+    "Wallpaper media, imported legacy assets and stored preferences were synthetic local fixtures. Opacity, blur, dim and conversation-overlay pointer previews and held-key blur previews ran installed; pointer-blur cancellation and keyboard-blur commit are covered by focused tests.",
+    "All 18 archived JavaScript files matched the tested installations, while Add Plugin and cold restart verified all 30 archive files. Cold-start Host service checks are counted once. Complete upstream beta.10 parity is not claimed."
+  ],
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "sourceReview": {
+    "trackedPaths": 750,
+    "bytes": 38928443,
+    "textFiles": 741,
+    "binaryFiles": 9,
+    "textLines": 542477,
+    "reviewedFiles": 143,
+    "partiallyReviewedFiles": 11,
+    "unreviewedFiles": 596,
+    "reviewedSegments": 4062,
+    "reviewedLines": 60533,
+    "unreviewedLines": 481944
+  },
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 52776,
+      "sha256": "d657792815c5a34eadbd7ea0bb0f1c74557e2ca86d4a6dd1bcfae7197a09dae7"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28780,
+      "sha256": "1cdbe094209c34a222d479a986a16117f754c88279d5fc871424f4ad1d176946"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 67160,
+      "sha256": "99e9c45710f33fe7f43cc72bac37a19650b4d721cddbbaf8c0c7d9e7e0c2ee22"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8752,
+      "sha256": "1712472e499ec03d3501f364ae19ac3b8003ab682dca05343b1acf18ae4159f7"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 293298,
+      "sha256": "7549d7d4563efb78d1c520204c585cb6866d78d3425ad324dda1692791c96511"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 313269,
+      "sha256": "7fe33f8f9a6195307255cff2f662ad8b422cb904cc6c50a2cde154cdbdce4d15"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3504284,
+      "sha256": "f9eddaa7684bb4900e9d79a869450ccb32863255efe8951c3d1bdb6def677256"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 47823,
+      "sha256": "1032c1f4fba028f6d38b302a9c805f46c77d509f52b0c7b1f11fb3f93a79ea52"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30727,
+      "sha256": "c9957be5292699ed75e9f19f8c09bd10c50bfeac0b96308338b193f1ae3c73b9"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 302016,
+      "sha256": "004be4cf8a72138d262ec1efb37c1d8082612112a18e30f361a1a85b81a6f239"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 314220,
+      "sha256": "94d181589fc83812f4932148a45601de7e7690882e7c9b7dd82a98aa73883bd1"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 352613,
+      "sha256": "be2d751ef1851438bb1ec2331d37ac383537f69b04320b7144fc14549c6241f9"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1761964,
+      "sha256": "957d1a772a06daa206df4ce64b6a5620177cf6e0e884976173d682addd675839"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 316568,
+      "sha256": "8ee773611a4ca1afe7c0f5c6c388ed9dbd360ffe3ba93deb5ac27c8505b2bdef"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 320759,
+      "sha256": "ec8e520b09e3d33271df0e1f67e4ea06cdd703991435bd94dc5e5aa7c4bac6de"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 888580,
+      "sha256": "486bbfb350185b843b363874fea2d0c46884edc959f6d19ed1010e2820cd1a19"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 617507,
+      "sha256": "a7fc4b1defa6bb3e9ee52c929b8e1f48a1b1ce58c02109e658e9d7a8fe066d96"
+    }
+  ],
+  "groups": {
+    "settingsReadiness": [
+      "installed settings remain localized and expose no placeholder controls while the real Host describe request is pending",
+      "the native settings Host recovers after an injected describe failure without exposing a false disabled state",
+      "the recovered settings panel, control center and update actions follow the Chinese Harness locale and retain the Host values",
+      "a held-view refresh failure keeps the confirmed toggle and locks writes while navigation, search and export remain usable",
+      "an invalid descriptor is surfaced as invalid rather than disabled, and explicit retry recovers the confirmed settings without writing",
+      "an explicitly disabled Host snapshot remains Chinese and disabled without any corrective write",
+      "a real Host writable=false snapshot preserves confirmed values, locks every write region and leaves localized navigation, search and export usable"
+    ],
+    "nativeBrowser": [
+      "white native caption sampler and start page, with the near-white sidebar kept separate",
+      "search focus has no blue outer glow or duplicate rectangular inner outline",
+      "start-page search opens the actual native terminal",
+      "guide URL opens a working native browser with compact controls, rather than an Omni preview",
+      "ordinary transcript links follow both native default destinations without an empty URL pane",
+      "visited websites do not create recent history; native tools fit a 390px guide without horizontal overflow"
+    ],
+    "legacyConfigImport": [
+      "native Host startup imports BOM-prefixed beta.10 V2 config, migrates the one-time custom light source, and restores its local recipe and framing"
+    ],
+    "wallpaperOpacity": [
+      "installed opacity slider previews three visible changes without writes, saves once on release and restores the original opacity"
+    ],
+    "wallpaperOptics": [
+      "native blur, dim and conversation sliders preview without writes and save only their own field once on release, including held blur keys"
+    ],
+    "enhancerHost": [
+      "Opening the installed enhancer, loading settings and entering a model send no provider request.",
+      "Manual discovery filters the loopback catalog and preserves typed text. Testing the selected model sends only “Reply with OK.” and does not save the draft.",
+      "The UI saves the fixed profile, independent model and two turns to private Host storage and restores all four controls after reload.",
+      "Disabling the pinned profile blocks all three actions despite an active second account. Undo restores the original binding and controls.",
+      "An earlier preview cannot send a draft after a change to service or context settings.",
+      "Real enhancement sends only the two most recent synthetic exchanges, redacts the draft and context before transmission and redacts the provider reply.",
+      "Cancelling a live request by ID disconnects the held provider response and returns no enhanced text. No session prompt was submitted.",
+      "The clean first window automatically reads the revision saved in the second window and displays its model without a manual reload.",
+      "The first window retains its unsaved model and conflict alert across a peer save. One explicit Save updates the second window and clears the conflict.",
+      "Both windows return to the original enhancer settings without sending a provider request or a session prompt.",
+      "The native off switch disconnects the independent in-flight request and blocks all provider actions even when the payload claims the feature is on.",
+      "Re-enabling keeps the configuration, rejects a pre-disable preview and accepts a fresh diagnostic without restarting the plugin.",
+      "Off-mode diagnostics make no request; the AI diagnostic checks only the selected local catalog and skips machine translation.",
+      "A warm installed translation is reused, explicit refresh obtains a new reply once, and the replacement becomes the next cache hit.",
+      "The installed technical, concise and custom settings produce distinct system instructions at the local provider for identical source text.",
+      "The Thought UI saves only the translation model for the selected profile. Local AI uses translation-only, then fixture-default after clearing. Both endpoint profiles and the independent enhancer configuration stay unchanged.",
+      "Ctrl+S saves only the trimmed custom translation policy and keeps both model drafts unsaved. The loopback AI receives its internal newlines and indentation.",
+      "Reload restores the multiline prompt and discards the unsaved model edits. At 390px the editor and save button fit, and the button restores the previous custom policy without a provider call.",
+      "Four manual AI diagnostics on a 390px installed page distinguish listed, unlisted, empty and HTTP 403 catalogs. Only four local catalog reads occur; no model call or response body is shown.",
+      "Clearing the cache in the native settings refreshes a synthetic translated block on the second installed page exactly once without a settings revision change.",
+      "With a pinned enhancer, disabling its service shows unavailable while translation and suggestions move to the fallback. Undo restores all three service labels and they fit the 390px settings panel.",
+      "At 390px the installed service editor filters a single loopback catalog locally, ignores case and spaces, disables the empty picker and restores its selection without changing or saving the model.",
+      "Save and leave commits the edited primary model before selecting the other service with the acknowledged revision. The target profile remains unchanged.",
+      "Two installed service editors: Ctrl+S in the peer commits first. A stale Save and continue preserves the model draft and original selection. Explicit retry commits the reviewed draft before switching with the new revision.",
+      "A stale suggestion profile and model save both fail without changing the stored revision. Re-enabling the other account preserves all three current bindings and sends no request.",
+      "Losing the last suggestion service leaves a blank selector with model actions disabled. Re-enabling accounts does not resume context, diagnostics or catalog traffic. Explicit selection restores only the selected local catalog."
+    ]
+  },
+  "observations": {
+    "settingsReadiness": {
+      "loading": {
+        "localized": true,
+        "settingControls": 0,
+        "quickToggles": 0,
+        "mutations": 0
+      },
+      "failedRead": {
+        "failedDescribeStatus": 503,
+        "hostRetryRequestPending": true,
+        "observedStates": [
+          "loading"
+        ],
+        "mutations": 0
+      },
+      "hostSaved": {
+        "enabled": true,
+        "language": "auto",
+        "exportSchema": "obsidian-prism-config-v1"
+      },
+      "prismControls": {
+        "enabled": "true",
+        "language": "auto",
+        "languageLabel": "Prism 界面语言",
+        "htmlLanguage": "zh-CN",
+        "panelTitle": "Prism · 黑曜棱镜控制中心",
+        "panelSubtitle": "移植自 Obsidian Prism 并为 DeepSeek Harness 深度适配",
+        "enabledLabel": "已开启",
+        "searchLabel": "搜索设置项",
+        "appearanceTab": "外观与材质",
+        "updateButton": "检查更新"
+      },
+      "recovery": {
+        "describePosts": 5,
+        "recoveredAfterInjected503": true,
+        "settingsMutationRequests": 1,
+        "settingsMutations": 0,
+        "controlledMutationRefusal": {
+          "method": "settings/mutate",
+          "namespace": "ui-prism",
+          "expectedRevisionType": "number"
+        }
+      },
+      "lockedReadSurface": {
+        "mutationRequests": 1,
+        "forwardedMutations": 0,
+        "enabled": "true",
+        "exportMatchesConfirmed": true,
+        "searchResultsRendered": true,
+        "writesInert": true
+      },
+      "malformedRecovery": {
+        "confirmedValuePreserved": true,
+        "writesInert": true,
+        "retryVisible": true,
+        "formValueRestored": "true",
+        "forwardedMutations": 0,
+        "describeRequests": 5,
+        "heldAutomaticRetryTimers": 1,
+        "controlledRefusal": {
+          "type": "client-request",
+          "method": "settings/mutate",
+          "namespace": "ui-prism",
+          "operations": [
+            {
+              "op": "set",
+              "path": [
+                "enabled"
+              ]
+            }
+          ],
+          "expectedRevisionType": "number"
+        }
+      },
+      "explicitlyDisabledSnapshot": {
+        "enabled": "false",
+        "label": "已关闭",
+        "responseOnlyOverride": true,
+        "mutations": 0
+      },
+      "realReadOnlySnapshot": {
+        "writable": false,
+        "statusText": "设置已读取，但 Harness 当前不允许写入。现有值保持不变，编辑功能已锁定。",
+        "confirmedEnabled": true,
+        "writeRegions": {
+          "count": 13,
+          "inert": 13
+        },
+        "keyboardTab": true,
+        "exportMatchesConfirmed": true,
+        "searchResultsRendered": true,
+        "forwardedMutations": 0,
+        "mutationRequests": 0
+      }
+    },
+    "legacyConfigImport": {
+      "bom": true,
+      "migratedLightSourceOnce": true,
+      "source": "local",
+      "preservedRecipeAndFraming": true,
+      "retainedNativeThemeOwner": true
+    },
+    "inactiveRecipeImport": {
+      "selectedFromGallery": true,
+      "recipeRestored": true,
+      "framingRestored": true,
+      "decoded": true,
+      "opacity": 0.74,
+      "sourceWasInactiveAtStartup": true
+    },
+    "opacityDrag": {
+      "initial": 0.74,
+      "previews": [
+        {
+          "value": 0.6,
+          "layer": "CANVAS",
+          "opacity": 0.6
+        },
+        {
+          "value": 0.4,
+          "layer": "CANVAS",
+          "opacity": 0.4
+        },
+        {
+          "value": 0.19,
+          "layer": "CANVAS",
+          "opacity": 0.19
+        }
+      ],
+      "writesDuringDrag": 0,
+      "releaseWrites": [
+        0.19
+      ],
+      "restoreWrites": [
+        0.74
+      ],
+      "restored": 0.74
+    },
+    "opticsDrag": {
+      "gestures": [
+        {
+          "field": "blurPx",
+          "input": "pointer",
+          "initial": 1,
+          "previews": [
+            {
+              "value": 14,
+              "rendered": "14px"
+            },
+            {
+              "value": 17,
+              "rendered": "17px"
+            },
+            {
+              "value": 21,
+              "rendered": "21px"
+            }
+          ],
+          "releaseWrite": {
+            "blurPx": 21
+          }
+        },
+        {
+          "field": "dimOverlay",
+          "input": "pointer",
+          "initial": 0.23,
+          "previews": [
+            {
+              "value": 0.54,
+              "rendered": "0.54"
+            },
+            {
+              "value": 0.66,
+              "rendered": "0.66"
+            },
+            {
+              "value": 0.78,
+              "rendered": "0.78"
+            }
+          ],
+          "releaseWrite": {
+            "dimOverlay": 0.78
+          }
+        },
+        {
+          "field": "convOverlay",
+          "input": "pointer",
+          "initial": null,
+          "previews": [
+            {
+              "value": 0.85,
+              "rendered": "85%"
+            },
+            {
+              "value": 0.98,
+              "rendered": "98%"
+            },
+            {
+              "value": 1,
+              "rendered": "100%"
+            }
+          ],
+          "releaseWrite": {
+            "convOverlay": 1
+          }
+        },
+        {
+          "field": "blurPx",
+          "input": "keyboard",
+          "initial": 21,
+          "previews": [
+            {
+              "value": 20,
+              "rendered": "20px"
+            },
+            {
+              "value": 19,
+              "rendered": "19px"
+            },
+            {
+              "value": 18,
+              "rendered": "18px"
+            }
+          ],
+          "releaseWrite": {
+            "blurPx": 18
+          }
+        }
+      ],
+      "writes": [
+        {
+          "blurPx": 21
+        },
+        {
+          "dimOverlay": 0.78
+        },
+        {
+          "convOverlay": 1
+        },
+        {
+          "blurPx": 18
+        }
+      ]
+    },
+    "browser": {
+      "rightToggle": {
+        "icons": 1,
+        "nativeAction": true
+      },
+      "surfaces": {
+        "captionColor": "rgb(255, 255, 255)",
+        "guideColor": "rgb(255, 255, 255)",
+        "sidebarColor": "rgb(252, 252, 252)"
+      },
+      "focus": {
+        "innerOutline": "none",
+        "innerShadow": "none",
+        "outerColor": "rgb(148, 150, 154)",
+        "outerShadow": "rgba(0, 0, 0, 0.02) 0px 3px 16px 0px"
+      },
+      "narrow": {
+        "left": 0,
+        "right": 390,
+        "viewport": 390,
+        "scroll": 390,
+        "width": 390
+      }
+    },
+    "installation": {
+      "addPlugin": {
+        "filesMatched": 30
+      },
+      "coldRestart": {
+        "filesMatched": 30,
+        "hostServiceChecks": 26
+      }
+    }
+  }
+}

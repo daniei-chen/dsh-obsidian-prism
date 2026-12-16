@@ -18,7 +18,7 @@ const options: Partial<Record<Key, Record<string, PrismI18nKey>>> = {
   motionLevel: { standard: 'motionStandard', subtle: 'motionSubtle', ultra: 'motionUltra' },
   homeLayout: { studio: 'homeLayoutStudio', classic: 'homeLayoutClassic' },
   convRipple: { subtle: 'rippleSubtle', medium: 'rippleMedium', full: 'rippleFull' },
-  language: { auto: 'languageAuto' },
+  language: { auto: 'followHostLanguage' },
   targetFps: { native: 'targetFpsNative' },
 }
 

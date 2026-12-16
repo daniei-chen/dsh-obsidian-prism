@@ -37,6 +37,8 @@ const checks = [], errors = [], evidence = { installedFiles: files.length, conso
 const checkSharedSize = process.argv.includes('--shared-size')
 const checkInactiveSlot = process.argv.includes('--inactive-slot')
 const opacityDragOnly = process.argv.includes('--opacity-drag')
+const opticsDragOnly = process.argv.includes('--optics-drag')
+if (opticsDragOnly) assert.ok(!opacityDragOnly && !checkInactiveSlot && !checkSharedSize, 'Run --optics-drag separately')
 const sanitize = value => String(value).replace(/([?&]token=)[^&\s"'<>]+/g, '$1[redacted]')
 let host, browser, page, peer, fallbackPage, timer, initialThemePreference, logs = ''
 
@@ -169,6 +171,95 @@ async function checkOpacityDrag(dialog, initial) {
   } finally {
     page.off('request', record)
     if (held) await page.mouse.up().catch(() => {})
+  }
+}
+
+async function checkOpticsDrag(dialog, initial) {
+  assert.equal(initial.enabled, true)
+  const writes = [], expectedWrites = [], gestures = []
+  const record = request => {
+    if (!request.url().endsWith('/prism-api/wallpaper/rpc')) return
+    const body = request.postDataJSON()
+    if (body?.action !== 'set-config') return
+    const { expectedRevision, mutationId, ...patch } = body.params ?? {}
+    writes.push(patch)
+  }
+  // Check the renderer, not just the range's local draft. The conversation scrim lives on html.
+  const preview = async (field, value) => {
+    const sample = await page.waitForFunction(({ field, value }) => {
+      const root = document.querySelector('#ag-prism-wallpaper-root')
+      const html = document.documentElement
+      if (!root || html.dataset.agPrismWallpaper !== 'on') return false
+      const [node, property, expected] = field === 'blurPx' ? [root, '--ag-wp-blur', value + 'px']
+        : field === 'dimOverlay' ? [root, '--ag-wp-dim', String(value)]
+          : [html, '--ag-prism-wp-conv-scrim', Math.round(value * 100) + '%']
+      const rendered = getComputedStyle(node).getPropertyValue(property).trim()
+      return rendered === expected && { value, rendered }
+    }, { field, value })
+    try { return await sample.jsonValue() } finally { await sample.dispose() }
+  }
+  let current = initial, release
+  const gesture = async (field, selector, keyboard = false) => {
+    const slider = dialog.locator('input[type="range"]' + selector)
+    await slider.scrollIntoViewIfNeeded()
+    const start = await slider.evaluate(input => ({ value: input.valueAsNumber, min: Number(input.min), max: Number(input.max) }))
+    // Auto has no persisted numeric value; Chromium snaps the fallback to the range step.
+    if (current[field] !== null) assert.equal(start.value, current[field])
+    const box = await slider.boundingBox()
+    assert.ok(box)
+    const move = fraction => page.mouse.move(box.x + box.width * fraction, box.y + box.height / 2, { steps: 4 })
+    if (keyboard) {
+      await slider.focus()
+      release = () => page.keyboard.up('ArrowLeft')
+    } else {
+      await move((start.value - start.min) / (start.max - start.min))
+      release = () => page.mouse.up()
+      await page.mouse.down()
+    }
+    const previews = []
+    let last = start.value
+    for (const fraction of [0.62, 0.74, 0.87]) {
+      if (keyboard) await page.keyboard.down('ArrowLeft') // Repeated keydown, one keyup.
+      else await move(fraction)
+      const value = Number(await slider.inputValue())
+      assert.ok(keyboard ? value === last - 1 : value > last, field + ' did not advance from ' + last + ': ' + value)
+      previews.push(await preview(field, value))
+      assert.deepEqual(writes, expectedWrites, field + ' saved before release')
+      last = value
+    }
+    await page.waitForTimeout(350) // A debounced save while held is also premature.
+    const during = await rpc('get-config')
+    assert.equal(during.revision, current.revision)
+    assert.equal(during[field], current[field])
+    assert.deepEqual(writes, expectedWrites, field + ' saved while held')
+    const saved = await save('set-config', async () => { await release(); release = undefined })
+    expectedWrites.push({ [field]: last })
+    assert.equal(saved[field], last)
+    assert.notEqual(saved.revision, current.revision)
+    await slider.blur()
+    await page.waitForTimeout(350) // Catch duplicate change, blur or delayed commits.
+    const persisted = await rpc('get-config')
+    assert.deepEqual(writes, expectedWrites, field + ' must save exactly one single-field patch on release')
+    assert.equal(persisted.revision, saved.revision)
+    for (const key of ['mediaPath', 'enabled', 'opacity', 'blurPx', 'dimOverlay', 'convOverlay']) {
+      assert.equal(persisted[key], key === field ? last : current[key], key)
+    }
+    assert.equal(Number(await slider.inputValue()), last)
+    await preview(field, last)
+    gestures.push({ field, input: keyboard ? 'keyboard' : 'pointer', initial: current[field], previews, releaseWrite: writes.at(-1) })
+    current = persisted
+  }
+  page.on('request', record)
+  try {
+    await gesture('blurPx', '[data-prism-wallpaper-blur]')
+    await gesture('dimOverlay', '[data-prism-wallpaper-dim]')
+    await gesture('convOverlay', '[data-prism-wallpaper-conv-overlay]')
+    await gesture('blurPx', '[data-prism-wallpaper-blur]', true)
+    evidence.opticsDrag = { gestures, writes }
+    checks.push('native blur, dim and conversation sliders preview without writes and save only their own field once on release, including held blur keys')
+  } finally {
+    page.off('request', record)
+    if (release) await release().catch(() => {})
   }
 }
 
@@ -334,7 +425,7 @@ wallpaperRun: try {
   // Record in a blank context before the Harness page starts any animation
   // or installs canvas instrumentation. Both clips must independently decode.
   let movie, darkMovie
-  if (!opacityDragOnly) {
+  if (!opacityDragOnly && !opticsDragOnly) {
     const recorderPage = await browser.newPage()
     movie = await recordFixtureVideo(recorderPage)
     darkMovie = await recordFixtureVideo(recorderPage, 3)
@@ -444,6 +535,14 @@ wallpaperRun: try {
   evidence.inactiveRecipeImport = { selectedFromGallery: true, recipeRestored: true,
     framingRestored: true, decoded: true, opacity: selectedInactive.opacity,
     sourceWasInactiveAtStartup: importedLegacy.mediaPath !== selectedInactive.mediaPath }
+  if (opticsDragOnly) {
+    try { await checkOpticsDrag(dialog, selectedInactive) } finally {
+      await dialog.getByRole('button', { name: '关闭', exact: true }).first().click()
+    }
+    assert.deepEqual(errors, [])
+    // Exit through the outer finally: restore the stopped profile byte-for-byte, without extra RPC writes.
+    break wallpaperRun
+  }
   if (opacityDragOnly || (!checkInactiveSlot && !checkSharedSize)) await checkOpacityDrag(dialog, selectedInactive)
   if (opacityDragOnly) {
     await dialog.getByRole('button', { name: '关闭', exact: true }).first().click()

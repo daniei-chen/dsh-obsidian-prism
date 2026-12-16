@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "auditDate": "2026-12-15",
+  "auditDate": "2026-12-16",
   "completeParity": false,
   "upstream": {
     "version": "1.0.9-beta.10",
@@ -20,9 +20,9 @@
   },
   "native": {
     "target": "DeepSeek Harness 0.3.0-rc.2",
-    "publishedBase": "v0.0.33",
-    "publishedCommit": "eae73607056c35d19d02eac6131d459826b13e38",
-    "observation": "v0.0.34: 3,578 tests in 241 files, 155 distinct installed functional checks and four installation checks on rc.2. The installation record identifies the controlled inputs and excludes the duplicated wallpaper startup check."
+    "publishedBase": "v0.0.34",
+    "publishedCommit": "2bf437351698848c3caa5b2b783655f878dbc463",
+    "observation": "Validated v0.0.35 build: 3,633 tests in 243 files; 42 distinct installed functional checks and four installation checks on Harness 0.3.0-rc.2. Settings readiness covered localized loading, a controlled first 503 followed by real Host recovery, malformed-descriptor retry, a held-view failure, a response-only disabled snapshot and real writable=false with 13 write regions inert while navigation, search and export stayed usable. Wallpaper sliders previewed opacity, blur, dim and conversation overlay before one committed write per field."
   },
   "scope": {
     "includes": "Exactly static-spec + registry addon channels, declared files, builder-discovered lazy assets and selected backing services. Requirements are bounded behavior judgments, not channel-complete badges.",
@@ -2027,6 +2027,39 @@
       ],
       "scope": "Upstream fixed overlay clip and Harness native scrollport ownership. 302 pinned lines in 30 continuous ranges.",
       "limit": "Static source review. See the individual mappings for partial behavior, platform differences and remaining checks. This record is not an installed feature claim."
+    },
+    "dock-components-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/dock-components-runtime-review.json"
+      ],
+      "scope": "477 lines in 88 continuous ranges. Compares the pinned Dock component stylesheet with native settings, slider, gallery, dialog and state treatments.",
+      "limit": "Static source review. Per-segment mappings record partial behavior and remaining checks for long translations, reduced motion, gallery pending states, dirty-draft prompts and scene progress. This record is not an installed feature claim."
+    },
+    "dock-layout-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/dock-layout-runtime-review.json"
+      ],
+      "scope": "481 lines in 61 continuous ranges. Compares Dock tab, settings, slider and overlay layout rules with native CSS and the Harness-owned settings shell.",
+      "limit": "Static source review. Harness owns settings placement, resizing and dismissal. Remaining checks cover narrow/wide tab focus, slider drag loss and theater or restore notifications; this is not an installed feature claim."
+    },
+    "dock-we-props-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/dock-we-props-runtime-review.json"
+      ],
+      "scope": "554 lines in 88 continuous ranges. Compares the upstream Wallpaper Engine property editor with the local scene parser, bake cache and property mappings.",
+      "limit": "Static source review with focused parser and source assertions only. Harness lacks an external WE scene schema and capture transport; no live Wallpaper Engine control or external capture is claimed."
+    },
+    "native-v0.0.35": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-v0.0.35.json",
+        "docs/upstream-evidence/release-v0.0.35.json"
+      ],
+      "scope": "The v0.0.35 archive was tested on isolated Harness 0.3.0-rc.2 profiles. Seven settings-readiness checks cover localized loading, real Host recovery after a controlled 503, malformed-descriptor retry, a held-view failure, a response-only disabled snapshot and real writable=false with 13 write regions inert while navigation, search and export stayed usable. Six sidebar/browser checks ran on the installed build. Wallpaper acceptance adds one opacity preview plus blur, dim and conversation-overlay pointer and held-key previews, alongside one shared legacy-slot import. Cold start adds 26 local Host service checks.",
+      "limit": "The explicitly disabled snapshot is a response-only override, not a stored-profile edit. The first 503, malformed descriptor, held-view failure and delayed retry timers are controlled fixtures; recovered reads and writable=false came from the real isolated Host. Wallpaper media are synthetic. Add Plugin, cold start and functional tests used isolated .artifacts profiles; no everyday profile, external capture, physical overlap or complete upstream parity is claimed."
     }
   },
   "channels": [
@@ -2467,7 +2500,10 @@
             "native-v0.0.33",
             "wallpaper-media-i18n-runtime-review",
             "wallpaper-settings-ui-runtime-review",
-            "wallpaper-actions-helper-runtime-review"
+            "wallpaper-actions-helper-runtime-review",
+            "dock-components-runtime-review",
+            "dock-layout-runtime-review",
+            "native-v0.0.35"
           ],
           "limitation": "Installed tests verify exact PNG Blob bytes, metadata-only HEAD, automatic image recovery, video playback after a transient response and a bounded video failure fallback. The saved artwork remains selected. The separate live scene transport requires its own source."
         },
@@ -2599,7 +2635,8 @@
             "native-v0.0.28",
             "conv-aura-runtime-review",
             "native-v0.0.29",
-            "native-v0.0.34"
+            "native-v0.0.34",
+            "native-v0.0.35"
           ],
           "limitation": "Installed acceptance covers procedural and local media, artwork sampling, painted Mica, original WebGL blur, video ambient sampling, home plaque, supported optics and capture pause. The three local depth branches clip to the native plaque, outside the composer. Bundled Daylight Blinds uploads the original AVIF and depth PNG, with a procedural fallback. The still-image comparison curtain has native pixel, keyboard and resize evidence. The beta.10 stage follows pointer motion and releases its transform for preview and reduced motion. The hold-to-peek shortcut yields to the native editor. Gallery hover reveal and focus dimming are inert exports in the pinned living-stage source. The per-artwork preset stores explicit fit and dimming. Fresh artwork uses the upstream exposure and blur defaults. The actual individual and full resets preserve the selected artwork and other presets. Conversation opacity remains global. The pinned client reads the dark slot across both theme polarities. The beta.10 preset schema also stores scale/sat/focalX/focalY, but source review finds no runtime renderer consumer for those active-slot values: live parallax sets stage scale, director mood sets glass saturation, and image DNA/layout sets focal output. They have no separate visible effect in the pinned runtime and are not counted as missing active behavior. Static, ambient and reactive activity use native persistence. The upstream fullscreen completion ripple is disabled in the pinned living stage. The pinned WGC capture, Media Foundation H.264, authenticated loopback and original Worker canvas are validated on an owned synthetic window. The warmed isolated Wallpaper Engine preview also paints real frames via automatic PrintWindow fallback. The optional Windows bridge supplies the authenticated loopback H.264 stream. The installed native gallery starts a real Wallpaper Engine scene, paints the upstream Worker and native composer Mica, responds to reduced-motion changes and releases capture on disable. BottomAura also crosses Ch1. The director resamples dark startup video frames up to three times on the same decoder. Native telemetry reads the current rendered APCA and the active recipe customization flag. The brandResonance setting is independent from adaptiveTint; the native adapter projects all five beta.10 brand tokens reversibly and tests the actual CSS plus separate reset/reload. Fixed-beta.10 mascotResonance has no active render consumer: the source only writes data-ag-prism-wp-rim, with no CSS or runtime read, so the stored default is retained without presenting a nonfunctional visual toggle. Native acceptance now verifies persisted mascotResonance and the upstream rim attribute across reload; fixed beta.10 has no active CSS or renderer consumer, so it is recorded as a dormant setting rather than a visible effect. The installed native selector applies the three exact OPTICAL_PRESETS runtime tuples atomically and retains them across reload. These are distinct from recipe-store PRESET_PROFILES; manual visual edits clear the active selection. Zonal reading-scrim alpha remains solver-derived. The native selector also persists the upstream zonalReadingMask/zonalSidebarTrans preset metadata. Pinned beta.10 has no vars-applier consumer for these values; the reading veil remains solver-derived and no separate visual control is claimed. The built-in atmosphere paints with the retained beta.10 renderer and releases its layer in performance mode and on local media selection. An installed H.264 Worker run recovers from a black first frame and switches the palette on the same canvas with the canonical Workshop recipe key. All 29 declared paths now have retained-asset or source-segment behavior reviews with native owner and difference records. Final v0.0.16 installed checks validate the native renderer, activity, static vibe, grain and teardown paths. Optional capture producers and foreign shell ownership retain explicit boundaries; completeParity remains false."
         },
@@ -2732,7 +2769,8 @@
             "native-v0015",
             "native-v0016",
             "native-v0.0.28",
-            "native-v0.0.34"
+            "native-v0.0.34",
+            "native-v0.0.35"
           ],
           "limitation": "Native startup imports active V1/V2 settings and the one-time light-to-dark migration. Validated gallery and path selection restore inactive local aliases and preserve reset. The original dark artwork stays selected while a distinct light-slot artwork imports its optics and framing. Favorites recover the historical local identity even without a stored recent entry. The authenticated native setter applies beta.10 dark PRESET_PROFILES and merges revisioned artwork map patches before source restoration. Partial recipe and framing values retain their existing fields. Null deletes a saved entry through canonical builtin and known local aliases. Explicit edits win after restoration. Explicit V2 Workshop scene aliases and verified cover and recording paths resolve to one native artwork. When a cached recording has old cover entries, startup verifies the Workshop cover and restores its framing before playback. Reset removes the shared artwork entries. Imported presets apply exposure, blur, stage and director mood in the upstream order. Explicit native changes persist over this tuning. Scale, saturation and focal coordinates round-trip as data. Legacy slotKey, mood and path edits use the native validated setter. The native Host persists the inactive Light slot with its own presets and advanced values. Nested edits keep the active artwork selected. Synchronized reset matches the patched identity and preserves explicit fields. On a light source switch, the destination recipe and stored preset restore before explicit values. Fresh sources use the upstream light defaults. Selecting a different artwork refreshes its saved preset and leaves recipe timestamps intact. The 64-entry eviction order matches the pinned lifecycle for both slots. Inactive Workshop scene IDs resolve to one stable item for write, gallery selection and reset. Active framing and advanced compatibility fields survive sparse edits and reload. Workshop videos and cover-only items restore settings by their Steam ID under the authorized directory. Recent selection keeps that identity. The native gallery persists the All, Video or Scene filter. Imported presets retain separate opacity and exposure plus conversation-opacity metadata. The live conversation surface follows the global viewing preference. Scene selection reuses the matching recording when capture is unavailable, fails to start, or the request prefers recording. A preferred recording without a match retains the cover after restart. All 11 declared legacy/recipe paths now have source-segment behavior reviews and explicit native owner differences. Final v0.0.16 installed checks validate import, nested slot writes, builtin/local aliases, exposure precedence, source restoration and reset. Unknown hashed aliases are preserved until validated media selection; Harness owns the Dock shell and view preference. This closes the supported contract scope, not every external environment."
         }
@@ -2966,7 +3004,10 @@
             "native-v0.0.32",
             "native-v0.0.33",
             "native-v0.0.34",
-            "dock-tokens-runtime-review"
+            "dock-tokens-runtime-review",
+            "native-v0.0.35",
+            "dock-components-runtime-review",
+            "dock-layout-runtime-review"
           ],
           "limitation": "Native forms/theme setters replace CDP panel injection. Bounded settings behavior is not every Dock submodule."
         },
@@ -3932,7 +3973,10 @@
             "dock-i18n-v2-runtime-review",
             "dock-system-runtime-review",
             "native-v0.0.34",
-            "dock-tokens-runtime-review"
+            "dock-tokens-runtime-review",
+            "dock-components-runtime-review",
+            "dock-layout-runtime-review",
+            "native-v0.0.35"
           ],
           "limitation": "Native forms/provider UI replaces Dock shell/store/bridge; bounded controls do not establish full six-tab Dock/submodule parity."
         },
@@ -4157,7 +4201,8 @@
             "native-wallpaper",
             "native-v0.0.34",
             "wallpaper-settings-ui-runtime-review",
-            "wallpaper-actions-helper-runtime-review"
+            "wallpaper-actions-helper-runtime-review",
+            "dock-components-runtime-review"
           ],
           "limitation": "The gallery shows three procedural builtins, up to 24 local recents and an optional authorized local Workshop catalog. Native acceptance covers search, favorites, 20-second Undo, thumbnail loading and Workshop video and scene cover imports. Live scene playback and remote galleries require a separate host service."
         },
@@ -4173,7 +4218,8 @@
           "nativeFiles": [],
           "evidence": [
             "host-boundary-review",
-            "dock-we-props-parser-runtime-review"
+            "dock-we-props-parser-runtime-review",
+            "dock-we-props-runtime-review"
           ],
           "limitation": "Pure parser is portable; working native scene editor needs absent WE schema/control/capture transport. Local wallpaper picker does not satisfy it."
         },

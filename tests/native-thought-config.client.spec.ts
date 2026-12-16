@@ -34,7 +34,11 @@ function mountClient() {
     },
     on: subscribe, inject: noop, slots: { inject: noop, entries: () => [] },
     logger: { error: (error: unknown) => errors.push(error) },
-    configForms: { get: () => ({ getSnapshot: () => ({ status: 'ready', value }), subscribe }) },
+    configForms: {
+      get: () => ({ getSnapshot: () => ({ status: 'ready', value, writable: true }), subscribe }),
+      describe: () => ({ getSnapshot: () => ({ status: 'ready', error: null,
+        view: { namespaces: [{ ns: 'ui-prism', value }] } }), subscribe, ensure: async () => {} }),
+    },
     theme: { getTheme: () => ({ active: { colorScheme: 'dark' } }), overrideTokens: subscribe },
     locale: { getSnapshot: () => ({ active: 'zh-CN' }), subscribe },
     remote: { $on: subscribe }, sessions: { list: { getSnapshot: () => ({ byId: {} }), subscribe } },

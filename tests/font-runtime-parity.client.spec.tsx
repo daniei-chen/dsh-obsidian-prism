@@ -14,7 +14,7 @@ import { DEFAULT_PRISM_SETTINGS } from '../src/theme/shared/schema.ts'
 import { applyNativeAppearance, importUpstreamAppearance, NATIVE_TERMINAL_FONTS, NATIVE_UI_FONTS } from '../src/theme/shared/native-appearance.ts'
 import { NativeTypographySettings } from '../src/theme/client/ui/NativeTypographySettings.tsx'
 import { PrismSettingsSection } from '../src/theme/client/ui/PrismSettingsSection.tsx'
-import { createPrismStore } from '../src/theme/client/store.ts'
+import { createReadyPrismTestStore } from './prism-test-store.ts'
 import { createPrismSettingsMutationLane } from '../src/theme/client/runtime/settings-mutation-lane.ts'
 
 const PIN = '6a8919dd41ee5db907692d79cbf7094f18787456'
@@ -108,7 +108,7 @@ describe('font UI and native UI/terminal mapping', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
     const lane = createPrismSettingsMutationLane()
     lanes.push(lane)
-    const instance = createPrismStore().create()
+    const instance = createReadyPrismTestStore()
     instance.actions.syncEnvironment('en', 'dark')
     instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, chatFont: 'custom', codeFont: 'custom', mascot: 'off' }, 'memory', 1)
     const loadLocalFonts = vi.fn(async () => ['Maple Mono'])

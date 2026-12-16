@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// RMvdesi / Obsidian Prism beta.10: dock-ui-kit.js:88–92 and dock-tab-wallpaper-optics.js:43,51.
+// RMvdesi / Obsidian Prism beta.10: dock-ui-kit.js:88–92, dock-tab-wallpaper-optics.js:43,51
+// and wallpaper-settings-ui.js:136,295–309 (input previews, change persists).
 // React's range onChange runs for every input. Keep pointer and keyboard gestures local until release.
 import { useLayoutEffect, useRef, useState } from 'react'
 import { MAX_WALLPAPER_EXPOSURE } from '../../shared/wallpaper-recipes.ts'
 import type { PrismServiceRevisionBaseline } from '../runtime/service-settings-revisions.ts'
+import type { WallpaperVisualField } from '../runtime/wallpaper-visual-preview.ts'
 
 interface Gesture {
   kind: 'pointer' | 'keyboard'
@@ -20,36 +22,67 @@ interface Props {
   title: string
   className: string
   capture: () => PrismServiceRevisionBaseline
-  preview?: ((opacity: number) => (() => void) | undefined) | undefined
+  preview?: ((value: number) => (() => void) | undefined) | undefined
   commit: (value: number, revision: PrismServiceRevisionBaseline) => Promise<void>
+  locked?: boolean | undefined
 }
 
-export function WallpaperOpacitySlider({ value, title, className, capture, preview, commit }: Props) {
+const ranges = {
+  opacity: { min: 0.05, max: MAX_WALLPAPER_EXPOSURE, step: 0.01 },
+  blurPx: { min: 0, max: 24, step: 1, 'data-prism-wallpaper-blur': '' },
+  dimOverlay: { min: 0, max: 0.85, step: 0.01, 'data-prism-wallpaper-dim': '' },
+  convOverlay: { min: 0, max: 1, step: 0.01, 'data-prism-wallpaper-conv-overlay': '' },
+} as const
+const keyboardAdjustmentKeys = new Set(['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'End', 'Home', 'PageDown', 'PageUp'])
+
+export function WallpaperOpacitySlider(props: Props) {
+  return <WallpaperVisualSlider {...props} field="opacity" />
+}
+
+export function WallpaperVisualSlider({ field, value, title, className, capture, preview, commit, automatic, locked }: Props & {
+  field: WallpaperVisualField
+  automatic?: string | undefined
+}) {
   const gesture = useRef<Gesture | null>(null)
+  const lockedRef = useRef(Boolean(locked))
+  lockedRef.current = Boolean(locked)
   // Native range input/change events carry no pointer ID. Remember the interrupted
   // pointer so a later move can be ignored even after focus or keyboard recovery.
   const ignoredPointer = useRef<{ id: number; block: 'all' | 'input' | 'none' }>()
   const [draft, setDraft] = useState<number>()
   const shown = draft ?? value
+  const formatted = draft === undefined && automatic ? automatic
+    : field === 'blurPx' ? shown + 'px' : field === 'convOverlay' ? Math.round(shown * 100) + '%' : shown.toFixed(2)
+  const cancelGesture = () => {
+    const drag = gesture.current
+    if (!drag) return
+    gesture.current = null
+    setDraft(undefined)
+    drag.restore?.()
+    ignoredPointer.current = undefined
+  }
   const finish = (kind?: Gesture['kind'], pointerId?: number, cancelled = false) => {
     const drag = gesture.current
     if (!drag || (kind !== undefined && drag.kind !== kind)
       || (pointerId !== undefined && pointerId !== drag.id)) return
     gesture.current = null
     setDraft(undefined)
-    if (cancelled || drag.start === drag.value) drag.restore?.()
+    if (cancelled || lockedRef.current || drag.start === drag.value) drag.restore?.()
     else void commit(drag.value, drag.revision).finally(drag.restore)
   }
-  const keyboardAdjustmentKeys = new Set(['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'End', 'Home', 'PageDown', 'PageUp'])
+  useLayoutEffect(() => {
+    if (lockedRef.current) cancelGesture()
+  }, [locked])
   useLayoutEffect(() => () => {
     gesture.current?.restore?.()
     gesture.current = null
     ignoredPointer.current = undefined
   }, [])
   return <label className={className}>
-    {`${title}: ${shown.toFixed(2)}`}
-    <input type="range" min={0.05} max={MAX_WALLPAPER_EXPOSURE} step={0.01} value={shown}
+    {title}: {formatted}
+    <input type="range" {...ranges[field]} value={shown} aria-label={field === 'opacity' || field === 'dimOverlay' ? undefined : title} aria-valuetext={formatted}
       onPointerDown={e => {
+        if (lockedRef.current) return
         if (e.button > 0 || e.isPrimary === false) return
         const pointerId = e.pointerId ?? -1
         if (gesture.current) {
@@ -96,6 +129,7 @@ export function WallpaperOpacitySlider({ value, title, className, capture, previ
       }}
       onKeyDown={e => {
         if (!keyboardAdjustmentKeys.has(e.key)) return
+        if (lockedRef.current) return
         if (gesture.current?.kind === 'pointer') {
           e.preventDefault()
           gesture.current.keyBlocked = true
@@ -122,6 +156,7 @@ export function WallpaperOpacitySlider({ value, title, className, capture, previ
       }}
       onChange={e => {
         const next = e.currentTarget.valueAsNumber
+        if (lockedRef.current) { cancelGesture(); return }
         const block = ignoredPointer.current?.block
         if (block === 'all' || (block === 'input' && e.nativeEvent.type === 'input')) return
         const drag = gesture.current

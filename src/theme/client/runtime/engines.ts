@@ -22,6 +22,7 @@ import type { OmniController, OmniControllerConfig, OmniOpenDetail } from './omn
 import type { ThoughtTranslatorController, ThoughtTranslatorConfig } from './thought-translator.ts'
 import type { GhostSuggesterController, GhostSuggesterConfig } from './prompt-suggester.ts'
 import type { WallpaperController, WallpaperControllerConfig } from './wallpaper-controller.ts'
+import type { WallpaperVisualPatch } from './wallpaper-visual-preview.ts'
 import { ConditionalController } from './conditional-controller.ts'
 import { PrismResourceScope } from './resource-scope.ts'
 import { callPrismApi, getPrismBootFlags } from './prism-api.ts'
@@ -66,6 +67,8 @@ export interface PrismEngineOptions {
   isStreamingActive: () => boolean
   readWallpaperContextFill?: () => number
   onWallpaperEdit?: WallpaperControllerConfig['onOpticsEdit']
+  /** Replay a still-active studio preview after the deferred wallpaper module arrives. */
+  onWallpaperControllerReady?: () => void
   betaState: PrismBetaEngineState
 }
 
@@ -190,6 +193,7 @@ export class PrismEngines {
           onLoadError: options.onModuleError,
           canActivate: config => config.source === 'builtin' || Boolean(config.mediaPath?.trim()),
           onUpdate: update => Object.assign(options.betaState.wallpaper ??= {}, update),
+          onInstance: () => options.onWallpaperControllerReady?.(),
         }))
     } catch (error) {
       this.resources.dispose()
@@ -267,7 +271,7 @@ export class PrismEngines {
   configureWallpaper(update: Partial<WallpaperControllerConfig>): void { this.wallpaper.configure(update) }
 
   /** Paint the current renderer only. ConditionalController.configure also records a confirmed update. */
-  previewWallpaperOpacity(opacity: number): void { this.wallpaper.current?.configure({ opacity }) }
+  previewWallpaperVisual(patch: WallpaperVisualPatch): void { this.wallpaper.current?.configure(patch) }
   syncWallpaperAgentSignals(): void { this.wallpaper.current?.syncAgentSignals() }
   /** Mark a short shared activity lease for native controllers that just changed layout. */
   bumpBusy(durationMs?: number): void {

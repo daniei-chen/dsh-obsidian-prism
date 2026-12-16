@@ -1,6 +1,10 @@
 # Plugin development
 
+The current settings-readiness regression uses an isolated Host profile. It delays the first `POST /api/settings/describe`, checks that no Prism controls or writes appear before a confirmed snapshot, then restores the Host response. A response-only fixture separately proves that `enabled: false` is shown as disabled without mutation. Run `pnpm run test:native:settings-readiness:isolated` with `PRISM_BROWSER_TEST_HOME` and `PRISM_BROWSER_OUTPUT` inside `.artifacts`.
+
 [v0.0.34 installed results](upstream-evidence/native-v0.0.34.json) record 12 passing Horizon checks (`horizon3-horizon`) and two passing checks in the focused wallpaper run (`horizon3-drag`) on Harness 0.3.0-rc.2. The latter covers startup import and one mouse drag.
+
+[v0.0.35 installed evidence](upstream-evidence/native-v0.0.35.json) records 42 distinct functional checks and four Add Plugin/cold-restart checks on the same isolated Harness release: seven settings-readiness checks (loading, controlled 503 recovery, malformed-descriptor retry, held-view read failure, response-only disabled snapshot and real `writable:false`), six native sidebar/browser checks, one shared legacy import, opacity and optics slider previews, and 26 cold-start Host service checks. All 18 JavaScript files matched the final archive; all 30 archive files matched in both functional profiles and the installer home. The fixed-fixture full check passed 3,633 tests in 243 files. Run the settings slice with `pnpm run test:native:settings-readiness:isolated`, sidebar/browser with `node tests/native-browser-isolated.mjs`, and wallpaper slider checks with `node tests/native-wallpaper.mjs --opacity-drag` and `--optics-drag` against the isolated profiles under `.artifacts`.
 
 ## Retest settings in v0.0.34
 

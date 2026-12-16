@@ -23,6 +23,7 @@ const suite = {
   '--settings-search': ['tests/native-settings-search.mjs', 'settings-search.json'],
   '--motion-foundation': ['tests/native-motion-foundation.mjs', 'motion-foundation.json'],
   '--horizon': ['tests/native-horizon.mjs', 'horizon.json'],
+  '--settings-readiness': ['tests/native-settings-readiness.mjs', 'settings-readiness.json'],
   '--sidebar-followup': ['tests/native-port-followup.mjs', 'port-followup.json', '--sidebar-only'],
   '--compat-followup': ['tests/native-compat-followup.mjs', 'compat-followup.json'],
   '--settings-compat': ['tests/native-settings-compat.mjs', 'settings-compat.json'],
