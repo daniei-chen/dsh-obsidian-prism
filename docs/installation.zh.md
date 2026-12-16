@@ -13,27 +13,27 @@
 | 原生控制 | 当前供应商的模型、推理等级、项目访问模式，以及原有的文件、终端和浏览器工具。 |
 | 清晰的统计 | 速度、缓存和上下文各有独立卡片，使用真实会话采样；缺少容量时明确说明。 |
 
-## 安装 v0.0.37
+## 安装 v0.0.38
 
 想看到输入卡内的底光，请开启「输入框棱镜卡片化」和对话光效。关闭卡片化时沿用原生输入框。壁纸模式沿用壁纸自身的材质设置。
 
-如果旧版设置页停留在读取中，或未加载时看起来像已关闭，请通过 Harness 原生「插件 → 添加插件」安装 `dsh-obsidian-prism-0.0.37.tgz`。新版会等待 Host 确认配置，不会将临时默认值写回。保留现有 profile 和会话。
+如果旧版设置页停留在读取中，或未加载时看起来像已关闭，请通过 Harness 原生「插件 → 添加插件」安装 `dsh-obsidian-prism-0.0.38.tgz`。新版会等待 Host 确认配置，不会将临时默认值写回。保留现有 profile 和会话。
 
-请从[发布页](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.37)获取安装包和校验文件。
+请从[发布页](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.38)获取安装包和校验文件。
 
 旧版主题如提示 `pluginManager/listBundles expected 1 argument(s), got 0`，请用 Harness 自带的「添加插件」安装下面的 `.tgz` 一次。新版中已修复检查更新。
 
 在 **插件 → 添加插件** 中选择完整 `.tgz` 或粘贴下方地址，再启用 **Prism 主题**。集成目标为 Harness `0.3.0-rc.2`。保留现有配置与会话，是否重启由 Harness 提示。
 
 ```text
-https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.37/dsh-obsidian-prism-0.0.37.tgz
+https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.38/dsh-obsidian-prism-0.0.38.tgz
 ```
 
 ```powershell
-dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.37.tgz"
+dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.38.tgz"
 ```
 
-Web 版使用 `web` profile。[版本说明与适配范围](releases/v0.0.37.md#integration-status) · [SHA-256](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.37/SHA256SUMS.txt)
+Web 版使用 `web` profile。[版本说明与适配范围](releases/v0.0.38.md#integration-status) · [SHA-256](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.38/SHA256SUMS.txt)
 
 侧栏 FLIP 只在宽屏、单会话、固定内容宽度且资源栏关闭时接管逐元素位移；其他布局继续由 Harness 管理。`completeParity:false`，逐段迁移仍在推进。
 
@@ -49,21 +49,29 @@ Web 版使用 `web` profile。[版本说明与适配范围](releases/v0.0.37.md#
 
 1. 保留当前 profile、会话、设置及其他插件，在 **插件 → 添加插件** 中直接粘贴下方 `.tgz` 地址。
 2. 安装完成后启用 **Prism 主题**。如果启动失败或仍显示旧路径，**完全退出 Harness（包括托盘进程）再重新打开**；只刷新网页不能保证清除宿主模块缓存。
-3. 安装 v0.0.37 后，确认插件页显示 **Prism 主题 / 0.0.37**，并检查设置页进入本地语言的就绪状态。不要继续从不完整的解压目录加载。
+3. 安装 v0.0.38 后，确认插件页显示 **Prism 主题 / 0.0.38**，并检查设置页进入本地语言的就绪状态。不要继续从不完整的解压目录加载。
 
 ```text
-https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.37/dsh-obsidian-prism-0.0.37.tgz
+https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.38/dsh-obsidian-prism-0.0.38.tgz
 ```
 
 也可通过 Harness 自带的 CLI 修复同一桌面 profile 的依赖来源：
 
 ```powershell
-dsh plugin --profile desktop add "https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.37/dsh-obsidian-prism-0.0.37.tgz"
+dsh plugin --profile desktop add "https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.38/dsh-obsidian-prism-0.0.38.tgz"
 ```
 
 随后完整重启。以上恢复流程在 v0.0.9 已覆盖全新安装、缺少文件的本地目录覆盖修复和冷重启，
 当时的 24 个文件与对应公开包逐字节一致。第三方机器为何最初指向那个目录，仍需其 profile 依赖清单和安装日志确认。
 反馈时提供 Harness 版本、安装步骤、报错全文及原生安装日志即可；不要提供 API Key 或整个凭证文件。
+
+## v0.0.38 更新
+
+- 壁纸摘要跟随渲染器实际的加载、解码、失败及安全回退状态；保存设置不会提前显示为已就绪。
+- 图片经 Host 备用通道恢复后显示明确的本地化提示，安全回退和错误采用独立状态色。
+- 选图、清除和应用操作在请求期间统一禁用，失败或取消后恢复。
+
+查看[版本说明与适配范围](releases/v0.0.38.md#integration-status)。
 
 ## v0.0.37 更新
 

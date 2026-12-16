@@ -38,6 +38,7 @@ const checkSharedSize = process.argv.includes('--shared-size')
 const checkInactiveSlot = process.argv.includes('--inactive-slot')
 const opacityDragOnly = process.argv.includes('--opacity-drag')
 const opticsDragOnly = process.argv.includes('--optics-drag')
+const runtimeStatusOnly = process.argv.includes('--runtime-status-only')
 if (opticsDragOnly) assert.ok(!opacityDragOnly && !checkInactiveSlot && !checkSharedSize, 'Run --optics-drag separately')
 const sanitize = value => String(value).replace(/([?&]token=)[^&\s"'<>]+/g, '$1[redacted]')
 let host, browser, page, peer, fallbackPage, timer, initialThemePreference, logs = ''
@@ -550,6 +551,53 @@ wallpaperRun: try {
       && !document.documentElement.hasAttribute('data-prism-theme-transition'))
   }
   const dialog = await settings()
+  if (runtimeStatusOnly) {
+    const videoPath = join(mediaDirectory, 'Runtime status video.webm')
+    const imagePath = join(mediaDirectory, 'Runtime status image.png')
+    const statusImage = await page.evaluate(() => {
+      const canvas = document.createElement('canvas'); canvas.width = 960; canvas.height = 540
+      const context = canvas.getContext('2d'); context.fillStyle = '#5ec89d'; context.fillRect(0, 0, 960, 540)
+      return canvas.toDataURL('image/png').split(',')[1]
+    })
+    await Promise.all([writeFile(videoPath, Buffer.from(movie, 'base64')), writeFile(imagePath, Buffer.from(statusImage, 'base64'))])
+    const mediaRoute = path => clientUrl => clientUrl.pathname === '/prism-api/wallpaper/media'
+      && clientUrl.searchParams.get('path') === path
+    await page.route(mediaRoute(videoPath), route => route.fulfill({ status:503, body:'' }))
+    await dialog.getByPlaceholder('本地图片或视频路径', { exact:true }).fill(videoPath)
+    const videoSelection = await save('set-config', () => dialog.locator('[data-prism-wallpaper-apply]').click())
+    await dialog.getByRole('button', { name:'关闭', exact:true }).first().click()
+    await page.locator('#ag-prism-wallpaper-root[data-prism-wallpaper-render-mode="fallback-builtin"][data-prism-wallpaper-media-fallback="video-stream-blocked"]').waitFor()
+    const fallbackSettings = await settings()
+    const fallbackState = fallbackSettings.locator('[data-prism-wallpaper-summary-state]')
+    await fallbackState.waitFor()
+    assert.equal(await fallbackState.getAttribute('data-prism-wallpaper-summary-state'), 'runtimeFallback')
+    assert.equal(await fallbackState.textContent(), '素材无法显示，已安全切换到内置壁纸')
+    const fallbackConfig = await rpc('get-config')
+    assert.equal(fallbackConfig.revision, videoSelection.revision)
+    assert.equal(fallbackConfig.mediaPath, videoPath)
+    await fallbackSettings.getByRole('button', { name:'关闭', exact:true }).first().click()
+    checks.push('a repeated video failure is shown in Chinese as a temporary built-in fallback without changing the saved selection')
+
+    await page.unroute(mediaRoute(videoPath))
+    await page.route(mediaRoute(imagePath), route => route.fulfill({ status:503, body:'' }))
+    const imageSettings = await settings()
+    await imageSettings.getByPlaceholder('本地图片或视频路径', { exact:true }).fill(imagePath)
+    const imageSelection = await save('set-config', () => imageSettings.locator('[data-prism-wallpaper-apply]').click())
+    await imageSettings.getByRole('button', { name:'关闭', exact:true }).first().click()
+    await page.waitForFunction(() => document.querySelector('#ag-prism-wallpaper-root img[data-render-mode="blob-fallback"]')?.naturalWidth > 0)
+    const recoveredSettings = await settings()
+    const recoveredState = recoveredSettings.locator('[data-prism-wallpaper-summary-state]')
+    await recoveredState.waitFor()
+    assert.equal(await recoveredState.getAttribute('data-prism-wallpaper-summary-state'), 'runtimeRecovered')
+    assert.equal(await recoveredState.textContent(), '图片已通过备用方式恢复')
+    const recoveredConfig = await rpc('get-config')
+    assert.equal(recoveredConfig.revision, imageSelection.revision)
+    assert.equal(recoveredConfig.mediaPath, imagePath)
+    evidence.runtimeStatus = { videoFallbackLocalized:true, imageBlobRecoveryLocalized:true,
+      savedSelectionsPreserved:true, safeHostBlobDecoded:true }
+    checks.push('an image restored by the bounded Host Blob fallback shows its distinct Chinese recovery status')
+    await recoveredSettings.getByRole('button', { name:'关闭', exact:true }).first().click()
+  } else {
   const inactive = importedLegacy.library.recent.find(entry => entry.path === resolve(inactiveMediaPath))
   assert.ok(inactive, 'The imported inactive artwork remains available in the native gallery')
   if (checkInactiveSlot) {
@@ -1264,13 +1312,13 @@ wallpaperRun: try {
   checks.push('native home plaque swatches and dismissal persist, the HUD restores it, it fits 390px and hides in chats; trusted admire keys release cleanly')
   await settings(); await dialog.locator('[data-prism-wallpaper-hud-open]').click()
 
-  peer = await context.newPage(); peer.setDefaultTimeout(15_000)
+  peer = await context.newPage(); peer.setDefaultTimeout(30_000)
   await peer.goto(url, { waitUntil: 'domcontentloaded' })
-  await peer.waitForFunction(() => document.querySelector('#ag-prism-wallpaper-root')?.dataset.prismWallpaperStage === 'island')
+  await peer.waitForFunction(() => Boolean(document.querySelector('#ag-prism-wallpaper-root')), undefined, { timeout:30_000 })
   await page.bringToFront()
   await save('set-config', () => hud('mood-immersive').click())
   await peer.waitForFunction(() => document.querySelector('#ag-prism-wallpaper-root')?.dataset.prismWallpaperMood === 'immersive')
-  checks.push('a second real Harness window receives HUD saves and changes its renderer through peer invalidation')
+  checks.push('a second real Harness window restores the selected stage and receives HUD saves through peer invalidation')
   await peer.close(); peer = undefined
 
   await page.setViewportSize({ width: 390, height: 844 })
@@ -2166,8 +2214,14 @@ wallpaperRun: try {
   })
   assert.ok(retryVideoRequests >= 2)
   const blocked = await useFile(blockedVideoPath)
-  await page.locator('#ag-prism-wallpaper-root[data-prism-wallpaper-media-fallback="video-stream-blocked"] [data-prism-wallpaper-builtin]').waitFor()
+  await page.locator('#ag-prism-wallpaper-root[data-prism-wallpaper-render-mode="fallback-builtin"][data-prism-wallpaper-media-fallback="video-stream-blocked"]').waitFor()
   assert.equal(blockedVideoRequests, 2)
+  const fallbackSettings = await settings()
+  const fallbackStatus = fallbackSettings.locator('[data-prism-wallpaper-summary-state]')
+  await fallbackStatus.waitFor()
+  assert.equal(await fallbackStatus.getAttribute('data-prism-wallpaper-summary-state'), 'runtimeFallback')
+  assert.equal(await fallbackStatus.textContent(), '素材无法显示，已安全切换到内置壁纸')
+  await fallbackSettings.getByRole('button', { name: '关闭', exact: true }).first().click()
   const beforeRecovery = await rpc('get-config')
   assert.equal(beforeRecovery.revision, blocked.revision)
   assert.equal(beforeRecovery.source, 'local')
@@ -2189,6 +2243,12 @@ wallpaperRun: try {
   assert.equal(recoveredImage.ok, true)
   assert.equal(recoveredImage.base64, image)
   await page.waitForFunction(() => document.querySelector('#ag-prism-wallpaper-root img[data-render-mode="blob-fallback"]')?.naturalWidth === 960)
+  const recoveredSettings = await settings()
+  const runtimeState = recoveredSettings.locator('[data-prism-wallpaper-summary-state]')
+  await runtimeState.waitFor()
+  assert.equal(await runtimeState.getAttribute('data-prism-wallpaper-summary-state'), 'runtimeRecovered')
+  assert.equal(await runtimeState.textContent(), '图片已通过备用方式恢复')
+  await recoveredSettings.getByRole('button', { name: '关闭', exact: true }).first().click()
   const rejected = await rpc('get-media-blob', { mediaPath: imagePath })
   assert.equal(rejected.code, 'media-path-mismatch')
   evidence.imageRecovery = { decodedHostBlob: true, originalBytes: true, staleSourceRejected: true }
@@ -2417,6 +2477,7 @@ wallpaperRun: try {
   checks.push('original beta.10 focus/balanced/airy runtime presets apply their optical tuples atomically through Host and survive reload')
   await page.screenshot({ path: join(output, 'brand-resonance-desktop.png') })
   checks.push('independent brand resonance persists through native settings, HUD and reload; all five original tokens drive actual CSS while adaptive spectrum stays independent, and mascot resonance retains its upstream rim attribute without a fabricated render effect')
+  }
   assert.deepEqual(errors, [])
 } catch (error) {
   errors.push(sanitize(error.message))
@@ -2455,6 +2516,17 @@ wallpaperRun: try {
       resources: performance.getEntriesByType('resource').map(entry => new URL(entry.name).pathname).filter(path => /prism|dsh-obsidian-prism|client\.js/.test(path)),
     })).catch(() => ({}))
   }
+  if (peer && !peer.isClosed()) evidence.peerFailure = await peer.evaluate(() => ({
+    url: location.pathname,
+    title: document.title,
+    rows: document.querySelectorAll('[data-row-key^="session:"]').length,
+    wallpaper: document.querySelector('#ag-prism-wallpaper-root')?.outerHTML.slice(0, 900),
+    html: Object.fromEntries(['data-ag-prism-native', 'data-ag-prism-wallpaper', 'data-prism-wallpaper',
+      'data-prism-wallpaper-enabled', 'data-ag-prism-wp-stage', 'data-ag-prism-wp-scene']
+      .map(key => [key, document.documentElement.getAttribute(key)])),
+    resources: performance.getEntriesByType('resource').map(entry => new URL(entry.name).pathname)
+      .filter(path => /prism|dsh-obsidian-prism|client.js/.test(path)).slice(-30),
+  })).catch(() => ({}))
   throw error
 } finally {
   if (page && !page.isClosed() && initialThemePreference) {

@@ -1,0 +1,308 @@
+{
+  "date": "2026-12-17",
+  "version": "0.0.38",
+  "harness": "0.3.0-rc.2",
+  "completeParity": false,
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "fullCheck": {
+    "files": 272,
+    "tests": 4231,
+    "pinnedFixtureRequired": true,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true
+  },
+  "nativeFunctionalChecks": 92,
+  "nativeGroups": {
+    "wallpaper": 48,
+    "sidebarBrowser": 18,
+    "hostServices": 26
+  },
+  "checks": {
+    "wallpaper": [
+      "native Host startup imports BOM-prefixed beta.10 V2 config, migrates the one-time custom light source, and restores its local recipe and framing",
+      "saved artwork summary and localized Quick Tune are collapsed by default, support trusted keyboard toggles without writes, and fit 390px",
+      "installed opacity slider previews three visible changes without writes, saves once on release and restores the original opacity",
+      "an inactive beta.10 local-ID recipe imports at startup and the real native gallery restores its optics and framing when selected later",
+      "installed native gallery releases an offscreen protected thumbnail and decodes it again on the same image when scrolled back",
+      "manual selection restores a hash-only recipe outside recent history, and reset survives selecting the file again",
+      "authenticated native Host applies the beta.10 nested preset tuple, honors explicit fields and rejects a stale revision",
+      "native Host honors flat exposure precedence and resets the active recipe through its beta.10 builtin alias",
+      "revisioned beta.10 artwork map patches merge partial values, restore from the real gallery and delete through historical aliases",
+      "search clear preserves the favorite filter while the empty-state reset restores all wallpaper sources",
+      "actual native settings select a procedural builtin, favorite it and filter/search the gallery",
+      "saved static vibe reaches the native surface solver and removes the parallax scale",
+      "native performance preferences resize a running procedural canvas at device pixel ratio 2 and make performance mode static",
+      "the upstream procedural atmosphere paints real pixels, detaches in performance mode and releases the layer when selecting a local image",
+      "builtin-to-local path selection persists a real PNG, decodes its queued thumbnail and serves authenticated byte ranges",
+      "the real Host returns the exact configured PNG via the bounded Blob fallback and serves HEAD metadata without a body",
+      "real static Mica textures decode with painted pixels and apply to the native header, sidebar, editor and reading surface",
+      "native blur paints with the original WebGL2 stage and sleeps at idle; unavailable WebGL retains the image, and zero blur deletes every allocated texture",
+      "a delayed real remove response retains Undo while a later favorite is queued, and restores the recent item",
+      "the original split curtain reveals the actual still image without clipping native controls, accepts pointer and keyboard input, and removes the preview without saving",
+      "the native stage follows real pointer motion, clears the shift for peek and reduced motion, and holds Alt+Shift+P outside the editor until the modifier releases",
+      "upstream floating HUD changes real optics, peeks without saving, folds/expands and can re-enable its own wallpaper",
+      "HUD returns to the native settings gallery, focuses the visible wallpaper control and leaves the revision unchanged",
+      "native home plaque swatches and dismissal persist, the HUD restores it, it fits 390px and hides in chats; trusted admire keys release cleanly",
+      "a second real Harness window restores the selected stage and receives HUD saves through peer invalidation",
+      "390px gallery/search and HUD stay in the viewport; optics and favorites survive reload without auto-opening the toolbar",
+      "native wallpaper activity switches static, ambient and reactive through Host persistence and preserves the real WebM decoder",
+      "native performance mode pauses the actual WebM decoder and balanced mode resumes the same video element",
+      "real WebM shares Mica/ambient frame sampling and paints environment light; a 360ms native reveal pauses/resumes the same decoder and reduced motion releases the sampler",
+      "a synthetic NotAllowedError remains quiet across DOM/focus and untrusted events; a trusted keyboard gesture resumes real WebM playback once",
+      "the original four-gate static depth paints a plaque-clipped foreground, keeps native controls clear, honors its real HUD switch and releases the canvas on chat navigation",
+      "protected same-name PNG companions give explicit foreground priority, reject an invalid foreground and paint the real 16-bit depth fallback",
+      "the bundled Daylight Blinds AVIF and depth PNG paint through upstream WebGL, preserve a procedural fallback, and release the stage on source change",
+      "the real curator HUD resets only the active artwork recipe and restores the other artwork customization on return",
+      "individual and whole-preset resets use upstream defaults while retaining the selected artwork and the other saved presets",
+      "real settings and gallery restore each artwork fit and dimming while retaining native conversation opacity",
+      "the opt-in Light switch persists a wallpaper pause, offers native restore, and rejects a stale restore after a separate edit",
+      "Workshop media and scene shortcuts isolate the corresponding scanned artwork and the directory view restores both",
+      "a missing Workshop video falls back to its cover with only the scanned video card checked, then plays from the restored file without rescanning",
+      "the native Workshop gallery remembers its saved filter and decodes a video with the preset saved under its upstream Steam artwork ID",
+      "an inactive Workshop scene alias refreshes its preset, restores the saved recipe and framing on native gallery selection, and resets the same artwork by its legacy ID",
+      "the real Steam gallery connects a local library, guards its thumbnails, filters and favorites work, video decodes, scene cover renders at 390px, and disconnect closes the catalog",
+      "a real video retry recovers from a failed media response; repeated failure paints a temporary procedural fallback and preserves the saved artwork",
+      "a blocked image stream automatically decodes the selected PNG through the real bounded Host fallback and rejects requests for another artwork",
+      "the beta.10 director replaces a real black startup palette with a decoded color frame in at most three retries on the same decoder",
+      "the native video stage waits for decode, paints the 350ms reveal and retains beta.10 exposure at 95% after reload",
+      "original beta.10 focus/balanced/airy runtime presets apply their optical tuples atomically through Host and survive reload",
+      "independent brand resonance persists through native settings, HUD and reload; all five original tokens drive actual CSS while adaptive spectrum stays independent, and mascot resonance retains its upstream rim attribute without a fabricated render effect"
+    ],
+    "sidebarBrowser": [
+      "real native collapse/expand creates exactly one owned Animation per stable chat/composer with measured inverse translation and retained grid easing",
+      "native sidebar shortcut animates both stable columns once per direction with editor focus, selection, scroll, draft and canvas identity intact",
+      "two trusted native shortcuts reverse a moving chat and composer without losing focus, selection, scroll position, draft or canvases",
+      "Shift-click commits the native sidebar state without starting a second animation through layout observation",
+      "trusted rapid reversal replaces the two owned effects and settles without retaining obsolete animations or native node replacements",
+      "native sidebar resize pointer ownership cancels FLIP immediately without intercepting capture or assigning widths",
+      "real native conversation width input changes its saved preference and immediately retires FLIP; restoring the stable width uses the same native handle",
+      "trusted native editing retires FLIP, inserts one character and restores the exact draft using Backspace",
+      "trusted Backspace clears invisible draft residue and native Undo restores the cleanup and original deletion separately",
+      "real prefers-reduced-motion changes cancel active effects and yield subsequent toggles to native layout",
+      "explicit off and disable release effects; re-enable creates exactly two fresh owned animations",
+      "390px native drawer/rail owns its behavior with no sidebar FLIP effects or replaced input/canvases",
+      "white native caption sampler and start page, with the near-white sidebar kept separate",
+      "search focus has no blue outer glow or duplicate rectangular inner outline",
+      "start-page search opens the actual native terminal",
+      "guide URL opens a working native browser with compact controls, rather than an Omni preview",
+      "ordinary transcript links follow both native default destinations without an empty URL pane",
+      "visited websites do not create recent history; native tools fit a 390px guide without horizontal overflow"
+    ],
+    "hostServices": [
+      "Opening the installed enhancer, loading settings and entering a model send no provider request.",
+      "Manual discovery filters the loopback catalog and preserves typed text. Testing the selected model sends only “Reply with OK.” and does not save the draft.",
+      "The UI saves the fixed profile, independent model and two turns to private Host storage and restores all four controls after reload.",
+      "Disabling the pinned profile blocks all three actions despite an active second account. Undo restores the original binding and controls.",
+      "An earlier preview cannot send a draft after a change to service or context settings.",
+      "Real enhancement sends only the two most recent synthetic exchanges, redacts the draft and context before transmission and redacts the provider reply.",
+      "Cancelling a live request by ID disconnects the held provider response and returns no enhanced text. No session prompt was submitted.",
+      "The clean first window automatically reads the revision saved in the second window and displays its model without a manual reload.",
+      "The first window retains its unsaved model and conflict alert across a peer save. One explicit Save updates the second window and clears the conflict.",
+      "Both windows return to the original enhancer settings without sending a provider request or a session prompt.",
+      "The native off switch disconnects the independent in-flight request and blocks all provider actions even when the payload claims the feature is on.",
+      "Re-enabling keeps the configuration, rejects a pre-disable preview and accepts a fresh diagnostic without restarting the plugin.",
+      "Off-mode diagnostics make no request; the AI diagnostic checks only the selected local catalog and skips machine translation.",
+      "A warm installed translation is reused, explicit refresh obtains a new reply once, and the replacement becomes the next cache hit.",
+      "The installed technical, concise and custom settings produce distinct system instructions at the local provider for identical source text.",
+      "The Thought UI saves only the translation model for the selected profile. Local AI uses translation-only, then fixture-default after clearing. Both endpoint profiles and the independent enhancer configuration stay unchanged.",
+      "Ctrl+S saves only the trimmed custom translation policy and keeps both model drafts unsaved. The loopback AI receives its internal newlines and indentation.",
+      "Reload restores the multiline prompt and discards the unsaved model edits. At 390px the editor and save button fit, and the button restores the previous custom policy without a provider call.",
+      "Four manual AI diagnostics on a 390px installed page distinguish listed, unlisted, empty and HTTP 403 catalogs. Only four local catalog reads occur; no model call or response body is shown.",
+      "Clearing the cache in the native settings refreshes a synthetic translated block on the second installed page exactly once without a settings revision change.",
+      "With a pinned enhancer, disabling its service shows unavailable while translation and suggestions move to the fallback. Undo restores all three service labels and they fit the 390px settings panel.",
+      "At 390px the installed service editor filters a single loopback catalog locally, ignores case and spaces, disables the empty picker and restores its selection without changing or saving the model.",
+      "Save and leave commits the edited primary model before selecting the other service with the acknowledged revision. The target profile remains unchanged.",
+      "Two installed service editors: Ctrl+S in the peer commits first. A stale Save and continue preserves the model draft and original selection. Explicit retry commits the reviewed draft before switching with the new revision.",
+      "A stale suggestion profile and model save both fail without changing the stored revision. Re-enabling the other account preserves all three current bindings and sends no request.",
+      "Losing the last suggestion service leaves a blank selector with model actions disabled. Re-enabling accounts does not resume context, diagnostics or catalog traffic. Explicit selection restores only the selected local catalog."
+    ]
+  },
+  "observed": {
+    "runtimeStatus": {
+      "videoFallbackLocalized": true,
+      "imageBlobRecoveryLocalized": true,
+      "savedSelectionsPreserved": true,
+      "safeHostBlobDecoded": true
+    },
+    "opacityDrag": {
+      "initial": 0.74,
+      "previews": [
+        {
+          "value": 0.6,
+          "layer": "CANVAS",
+          "opacity": 0.6
+        },
+        {
+          "value": 0.4,
+          "layer": "CANVAS",
+          "opacity": 0.400852
+        },
+        {
+          "value": 0.19,
+          "layer": "CANVAS",
+          "opacity": 0.19
+        }
+      ],
+      "writesDuringDrag": 0,
+      "releaseWrites": [
+        0.19
+      ],
+      "restoreWrites": [
+        0.74
+      ],
+      "restored": 0.74
+    },
+    "videoRecovery": {
+      "transientRecovered": true,
+      "blockedAttempts": 2,
+      "fallbackTemporary": true,
+      "nativeSelectionPreserved": true
+    },
+    "imageRecovery": {
+      "decodedHostBlob": true,
+      "originalBytes": true,
+      "staleSourceRejected": true
+    },
+    "selectionSummary": {
+      "confirmedName": "legacy-light.png",
+      "collapsedByDefault": true,
+      "trustedKeyboardToggle": true,
+      "writesOnToggle": 0,
+      "narrowBounds": {
+        "width": 340,
+        "left": 25
+      }
+    }
+  },
+  "nativeInstallation": [
+    {
+      "phase": "add-plugin",
+      "checks": [
+        "Native Add Plugin installs the complete archive without manual extraction",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    },
+    {
+      "phase": "cold-restart",
+      "checks": [
+        "Cold restart activates the package with no stale path or locale diagnostic",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    }
+  ],
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 52776,
+      "sha256": "d657792815c5a34eadbd7ea0bb0f1c74557e2ca86d4a6dd1bcfae7197a09dae7"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28780,
+      "sha256": "1cdbe094209c34a222d479a986a16117f754c88279d5fc871424f4ad1d176946"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 67160,
+      "sha256": "99e9c45710f33fe7f43cc72bac37a19650b4d721cddbbaf8c0c7d9e7e0c2ee22"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8752,
+      "sha256": "1712472e499ec03d3501f364ae19ac3b8003ab682dca05343b1acf18ae4159f7"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 305619,
+      "sha256": "1f8c93a1de92c7d8f2dfb6206e5c519eed84897b110b4fdc52055c1b96e5ca16"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 349348,
+      "sha256": "3a54696c1789d7f3db545e54077da66442f310657902c56d3f6366e4ea4196ff"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3785728,
+      "sha256": "c853ff6866dda28b2d7d1acaf3e7d13503e5ae42fd8b3b0435f8bb70c55e7cd2"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 47823,
+      "sha256": "1032c1f4fba028f6d38b302a9c805f46c77d509f52b0c7b1f11fb3f93a79ea52"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30727,
+      "sha256": "c9957be5292699ed75e9f19f8c09bd10c50bfeac0b96308338b193f1ae3c73b9"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 344300,
+      "sha256": "77d741e1b86e12b83bbc74b70163f845554e1c3984b834f5c4548db060236bc0"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 332535,
+      "sha256": "5691fa6c8dff163ac0c2bab9609e163f3663c6fa175ade46b63590bea7e9cbc7"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 352613,
+      "sha256": "be2d751ef1851438bb1ec2331d37ac383537f69b04320b7144fc14549c6241f9"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1761964,
+      "sha256": "957d1a772a06daa206df4ce64b6a5620177cf6e0e884976173d682addd675839"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 321812,
+      "sha256": "653d069841d59600405925ac2ce0bac00c9b4c4a964d40772bba27f5fc2d28e8"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 377034,
+      "sha256": "8df4713c1ea7c72cd09f820b3f0d126c02d173fb35f48b81abae9bc9d546f775"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 896711,
+      "sha256": "c700020fbfc2601ad9d9ff89951f350250edde9b06d5a6b121d30659cee9888f"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 690970,
+      "sha256": "368b0016f97e4871932bc5a406ca64208923d396bb0c44e8b5de07c511c75f83"
+    }
+  ],
+  "sourceReview": {
+    "trackedPaths": 750,
+    "bytes": 38928443,
+    "textFiles": 741,
+    "binaryFiles": 9,
+    "textLines": 542477,
+    "reviewedFiles": 143,
+    "partiallyReviewedFiles": 11,
+    "unreviewedFiles": 596,
+    "reviewedSegments": 4062,
+    "reviewedLines": 60533,
+    "unreviewedLines": 481944
+  },
+  "limits": [
+    "Only disposable profiles under .artifacts were used. Hosts were hidden and served with web --no-open and headless Chromium; the everyday profile was not opened.",
+    "Synthetic model traffic was restricted to 127.0.0.1:5192 and session prompt submission was blocked.",
+    "The final archive contains 30 files and 18 JavaScript files. Functional wallpaper and browser profiles matched all 18 JS files; Add Plugin and cold restart each confirmed all 30 archive files.",
+    "Wallpaper checks use synthetic local artwork and video. The runtime-status focused run is a subset of the 48 wallpaper checks and is not added to the functional total.",
+    "The pinned source inventory includes tools, tests and documentation. Review counts are not a feature-completion ratio; full upstream parity remains unproven."
+  ]
+}

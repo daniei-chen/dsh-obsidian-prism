@@ -24,6 +24,7 @@ import '../styles/wallpaper-upstream.css'
 import '../styles/wallpaper-native-compat.css'
 import { isAssistantTranscriptChurn, mutationElement } from './mutation-scope.ts'
 import { readWallpaperLiveScene, type WallpaperLiveScene } from '../../shared/wallpaper-live-scene.ts'
+import { readWallpaperRuntimeStatus, WALLPAPER_RUNTIME_STATUS_EVENT, type WallpaperRuntimeStatus } from '../../shared/wallpaper-runtime-status.ts'
 import { mountLiveWallpaper } from './wallpaper-live-renderer.ts'
 import { isPrismMotionSuspended, MOTION_VISIBILITY_EVENT } from './window-visibility.ts'
 
@@ -68,7 +69,7 @@ const VIDEO_RETRY_DELAY_MS = 240
 const VIDEO_LOAD_TIMEOUT_MS = 6500
 const VIDEO_PALETTE_RESAMPLE_DELAYS_MS = [120, 280, 520] as const
 
-type WallpaperRenderMode = 'idle' | 'http' | 'builtin' | 'blob-fallback' | 'live-scene' | 'fallback-builtin'
+type WallpaperRenderMode = 'idle' | 'loading' | 'http' | 'builtin' | 'blob-fallback' | 'live-scene' | 'fallback-builtin'
 
 type WallpaperVideoElement = HTMLVideoElement & {
   __agRvfcHandle?: number
@@ -129,6 +130,7 @@ export class WallpaperController {
   private objectUrl: string | null = null
   private renderMode: WallpaperRenderMode = 'idle'
   private lastError = ''
+  private lastPublishedRuntimeStatus = ''
   private readonly observeDom: PrismDomSubscribe
   private observation: PrismDomSubscription | null = null
   private renderToken = 0
@@ -310,6 +312,7 @@ export class WallpaperController {
     // follows measured overlap rather than focus, including previously saved true.
     if (typeof config.enabled === 'boolean') {
       this.enabled = config.enabled
+      this.publishRuntimeStatus()
     }
 
     if (!this.enabled || this.optics.source === 'local' && !this.mediaPath) {
@@ -366,6 +369,7 @@ export class WallpaperController {
     const image = this.imageEl
     this.comparison.sync(root, this.imageRenderToken === this.renderToken && image && image.naturalWidth > 0
       && !html.hasAttribute('data-ag-prism-wallpaper-hole') && !html.hasAttribute('data-prism-wallpaper-peek') ? image : undefined)
+    this.publishRuntimeStatus()
   }
 
   /** Pull wallpaper settings from host RPC when enabled in boot metadata. */
@@ -497,6 +501,7 @@ export class WallpaperController {
     html.removeAttribute('data-ag-prism-wallpaper-hole')
     html.removeAttribute('data-prism-wallpaper-peek')
     html.style.removeProperty('--ag-prism-wp-conv-scrim')
+    this.publishRuntimeStatus()
 
     if (!this.attached) return
     this.win.removeEventListener('blur', this.onBlurOrHidden)
@@ -526,9 +531,12 @@ export class WallpaperController {
     const html = this.doc.documentElement
     html.setAttribute('data-ag-cs-wallpaper', 'true')
     html.setAttribute('data-ag-prism-wallpaper', 'on')
+    this.publishRuntimeStatus()
 
     const root = this.ensureRoot()
+    this.setRenderMode('loading')
     root.removeAttribute('data-prism-wallpaper-media-fallback')
+    this.publishRuntimeStatus()
     if (this.lastError === 'image-decode-failed' || this.lastError === 'video-stream-blocked') this.setLastError('')
     root.style.setProperty('--ag-wp-opacity', String(this.opacity))
     root.style.setProperty('--ag-wp-blur', `${this.blurPx}px`)
@@ -688,6 +696,7 @@ export class WallpaperController {
       if (!ownsImage()) return
       this.syncPresentation()
       this.finishMediaReveal(img)
+      this.publishRuntimeStatus()
     }
     const reportFailure = () => {
       if (ownsImage()) this.activateBuiltinFallback(root, 'image-decode-failed')
@@ -736,6 +745,7 @@ export class WallpaperController {
       onDnaFrame: () => {
         if (this.renderToken !== token) return true
         this.syncPresentation()
+        this.publishRuntimeStatus()
         return this.optical.motionPaletteReady
       },
       onMicaPixels: (pixels, width, height, first) => {
@@ -889,6 +899,7 @@ export class WallpaperController {
       needsPalette = !this.optical.sample(video)
       this.finishMediaReveal(video)
       watchPalette()
+      this.publishRuntimeStatus()
     }
     return {
       watch: () => {
@@ -968,17 +979,39 @@ export class WallpaperController {
   private setRenderMode(mode: WallpaperRenderMode): void {
     this.renderMode = mode
     this.rootEl?.setAttribute('data-prism-wallpaper-render-mode', mode)
+    this.publishRuntimeStatus()
   }
 
   private setLastError(code: string): void {
     this.lastError = code
-    if (!this.rootEl) return
-    if (code) this.rootEl.setAttribute('data-prism-wallpaper-error', code)
-    else this.rootEl.removeAttribute('data-prism-wallpaper-error')
+    if (this.rootEl) {
+      if (code) this.rootEl.setAttribute('data-prism-wallpaper-error', code)
+      else this.rootEl.removeAttribute('data-prism-wallpaper-error')
+    }
+    this.publishRuntimeStatus()
+  }
+
+  private publishRuntimeStatus(): void {
+    const eventWindow = this.doc.defaultView
+    const EventCtor = eventWindow?.CustomEvent
+    if (!EventCtor) return
+    const status: WallpaperRuntimeStatus = {
+      enabled: this.enabled && this.doc.documentElement.getAttribute('data-ag-prism-wallpaper') === 'on',
+      renderMode: this.renderMode,
+      lastError: this.lastError,
+      mediaFallback: this.rootEl?.getAttribute('data-prism-wallpaper-media-fallback') ?? '',
+      mediaKind: this.mediaKind,
+      mediaReady: this.rootEl ? readWallpaperRuntimeStatus(this.doc)?.mediaReady === true : false,
+    }
+    const snapshot = JSON.stringify(status)
+    if (snapshot === this.lastPublishedRuntimeStatus) return
+    this.lastPublishedRuntimeStatus = snapshot
+    eventWindow.dispatchEvent(new EventCtor<WallpaperRuntimeStatus>(WALLPAPER_RUNTIME_STATUS_EVENT, { detail: status }))
   }
 
   private syncRootStatus(root: HTMLDivElement): void {
     root.setAttribute('data-prism-wallpaper-render-mode', this.renderMode)
+    root.setAttribute('data-prism-wallpaper-media-kind', this.mediaKind)
     if (this.lastError) root.setAttribute('data-prism-wallpaper-error', this.lastError)
     else root.removeAttribute('data-prism-wallpaper-error')
   }
@@ -990,6 +1023,7 @@ export class WallpaperController {
     root.setAttribute('data-prism-wallpaper-media-fallback', reason)
     this.optical.mountBuiltin(root)
     this.syncPresentation()
+    this.publishRuntimeStatus()
     this.onFocusOrVisible()
   }
 

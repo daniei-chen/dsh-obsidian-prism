@@ -13,27 +13,27 @@ English | [中文](installation.zh.md)
 | Native controls | Current-provider models, reasoning levels, project access modes, and the original file, terminal, and browser tools. |
 | Clear statistics | Separate speed, cache, and context cards using recorded session values. Missing capacity is stated explicitly. |
 
-## Install v0.0.37
+## Install v0.0.38
 
 Enable composer restyling and conversation lighting to see the glow through the input card. Turning off restyling restores the native surface. Wallpaper mode keeps its own material settings.
 
-If the previous settings panel stays unavailable or appears disabled before loading, install `dsh-obsidian-prism-0.0.37.tgz` through native Plugins → Add Plugin. It waits for a confirmed Host snapshot and does not overwrite saved preferences with temporary defaults. Keep your profile and conversations.
+If the previous settings panel stays unavailable or appears disabled before loading, install `dsh-obsidian-prism-0.0.38.tgz` through native Plugins → Add Plugin. It waits for a confirmed Host snapshot and does not overwrite saved preferences with temporary defaults. Keep your profile and conversations.
 
-Use the [release page](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.37) for the package and checksums.
+Use the [release page](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.38) for the package and checksums.
 
 If an older Prism version reports `pluginManager/listBundles expected 1 argument(s), got 0`, install the package below once through Harness **Add Plugin**. The corrected updater is inside the new package.
 
 In **Plugins → Add Plugin**, select the complete `.tgz` or paste the URL below, then enable **Prism Theme**. The integration target is Harness `0.3.0-rc.2`. Retain existing configuration and sessions; Harness reports whether activation requires a restart.
 
 ```text
-https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.37/dsh-obsidian-prism-0.0.37.tgz
+https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.38/dsh-obsidian-prism-0.0.38.tgz
 ```
 
 ```powershell
-dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.37.tgz"
+dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.38.tgz"
 ```
 
-Use the `web` profile for web. [Release notes and integration scope](releases/v0.0.37.md#integration-status) · [SHA-256](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.37/SHA256SUMS.txt)
+Use the `web` profile for web. [Release notes and integration scope](releases/v0.0.38.md#integration-status) · [SHA-256](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.38/SHA256SUMS.txt)
 
 Sidebar FLIP handles per-element translation only for a wide, single conversation with stable content width and a closed resource panel. Other layout remains native. `completeParity:false`; the source migration continues.
 
@@ -52,16 +52,16 @@ records only that build's named accepted behaviors; it does not establish curren
 
 1. Keep the current profile, chats, settings and other plugins. In **Plugins → Add Plugin**, paste the `.tgz` URL below directly.
 2. Enable **Prism Theme** after installation, then **fully quit Harness, including its tray process, and reopen it** if activation fails or an old path persists. Refreshing a browser page need not clear the Host's module cache.
-3. After installing v0.0.37, check that the Plugins page shows **Prism Theme / 0.0.37** and that the settings panel reaches a localized ready state. Stop loading an incomplete extracted directory.
+3. After installing v0.0.38, check that the Plugins page shows **Prism Theme / 0.0.38** and that the settings panel reaches a localized ready state. Stop loading an incomplete extracted directory.
 
 ```text
-https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.37/dsh-obsidian-prism-0.0.37.tgz
+https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.38/dsh-obsidian-prism-0.0.38.tgz
 ```
 
 The bundled Harness CLI can also repair the source in the same desktop profile:
 
 ```powershell
-dsh plugin --profile desktop add "https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.37/dsh-obsidian-prism-0.0.37.tgz"
+dsh plugin --profile desktop add "https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.38/dsh-obsidian-prism-0.0.38.tgz"
 ```
 
 Fully restart afterward. Fresh installation, replacement of a missing-file local
@@ -70,6 +70,14 @@ that historical recovery check matched its public archive. The
 third-party machine's original source/path transition still needs its own saved
 dependency and installation log. Include the Harness version, steps, complete
 error and native installation log in a report; keep API keys and credentials private.
+
+## What's new in v0.0.38
+
+- The wallpaper summary follows real renderer loading, decoding, failures and safe fallback; saving settings no longer claims that media is ready.
+- Images recovered through the Host fallback show a distinct localized status, with separate warning and error tones.
+- Pick, clear and apply share a pending-operation lock and recover after failure or cancellation.
+
+See the [release notes and integration scope](releases/v0.0.38.md#integration-status).
 
 ## What's new in v0.0.37
 

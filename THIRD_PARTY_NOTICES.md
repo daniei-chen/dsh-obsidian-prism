@@ -327,3 +327,6 @@ language sources and write ownership.
 
 
 Post-v0.0.36 wallpaper settings adaptation: compact confirmed-selection summary, native Path & Quick Tune disclosure and nine-language validation labels are adapted from RMvdesi/obsidian-prism 1.0.9-beta.10 vendor/wallpaper/wallpaper-settings-ui.js and settings-ui-i18n.js at 6a8919dd41ee5db907692d79cbf7094f18787456 (GPL-3.0-only). The Harness adapter preserves unsaved path drafts, uses confirmed native revisions for the summary, and retains native settings ownership.
+
+
+Post-v0.0.37 wallpaper runtime-status adaptation: localized readiness, decoded-media and bounded fallback summaries are adapted from RMvdesi/obsidian-prism 1.0.9-beta.10 vendor/wallpaper/wallpaper-settings-ui.js at 6a8919dd41ee5db907692d79cbf7094f18787456 (GPL-3.0-only). Renderer status events do not transfer wallpaper persistence or rendering ownership from DeepSeek Harness.

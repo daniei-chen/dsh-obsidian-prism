@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WallpaperController } from '../src/theme/client/runtime/wallpaper-controller.ts'
 import { WALLPAPER_COMPARE_TOGGLE } from '../src/theme/client/runtime/wallpaper-comparison.ts'
+import { readWallpaperRuntimeStatus, WALLPAPER_RUNTIME_STATUS_EVENT, type WallpaperRuntimeStatus } from '../src/theme/shared/wallpaper-runtime-status.ts'
 
 describe('WallpaperController', () => {
   it('shares performance and reduced-motion decoder gates with live scenes', async () => {
@@ -162,8 +163,12 @@ describe('WallpaperController', () => {
   })
 
   let ctrl: WallpaperController | null = null
+  const runtimeStatuses: WallpaperRuntimeStatus[] = []
+  const onRuntimeStatus = (event: Event) => runtimeStatuses.push((event as CustomEvent<WallpaperRuntimeStatus>).detail)
 
   beforeEach(() => {
+    runtimeStatuses.length = 0
+    window.addEventListener(WALLPAPER_RUNTIME_STATUS_EVENT, onRuntimeStatus)
     document.head.replaceChildren()
     document.body.replaceChildren()
     document.documentElement.removeAttribute('data-ag-cs-wallpaper')
@@ -181,6 +186,7 @@ describe('WallpaperController', () => {
   afterEach(() => {
     ctrl?.destroy()
     ctrl = null
+    window.removeEventListener(WALLPAPER_RUNTIME_STATUS_EVENT, onRuntimeStatus)
     vi.restoreAllMocks()
   })
 
@@ -191,6 +197,21 @@ describe('WallpaperController', () => {
     expect(fetchSpy).not.toHaveBeenCalled()
     expect(document.getElementById('ag-prism-wallpaper-root')).toBeNull()
     expect(document.documentElement.hasAttribute('data-ag-cs-wallpaper')).toBe(false)
+  })
+
+  it('publishes loading, decoded video and disabled states without claiming decode from a saved source', () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+    ctrl = new WallpaperController({ enabled:true, mediaPath:'/media/runtime.webm', mediaKind:'video' })
+    expect(runtimeStatuses.at(-1)).toMatchObject({ enabled:true, mediaKind:'video', mediaReady:false })
+    const video = document.querySelector('video')!
+    Object.defineProperty(video, 'readyState', { configurable:true, value:2 })
+    video.dispatchEvent(new Event('loadeddata'))
+    expect(runtimeStatuses.at(-1)).toMatchObject({ enabled:true, renderMode:'http', mediaReady:true })
+    expect(readWallpaperRuntimeStatus(document)).toEqual(runtimeStatuses.at(-1))
+    ctrl.configure({ enabled:false })
+    expect(readWallpaperRuntimeStatus(document)).toBeUndefined()
+    expect(runtimeStatuses.at(-1)).toMatchObject({ enabled:false, renderMode:'idle', mediaReady:false, lastError:'', mediaFallback:'' })
   })
 
   it('releases a held custom peek shortcut on reconfiguration and preserves editor input', async () => {
@@ -577,6 +598,7 @@ describe('WallpaperController', () => {
     expect(root.getAttribute('data-prism-wallpaper-media-fallback')).toBe('image-decode-failed')
     expect(root.getAttribute('data-prism-wallpaper-error')).toBe('image-decode-failed')
     expect(root.getAttribute('data-prism-wallpaper-render-mode')).toBe('fallback-builtin')
+    expect(runtimeStatuses.at(-1)).toMatchObject({ enabled:true, renderMode:'fallback-builtin', mediaReady:true, mediaFallback:'image-decode-failed' })
     expect(root.querySelector('img')).toBeNull()
     expect(root.style.getPropertyValue('--ag-wp-opacity')).toBe('0.6')
     expect(root.style.getPropertyValue('--ag-wp-blur')).toBe('4px')
@@ -599,6 +621,7 @@ describe('WallpaperController', () => {
     await vi.waitFor(() => expect(root.querySelector('img')?.getAttribute('src')).toContain('working.png'))
     expect(root.hasAttribute('data-prism-wallpaper-media-fallback')).toBe(false)
     expect(root.hasAttribute('data-prism-wallpaper-error')).toBe(false)
+    expect(runtimeStatuses.at(-1)).toMatchObject({ enabled:true, renderMode:'http', mediaReady:false, lastError:'', mediaFallback:'' })
     expect(ctrl.getDebugState()).toMatchObject({
       mediaPath: '/media/working.png', renderMode: 'http', lastError: '', mediaFallback: '',
     })

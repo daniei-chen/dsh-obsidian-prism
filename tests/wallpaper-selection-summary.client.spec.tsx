@@ -3,7 +3,8 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import { WallpaperSelectionSummary } from '../src/theme/client/ui/WallpaperSelectionSummary.tsx'
 import { WALLPAPER_CARD_COPY, wallpaperCardError } from '../src/theme/client/ui/wallpaper-card-copy.ts'
-import { translatePrism, type PrismLocaleCode } from '../src/theme/shared/i18n.ts'
+import type { PrismLocaleCode } from '../src/theme/shared/i18n.ts'
+import type { WallpaperRuntimeStatus } from '../src/theme/shared/wallpaper-runtime-status.ts'
 
 afterEach(cleanup)
 
@@ -14,11 +15,38 @@ it.each(Object.keys(WALLPAPER_CARD_COPY) as PrismLocaleCode[])('localizes saved 
   view.rerender(<WallpaperSelectionSummary locale={locale} selection={{ source:'builtin', builtinId:'liquid-mica', enabled:false }} actions={null} />)
   expect(screen.getByText(copy.worldMica)).toBeTruthy()
   expect(screen.getByText(copy.selection)).toBeTruthy()
-  expect(screen.getByText(translatePrism(locale, 'offLabel'))).toBeTruthy()
+  expect(screen.getByText(copy.runtimeDisabled)).toBeTruthy()
   view.rerender(<WallpaperSelectionSummary locale={locale} selection={{ source:'none', enabled:false }} actions={null} />)
   expect(screen.getByText(copy.noSource)).toBeTruthy()
   expect(wallpaperCardError(locale,'invalid-magic-bytes')).toBe(copy.errInvalidMagic)
   expect(wallpaperCardError(locale,'unrecognized')).toBeUndefined()
+})
+
+it.each(Object.keys(WALLPAPER_CARD_COPY) as PrismLocaleCode[])('reports observed rendering rather than saved configuration in %s', locale => {
+  const copy = WALLPAPER_CARD_COPY[locale]
+  const selection = { source:'local', mediaPath:'/media/saved.webm', enabled:true }
+  const view = render(<WallpaperSelectionSummary locale={locale} selection={selection} actions={null} />)
+  expect(screen.getByText(copy.runtimeLoading)).toBeTruthy()
+  const ready: WallpaperRuntimeStatus = { enabled:true, renderMode:'http', mediaKind:'video', mediaReady:true, lastError:'', mediaFallback:'' }
+  const cases = [
+    [ready, 'runtimeVideo'],
+    [{...ready, mediaKind:'image'}, 'runtimeImage'],
+    [{...ready, renderMode:'blob-fallback', mediaKind:'image'}, 'runtimeRecovered'],
+    [{...ready, renderMode:'builtin'}, 'runtimeBuiltin'],
+    [{...ready, renderMode:'live-scene'}, 'runtimeLive'],
+    [{...ready, mediaReady:false}, 'runtimeLoading'],
+    [{...ready, enabled:false}, 'runtimeDisabled'],
+    [{...ready, lastError:'image-decode-failed', mediaFallback:'image-decode-failed'}, 'runtimeFallback'],
+    [{...ready, lastError:'bridge-offline'}, 'runtimeError'],
+  ] as const
+  for (const [runtime, key] of cases) {
+    view.rerender(<WallpaperSelectionSummary locale={locale} selection={selection} runtime={runtime} busy actions={null} />)
+    expect(screen.getByText(copy[key])).toBeTruthy()
+    expect(view.container.querySelector('[aria-busy="true"]')).toBeTruthy()
+  }
+  view.rerender(<WallpaperSelectionSummary locale={locale} selection={{...selection, enabled:false}} runtime={{...ready, lastError:'private error'}} actions={null} />)
+  expect(screen.getByText(copy.runtimeDisabled)).toBeTruthy()
+  expect(view.container.textContent).not.toContain('private error')
 })
 
 it('displays only a local basename and gives confirmed Workshop identity precedence over the cover filename', () => {

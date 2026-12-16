@@ -5,6 +5,7 @@ import { createReadyPrismTestStore } from './prism-test-store.ts'
 import { PrismSettingsSection } from '../src/theme/client/ui/PrismSettingsSection.tsx'
 import { translatePrism } from '../src/theme/shared/i18n.ts'
 import { createPrismSettingsMutationLane } from '../src/theme/client/runtime/settings-mutation-lane.ts'
+import { WALLPAPER_RUNTIME_STATUS_EVENT } from '../src/theme/shared/wallpaper-runtime-status.ts'
 
 const mutationIdMatcher: unknown = expect.stringMatching(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i)
 
@@ -1688,10 +1689,16 @@ describe('Prism Beta write ordering', () => {
     const changed = vi.fn()
     window.addEventListener('dsh:prism:wallpaper-config', changed)
     try {
-      fireEvent.click(screen.getByRole('button', { name: t('wallpaperPickBtn') }))
+      const picker = screen.getByRole<HTMLButtonElement>('button', { name: t('wallpaperPickBtn') })
+      fireEvent.click(picker)
       await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+      expect(picker.disabled).toBe(true)
+      expect(document.querySelector('[data-prism-wallpaper-summary]')?.getAttribute('aria-busy')).toBe('true')
+      fireEvent.click(picker)
+      expect(fixture.mutations()).toHaveLength(1)
       fireEvent.change(wallpaperPath(), { target: { value: 'D:/typed-during-picker.png' } })
       await settle(fixture.mutations()[0]!, { ...savedWallpaper, enabled: true, mediaPath: 'D:/picked.png' })
+      await waitFor(() => expect(picker.disabled).toBe(false))
       expect(wallpaperPath().value).toBe('D:/typed-during-picker.png')
       expect((changed.mock.calls[0]![0] as CustomEvent).detail).toMatchObject({ enabled: true, mediaPath: 'D:/picked.png' })
       fireEvent.click(screen.getByRole('button', { name: t('wallpaperPickBtn') }))
@@ -1768,7 +1775,15 @@ describe('beta.10 saved wallpaper summary and Quick Tune', () => {
     expect(document.querySelector('[data-prism-wallpaper-summary-name]')!.textContent).toBe('saved.png')
     await settle(fixture.mutations()[0]!, {...savedWallpaper, enabled:true, mediaPath:'D:/unsaved-mountain.png'})
     expect(document.querySelector('[data-prism-wallpaper-summary-name]')!.textContent).toBe('unsaved-mountain.png')
-    expect(document.querySelector('[data-prism-wallpaper-summary-state]')!.textContent).toBe('On')
+    expect(document.querySelector('[data-prism-wallpaper-summary-state]')!.textContent).toBe('Loading wallpaper…')
+    act(() => window.dispatchEvent(new CustomEvent(WALLPAPER_RUNTIME_STATUS_EVENT, {detail:{
+      enabled:true, renderMode:'http', mediaKind:'image', mediaReady:true, lastError:'', mediaFallback:'',
+    }})))
+    expect(document.querySelector('[data-prism-wallpaper-summary-state]')!.textContent).toBe('Image wallpaper is active')
+    act(() => window.dispatchEvent(new CustomEvent(WALLPAPER_RUNTIME_STATUS_EVENT, {detail:{
+      enabled:false, renderMode:'idle', mediaKind:'image', mediaReady:false, lastError:'', mediaFallback:'',
+    }})))
+    expect(document.querySelector('[data-prism-wallpaper-summary-state]')!.textContent).toBe('Wallpaper is off')
   })
 
   it('keeps the saved artwork and path draft after validation failure and presents the localized cause', async () => {

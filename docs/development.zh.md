@@ -1,5 +1,7 @@
 # 插件开发
 
+**v0.0.38 复测。** 固定 beta.10 夹具全量通过 272 个测试文件、4,231 项测试，类型、构建和包验证通过。原生隔离验收使用 Harness 0.3.0-rc.2：壁纸 48、侧栏/浏览器 18、Host 服务 26，共 92 项功能检查；添加插件和冷启动各 2 项。复跑壁纸可用 `node tests/native-wallpaper.mjs`，仅测中英文运行状态用 `--runtime-status-only`，透明度拖动用 `--opacity-drag`。本地视频/图片为合成夹具，实际 Host Blob 通路受验，不能据此宣称全量壁纸导演兼容。[证据](upstream-evidence/native-v0.0.38.json)。
+
 **v0.0.37 复测。** 用 wallpaper-selection-summary.client.spec.tsx 与 settings-concurrency.client.spec.tsx 验证语言、草稿和拒绝保存。隔离配置中的 node tests/native-wallpaper.mjs 会先验证真实键盘展开、零写入和 390px 摘要，再展开微调执行原有流程。固定上游全量 271 文件、4,219 项通过。[安装范围](upstream-evidence/native-v0.0.37.json)。
 
 v0.0.36 固定上游检查通过 4,207 项测试。当前构建隔离安装态覆盖壁纸、侧栏/浏览器、代码折叠、设置搜索、自定义 CSS、字体、更新、四项宠物核心动效与 26 项 Host 检查。完整冬季/酒馆/图鉴原生验收及翻译缓存原生场景仍待复测，详见[范围记录](upstream-evidence/native-v0.0.36.json)。只用 `.artifacts` 隔离配置、隐藏 Host 和本地模拟服务；阻止真实会话提示提交。

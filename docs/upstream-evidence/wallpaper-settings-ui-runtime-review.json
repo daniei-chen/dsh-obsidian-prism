@@ -50,23 +50,27 @@
           "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettings.module.css",
-            "src/theme/client/ui/WallpaperGallery.tsx",
             "src/theme/client/ui/WallpaperSelectionSummary.tsx",
-            "src/theme/client/ui/wallpaper-card-copy.ts",
-            "tests/wallpaper-selection-summary.client.spec.tsx"
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/wallpaper-runtime-status.ts",
+            "tests/native-wallpaper.mjs"
           ],
-          "mapping": "WallpaperSelectionSummary.tsx and PrismSettings.module.css now render the beta.10 compact 38x24 swatch, ellipsized saved artwork name, localized selection label, confirmed power state and persistent Pick/Clear actions. The swatch remains the upstream default gradient; it does not claim a live thumbnail or current palette sample.",
+          "mapping": "WallpaperSelectionSummary.tsx and PrismSettings.module.css render the compact 38x24 summary and bind its swatch to the live wallpaper palette with safe fallback colors. Saved Host identity remains separate from the draft. wallpaper-runtime-status.ts reports renderer readiness; tests/native-wallpaper.mjs samples the installed live swatch.",
           "sha256": "5a9ef8e5407738efa5924047de25f7f6a5d6de6d7becfc2fb2add1e0290df7c4"
         },
         {
           "startLine": 33,
           "endLine": 40,
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
-            "src/theme/client/ui/PrismSettings.module.css"
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/WallpaperSelectionSummary.tsx",
+            "src/theme/client/ui/wallpaper-card-copy.ts",
+            "src/theme/shared/wallpaper-runtime-status.ts",
+            "tests/wallpaper-selection-summary.client.spec.tsx"
           ],
-          "mapping": "Upstream styles a dedicated HUD button, studio hint and status pill with ok, warn and error colors. PrismSettingsSection.tsx L4488-4492 uses the shared action button and an unreadable-config alert. L4686-4695 uses the shared Beta status text styled by PrismSettings.module.css L840-843. There is no matching hint or tone palette.",
+          "mapping": "The native summary now exposes localized runtime status with neutral, warning and error tones. Renderer readiness is derived from the mounted layer and decoded media; settings persistence alone never announces that an image is visible. The design remains inside the Harness settings card, without adding the upstream Dock action.",
           "sha256": "cb53d543c5de3a0a445cce8adc7e85bf8ac433a57ec0c1bf80aeab99d4bf182f"
         },
         {
@@ -296,23 +300,30 @@
         {
           "startLine": 152,
           "endLine": 157,
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
-            "src/theme/client/ui/PrismSettingsSection.tsx"
+            "src/theme/client/ui/WallpaperSelectionSummary.tsx",
+            "src/theme/client/ui/wallpaper-card-copy.ts",
+            "src/theme/shared/wallpaper-runtime-status.ts",
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "tests/wallpaper-selection-summary.client.spec.tsx"
           ],
-          "mapping": "statusView gives a custom message priority over offline, media error and disabled states. PrismSettingsSection.tsx L1612-1618, L4488-4490 and L4540-4550 surface unreadable configuration, conflicts and power separately. L4686-4695 carries operation feedback without the bridge-online or disabled status sequence.",
+          "mapping": "The summary reports the last confirmed renderer snapshot. An explicitly saved disabled selection wins; otherwise no renderer snapshot or undecoded media remains Loading, an unavailable bridge reports Error, and an active decoded layer reports its actual kind. Copy is localized and raw internal error codes are withheld.",
           "sha256": "565718d5773d3c82b6d78e1cdec08dff3452d532361c920deb850efc7a449422"
         },
         {
           "startLine": 158,
           "endLine": 162,
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
+            "src/theme/shared/wallpaper-runtime-status.ts",
             "src/theme/client/runtime/wallpaper-controller.ts",
-            "src/theme/client/ui/PrismSettingsSection.tsx",
-            "tests/wallpaper-studio.client.spec.ts"
+            "src/theme/client/ui/WallpaperSelectionSummary.tsx",
+            "tests/wallpaper-runtime-status.client.spec.ts",
+            "tests/wallpaper-studio.client.spec.ts",
+            "tests/native-wallpaper.mjs"
           ],
-          "mapping": "The remaining status branches report Blob recovery, built-in or fallback artwork, video, image or idle. wallpaper-controller.ts L667-689 marks a recovered image with data-render-mode. wallpaper-studio.client.spec.ts L133 covers a failed direct image load. PrismSettingsSection.tsx L4686-4695 does not turn renderer modes into card status messages.",
+          "mapping": "wallpaper-runtime-status.ts checks decoded image/video, built-in canvas or the first live frame rather than trusting a saved setting. wallpaper-controller.ts publishes deduplicated transitions for loading, decode, bounded blob recovery, built-in recovery, errors and teardown. Installed native-wallpaper acceptance checks the rendered blob-recovered image and video-to-built-in fallback text.",
           "sha256": "66075554309a7a0e1e1bc5035ef29678cddc7651123344016c3a467926c434cb"
         },
         {
@@ -380,11 +391,14 @@
         {
           "startLine": 199,
           "endLine": 205,
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
-            "src/theme/client/ui/PrismSettingsSection.tsx"
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperSelectionSummary.tsx",
+            "tests/settings-concurrency.client.spec.tsx",
+            "tests/native-wallpaper.mjs"
           ],
-          "mapping": "render marks fit and pause choices, disables Pick, Apply and Clear while busy and refreshes status tone and text. PrismSettingsSection.tsx L1649-1650 reads both preferences and L4665-4679 binds fit. L4575-4605 and L4686-4695 have no shared busy disablement, editable pause switch or status tone attribute.",
+          "mapping": "The native saved summary displays neutral, warning and error tones. The shared mutation lane counts pending wallpaper writes and disables Pick, Clear and Apply; cancellation, failure and resolution release the lock in finally. Trusted picker cancellation and overlapping click behavior are covered by settings-concurrency.client.spec.tsx; installed media failures are covered by native-wallpaper.mjs. Manual fallback remains native because Harness owns the picker.",
           "sha256": "c6ebf9eba1f527d41ee2351abb1126986cf92de28482bdbe61fce0a32b61fd95"
         },
         {
@@ -535,13 +549,12 @@
         {
           "startLine": 274,
           "endLine": 279,
-          "status": "native-owned",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
-            "src/theme/host/wallpaper-service.ts",
-            "tests/wallpaper-picker-lifetime.client.spec.ts"
+            "tests/settings-concurrency.client.spec.tsx"
           ],
-          "mapping": "runB rejects overlapping actions, checks bridge state, optionally shows a message and releases busy in finally. PrismSettingsSection.tsx L1078-1101 and L1848-1854 order requests without a shared click lock. wallpaper-service.ts L1248-1277 cancels superseded pickers. wallpaper-picker-lifetime.client.spec.ts L51 and L91 cover replacement and intervening mutations.",
+          "mapping": "Prism keeps the revision-aware ordered mutation lane and adds one shared pending counter for the media actions. Buttons lock only while owned operations are pending and unlock in finally, including cancellation and errors; other native setting controls keep their own lifecycle.",
           "sha256": "a4b8faac8c0e012107d0b2b7848974db68443a13d82ec06735bd5ff067ed76ff"
         },
         {
@@ -729,17 +742,18 @@
   ],
   "limits": [
     "Only vendor/wallpaper/wallpaper-settings-ui.js contributes coverage. Its SHA-256 covers the raw Git blob 28b32f0f6faf3228bbd988ce23f037bf65110776 at the pinned commit. Each segment hashes the inclusive source lines joined with LF without an added terminal LF.",
-    "Native line numbers refer to the v0.0.34 working files at review time. Validation paths identify test sources inspected for relevant assertions. They do not establish installed behavior or coverage of the upstream dependencies.",
-    "The native card now includes compact saved-selection summary, keyboard disclosure, Enter-to-apply and nine-language file validation messages. Shared picker busy locking, manual-entry signaling and permanent runtime-status/HUD hint parity remain different.",
+    "Native line references preserve the pinned beta.10 source mapping and were originally checked in v0.0.34 working files. Current installed behavior is scoped separately below; it does not establish every upstream dependency or parity.",
+    "The native card includes the saved-selection summary, keyboard disclosure, Enter-to-apply, nine-language validation and runtime readiness/error/recovery states. Picker operations share a revision-aware busy lock. Manual-entry signaling and a live sampled summary swatch remain different.",
     "All four visual ranges preview before release-time saving. Mood activation and dark-slot targeting differ intentionally from native shared theme ownership; pause-on-blur remains replaced by the user-requested coverage policy."
   ],
   "installedValidation": {
     "status": "scoped",
-    "evidence": "docs/upstream-evidence/native-v0.0.37.json",
-    "scope": "v0.0.37 archive passed 48 wallpaper checks, including the confirmed saved-artwork summary, keyboard disclosure with no writes and 390px layout. Four other UI suites passed on the same 18 JS files.",
+    "evidence": "docs/upstream-evidence/native-v0.0.38.json",
+    "scope": "Harness 0.3.0-rc.2: 48 complete wallpaper checks plus a focused four-check run whose two video/image runtime-status assertions overlap the full suite. The video fallback and Host Blob image recovery were checked in Chinese without changing saved selection. Add Plugin and cold restart verified all 30 archive files; all 18 wallpaper JS files matched.",
     "remaining": [
-      "Live sampled summary swatch, persistent runtime status, picker busy/manual fallback, mood activation and full upstream settings parity remain different.",
-      "Automated mutation-lane tests cover unsaved draft and validation rejection; the installed summary case does not reproduce every failure response."
+      "The summary swatch retains the upstream gradient rather than sampling live artwork colors.",
+      "Manual chooser-required handoff and native theme mood activation intentionally differ; native theme ownership remains with Harness.",
+      "Full beta.10 wallpaper settings/dependency parity remains unproven."
     ]
   }
 }

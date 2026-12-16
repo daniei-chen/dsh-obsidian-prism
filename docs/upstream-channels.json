@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "auditDate": "2026-12-16",
+  "auditDate": "2026-12-17",
   "completeParity": false,
   "upstream": {
     "version": "1.0.9-beta.10",
@@ -20,9 +20,9 @@
   },
   "native": {
     "target": "DeepSeek Harness 0.3.0-rc.2",
-    "publishedBase": "v0.0.36",
-    "publishedCommit": "40bd7d4aa7cefb8376b2dc47602a627b2ee64379",
-    "observation": "Validated v0.0.37: 4,219 tests in 271 files; 117 installed functional checks and four Add Plugin/cold-start checks on isolated Harness 0.3.0-rc.2. Wallpaper 48, sidebar/browser 18, update 5, settings search 8, horizon 12 and Host services 26. Full upstream adaptation remains in progress."
+    "publishedBase": "v0.0.37",
+    "publishedCommit": "193139fd6353c3e148ba2a1a2b92c1ad553d2330",
+    "observation": "Validated v0.0.38 source: fixed-fixture check passed 4,231 tests in 272 files; 92 distinct installed functional checks and four Add Plugin/cold-start checks passed on isolated Harness 0.3.0-rc.2. Groups: wallpaper 48, sidebar/browser 18 and Host services 26. Full upstream adaptation remains in progress."
   },
   "scope": {
     "includes": "Exactly static-spec + registry addon channels, declared files, builder-discovered lazy assets and selected backing services. Requirements are bounded behavior judgments, not channel-complete badges.",
@@ -2078,6 +2078,15 @@
       ],
       "scope": "Validated v0.0.37: 4,219 tests in 271 files; 117 installed functional checks and four Add Plugin/cold-start checks on isolated Harness 0.3.0-rc.2. Wallpaper 48, sidebar/browser 18, update 5, settings search 8, horizon 12 and Host services 26. Full upstream adaptation remains in progress.",
       "limit": "Synthetic profiles only. Update entry used controlled-empty-catalog after TLS failure; manual GitHub check HTTP 200. No full-source parity, physical occlusion, real WE capture or full mascot native acceptance claim."
+    },
+    "native-v0.0.38": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-v0.0.38.json",
+        "docs/upstream-evidence/release-v0.0.38.json"
+      ],
+      "scope": "v0.0.38 archive: 4,231 pinned-fixture tests in 272 files; 92 distinct installed functional checks (wallpaper 48, sidebar/browser 18, Host services 26) and four Add Plugin/cold-start checks. The two focused wallpaper runtime-status assertions are a subset, not additional checks.",
+      "limit": "Isolated synthetic profiles only. Real session prompts blocked. All 18 installed JS files and all 30 installer files match the archive. Runtime status and recovery use synthetic local media; full upstream parity is not claimed."
     }
   },
   "channels": [
@@ -2526,7 +2535,8 @@
             "dock-components-runtime-review",
             "dock-layout-runtime-review",
             "native-v0.0.35",
-            "native-v0.0.37"
+            "native-v0.0.37",
+            "native-v0.0.38"
           ],
           "limitation": "Installed tests verify exact PNG Blob bytes, metadata-only HEAD, automatic image recovery, video playback after a transient response and a bounded video failure fallback. The saved artwork remains selected. The separate live scene transport requires its own source."
         },
@@ -4229,7 +4239,8 @@
             "wallpaper-settings-ui-runtime-review",
             "wallpaper-actions-helper-runtime-review",
             "dock-components-runtime-review",
-            "native-v0.0.37"
+            "native-v0.0.37",
+            "native-v0.0.38"
           ],
           "limitation": "The gallery shows three procedural builtins, up to 24 local recents and an optional authorized local Workshop catalog. Native acceptance covers search, favorites, 20-second Undo, thumbnail loading and Workshop video and scene cover imports. Live scene playback and remote galleries require a separate host service."
         },

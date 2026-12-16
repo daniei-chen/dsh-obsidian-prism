@@ -74,13 +74,13 @@
 
 ## 开始使用
 
-1. 在[最新发行版](https://github.com/daniei-chen/dsh-obsidian-prism/releases/latest)下载 **.tgz** 安装包，也可[直接下载 v0.0.37](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.37/dsh-obsidian-prism-0.0.37.tgz)。
+1. 打开[最新发行版](https://github.com/daniei-chen/dsh-obsidian-prism/releases/latest)，下载 **.tgz** 安装包。
 2. 打开 **Harness → 插件 → 添加插件**，选择安装包或粘贴下载地址，然后启用 **Prism 主题**。
 3. 进入 **设置 → Prism 主题**，调整外观、伙伴与需要的功能。
 
 **直接安装压缩包，无需解压。** 后续可在插件详情或 Prism 设置顶部检查并安装更新。自动安装默认关闭；需要刷新或重启时，由 Harness 提示。
 
-[安装与故障恢复](docs/installation.zh.md) · [校验文件](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.37/SHA256SUMS.txt) · [发行记录](https://github.com/daniei-chen/dsh-obsidian-prism/releases)
+[安装与故障恢复](docs/installation.zh.md) · [校验文件](https://github.com/daniei-chen/dsh-obsidian-prism/releases/latest/download/SHA256SUMS.txt) · [发行记录](https://github.com/daniei-chen/dsh-obsidian-prism/releases)
 
 <details>
 <summary><strong>兼容性与适配范围</strong></summary>
