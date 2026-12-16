@@ -200,6 +200,39 @@ describe.skipIf(!executablePath)('native conversation horizon', () => {
     expect(styles).toEqual(['none', 'rgb(255, 255, 255)'])
   })
 
+  it('hides the native Inspector launcher in enabled and disabled Prism modes', async () => {
+    const result = await page.evaluate(() => {
+      const make = (className: string, label: string): HTMLButtonElement => {
+        const button = document.createElement('button')
+        button.className = className
+        button.setAttribute('aria-haspopup', 'menu')
+        button.setAttribute('aria-label', label)
+        document.body.append(button)
+        return button
+      }
+      const chinese = make('HYtwua_launcher', 'NodeJS 诊断与 Host CPU 采样')
+      const english = make('_launcher_1a2bc', 'NodeJS inspector and Host CPU captures')
+      const unrelated = make('launcher__control', 'Open settings menu')
+      const root = document.documentElement
+      const wasNative = root.hasAttribute('data-ag-prism-native')
+      root.removeAttribute('data-ag-prism-native')
+      try {
+        const disabledMode = [chinese, english, unrelated].map(button => getComputedStyle(button).display)
+        root.setAttribute('data-ag-prism-native', '')
+        const enabledMode = [chinese, english, unrelated].map(button => getComputedStyle(button).display)
+        return { disabledMode, enabledMode }
+      } finally {
+        if (wasNative) root.setAttribute('data-ag-prism-native', '')
+        else root.removeAttribute('data-ag-prism-native')
+        chinese.remove(); english.remove(); unrelated.remove()
+      }
+    })
+    expect(result).toEqual({
+      disabledMode: ['none', 'none', 'inline-block'],
+      enabledMode: ['none', 'none', 'inline-block'],
+    })
+  })
+
   it('restores the bottom pixels and scroll-linked fade after leaving an independent overlay view', async () => {
     const before = await sample(540)
     expect(before).toMatchObject({ seatTop: 504, top: red, above: red, beneath: blue, bottom: blue, input: green })

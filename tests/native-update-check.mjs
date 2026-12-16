@@ -107,25 +107,39 @@ try {
   // An isolated profile need not enable the experimental CPU inspector. Use
   // the shared launcher markup as a controlled CSS probe in that case.
   evidence.inspector = await page.evaluate(() => {
-    const selector = 'button[class$="_launcher"][aria-haspopup="menu"][aria-label*="NodeJS"][aria-label*="CPU"]'
+    const selector = 'button[class*="launcher"][aria-haspopup="menu"][aria-label*="NodeJS"][aria-label*="CPU"]'
     const native = document.querySelector(selector)
     const probe = document.createElement('button')
+    // Match the class emitted by the installed rc.2 Inspector launcher module.
     probe.type = 'button'; probe.className = 'HYtwua_launcher'
     probe.setAttribute('aria-haspopup', 'menu')
     probe.setAttribute('aria-label', 'NodeJS 诊断与 Host CPU 采样，2 条未查看')
     const other = probe.cloneNode()
     other.setAttribute('aria-label', '选择模型')
     document.body.append(probe, other)
+    const hadNativeMarker = document.documentElement.hasAttribute('data-ag-prism-native')
+    document.documentElement.removeAttribute('data-ag-prism-native')
     try {
       const hidden = el => getComputedStyle(el).display === 'none'
-      const chinese = hidden(probe)
+      const disabledChinese = hidden(probe)
       probe.setAttribute('aria-label', 'NodeJS inspector and Host CPU captures')
+      const disabledEnglish = hidden(probe)
+      document.documentElement.setAttribute('data-ag-prism-native', '1')
+      probe.setAttribute('aria-label', 'NodeJS 诊断与 Host CPU 采样')
+      const enabledChinese = hidden(probe)
+      probe.setAttribute('aria-label', 'NodeJS inspector and Host CPU captures')
+      const enabledEnglish = hidden(probe)
       return { nativePresent: !!native, nativeHidden: native ? hidden(native) : null,
-        chinese, english: hidden(probe), otherVisible: !hidden(other) }
-    } finally { probe.remove(); other.remove() }
+        disabledChinese, disabledEnglish, enabledChinese, enabledEnglish, otherVisible: !hidden(other) }
+    } finally {
+      if (hadNativeMarker) document.documentElement.setAttribute('data-ag-prism-native', '1')
+      else document.documentElement.removeAttribute('data-ag-prism-native')
+      probe.remove(); other.remove()
+    }
   })
   const probe = evidence.inspector
-  assert.ok(probe.chinese && probe.english && probe.otherVisible && (!probe.nativePresent || probe.nativeHidden))
+  assert.ok(probe.disabledChinese && probe.disabledEnglish && probe.enabledChinese && probe.enabledEnglish
+    && probe.otherVisible && (!probe.nativePresent || probe.nativeHidden))
   checks.push(`${evidence.hostVersion} Inspector launcher markup is hidden with and without unread count; unrelated menu launcher stays visible`)
   await page.getByRole('button', { name: '账号菜单', exact: true }).click()
   await page.getByRole('menuitem', { name: '设置', exact: true }).click()

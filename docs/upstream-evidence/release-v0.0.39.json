@@ -1,0 +1,142 @@
+{
+  "date": "2026-12-17",
+  "version": "0.0.39",
+  "packageName": "dsh-obsidian-prism",
+  "asset": "dsh-obsidian-prism-0.0.39.tgz",
+  "bytes": 2756813,
+  "sha256": "2aa784ad33e7cfe2712c64a3ba50782c343ca8f409505cee293bafbb2322871a",
+  "sha256Sums": "cea8e705fed60b1a9ab7ce4510a4dc1f6367b4b70deaa19191f2e67043c755ff",
+  "archive": {
+    "verified": true,
+    "files": 30,
+    "javascriptFiles": 18,
+    "deferredChunks": 16
+  },
+  "completeParity": false,
+  "fullCheck": {
+    "files": 272,
+    "tests": 4232,
+    "pinnedFixtureRequired": true,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true
+  },
+  "nativeFunctionalChecks": 31,
+  "nativeGroups": {
+    "inspectorAndUpdates": 5,
+    "hostServices": 26
+  },
+  "installationChecks": {
+    "addPlugin": 2,
+    "coldRestart": 2,
+    "allArchiveFilesMatched": 30
+  },
+  "installedJavaScriptFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 52776,
+      "sha256": "d657792815c5a34eadbd7ea0bb0f1c74557e2ca86d4a6dd1bcfae7197a09dae7"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28780,
+      "sha256": "1cdbe094209c34a222d479a986a16117f754c88279d5fc871424f4ad1d176946"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 67160,
+      "sha256": "99e9c45710f33fe7f43cc72bac37a19650b4d721cddbbaf8c0c7d9e7e0c2ee22"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8752,
+      "sha256": "1712472e499ec03d3501f364ae19ac3b8003ab682dca05343b1acf18ae4159f7"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 305619,
+      "sha256": "1f8c93a1de92c7d8f2dfb6206e5c519eed84897b110b4fdc52055c1b96e5ca16"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 349348,
+      "sha256": "3a54696c1789d7f3db545e54077da66442f310657902c56d3f6366e4ea4196ff"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3785700,
+      "sha256": "6e5f45a192054aa38b7fecac5aadcbf45971783a774bbc83d92f728c34d82dc5"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 47823,
+      "sha256": "1032c1f4fba028f6d38b302a9c805f46c77d509f52b0c7b1f11fb3f93a79ea52"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30727,
+      "sha256": "c9957be5292699ed75e9f19f8c09bd10c50bfeac0b96308338b193f1ae3c73b9"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 344300,
+      "sha256": "77d741e1b86e12b83bbc74b70163f845554e1c3984b834f5c4548db060236bc0"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 332535,
+      "sha256": "5691fa6c8dff163ac0c2bab9609e163f3663c6fa175ade46b63590bea7e9cbc7"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 352613,
+      "sha256": "be2d751ef1851438bb1ec2331d37ac383537f69b04320b7144fc14549c6241f9"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1761964,
+      "sha256": "957d1a772a06daa206df4ce64b6a5620177cf6e0e884976173d682addd675839"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 321812,
+      "sha256": "653d069841d59600405925ac2ce0bac00c9b4c4a964d40772bba27f5fc2d28e8"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 377034,
+      "sha256": "8df4713c1ea7c72cd09f820b3f0d126c02d173fb35f48b81abae9bc9d546f775"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 896711,
+      "sha256": "c700020fbfc2601ad9d9ff89951f350250edde9b06d5a6b121d30659cee9888f"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 690970,
+      "sha256": "368b0016f97e4871932bc5a406ca64208923d396bb0c44e8b5de07c511c75f83"
+    }
+  ],
+  "sourceReview": {
+    "trackedPaths": 750,
+    "bytes": 38928443,
+    "textFiles": 741,
+    "binaryFiles": 9,
+    "textLines": 542477,
+    "reviewedFiles": 143,
+    "partiallyReviewedFiles": 11,
+    "unreviewedFiles": 596,
+    "reviewedSegments": 4062,
+    "reviewedLines": 60533,
+    "unreviewedLines": 481944
+  },
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "nativeEvidence": "docs/upstream-evidence/native-v0.0.39.json",
+  "releaseNotes": "docs/releases/v0.0.39.md"
+}

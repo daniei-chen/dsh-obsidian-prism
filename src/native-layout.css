@@ -1,6 +1,6 @@
 /* The native shell owns both sidebars and their browser/file/terminal entries. */
-/* Only the 0.3 Inspector overlay shortcut; keep the Inspector panel and all composer statistics. */
-html[data-ag-prism-native] button[class$="_launcher"][aria-haspopup="menu"][aria-label*="NodeJS"][aria-label*="CPU"] { display: none !important; }
+/* Keep the optional Host CPU launcher out of the user workspace in every Prism mode. */
+button[class*="launcher"][aria-haspopup="menu"][aria-label*="NodeJS"][aria-label*="CPU"] { display: none !important; }
 [data-prism-release-sections] > [data-prism-release-first] { order: -1; }
 [data-prism-native-release] [data-prism-plugin-card] { box-shadow: 0 2px 12px #00000003; }
 html[data-ag-cs-style] [data-plugin-detail="dsh-obsidian-prism"] { font-family: var(--dsw-font-family, 'Segoe UI', 'Microsoft YaHei UI', system-ui, sans-serif); }
