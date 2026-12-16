@@ -5,7 +5,10 @@
  * is consumed once per Session; no foreign trajectory reader, request-ID guess,
  * text, labels, timing or context windows are combined or retained here.
  */
-import { buildSummaryFallbackRollup, normalizeWorkspaceCwd, type SessionDailyModelRollup, type UsageSessionSummary } from './usage-core.ts'
+import {
+  buildSummaryFallbackRollup, isPlainObject, normalizeWorkspaceCwd,
+  type SessionDailyModelRollup, type UsageSessionSummary,
+} from './usage-core.ts'
 
 type Values = NonNullable<NonNullable<UsageSessionSummary['projections']>['values']> & {
   subagentCatalog?: readonly { id: string; mode: string }[] | undefined
@@ -71,10 +74,12 @@ export function buildNativeUsageRecords(list: NativeUsageList): SessionDailyMode
     }, usageObservation: { tokens, complete } })
   }
   for (const [parentId, catalog] of catalogs) {
-    for (const child of catalog) {
-      if (!child.id || child.id === parentId || records.has(child.id)) continue
+    for (const child of Array.isArray(catalog) ? catalog : []) {
+      if (!isPlainObject(child) || typeof child.id !== 'string') continue
+      const childId = child.id
+      if (childId === '' || childId === parentId || records.has(childId)) continue
       // External and unopened catalog members have identity but no local usage.
-      records.set(child.id, { sessionId: child.id, parentSessionId: parentId, subagent: true,
+      records.set(childId, { sessionId: childId, parentSessionId: parentId, subagent: true,
         updatedAt: 0, cwd: '', calls: 0, hasModelDetail: false, days: {},
         usageObservation: { tokens: null, complete: false } })
     }
@@ -82,18 +87,49 @@ export function buildNativeUsageRecords(list: NativeUsageList): SessionDailyMode
   return [...records.values()]
 }
 
+/** Derive one coherent observation per Session; history-only rollups infer coverage from their day buckets. */
+function rollupObservation(record: SessionDailyModelRollup | undefined): { tokens: number | null; complete: boolean } {
+  if (record === undefined) return { tokens: null, complete: false }
+  if (record.usageObservation !== undefined) {
+    const tokens = record.usageObservation.tokens === null
+      ? null : count(record.usageObservation.tokens) ? record.usageObservation.tokens : null
+    return { tokens, complete: record.usageObservation.complete === true && tokens !== null }
+  }
+  let tokens: number | null = 0
+  let hasDay = false
+  let complete = true
+  for (const day of Object.values(isPlainObject(record.days) ? record.days : {})) {
+    if (!isPlainObject(day)) { complete = false; continue }
+    hasDay = true
+    const dayTotal = count(day.total) ? day.total : null
+    if (dayTotal === null || (typeof day.partial === 'number' && day.partial > 0)) complete = false
+    tokens = add(tokens, dayTotal)
+  }
+  // Empty history-only rollups cannot distinguish measured zero from missing coverage.
+  return { tokens: hasDay ? tokens : null, complete: hasDay && complete && tokens !== null }
+}
+
 /** Sum each actual descendant once, with cycle protection and checked integer arithmetic. */
 export function deriveUsageSubagentSplit(
   records: readonly SessionDailyModelRollup[], sessionId: string, loading = false,
 ): SubagentTokenSplit {
-  // Inputs from the native mapper are already unique. A repeated observation
-  // from older callers replaces one whole row rather than doubling its counters.
-  const byId = new Map(records.map(record => [record.sessionId, record]))
-  const observation = (record: SessionDailyModelRollup | undefined) => record?.usageObservation ?? {
-    tokens: record ? Object.values(record.days).reduce<number | null>((total, day) => add(total, count(day.total) ? day.total : null), 0) : null,
-    complete: false,
+  // A repeated observation replaces one coherent row only when it is more
+  // complete or reports at least as many known tokens, mirroring upstream
+  // whole-row selection and never adding snapshots of the same Session.
+  const byId = new Map<string, SessionDailyModelRollup>()
+  for (const record of records) {
+    const previous = byId.get(record.sessionId)
+    if (previous === undefined) {
+      byId.set(record.sessionId, record)
+      continue
+    }
+    const a = rollupObservation(previous), b = rollupObservation(record)
+    const preferNext = a.complete !== b.complete ? b.complete
+      : a.tokens === null ? b.tokens !== null
+        : b.tokens === null ? false : b.tokens >= a.tokens
+    if (preferNext) byId.set(record.sessionId, record)
   }
-  const own = observation(sessionId ? byId.get(sessionId) : undefined)
+  const own = rollupObservation(sessionId ? byId.get(sessionId) : undefined)
   const children = new Map<string, SessionDailyModelRollup[]>()
   for (const record of byId.values()) {
     if (!record.subagent || !record.parentSessionId) continue
@@ -107,7 +143,7 @@ export function deriveUsageSubagentSplit(
     const child = pending[index]!
     if (seen.has(child.sessionId)) continue
     seen.add(child.sessionId); subagents++
-    const value = observation(child)
+    const value = rollupObservation(child)
     if (value.tokens !== null) {
       loadedSubagents++
       delegatedTokens = add(delegatedTokens, value.tokens)

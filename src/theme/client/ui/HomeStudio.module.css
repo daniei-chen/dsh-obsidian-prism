@@ -287,6 +287,25 @@
   overflow-wrap: anywhere;
 }
 
+.quotaStatus {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--dsw-alias-label-secondary, #C4C4CE);
+  overflow-wrap: anywhere;
+}
+
+.quotaStatus[data-prism-home-quota-error="true"] {
+  color: var(--dsw-alias-label-primary, #F2F2F5);
+}
+
+.quotaToolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .heatSection {
   display: flex;
   flex-direction: column;

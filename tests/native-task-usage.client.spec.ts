@@ -84,4 +84,62 @@ describe('native Pulse task usage adaptation', () => {
     expect(aggregateUsageRollup([merged]).tokens).toBe(13)
     expect(deriveUsageSubagentSplit([merged], 'root')).toMatchObject({ ownTokens: 12, ownComplete: true })
   })
+
+  it('counts duplicate, self, cyclic and malformed catalog members once without throwing', () => {
+    const records = buildNativeUsageRecords({ byId: {
+      root: row(10, { tokens: 5, catalog: [
+        { id: 'a', mode: 'continuable' }, { id: 'a', mode: 'continuable' },
+        { id: 'root', mode: 'continuable' }, null as never, { id: 5 } as never,
+      ] }),
+      a: row(9, { parentId: 'root', origin: 'subagent', tokens: 7, catalog: [
+        { id: 'b', mode: 'one-shot' }, { id: 'root', mode: 'one-shot' },
+      ] }),
+      b: row(8, { parentId: 'a', origin: 'subagent', tokens: 3, catalog: [
+        { id: 'root', mode: 'one-shot' }, { id: 'a', mode: 'one-shot' },
+      ] }),
+    } })
+    expect(deriveUsageSubagentSplit(records, 'root')).toEqual({
+      subagents: 2, loadedSubagents: 2, ownTokens: 5, delegatedTokens: 10,
+      ownComplete: true, delegatedComplete: true, state: 'ready',
+    })
+  })
+
+  it('infers history-only coverage from day buckets and keeps empty history unknown', () => {
+    const complete: SessionDailyModelRollup = {
+      sessionId: 'root', updatedAt: 1, cwd: '', subagent: false, parentSessionId: '',
+      calls: 1, hasModelDetail: true,
+      days: { '2026-12-12': { calls: 1, input: 10, output: 2, cacheRead: 0, cacheWrite: 0,
+        missingCacheInput: 0, total: 12, hours: new Array(24).fill(0), models: {} } },
+    }
+    const child: SessionDailyModelRollup = {
+      ...complete, sessionId: 'child', subagent: true, parentSessionId: 'root', days: {},
+    }
+    expect(deriveUsageSubagentSplit([complete, child], 'root')).toMatchObject({
+      ownTokens: 12, ownComplete: true, subagents: 1, loadedSubagents: 0,
+      delegatedTokens: null, delegatedComplete: false, state: 'partial',
+    })
+    expect(deriveUsageSubagentSplit([{ ...complete, days: {} }], 'root')).toMatchObject({
+      ownTokens: null, ownComplete: false, state: 'partial',
+    })
+  })
+
+  it('does not let a partial duplicate observation downgrade a richer Session in task totals', () => {
+    const complete: SessionDailyModelRollup = {
+      sessionId: 'child', updatedAt: 2, cwd: '', subagent: true, parentSessionId: 'root',
+      calls: 1, hasModelDetail: false, days: {}, usageObservation: { tokens: 9, complete: true },
+    }
+    const partial: SessionDailyModelRollup = {
+      ...complete, updatedAt: 3, usageObservation: { tokens: 4, complete: false },
+    }
+    const root: SessionDailyModelRollup = {
+      ...complete, sessionId: 'root', subagent: false, parentSessionId: '',
+      usageObservation: { tokens: 5, complete: true },
+    }
+    expect(deriveUsageSubagentSplit([root, complete, partial], 'root')).toMatchObject({
+      delegatedTokens: 9, loadedSubagents: 1, delegatedComplete: true, state: 'ready',
+    })
+    expect(deriveUsageSubagentSplit([root, partial, complete], 'root')).toMatchObject({
+      delegatedTokens: 9, loadedSubagents: 1, delegatedComplete: true, state: 'ready',
+    })
+  })
 })

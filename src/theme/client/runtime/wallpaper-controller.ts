@@ -68,6 +68,13 @@ const VIDEO_RETRY_DELAY_MS = 240
 const VIDEO_LOAD_TIMEOUT_MS = 6500
 const VIDEO_PALETTE_RESAMPLE_DELAYS_MS = [120, 280, 520] as const
 
+type WallpaperRenderMode = 'idle' | 'http' | 'builtin' | 'blob-fallback' | 'live-scene' | 'fallback-builtin'
+
+type WallpaperVideoElement = HTMLVideoElement & {
+  __agRvfcHandle?: number
+  cancelVideoFrameCallback?: (handle: number) => void
+}
+
 function readImageCompanions(response: Response, doc: Document): WallpaperImageCompanions | undefined {
   const metadata = response.headers.get('x-prism-wallpaper-companions') ?? ''
   const match = /^(recent-[a-f0-9]{24}):(fg,depth|fg|depth)$/.exec(metadata)
@@ -115,10 +122,13 @@ export class WallpaperController {
   private videoPlayBlocked = false
   private videoPlayPending = false
   private videoRecovery: { watch(): void; pause(): void; dispose(): void } | undefined
+  private videoMuteGuard: { video: HTMLVideoElement; onVolumeChange: () => void } | undefined
   private imageEl: HTMLImageElement | null = null
   private imageCompanions: WallpaperImageCompanions | undefined
   private mediaReveal: { stage: HTMLElement; media: HTMLImageElement | HTMLVideoElement; timer: number } | undefined
   private objectUrl: string | null = null
+  private renderMode: WallpaperRenderMode = 'idle'
+  private lastError = ''
   private readonly observeDom: PrismDomSubscribe
   private observation: PrismDomSubscription | null = null
   private renderToken = 0
@@ -228,6 +238,27 @@ export class WallpaperController {
     this.configure(config)
   }
 
+  /** Current render/error snapshot without changing wallpaper configuration. */
+  getDebugState(): {
+    enabled: boolean
+    source: 'local' | 'builtin'
+    mediaKind: 'image' | 'video'
+    mediaPath: string
+    renderMode: WallpaperRenderMode
+    lastError: string
+    mediaFallback: string
+  } {
+    return {
+      enabled: this.enabled,
+      source: this.optics.source,
+      mediaKind: this.mediaKind,
+      mediaPath: this.mediaPath,
+      renderMode: this.renderMode,
+      lastError: this.lastError,
+      mediaFallback: this.rootEl?.getAttribute('data-prism-wallpaper-media-fallback') ?? '',
+    }
+  }
+
   /**
    * Apply wallpaper settings and render or tear down the wallpaper backdrop.
    * @param config - Partial configuration update.
@@ -306,7 +337,7 @@ export class WallpaperController {
   private syncPresentation(): void {
     const root = this.rootEl
     if (!root) return
-    const fallback = root.getAttribute('data-prism-wallpaper-media-fallback') === 'video-stream-blocked'
+    const fallback = root.hasAttribute('data-prism-wallpaper-media-fallback')
     const optics = fallback ? { ...this.optics, source: 'builtin' as const } : this.optics
     const mediaKey = computeWallpaperMediaKey({
       ...this.optics, mediaPath: this.mediaPath, steamSceneId: this.steamSceneId, steamArtworkId: this.steamArtworkId,
@@ -345,6 +376,7 @@ export class WallpaperController {
     this.bootRequest = request
     try {
       const state = await callPrismApi<Partial<WallpaperOptics> & {
+        ok?: boolean
         enabled?: boolean
         mediaPath?: string
         mediaType?: 'image' | 'video' | ''
@@ -368,6 +400,11 @@ export class WallpaperController {
         doc: this.doc,
       })
       if (request.signal.aborted || this.bootRequest !== request) return
+      if (state.ok === false) {
+        this.setLastError('bridge-offline')
+        return
+      }
+      if (this.lastError === 'bridge-offline') this.setLastError('')
       if (state.enabled && (state.source === 'builtin' || state.mediaPath)) {
         const nextKind = state.mediaKind ?? (state.mediaType === 'video' ? 'video' : state.mediaType === 'image' ? 'image' : undefined)
         const cfg: Partial<WallpaperControllerConfig> = {
@@ -389,9 +426,11 @@ export class WallpaperController {
         if (state.fit === 'cover' || state.fit === 'contain') cfg.fit = state.fit
         if (typeof state.pauseOnBlur === 'boolean') cfg.pauseOnBlur = state.pauseOnBlur
         this.configure(cfg)
+      } else if (state.enabled === false && this.enabled) {
+        this.configure({ enabled: false })
       }
     } catch {
-      /* fail quietly if gateway is unavailable */
+      if (!request.signal.aborted && this.bootRequest === request) this.setLastError('bridge-offline')
     } finally {
       if (this.bootRequest === request) this.bootRequest = null
     }
@@ -443,7 +482,10 @@ export class WallpaperController {
     this.sceneRestoreRequest = undefined
     this.renderToken += 1
     this.releaseMediaElements()
+    this.setRenderMode('idle')
+    this.setLastError('')
     if (this.rootEl) {
+      this.rootEl.removeAttribute('data-prism-wallpaper-media-fallback')
       this.rootEl.remove()
       this.rootEl = null
     }
@@ -487,6 +529,7 @@ export class WallpaperController {
 
     const root = this.ensureRoot()
     root.removeAttribute('data-prism-wallpaper-media-fallback')
+    if (this.lastError === 'image-decode-failed' || this.lastError === 'video-stream-blocked') this.setLastError('')
     root.style.setProperty('--ag-wp-opacity', String(this.opacity))
     root.style.setProperty('--ag-wp-blur', `${this.blurPx}px`)
     root.style.setProperty('--ag-wp-dim', String(this.dimOpacity))
@@ -501,6 +544,8 @@ export class WallpaperController {
 
     if (this.optics.source === 'builtin') {
       this.releaseMediaElements()
+      this.setRenderMode('builtin')
+      this.setLastError('')
       this.optical.mountBuiltin(root)
       this.syncPresentation()
       if (isPrismMotionSuspended(this.doc)) this.pauseVideo()
@@ -549,6 +594,44 @@ export class WallpaperController {
       .finally(() => { if (this.sceneRestoreRequest === request) this.sceneRestoreRequest = undefined })
   }
 
+  private async readBoundedImageBlob(response: Response, signal: AbortSignal): Promise<Blob | undefined> {
+    const body = response.body
+    if (body && typeof body.getReader === 'function') {
+      const reader = body.getReader()
+      const chunks: Uint8Array<ArrayBuffer>[] = []
+      let total = 0
+      let complete = false
+      try {
+        while (true) {
+          if (signal.aborted) return undefined
+          const next = await reader.read()
+          if (signal.aborted) return undefined
+          if (next.done) {
+            complete = true
+            break
+          }
+          if (!next.value) continue
+          total += next.value.byteLength
+          if (total > MAX_BLOB_FALLBACK_BYTES) return undefined
+          const chunk = new Uint8Array(next.value.byteLength)
+          chunk.set(next.value)
+          chunks.push(chunk)
+        }
+        const type = response.headers.get('content-type') ?? ''
+        return type ? new Blob(chunks, { type }) : new Blob(chunks)
+      } catch {
+        return undefined
+      } finally {
+        if (!complete) {
+          try { await reader.cancel() } catch { /* The stream may already be closed. */ }
+        }
+        try { reader.releaseLock() } catch { /* A partially implemented reader may not support releaseLock. */ }
+      }
+    }
+    const blob = await response.blob()
+    return !signal.aborted && blob.size <= MAX_BLOB_FALLBACK_BYTES ? blob : undefined
+  }
+
   private async resolveWithSmallBlobFallback(streamUrl: string, signal: AbortSignal): Promise<{ src: string; companions?: WallpaperImageCompanions | undefined }> {
     try {
       const response = await fetch(streamUrl, { credentials: 'same-origin', signal })
@@ -556,12 +639,12 @@ export class WallpaperController {
       const companions = readImageCompanions(response, this.doc)
       const contentLenHeader = response.headers.get('content-length')
       const declaredLen = contentLenHeader ? Number.parseInt(contentLenHeader, 10) : 0
-      if (declaredLen > MAX_BLOB_FALLBACK_BYTES) {
+      if (signal.aborted || declaredLen > MAX_BLOB_FALLBACK_BYTES) {
         void response.body?.cancel().catch(() => {})
         return { src: streamUrl, companions }
       }
-      const blob = await response.blob()
-      if (signal.aborted || blob.size > MAX_BLOB_FALLBACK_BYTES) {
+      const blob = await this.readBoundedImageBlob(response, signal)
+      if (!blob || signal.aborted || blob.size > MAX_BLOB_FALLBACK_BYTES) {
         return { src: streamUrl, companions }
       }
       return { src: URL.createObjectURL(blob), companions }
@@ -571,10 +654,14 @@ export class WallpaperController {
   }
 
   private ensureRoot(): HTMLDivElement {
-    if (this.rootEl) return this.rootEl
+    if (this.rootEl) {
+      this.syncRootStatus(this.rootEl)
+      return this.rootEl
+    }
     const existing = this.doc.getElementById('ag-prism-wallpaper-root')
     if (existing instanceof HTMLDivElement) {
       this.rootEl = existing
+      this.syncRootStatus(existing)
       return existing
     }
     const root = this.doc.createElement('div')
@@ -585,6 +672,7 @@ export class WallpaperController {
     const surface = this.doc.querySelector('[data-prism-conversation-surface]') ?? this.doc.body
     surface.prepend(root)
     this.rootEl = root
+    this.syncRootStatus(root)
     return root
   }
 
@@ -602,7 +690,7 @@ export class WallpaperController {
       this.finishMediaReveal(img)
     }
     const reportFailure = () => {
-      if (ownsImage()) root.setAttribute('data-prism-wallpaper-media-fallback', 'image-decode-failed')
+      if (ownsImage()) this.activateBuiltinFallback(root, 'image-decode-failed')
     }
     img.onerror = () => {
       if (!ownsImage()) return
@@ -625,6 +713,8 @@ export class WallpaperController {
     this.imageEl = img
     this.imageRenderToken = this.renderToken
     this.imageCompanions = companions
+    this.setRenderMode('http')
+    this.setLastError('')
     this.armMediaReveal(stage, img, IMAGE_REVEAL_WAIT_MS)
     img.src = src
     this.syncPresentation()
@@ -658,6 +748,8 @@ export class WallpaperController {
       },
     })
     if (!this.liveRenderer) return false
+    this.setRenderMode('live-scene')
+    this.setLastError('')
     this.syncPresentation()
     this.onFocusOrVisible()
     this.liveRenderer.start()
@@ -686,6 +778,8 @@ export class WallpaperController {
       const url = URL.createObjectURL(new Blob([decoded], { type: result.mimeType }))
       this.revokeObjectUrl()
       this.objectUrl = url
+      this.setRenderMode('blob-fallback')
+      this.setLastError('')
       image.setAttribute('data-render-mode', 'blob-fallback')
       image.src = url
       return true
@@ -700,14 +794,18 @@ export class WallpaperController {
     this.releaseMediaElements()
     const video = this.doc.createElement('video')
     video.className = 'ag-prism-wallpaper-media ag-prism-wp-media'
-    video.muted = true
+    this.lockVideoMuted(video)
+    const onVolumeChange = () => {
+      if (!video.muted || !video.defaultMuted || video.volume !== 0) this.lockVideoMuted(video)
+    }
+    video.addEventListener('volumechange', onVolumeChange)
+    this.videoMuteGuard = { video, onVolumeChange }
     video.loop = true
     video.playsInline = true
     // Playback is admitted by the same policy as live scenes; an autoplay
     // attribute would start a decoder before that policy has been consulted.
     video.autoplay = false
     video.preload = 'metadata'
-    video.defaultMuted = true
     video.onplay = () => { this.onFocusOrVisible(); this.syncPresentation(); this.videoRecovery?.watch() }
     video.onpause = () => this.syncPresentation()
     video.style.objectFit = this.fit
@@ -723,6 +821,8 @@ export class WallpaperController {
     root.replaceChildren(stage, scrim)
     this.videoEl = video
     this.videoRecovery = this.watchVideoLoad(root, video, streamPath, token)
+    this.setRenderMode('http')
+    this.setLastError('')
     this.armMediaReveal(stage, video, VIDEO_REVEAL_WAIT_MS)
     video.src = buildPrismApiUrl(streamPath, true, this.doc)
     this.syncPresentation()
@@ -749,11 +849,7 @@ export class WallpaperController {
       retryTimer = undefined
     }
     const fallback = () => {
-      this.releaseMediaElements()
-      root.setAttribute('data-prism-wallpaper-media-fallback', 'video-stream-blocked')
-      this.optical.mountBuiltin(root)
-      this.syncPresentation()
-      this.onFocusOrVisible()
+      this.activateBuiltinFallback(root, 'video-stream-blocked')
     }
     const failed = () => {
       if (!ownsVideo() || retryTimer !== undefined) return
@@ -861,10 +957,57 @@ export class WallpaperController {
     const html = this.doc.documentElement
     if (hole) {
       html.setAttribute('data-ag-prism-wallpaper-hole', 'true')
+      if (this.rootEl) this.rootEl.hidden = true
       this.releasePeek(false)
     } else {
       html.removeAttribute('data-ag-prism-wallpaper-hole')
+      if (this.rootEl) this.rootEl.hidden = false
     }
+  }
+
+  private setRenderMode(mode: WallpaperRenderMode): void {
+    this.renderMode = mode
+    this.rootEl?.setAttribute('data-prism-wallpaper-render-mode', mode)
+  }
+
+  private setLastError(code: string): void {
+    this.lastError = code
+    if (!this.rootEl) return
+    if (code) this.rootEl.setAttribute('data-prism-wallpaper-error', code)
+    else this.rootEl.removeAttribute('data-prism-wallpaper-error')
+  }
+
+  private syncRootStatus(root: HTMLDivElement): void {
+    root.setAttribute('data-prism-wallpaper-render-mode', this.renderMode)
+    if (this.lastError) root.setAttribute('data-prism-wallpaper-error', this.lastError)
+    else root.removeAttribute('data-prism-wallpaper-error')
+  }
+
+  private activateBuiltinFallback(root: HTMLDivElement, reason: 'image-decode-failed' | 'video-stream-blocked'): void {
+    this.releaseMediaElements()
+    this.setRenderMode('fallback-builtin')
+    this.setLastError(reason)
+    root.setAttribute('data-prism-wallpaper-media-fallback', reason)
+    this.optical.mountBuiltin(root)
+    this.syncPresentation()
+    this.onFocusOrVisible()
+  }
+
+  private lockVideoMuted(video: HTMLVideoElement): void {
+    try {
+      video.muted = true
+      video.defaultMuted = true
+      video.volume = 0
+    } catch {
+      /* Detached or partially implemented media elements must not break rendering. */
+    }
+  }
+
+  private detachVideoMuteGuard(video?: HTMLVideoElement): void {
+    const guard = this.videoMuteGuard
+    if (!guard || video && guard.video !== video) return
+    guard.video.removeEventListener('volumechange', guard.onVolumeChange)
+    this.videoMuteGuard = undefined
   }
 
   private releaseMediaElements(): void {
@@ -879,16 +1022,27 @@ export class WallpaperController {
     this.videoRecovery = undefined
     this.optical.release()
     if (this.videoEl) {
-      this.videoEl.onplay = this.videoEl.onpause = null
-      this.videoEl.pause()
-      this.videoEl.removeAttribute('src')
+      const video = this.videoEl
+      this.lockVideoMuted(video)
+      video.onplay = video.onpause = null
+      const callbackVideo = video as WallpaperVideoElement
+      if (callbackVideo.__agRvfcHandle && typeof callbackVideo.cancelVideoFrameCallback === 'function') {
+        try { callbackVideo.cancelVideoFrameCallback(callbackVideo.__agRvfcHandle) } catch { /* The callback may already be finished. */ }
+      }
+      callbackVideo.__agRvfcHandle = 0
+      video.pause()
+      video.removeAttribute('src')
       try {
-        this.videoEl.load()
+        video.load()
       } catch {
         /* jsdom does not implement HTMLMediaElement.load */
       }
-      this.videoEl.remove()
+      this.lockVideoMuted(video)
+      this.detachVideoMuteGuard(video)
+      video.remove()
       this.videoEl = null
+    } else {
+      this.detachVideoMuteGuard()
     }
     if (this.imageEl) {
       this.imageEl.onload = this.imageEl.onerror = null

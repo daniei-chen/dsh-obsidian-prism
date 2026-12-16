@@ -66,6 +66,9 @@ export interface ParsedUnifiedDiffResult {
   readonly deletions: number
   readonly truncated: boolean
   readonly focusedByHint: boolean
+  readonly focusHunk: number
+  readonly cumulativeDiff: boolean
+  readonly totalLines: number
   readonly lines: InlineDiffLine[]
 }
 
@@ -83,6 +86,9 @@ export type InlineDiffResponse =
     deletions: number
     truncated: boolean
     focused?: boolean
+    cumulativeDiff?: true
+    focusHunk?: number
+    totalLines?: number
     lines: InlineDiffLine[]
   }
   | {
@@ -100,7 +106,7 @@ export interface ReadSafeInlineDiffOptions {
   revParseTimeoutMs?: number
   diffTimeoutMs?: number
   gitMaxBuffer?: number
-  hints?: { additions?: number; deletions?: number } | null
+  hints?: { additions?: number; deletions?: number; isCreated?: boolean } | null
   noCache?: boolean
   /** Test hook to simulate semaphore saturation or custom git execution. */
   execGit?: (args: readonly string[], opts: { timeoutMs: number; maxBuffer: number }) => Promise<GitExecResult>
@@ -580,6 +586,9 @@ function makeBlockedDiffParseResult(): ParsedUnifiedDiffResult {
     deletions: 0,
     truncated: false,
     focusedByHint: false,
+    focusHunk: -1,
+    cumulativeDiff: false,
+    totalLines: 0,
     lines: [],
   }
 }
@@ -596,7 +605,7 @@ export function parseInlineUnifiedDiff(
   options?: {
     maxLines?: number
     maxLineChars?: number
-    hints?: { additions?: number; deletions?: number } | null
+    hints?: { additions?: number; deletions?: number; isCreated?: boolean } | null
   },
 ): ParsedUnifiedDiffResult {
   const maxLines = options?.maxLines ?? INLINE_DIFF_MAX_DIFF_LINES
@@ -739,7 +748,18 @@ export function parseInlineUnifiedDiff(
   }
 
   if (isBinary) {
-    return { blocked: false, isBinary: true, additions: 0, deletions: 0, truncated: false, focusedByHint: false, lines: [] }
+    return {
+      blocked: false,
+      isBinary: true,
+      additions: 0,
+      deletions: 0,
+      truncated: false,
+      focusedByHint: false,
+      focusHunk: -1,
+      cumulativeDiff: false,
+      totalLines: 0,
+      lines: [],
+    }
   }
 
   let totalRowCount = 0
@@ -747,9 +767,17 @@ export function parseInlineUnifiedDiff(
 
   const hintAdd = Math.max(0, Number(hints?.additions) || 0)
   const hintDel = Math.max(0, Number(hints?.deletions) || 0)
-  const useHintFocus = totalRowCount > maxLines && hunks.length > 1 && (hintDel > 0 || hintAdd > 0)
+  const hasHints = hintDel > 0 || hintAdd > 0
+  const diffTotal = additions + deletions
+  const hintTotal = hintAdd + hintDel
+  const hasExactStepHunk = hasHints
+    && hunks.length > 1
+    && diffTotal > hintTotal
+    && hunks.some(h => h.adds === hintAdd && h.dels === hintDel)
+  const cumulativeDiff = (hasHints && diffTotal > hintTotal * 2 && diffTotal - hintTotal >= 6) || hasExactStepHunk
+  const needHintScore = hunks.length > 1 && hasHints && (totalRowCount > maxLines || cumulativeDiff)
 
-  if (!useHintFocus) {
+  if (!needHintScore) {
     const lines: InlineDiffLine[] = []
     for (let i = 0; i < hunks.length && lines.length < maxLines; i += 1) {
       const hunk = hunks[i]
@@ -768,6 +796,9 @@ export function parseInlineUnifiedDiff(
       deletions,
       truncated: totalRowCount > maxLines,
       focusedByHint: false,
+      focusHunk: -1,
+      cumulativeDiff,
+      totalLines: totalRowCount,
       lines,
     }
   }
@@ -780,11 +811,41 @@ export function parseInlineUnifiedDiff(
     } else if (hintAdd > 0 && h.adds > 0 && h.dels === 0) {
       score += 4000
     }
+    if (h.adds === hintAdd && h.dels === hintDel) score += 2000
     score -= Math.abs(h.adds - hintAdd) * 4 + Math.abs(h.dels - hintDel) * 6
     score -= h.idx * 0.5
     return { h, score }
   })
   scored.sort((a, b) => b.score - a.score)
+  /* v8 ignore next -- needHintScore guarantees at least two hunks */
+  const best = scored[0]?.h
+
+  if (totalRowCount <= maxLines) {
+    const lines: InlineDiffLine[] = []
+    for (let i = 0; i < hunks.length && lines.length < maxLines; i += 1) {
+      const hunk = hunks[i]
+      /* v8 ignore next -- index within hunks.length */
+      if (hunk === undefined) continue
+      for (let j = 0; j < hunk.rows.length && lines.length < maxLines; j += 1) {
+        const r = hunk.rows[j]
+        /* v8 ignore next -- index within hunk.rows.length */
+        if (r !== undefined) lines.push(r)
+      }
+    }
+    const focusHunk = cumulativeDiff && best !== undefined ? best.idx : -1
+    return {
+      blocked: false,
+      isBinary: false,
+      additions,
+      deletions,
+      truncated: false,
+      focusedByHint: focusHunk >= 0,
+      focusHunk,
+      cumulativeDiff,
+      totalLines: totalRowCount,
+      lines,
+    }
+  }
 
   const firstDelHunkIdx = hintDel > 0 ? hunks.findIndex(x => x.dels > 0) : -1
   const picked: Array<{ idx: number; slice: InlineDiffLine[] }> = []
@@ -816,13 +877,18 @@ export function parseInlineUnifiedDiff(
     }
   }
   const skippedLeading = picked[0] !== undefined && picked[0].idx > 0
+  const bestOutIdx = best === undefined ? -1 : picked.findIndex(item => item.idx === best.idx)
+  const focusHunk = (cumulativeDiff || skippedLeading) && bestOutIdx >= 0 ? bestOutIdx : -1
   return {
     blocked: false,
     isBinary: false,
     additions,
     deletions,
     truncated: totalRowCount > lines.length,
-    focusedByHint: skippedLeading || (hintDel > 0 && lines.some(r => r.kind === 'del')),
+    focusedByHint: skippedLeading || focusHunk >= 0 || (hintDel > 0 && lines.some(r => r.kind === 'del')),
+    focusHunk,
+    cumulativeDiff,
+    totalLines: totalRowCount,
     lines,
   }
 }
@@ -879,6 +945,7 @@ function projectInlineDiffEntry(
     maxLineChars: number
     hintAdd: number
     hintDel: number
+    hintIsCreated: boolean
   },
 ): InlineDiffResponse {
   if (!rawEntry.ok) {
@@ -892,6 +959,7 @@ function projectInlineDiffEntry(
       additions: 0,
       deletions: 0,
       truncated: false,
+      totalLines: 0,
       lines: [],
     }
   }
@@ -913,11 +981,12 @@ function projectInlineDiffEntry(
         additions: 0,
         deletions: 0,
         truncated: false,
+        totalLines: 0,
         lines: [],
       }
     }
     /* v8 ignore stop */
-    return {
+    const projected: Extract<InlineDiffResponse, { ok: true }> = {
       ok: true,
       mode: 'git-diff',
       source: rawEntry.source,
@@ -926,8 +995,12 @@ function projectInlineDiffEntry(
       deletions: parsed.deletions,
       truncated: parsed.truncated || rawEntry.bufferTruncated,
       focused: parsed.focusedByHint,
+      totalLines: parsed.totalLines,
       lines: parsed.lines,
     }
+    if (parsed.cumulativeDiff) projected.cumulativeDiff = true
+    if (Number.isInteger(parsed.focusHunk) && parsed.focusHunk >= 0) projected.focusHunk = parsed.focusHunk
+    return projected
   }
   const textLines = rawEntry.rawText.length > 0 ? rawEntry.rawText.split('\n') : []
   if (!rawEntry.byteTruncated && textLines.length > 0 && textLines[textLines.length - 1] === '') {
@@ -935,7 +1008,7 @@ function projectInlineDiffEntry(
   }
   const lineTruncated = textLines.length > opts.maxSnapshotLines
   const capped = lineTruncated ? textLines.slice(0, opts.maxSnapshotLines) : textLines
-  const isNewFile = rawEntry.isUntracked || (opts.hintAdd > 0 && opts.hintDel === 0)
+  const isNewFile = rawEntry.isUntracked || opts.hintIsCreated
   const mode = isNewFile ? 'new-file' : 'snapshot'
   const kind = isNewFile ? 'add' : 'ctx'
   const sign = isNewFile ? '+' : ' '
@@ -953,6 +1026,7 @@ function projectInlineDiffEntry(
     additions: isNewFile ? lines.length : 0,
     deletions: 0,
     truncated: rawEntry.byteTruncated || lineTruncated,
+    totalLines: textLines.length,
     lines,
   }
 }
@@ -977,6 +1051,7 @@ export async function readSafeInlineDiff(
   const gitMaxBuffer = clampPositiveInt(opts.gitMaxBuffer, INLINE_DIFF_GIT_MAX_BUFFER, INLINE_DIFF_GIT_MAX_BUFFER)
   const hintAdd = Number.isFinite(Number(opts.hints?.additions)) ? Math.max(0, Math.trunc(Number(opts.hints?.additions))) : 0
   const hintDel = Number.isFinite(Number(opts.hints?.deletions)) ? Math.max(0, Math.trunc(Number(opts.hints?.deletions))) : 0
+  const hintIsCreated = opts.hints?.isCreated === true
 
   const resolved = validateRawCandidatePath(rawUri)
   if (!resolved.ok) {
@@ -1055,9 +1130,9 @@ export async function readSafeInlineDiff(
   }
 
   const skipGitSubprocess = hasUnsafeGitConfig(realGitDir, realCommonGitDir)
-  const wantCommitFallback = hintDel > 0 ? 1 : 0
-  const rawCacheKey = `${realPath}|${String(st.mtimeMs)}|${String(st.size)}|${String(gitIndexMtimeMs)}|${skipGitSubprocess ? '1' : '0'}|${String(wantCommitFallback)}|${String(maxReadBytes)}|${String(gitMaxBuffer)}`
-  const projectionOpts = { maxDiffLines, maxSnapshotLines, maxLineChars, hintAdd, hintDel }
+  const wantCommitFallback = (hintAdd > 0 || hintDel > 0) && !hintIsCreated ? 1 : 0
+  const rawCacheKey = `${realPath}|${String(st.mtimeMs)}|${String(st.size)}|${String(gitIndexMtimeMs)}|${skipGitSubprocess ? '1' : '0'}|${String(wantCommitFallback)}|${hintIsCreated ? '1' : '0'}|${String(maxReadBytes)}|${String(gitMaxBuffer)}`
+  const projectionOpts = { maxDiffLines, maxSnapshotLines, maxLineChars, hintAdd, hintDel, hintIsCreated }
 
   if (opts.noCache !== true) {
     const cachedRaw = getInlineDiffCached(rawCacheKey)

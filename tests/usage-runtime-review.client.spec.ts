@@ -6,14 +6,14 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { runInNewContext } from 'node:vm'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   aggregateUsageRollup, axisMax, buildSummaryFallbackRollup, createHomeModelColours,
   extractUsageFromEvents, formatCompactTokens, formatHomeCount, groupQuotaPace,
   homeChartTicks, homeDayKey, homeHeatGrid, mergeUsageRecordDelta, quotaForecast, quotaRemaining, quotaWindows,
-  type UsageSessionSummary,
+  type SessionDailyModelRollup, type UsageQuotaSnapshot, type UsageSessionSummary,
 } from '../src/theme/client/runtime/usage-core.ts'
-import { UsageCollector } from '../src/theme/client/runtime/usage-collector.ts'
+import { UsageCollector, type QuotaSnapshotProvider } from '../src/theme/client/runtime/usage-collector.ts'
 import { createNativeRateSource } from '../src/theme/client/runtime/native-rate-source.ts'
 
 const NOW = new Date(2026, 11, 12, 12).getTime()
@@ -185,6 +185,68 @@ describe('native collector cache and ownership review', () => {
     } } } })).toBeNull()
   })
 
+  it('rejects fractional and overflowing safe-integer summary totals while keeping known lower bounds', () => {
+    const fractional = buildSummaryFallbackRollup({ ...summary(), projections: { values: { tokenUsage: {
+      uncachedInputTokens: 1.5, outputTokens: 20, cacheReadTokens: 0, cacheWriteTokens: 0,
+    } } } })!
+    expect(fractional.usageObservation).toEqual({ tokens: 20, complete: false })
+    expect(fractional.days[DAY]).toMatchObject({ input: 0, output: 20, total: 20 })
+    expect(buildSummaryFallbackRollup({ ...summary(), projections: { values: { tokenUsage: {
+      uncachedInputTokens: Number.MAX_SAFE_INTEGER, outputTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0,
+    } } } })).toBeNull()
+  })
+
+  it('keeps collector observations strict when fractional or overflowing live summaries replace cached usage', async () => {
+    let item = summary()
+    const { collector } = collectorWith(async () => ok({ items: [item] }), async () => { throw new Error('offline history') })
+    try {
+      await collector.refresh()
+      item = { ...summary(), projections: { values: { tokenUsage: {
+        uncachedInputTokens: 1.5, outputTokens: 20, cacheReadTokens: 0, cacheWriteTokens: 0,
+      } } } }
+      await collector.refresh()
+      expect(collector.getSnapshot().records[0]?.usageObservation).toEqual({ tokens: 20, complete: false })
+      expect(aggregateUsageRollup(collector.getSnapshot().records, { nowDate: new Date(NOW) }))
+        .toMatchObject({ tokens: 110, partialSessions: 1 })
+
+      item = { ...summary(), projections: { values: { tokenUsage: {
+        uncachedInputTokens: Number.MAX_SAFE_INTEGER, outputTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0,
+      } } } }
+      await collector.refresh()
+      expect(collector.getSnapshot().records[0]?.usageObservation).toEqual({ tokens: null, complete: false })
+      expect(aggregateUsageRollup(collector.getSnapshot().records, { nowDate: new Date(NOW) }))
+        .toMatchObject({ tokens: 110, partialSessions: 1 })
+    } finally { collector.destroy() }
+  })
+
+  it('reports undated known usage separately and counts partial Sessions once per range', () => {
+    const undated: SessionDailyModelRollup = {
+      sessionId: 'undated', updatedAt: 0, cwd: '', subagent: false, parentSessionId: '',
+      calls: 0, hasModelDetail: false, days: {}, usageObservation: { tokens: 12, complete: true },
+    }
+    const zero: SessionDailyModelRollup = {
+      sessionId: 'zero', updatedAt: 0, cwd: '', subagent: false, parentSessionId: '',
+      calls: 0, hasModelDetail: false, days: {}, usageObservation: { tokens: 0, complete: true },
+    }
+    const catalogOnly: SessionDailyModelRollup = {
+      sessionId: 'child', updatedAt: 0, cwd: '', subagent: true, parentSessionId: 'undated',
+      calls: 0, hasModelDetail: false, days: {}, usageObservation: { tokens: null, complete: false },
+    }
+    const partial = baseline()
+    partial.days[DAY]!.partial = 2
+    const result = aggregateUsageRollup([undated, partial, zero, catalogOnly], { nowDate: new Date(NOW) })
+    expect(result).toMatchObject({
+      tokens: 122, mainTokens: 122, unknownTokens: 12, partialSessions: 1,
+      sessions: 2, activeDays: 1,
+    })
+
+    const olderPartial = baseline()
+    olderPartial.days = { '2026-01-01': { ...olderPartial.days[DAY]!, partial: 1 } }
+    expect(aggregateUsageRollup([olderPartial], { rangeId: '7d', nowDate: new Date(NOW) })).toMatchObject({
+      tokens: 0, partialSessions: 0,
+    })
+  })
+
   it.each([
     { outputTokens: 0 }, {}, { uncachedInputTokens: -1, outputTokens: 20, cacheReadTokens: 0, cacheWriteTokens: 0 },
     { uncachedInputTokens: Infinity, outputTokens: 20, cacheReadTokens: 0, cacheWriteTokens: 0 },
@@ -287,6 +349,119 @@ describe('native collector cache and ownership review', () => {
     } finally { collector.destroy() }
   })
 
+  it('persists and restores partial day and latest-sample coverage separately from cached quantities', async () => {
+    const partial = extractUsageFromEvents('native-session', '', NOW, [{ event: {
+      type: 'assistant/message', seq: 1, time: NOW,
+      data: {
+        turn: 1, step: 1, usage: { inputTokens: 20, outputTokens: 0 },
+        message: { source: { model: 'native-model' } },
+      },
+    } }])
+    const record = { ...partial, historySeq: 1, historyVersion: 3 as const }
+    const { collector, saved } = collectorWith(async () => ok({ items: [] }), async () => ok({}),
+      { 'native-session': record })
+    try {
+      const restored = collector.getSnapshot().records[0]!
+      expect(restored.days[DAY]?.partial).toBe(1)
+      expect(restored.lastUsage?.partial).toBe(1)
+      expect(aggregateUsageRollup([restored], { nowDate: new Date(NOW) })).toMatchObject({
+        tokens: 20, partialSessions: 1, cacheHitRate: null,
+      })
+      await collector.refresh()
+      expect(saved()['native-session'].days[DAY]).toMatchObject({ input: 20, total: 20, partial: 1 })
+      expect(saved()['native-session'].lastUsage).toMatchObject({ partial: 1 })
+    } finally { collector.destroy() }
+  })
+
+  it('rejects cached records whose declared Session identity disagrees with their map key', () => {
+    const foreign = { ...baseline(), sessionId: 'foreign-session' }
+    const { collector } = collectorWith(async () => ok({ items: [] }), async () => ok({}), {
+      'native-session': foreign,
+    })
+    try {
+      expect(collector.getSnapshot().records).toEqual([])
+      expect(collector.getSnapshot().freshness).toBe('initial')
+    } finally { collector.destroy() }
+  })
+
+  it('restores legacy cached records without sessionId under the actual map key', () => {
+    const legacy = { ...baseline() } as Record<string, unknown>
+    delete legacy.sessionId
+    const { collector } = collectorWith(async () => ok({ items: [] }), async () => ok({}), {
+      'native-session': legacy,
+    })
+    try {
+      expect(collector.getSnapshot().records[0]).toMatchObject({ sessionId: 'native-session' })
+      expect(aggregateUsageRollup(collector.getSnapshot().records).tokens).toBe(110)
+    } finally { collector.destroy() }
+  })
+
+  it('drops strings, fractions, unsafe integers and overflowing finite cache quantities', () => {
+    const record = baseline()
+    delete record.usageObservation
+    const day = record.days[DAY]!
+    day.calls = 1.5
+    day.input = '60' as never
+    day.output = Number.MAX_SAFE_INTEGER + 1
+    day.cacheRead = 1e308
+    day.cacheWrite = -1
+    day.missingCacheInput = Number.POSITIVE_INFINITY
+    day.total = 1e308
+    day.hours[0] = Number.MAX_SAFE_INTEGER + 1
+    day.models = {
+      corrupt: {
+        input: 1.5, output: Number.MAX_SAFE_INTEGER + 1, cacheRead: '40' as never, cacheWrite: -1,
+        missingCacheInput: 1e308, total: 1e308, calls: 2.5,
+      },
+      legacyOverflow: {
+        input: Number.MAX_SAFE_INTEGER, output: 0, cacheRead: Number.MAX_SAFE_INTEGER, cacheWrite: 0,
+        total: Number.MAX_SAFE_INTEGER, calls: 1,
+      },
+    }
+    const { collector } = collectorWith(async () => ok({ items: [] }), async () => ok({}), {
+      'native-session': record,
+    })
+    try {
+      const restored = collector.getSnapshot().records[0]!
+      expect(restored.days[DAY]).toMatchObject({
+        calls: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0,
+        missingCacheInput: 0, total: 0,
+      })
+      expect(restored.days[DAY]?.hours[0]).toBe(0)
+      expect(restored.days[DAY]?.hours[12]).toBe(1)
+      expect(restored.days[DAY]?.hours.every(value => Number.isSafeInteger(value) && value >= 0)).toBe(true)
+      expect(restored.days[DAY]?.models.corrupt).toEqual({
+        input: 0, output: 0, cacheRead: 0, cacheWrite: 0,
+        missingCacheInput: 0, total: 0, calls: 0,
+      })
+      expect(restored.days[DAY]?.models.legacyOverflow?.missingCacheInput).toBe(Number.MAX_SAFE_INTEGER)
+      expect(aggregateUsageRollup(collector.getSnapshot().records)).toMatchObject({
+        tokens: 0, calls: 0, cacheHitRate: null,
+      })
+    } finally { collector.destroy() }
+  })
+
+  it('drops corrupt cached latest-sample and history metadata without inventing tokens', () => {
+    const record = baseline()
+    delete record.usageObservation
+    record.historySeq = 1
+    record.historyVersion = 3
+    record.lastUsage = {
+      turn: 1, step: 1, time: NOW, model: 'native-model',
+      input: Number.MAX_SAFE_INTEGER + 1, output: 0, cacheRead: 0, cacheWrite: 0,
+      missingCacheInput: 0, partial: 0,
+    }
+    const { collector } = collectorWith(async () => ok({ items: [] }), async () => ok({}), {
+      'native-session': record,
+    })
+    try {
+      expect(collector.getSnapshot().records[0]).toMatchObject({ sessionId: 'native-session' })
+      expect(collector.getSnapshot().records[0]?.lastUsage).toBeUndefined()
+      expect(collector.getSnapshot().records[0]?.historySeq).toBeUndefined()
+      expect(collector.getSnapshot().records[0]?.historyVersion).toBeUndefined()
+    } finally { collector.destroy() }
+  })
+
   it('cancels a replaced quota provider and rejects its late snapshot', async () => {
     let finish!: (value: { updatedAt: number; groups: [] }) => void
     let signal: AbortSignal | undefined
@@ -302,6 +477,252 @@ describe('native collector cache and ownership review', () => {
       await collector.refreshQuotas()
       expect(collector.getSnapshot().quotaSnapshot?.updatedAt).toBe(2)
     } finally { collector.destroy() }
+  })
+})
+
+describe('quota freshness, retry and provider fences', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  function quotaCollector(provider: QuotaSnapshotProvider | null, getScopeKey?: () => string | undefined) {
+    return new UsageCollector({
+      getConnection: () => undefined,
+      getSessions: () => undefined,
+      getWorkspaces: () => undefined,
+      quotaProvider: provider,
+      getScopeKey,
+      storage: { getItem: () => null, setItem: () => {} },
+    })
+  }
+
+  function quotaSnapshot(updatedAt: number, remaining: number): UsageQuotaSnapshot {
+    return {
+      updatedAt,
+      groups: [{
+        id: 'native',
+        name: 'Native',
+        fiveHour: { remaining, resetAt: updatedAt + 3_600_000 },
+      }],
+    }
+  }
+
+  it('retains the last successful quota snapshot across failures and clears stale state on recovery', async () => {
+    const first = quotaSnapshot(NOW - 20_000, .35)
+    const second = quotaSnapshot(NOW, .8)
+    const steps: Array<() => Promise<UsageQuotaSnapshot>> = [
+      () => { throw new Error('initial quota offline') },
+      () => Promise.resolve(first),
+      () => Promise.reject(new Error('transient quota offline')),
+      () => Promise.resolve(second),
+    ]
+    const provider: QuotaSnapshotProvider = {
+      fetchSnapshot: vi.fn(() => steps.shift()!()),
+    }
+    const collector = quotaCollector(provider)
+    try {
+      expect(collector.getSnapshot()).toMatchObject({
+        quotaSnapshot: null, quotaFreshness: 'initial', quotaError: null, quotaLoading: false,
+      })
+
+      await collector.refreshQuotas()
+      expect(collector.getSnapshot()).toMatchObject({
+        quotaSnapshot: null, quotaFreshness: 'offline', quotaError: 'initial quota offline', quotaLoading: false,
+      })
+
+      await collector.refreshQuotas()
+      expect(collector.getSnapshot()).toMatchObject({
+        quotaSnapshot: first, quotaFreshness: 'live', quotaError: null, quotaLoading: false,
+      })
+
+      await collector.refreshQuotas()
+      const stale = collector.getSnapshot()
+      expect(stale.quotaSnapshot).toBe(first)
+      expect(stale).toMatchObject({
+        quotaFreshness: 'stale', quotaError: 'transient quota offline', quotaLoading: false,
+      })
+      expect(stale.quotaSnapshot?.updatedAt).toBe(first.updatedAt)
+
+      await collector.refreshQuotas()
+      expect(collector.getSnapshot()).toMatchObject({
+        quotaSnapshot: second, quotaFreshness: 'live', quotaError: null, quotaLoading: false,
+      })
+    } finally {
+      collector.destroy()
+    }
+  })
+
+  it('backs off non-forced retries after failure while manual refresh bypasses backoff and recovers', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(NOW)
+    const calls: number[] = []
+    const provider: QuotaSnapshotProvider = {
+      fetchSnapshot: vi.fn(async () => {
+        calls.push(Date.now())
+        if (calls.length <= 2) throw new Error(`failure-${calls.length}`)
+        return quotaSnapshot(Date.now(), .6)
+      }),
+    }
+    const collector = quotaCollector(provider)
+    try {
+      await collector.refreshQuotas()
+      expect(calls).toHaveLength(1)
+      expect(collector.getSnapshot()).toMatchObject({ quotaFreshness: 'offline', quotaError: 'failure-1' })
+
+      vi.setSystemTime(NOW + 1)
+      await collector.refreshQuotas(false)
+      expect(calls).toHaveLength(1)
+
+      await collector.refreshQuotas()
+      expect(calls).toHaveLength(2)
+      expect(collector.getSnapshot()).toMatchObject({ quotaFreshness: 'offline', quotaError: 'failure-2' })
+
+      vi.setSystemTime(NOW + 10_000)
+      await collector.refreshQuotas(false)
+      expect(calls).toHaveLength(2)
+
+      vi.setSystemTime(NOW + 10_001)
+      await collector.refreshQuotas(false)
+      expect(calls).toHaveLength(3)
+      expect(collector.getSnapshot()).toMatchObject({ quotaFreshness: 'live', quotaError: null })
+
+      await collector.refreshQuotas(false)
+      expect(calls).toHaveLength(4)
+      expect(calls).toEqual([NOW, NOW + 1, NOW + 10_001, NOW + 10_001])
+    } finally {
+      collector.destroy()
+    }
+  })
+
+  it('does not invent quota state or fetch without a real provider', async () => {
+    const collector = quotaCollector(null)
+    try {
+      await collector.refreshQuotas(false)
+      expect(collector.getSnapshot()).toMatchObject({
+        quotaSnapshot: null, quotaFreshness: 'initial', quotaError: null, quotaLoading: false,
+      })
+      collector.setEnabled(false)
+      await collector.refreshQuotas()
+      expect(collector.getSnapshot()).toMatchObject({
+        quotaSnapshot: null, quotaFreshness: 'initial', quotaError: null, quotaLoading: false,
+      })
+    } finally {
+      collector.destroy()
+    }
+  })
+
+  it('fences a late rejection from a replaced provider without disturbing the new live snapshot', async () => {
+    const late = Promise.withResolvers<UsageQuotaSnapshot>()
+    const replacement = quotaSnapshot(NOW + 5_000, .7)
+    const collector = quotaCollector({ fetchSnapshot: () => late.promise })
+    try {
+      const oldRun = collector.refreshQuotas()
+      collector.setQuotaProvider({ fetchSnapshot: async () => replacement })
+      await collector.refreshQuotas()
+      expect(collector.getSnapshot()).toMatchObject({
+        quotaSnapshot: replacement, quotaFreshness: 'live', quotaError: null, quotaLoading: false,
+      })
+
+      late.reject(new Error('retired provider failed'))
+      await oldRun
+      expect(collector.getSnapshot()).toMatchObject({
+        quotaSnapshot: replacement, quotaFreshness: 'live', quotaError: null, quotaLoading: false,
+      })
+    } finally {
+      collector.destroy()
+    }
+  })
+
+  it('fences quota responses after disable and destroy while retaining the prior snapshot', async () => {
+    const first = quotaSnapshot(NOW - 1_000, .35)
+    const second = quotaSnapshot(NOW + 1_000, .8)
+
+    const disabledLate = Promise.withResolvers<UsageQuotaSnapshot>()
+    let disabledSignal: AbortSignal | undefined
+    const disabledFetch = vi.fn()
+      .mockResolvedValueOnce(first)
+      .mockImplementationOnce((signal?: AbortSignal) => {
+        disabledSignal = signal
+        return disabledLate.promise
+      })
+    const disabled = quotaCollector({ fetchSnapshot: disabledFetch })
+    try {
+      await disabled.refreshQuotas()
+      const pending = disabled.refreshQuotas()
+      disabled.setEnabled(false)
+      expect(disabledSignal?.aborted).toBe(true)
+      expect(disabled.getSnapshot()).toMatchObject({
+        quotaSnapshot: first, quotaFreshness: 'stale', quotaLoading: false,
+      })
+      disabledLate.resolve(second)
+      await pending
+      expect(disabled.getSnapshot()).toMatchObject({
+        quotaSnapshot: first, quotaFreshness: 'stale', quotaError: null, quotaLoading: false,
+      })
+      await disabled.refreshQuotas()
+      expect(disabledFetch).toHaveBeenCalledTimes(2)
+    } finally {
+      disabled.destroy()
+    }
+
+    const destroyedLate = Promise.withResolvers<UsageQuotaSnapshot>()
+    let destroyedSignal: AbortSignal | undefined
+    const destroyedFetch = vi.fn()
+      .mockResolvedValueOnce(first)
+      .mockImplementationOnce((signal?: AbortSignal) => {
+        destroyedSignal = signal
+        return destroyedLate.promise
+      })
+    const destroyed = quotaCollector({ fetchSnapshot: destroyedFetch })
+    await destroyed.refreshQuotas()
+    const pending = destroyed.refreshQuotas()
+    destroyed.destroy()
+    expect(destroyedSignal?.aborted).toBe(true)
+    destroyedLate.resolve(second)
+    await pending
+    expect(destroyed.getSnapshot()).toMatchObject({
+      quotaSnapshot: first, quotaFreshness: 'stale', quotaError: null, quotaLoading: false,
+    })
+  })
+
+  it('fences pre-scope quota responses and clears unpublished scope state', async () => {
+    let scope = 'scope-a'
+    const lateA = Promise.withResolvers<UsageQuotaSnapshot>()
+    const lateC = Promise.withResolvers<UsageQuotaSnapshot>()
+    const snapshots = [quotaSnapshot(NOW - 1_000, .35), quotaSnapshot(NOW, .8), quotaSnapshot(NOW + 1_000, .2)]
+    const replies = [lateA.promise, Promise.resolve(snapshots[1]!), lateC.promise]
+    const signals: Array<AbortSignal | undefined> = []
+    const collector = quotaCollector({
+      fetchSnapshot: (signal?: AbortSignal) => {
+        signals.push(signal)
+        return replies.shift()!
+      },
+    }, () => scope)
+    try {
+      const oldRun = collector.refreshQuotas()
+      scope = 'scope-b'
+      await collector.refreshQuotas()
+      expect(collector.getSnapshot()).toMatchObject({
+        quotaSnapshot: snapshots[1], quotaFreshness: 'live', quotaError: null,
+      })
+      expect(signals[0]?.aborted).toBe(true)
+      lateA.resolve(snapshots[0]!)
+      await oldRun
+      expect(collector.getSnapshot()).toMatchObject({
+        quotaSnapshot: snapshots[1], quotaFreshness: 'live', quotaError: null,
+      })
+
+      scope = 'scope-c'
+      const scopedRun = collector.refreshQuotas()
+      scope = 'scope-d'
+      lateC.resolve(snapshots[2]!)
+      await scopedRun
+      expect(collector.getSnapshot()).toMatchObject({
+        quotaSnapshot: null, quotaFreshness: 'initial', quotaError: null, quotaLoading: false,
+      })
+    } finally {
+      collector.destroy()
+    }
   })
 })
 
@@ -356,6 +777,21 @@ describe('quota reset and rate window review', () => {
     expect(quotaRemaining({ disabled: true, resetAt: NOW - 1 }, NOW)).toBeNull()
     expect(quotaRemaining({ remaining: Number.NaN }, NOW)).toBeNull()
     expect(quotaForecast({ remaining: 0.2 }, '5h', NOW)).toMatchObject({ status: 'ok', resetAtMs: null })
+  })
+
+  it.each([
+    -0.001, 1.001, -1, 2, Number.NaN, Number.POSITIVE_INFINITY,
+    '', ' ', '01', '0.5x', 'true', true, [0.5], { value: 0.5 },
+  ])('rejects invalid provider quota fraction %j instead of clamping it to empty or full', value => {
+    expect(quotaRemaining({ remaining: value as never }, NOW)).toBeNull()
+    expect(quotaRemaining({ remainingFraction: value as never }, NOW)).toBeNull()
+  })
+
+  it.each([
+    [0, 0], ['0', 0], ['-0', 0], [0.25, 0.25], ['0.25', 0.25], ['5e-1', 0.5], [1, 1], ['1.0', 1],
+  ] as const)('accepts finite provider quota fraction %j', (value, expected) => {
+    expect(quotaRemaining({ remaining: value }, NOW)).toBe(expected)
+    expect(quotaRemaining({ remainingFraction: value }, NOW)).toBe(expected)
   })
 
   it('evicts cached rates when an append also advances the loaded event window', () => {

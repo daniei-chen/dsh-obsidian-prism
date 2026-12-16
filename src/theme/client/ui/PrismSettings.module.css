@@ -326,6 +326,57 @@
   width: 100%;
 }
 
+.headerCard,
+.tabs,
+.tabBody > *,
+.wbCard > *,
+.wallpaperResettableField {
+  transition: opacity 120ms ease;
+}
+
+.section[data-prism-wallpaper-gesture] > .settingsContent > :not(.tabPanel),
+.section[data-prism-wallpaper-gesture] > .settingsContent > .tabPanel > .tabBody > :not([data-prism-wallpaper-card]),
+.section[data-prism-wallpaper-gesture] [data-prism-wallpaper-card] > :not(.wbGrid),
+.section[data-prism-wallpaper-gesture] .wbGrid > .wallpaperResettableField:not([data-prism-ghost-anchor]) {
+  opacity: 0.12;
+}
+
+.section[data-prism-wallpaper-gesture] .wbGrid > .wallpaperResettableField[data-prism-ghost-anchor] {
+  position: relative;
+  z-index: 2;
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-2);
+  outline: 4px solid var(--dsw-alias-bg-layer-2);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--dsw-alias-brand-primary) 46%, var(--dsw-alias-border-l2)),
+    0 8px 20px -12px color-mix(in srgb, var(--dsw-alias-brand-primary) 52%, transparent);
+}
+
+:global(html[data-ag-cs-motion="off"]) .headerCard,
+:global(html[data-ag-cs-motion="off"]) .tabs,
+:global(html[data-ag-cs-motion="off"]) .tabBody > *,
+:global(html[data-ag-cs-motion="off"]) .wbCard > *,
+:global(html[data-ag-cs-motion="off"]) .wallpaperResettableField {
+  transition: none;
+}
+
+:global(html[data-ag-cs-perf-mode="performance"]) .headerCard,
+:global(html[data-ag-cs-perf-mode="performance"]) .tabs,
+:global(html[data-ag-cs-perf-mode="performance"]) .tabBody > *,
+:global(html[data-ag-cs-perf-mode="performance"]) .wbCard > *,
+:global(html[data-ag-cs-perf-mode="performance"]) .wallpaperResettableField {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .headerCard,
+  .tabs,
+  .tabBody > *,
+  .wbCard > *,
+  .wallpaperResettableField {
+    transition: none;
+  }
+}
+
 .wallpaperPresetRow { align-items: flex-start; }
 .wallpaperPresetGroup { flex: 0 1 auto; justify-content: flex-start; }
 .wallpaperPresetGroup .segBtn { flex: 0 1 auto; white-space: nowrap; }

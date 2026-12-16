@@ -7,7 +7,7 @@
  * - Optional Studio placeholder with native composer sizing and responsive behavior
  * - Sidebar nav fold (`More (N)` / `Less`) & active session glide pill
  * - Sticky code headers + manual Fold/Expand button on blocks >= 48 lines (never auto-truncates)
- * - Right-rail conversation Outline popover + search + Fold Steps + `Alt+ArrowUp/Down` + 720ms sonar
+ * - Right-rail conversation Outline popover + search + frame-batched Fold Steps + `Alt+ArrowUp/Down` + 720ms sonar
  * - Inertial smooth Scroll-to-Bottom with immediate wheel/pointer/touch/key interrupt
  * - Middle-button hold-drag / click-cruise within live native message scrollports
  * - 1200ms window-blur debounce (`data-ag-cs-win-blur="1"`)
@@ -41,9 +41,24 @@ const getDefaultDoc = (): Document | undefined => (typeof document === 'undefine
 /* v8 ignore next -- SSR default window guard */
 const getDefaultWin = (): Window | undefined => (typeof window === 'undefined' ? undefined : window)
 
+const HISTORICAL_STEP_SELECTOR = '[data-variant="think"] [data-disclosure-row], button[data-turn-process]'
+const HISTORICAL_STEP_EXCLUSION = '[hidden],[inert],[aria-hidden="true"],'
+  + '[data-turn-process-hidden="true"],[contenteditable]:not([contenteditable="false"]),[data-composer-card],'
+  + '[data-content-phase]:not([data-content-phase="active"]),[data-phase]:not([data-phase="active"]),'
+  + '.monaco-editor,.cm-editor,.ace_editor,.xterm'
+const FOLD_BATCH_SIZE = 2
+const FOLD_SYNC_LIMIT = 4
+const SONAR_DURATION_MS = 720
+const OUTLINE_TRIGGER_SELECTOR = '.ag-cs-nav-outline-trigger'
+const OUTLINE_POPOVER_SELECTOR = '.ag-cs-nav-outline-popover'
+const OUTLINE_ITEM_SELECTOR = 'button.ag-cs-nav-outline-item'
+const OUTLINE_OWNED_SELECTOR = `${OUTLINE_TRIGGER_SELECTOR},${OUTLINE_POPOVER_SELECTOR}`
+
 interface OutlineTarget {
   turn: HTMLElement
   index: number
+  turnNumber: number
+  key: string
   button: HTMLButtonElement
 }
 
@@ -61,6 +76,206 @@ interface ReadingOrigin {
   sessionId: string | null
   href: string | undefined
 }
+
+interface FoldFrameHost {
+  request: (callback: FrameRequestCallback) => number
+  cancel: (id: number) => void
+}
+
+interface ActiveHistoricalFold {
+  scope: Document | HTMLElement
+  doc: Document
+  content: Element | null
+  sessionId: string | null
+  targets: HTMLElement[]
+  cursor: number
+  frames: FoldFrameHost
+  token: number
+}
+
+function historicalFoldFrameHost(win: Window | undefined): FoldFrameHost | null {
+  const winRequest = win?.requestAnimationFrame
+  const winCancel = win?.cancelAnimationFrame
+  const request = typeof winRequest === 'function'
+    ? (callback: FrameRequestCallback): number => winRequest.call(win, callback)
+    : typeof requestAnimationFrame === 'function'
+      ? (callback: FrameRequestCallback): number => requestAnimationFrame(callback)
+      : null
+  if (request === null) return null
+  const cancel = typeof winCancel === 'function'
+    ? (id: number): void => { winCancel.call(win, id) }
+    : typeof cancelAnimationFrame === 'function'
+      ? (id: number): void => { cancelAnimationFrame(id) }
+      : (): void => {}
+  return { request, cancel }
+}
+
+function isHistoricalFoldOpen(trigger: HTMLElement, row: HTMLElement): boolean {
+  const triggerExpanded = trigger.getAttribute('aria-expanded')
+  if (triggerExpanded !== null) return triggerExpanded === 'true'
+  const rowExpanded = row === trigger ? null : row.getAttribute('aria-expanded')
+  if (rowExpanded !== null) return rowExpanded === 'true'
+  const ownOpen = trigger === row
+    ? row.getAttribute('data-open')
+    : trigger.getAttribute('data-open') ?? row.getAttribute('data-open')
+  if (ownOpen !== null) return ownOpen === 'true'
+  const openOwner = row.closest('[data-open="true"]')
+  if (openOwner === null) return false
+  const thinkRoot = row.closest('[data-variant="think"]')
+  return thinkRoot === null || thinkRoot.contains(openOwner)
+}
+
+function historicalFoldClickable(row: HTMLElement): HTMLElement {
+  if (row.matches('button') || row.getAttribute('data-expandable') === 'true'
+    || row.getAttribute('role') === 'button') return row
+  return row.querySelector<HTMLElement>('button') ?? row
+}
+
+function collectHistoricalStepTargets(scope: Document | HTMLElement): HTMLElement[] {
+  const targets: HTMLElement[] = []
+  const seen = new Set<HTMLElement>()
+  for (const row of scope.querySelectorAll<HTMLElement>(HISTORICAL_STEP_SELECTOR)) {
+    if (row.closest(HISTORICAL_STEP_EXCLUSION) !== null) continue
+    const clickable = historicalFoldClickable(row)
+    if (clickable.closest(HISTORICAL_STEP_EXCLUSION) !== null) continue
+    if (!isHistoricalFoldOpen(clickable, row) || seen.has(clickable)) continue
+    seen.add(clickable)
+    targets.push(clickable)
+  }
+  const latestUser = [...scope.querySelectorAll('[data-user-message]')].at(-1)
+  // Keep all disclosures in the latest reply, rather than only its final trigger.
+  // With no turn identity available retain the historical single-trigger fallback.
+  return latestUser
+    ? targets.filter(target => (latestUser.compareDocumentPosition(target) & 4) === 0)
+    : targets.slice(0, -1)
+}
+
+function isHistoricalTargetFoldable(target: HTMLElement, scope: Document | HTMLElement): boolean {
+  const doc = scope.nodeType === 9 ? scope as Document : scope.ownerDocument
+  if (!target.isConnected || target.ownerDocument !== doc || target.closest(HISTORICAL_STEP_EXCLUSION) !== null) {
+    return false
+  }
+  if (scope.nodeType === 1 && !(scope as HTMLElement).contains(target)) return false
+  if (target.matches('button[data-turn-process]')) return isHistoricalFoldOpen(target, target)
+  const row = target.matches('[data-disclosure-row]')
+    ? target
+    : target.closest<HTMLElement>('[data-disclosure-row]')
+  return row !== null && row.closest('[data-variant="think"]') !== null && isHistoricalFoldOpen(target, row)
+}
+
+class HistoricalStepFolder {
+  private rafId: number | null = null
+  private active: ActiveHistoricalFold | null = null
+  private disposed = false
+  private generation = 0
+
+  constructor(
+    private readonly win?: Window,
+    private readonly isActive: () => boolean = () => true,
+  ) {}
+
+  fold(scope: Document | HTMLElement): number {
+    this.cancel()
+    if (this.disposed || !this.isActive()) return 0
+    const targets = collectHistoricalStepTargets(scope)
+    const total = targets.length
+    if (total === 0) return 0
+    const doc = scope.nodeType === 9 ? scope as Document : scope.ownerDocument
+    if (doc === null) return 0
+    const frames = historicalFoldFrameHost(this.win ?? doc.defaultView ?? getDefaultWin())
+    if (total <= FOLD_SYNC_LIMIT || frames === null) {
+      for (let start = 0; start < total; start += FOLD_BATCH_SIZE) {
+        this.clickPair(targets, start, scope)
+      }
+      return total
+    }
+    const content = (scope.nodeType === 1
+      ? (scope as HTMLElement).closest('[data-conversation-content]')
+      : null) ?? targets[0]?.closest('[data-conversation-content]') ?? null
+    const run: ActiveHistoricalFold = {
+      scope,
+      doc,
+      content,
+      sessionId: content?.getAttribute('data-conversation-session') ?? null,
+      targets,
+      cursor: FOLD_BATCH_SIZE,
+      frames,
+      token: this.generation,
+    }
+    this.active = run
+    this.clickPair(targets, 0, scope)
+    if (!this.isRunCurrent(run)) {
+      this.cancel()
+      return total
+    }
+    this.rafId = frames.request(() => this.step(run.token))
+    return total
+  }
+
+  cancel(): void {
+    this.generation += 1
+    if (this.rafId !== null) {
+      this.active?.frames.cancel(this.rafId)
+      this.rafId = null
+    }
+    this.active = null
+  }
+
+  dispose(): void {
+    this.disposed = true
+    this.cancel()
+  }
+
+  private step(token: number): void {
+    this.rafId = null
+    const run = this.active
+    if (run === null || run.token !== token) return
+    if (this.disposed || !this.isActive() || !this.isRunCurrent(run)) {
+      this.active = null
+      return
+    }
+    this.clickPair(run.targets, run.cursor, run.scope)
+    run.cursor += FOLD_BATCH_SIZE
+    if (!this.isRunCurrent(run)) {
+      this.active = null
+      return
+    }
+    if (run.cursor < run.targets.length) {
+      this.rafId = run.frames.request(() => this.step(token))
+    } else {
+      this.active = null
+    }
+  }
+
+  private clickPair(targets: HTMLElement[], start: number, scope: Document | HTMLElement): void {
+    const end = Math.min(targets.length, start + FOLD_BATCH_SIZE)
+    for (let index = start; index < end; index += 1) {
+      const target = targets[index]
+      if (this.disposed || !this.isActive()) return
+      if (target === undefined || !isHistoricalTargetFoldable(target, scope)) continue
+      try {
+        target.click()
+      } catch {
+        // Native controls own activation; a failing row must not block later historical rows.
+      }
+    }
+  }
+
+  private isRunCurrent(run: ActiveHistoricalFold): boolean {
+    if (this.disposed || !this.isActive() || this.active !== run || run.token !== this.generation) return false
+    if (run.scope.nodeType === 1 && !(run.scope as HTMLElement).isConnected) return false
+    if (run.content !== null) {
+      if (!run.content.isConnected) return false
+      if ((run.scope.nodeType === 1 && (run.scope as HTMLElement).closest('[data-conversation-content]') !== run.content)
+        || (run.content.getAttribute('data-conversation-session') ?? null) !== run.sessionId) {
+        return false
+      }
+    }
+    return true
+  }
+}
+
+const standaloneHistoricalFolders = new WeakMap<Document, HistoricalStepFolder>()
 
 /**
  * Count display lines in a `<pre>` code block element.
@@ -86,40 +301,20 @@ export function computeScrollGlideDuration(distancePx: number): number {
 }
 
 /**
- * Collapse all expanded historical Think / Reasoning disclosure rows except the latest turn.
+ * Collapse expanded historical Harness reasoning and turn-process disclosures except the latest turn.
+ * More than four targets are clicked in pairs across animation frames, matching beta.10.
  * @param doc - Document instance.
  * @returns Number of disclosure rows collapsed.
  */
 export function foldHistoricalSteps(scope: Document | HTMLElement): number {
-  const openRows = [...scope.querySelectorAll<HTMLElement>(
-    '[data-variant="think"] [data-open="true"] [data-disclosure-row], [data-variant="think"] [data-disclosure-row][data-open="true"]',
-  )]
-  const rowSet = new Set<Element>()
-  const targets: HTMLElement[] = []
-  for (const row of openRows) {
-    if (row.closest('[hidden],[inert],[aria-hidden="true"],[data-content-phase]:not([data-content-phase="active"])')) continue
-    /* v8 ignore next -- DOM querySelectorAll returns unique elements */
-    if (rowSet.has(row)) continue
-    rowSet.add(row)
-    const isRowTrigger = row.getAttribute('data-expandable') === 'true'
-      || row.getAttribute('role') === 'button'
-      || row.matches('button')
-    const clickable = isRowTrigger ? row : (row.querySelector<HTMLElement>('button') ?? row)
-    if (!targets.includes(clickable)) targets.push(clickable)
+  const doc = scope.nodeType === 9 ? scope as Document : scope.ownerDocument
+  if (doc === null) return 0
+  let folder = standaloneHistoricalFolders.get(doc)
+  if (folder === undefined) {
+    folder = new HistoricalStepFolder()
+    standaloneHistoricalFolders.set(doc, folder)
   }
-  const users = [...scope.querySelectorAll('[data-user-message]')]
-  const latestUser = users.at(-1)
-  // Keep all disclosures in the latest reply, rather than only its final trigger.
-  // With no turn identity available retain the historical single-trigger fallback.
-  const historical = latestUser
-    ? targets.filter(target => (latestUser.compareDocumentPosition(target) & 4) === 0)
-    : targets.slice(0, -1)
-  let count = 0
-  for (const target of historical) {
-    target.click()
-    count += 1
-  }
-  return count
+  return folder.fold(scope)
 }
 
 /** Controller managing Prism workbench DOM enhancements with clean teardown. */
@@ -159,8 +354,9 @@ export class WorkbenchEnhancer {
   private scrollRaf = 0
   private activeScrollCleanup: (() => void) | null = null
   private forwardingTailClick = false
-  private sonarTimers = new Set<ReturnType<typeof setTimeout>>()
+  private sonarTimers = new Map<HTMLElement, ReturnType<typeof setTimeout>>()
   private middleAutoscroll: MiddleAutoscrollController | null = null
+  private readonly historicalStepFolder: HistoricalStepFolder
   private readingOrigin: ReadingOrigin | null = null
   private attached = false
   private destroyed = false
@@ -198,12 +394,22 @@ export class WorkbenchEnhancer {
 
   private readonly onKeyDown = (e: KeyboardEvent): void => {
     /* v8 ignore next -- detached on destroy */
-    if (this.destroyed || !this.settings.enabled || e.defaultPrevented || e.isComposing
-      || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey
-      || e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+    if (this.destroyed || !this.settings.enabled || e.defaultPrevented || e.isComposing) return
     const target = this.readingEventElement(e.target)
+    const active = this.doc?.activeElement ?? null
+    if (e.key === 'Escape') {
+      if (!this.outlineOpen || this.doc === undefined) return
+      const outlineOwned = (element: Element | null): boolean =>
+        element !== null && element.closest(OUTLINE_OWNED_SELECTOR) !== null
+      if (!outlineOwned(target) && !outlineOwned(active)
+        && (target?.closest(READING_NATIVE_TARGET) || active?.closest(READING_NATIVE_TARGET))) return
+      e.preventDefault()
+      this.closeOutline(this.doc)
+      return
+    }
+    if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey
+      || e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
     // Native editors, resource panes and dialogs retain their own shortcuts.
-    const active = this.doc?.activeElement
     if (!target || target.closest(READING_NATIVE_TARGET) || active?.closest(READING_NATIVE_TARGET)) return
     let flow = target.closest<HTMLElement>('[data-chat-flow]')
     if (!flow) {
@@ -311,6 +517,7 @@ export class WorkbenchEnhancer {
   ) {
     this.settings = initialSettings
     this.localeCode = initialLocale
+    this.historicalStepFolder = new HistoricalStepFolder(this.win, () => !this.destroyed && this.settings.enabled)
   }
 
   /**
@@ -321,6 +528,7 @@ export class WorkbenchEnhancer {
   update(settings: PrismSettings, localeCode: PrismLocaleCode): void {
     if (this.destroyed) return
     this.cancelSmoothScroll()
+    this.cancelHistoricalStepFold()
     this.middleAutoscroll?.stop()
     this.settings = settings
     this.localeCode = localeCode
@@ -411,8 +619,8 @@ export class WorkbenchEnhancer {
    * @returns Whether a target turn was found and focused.
    */
   jumpUserTurn(direction: -1 | 1, scope?: HTMLElement): boolean {
-    /* v8 ignore next -- SSR guard */
-    if (this.doc === undefined) return false
+    /* v8 ignore next -- SSR/destroyed/disabled guard */
+    if (this.destroyed || !this.settings.enabled || this.doc === undefined) return false
     const root = scope ?? (this.doc.documentElement.hasAttribute('data-ag-prism-native')
       ? [...this.doc.querySelectorAll<HTMLElement>('[data-chat-flow]')].find(flow => this.isActiveReadingElement(flow))
       : this.doc)
@@ -435,6 +643,7 @@ export class WorkbenchEnhancer {
     if (target === undefined) return false
 
     this.doc.documentElement.setAttribute('data-ag-cs-active-turn', target.key)
+    this.updateOutlineActive()
     this.focusTurnElement(target.turn)
     return true
   }
@@ -509,9 +718,27 @@ export class WorkbenchEnhancer {
     this.activeScrollCleanup = null
   }
 
+  /**
+   * Fold expanded historical Harness reasoning and turn-process disclosures except the latest turn.
+   * @param scope - Optional conversation root; defaults to the active native chat flow.
+   * @returns Number of disclosure targets selected for folding.
+   */
+  foldHistoricalSteps(scope?: HTMLElement): number {
+    if (this.destroyed || !this.settings.enabled || this.doc === undefined) return 0
+    const flows = [...this.doc.querySelectorAll<HTMLElement>('[data-chat-flow]')]
+    const root = scope ?? flows.find(flow => this.isActiveReadingElement(flow)) ?? flows[0] ?? this.doc
+    return this.historicalStepFolder.fold(root)
+  }
+
+  /** Cancel any frame-batched historical disclosure fold without disabling later manual runs. */
+  cancelHistoricalStepFold(): void {
+    this.historicalStepFolder.cancel()
+  }
+
   /** Tear down all observers, listeners, timers, and injected DOM elements. */
   destroy(): void {
     this.destroyed = true
+    this.historicalStepFolder.dispose()
     this.cancelSmoothScroll()
     this.domSubscription?.unsubscribe()
     this.domSubscription = null
@@ -525,10 +752,7 @@ export class WorkbenchEnhancer {
       clearTimeout(this.scanTimer)
       this.scanTimer = null
     }
-    for (const timer of this.sonarTimers) {
-      clearTimeout(timer)
-    }
-    this.sonarTimers.clear()
+    this.clearSonar()
     this.win?.removeEventListener('blur', this.onWindowBlur)
     this.win?.removeEventListener('focus', this.onWindowFocus)
     this.doc?.removeEventListener('visibilitychange', this.onVisibilityChange)
@@ -1037,32 +1261,41 @@ export class WorkbenchEnhancer {
 
   private syncOutlineTrigger(doc: Document): void {
     const chatFlow = doc.querySelector('[data-chat-flow]')
-    let trigger = doc.querySelector<HTMLButtonElement>('.ag-cs-nav-outline-trigger')
+    let trigger = doc.querySelector<HTMLButtonElement>(OUTLINE_TRIGGER_SELECTOR)
     if (chatFlow === null || doc.documentElement.hasAttribute('data-ag-prism-native')) {
+      const popover = doc.querySelector(OUTLINE_POPOVER_SELECTOR)
+      if (trigger !== null || popover !== null) this.cancelHistoricalStepFold()
       trigger?.remove()
-      doc.querySelector('.ag-cs-nav-outline-popover')?.remove()
+      popover?.remove()
       this.outlineOpen = false
       return
     }
 
     const motionOff = this.resolveEffectiveMotion(doc) === 'off'
     if (trigger === null) {
-      trigger = doc.createElement('button')
-      trigger.type = 'button'
-      trigger.className = 'ag-cs-nav-outline-trigger'
+      const button = doc.createElement('button')
+      button.type = 'button'
+      button.className = 'ag-cs-nav-outline-trigger'
       const iconSvg = createAnimatedIconSvg(doc, 'layers-stack', { size: 14 })
       /* v8 ignore else -- layers-stack is always valid */
       if (iconSvg !== null) {
         if (motionOff) iconSvg.removeAttribute('data-anim-icon')
-        trigger.appendChild(iconSvg)
+        button.appendChild(iconSvg)
       }
-      trigger.setAttribute('aria-label', translatePrism(this.localeCode, 'outlineTitle'))
-      trigger.addEventListener('click', (e) => {
+      button.setAttribute('aria-label', translatePrism(this.localeCode, 'outlineTitle'))
+      button.setAttribute('aria-expanded', String(this.outlineOpen))
+      button.addEventListener('click', (e) => {
         if (e.button !== 0) return
         this.outlineOpen = !this.outlineOpen
-        this.renderOutlinePopover(doc)
+        if (this.outlineOpen) {
+          button.setAttribute('aria-expanded', 'true')
+          this.renderOutlinePopover(doc)
+        } else {
+          this.closeOutline(doc)
+        }
       })
-      doc.body.appendChild(trigger)
+      trigger = button
+      doc.body.appendChild(button)
     } else {
       const label = translatePrism(this.localeCode, 'outlineTitle')
       if (trigger.getAttribute('aria-label') !== label) trigger.setAttribute('aria-label', label)
@@ -1072,6 +1305,8 @@ export class WorkbenchEnhancer {
         else iconSvg.setAttribute('data-anim-icon', 'layers-stack')
       }
     }
+    const expanded = String(this.outlineOpen)
+    if (trigger.getAttribute('aria-expanded') !== expanded) trigger.setAttribute('aria-expanded', expanded)
 
     if (this.outlineOpen) {
       this.renderOutlinePopover(doc)
@@ -1079,7 +1314,7 @@ export class WorkbenchEnhancer {
   }
 
   private renderOutlinePopover(doc: Document): void {
-    const existing = doc.querySelector<HTMLElement>('.ag-cs-nav-outline-popover')
+    const existing = doc.querySelector<HTMLElement>(OUTLINE_POPOVER_SELECTOR)
     if (!this.outlineOpen) {
       existing?.remove()
       return
@@ -1090,6 +1325,8 @@ export class WorkbenchEnhancer {
     const searchPlaceholder = translatePrism(this.localeCode, 'outlineSearchPlaceholder')
 
     if (existing !== null) {
+      if (existing.getAttribute('role') !== 'region') existing.setAttribute('role', 'region')
+      if (existing.getAttribute('aria-label') !== titleText) existing.setAttribute('aria-label', titleText)
       const titleEl = existing.querySelector<HTMLElement>('.ag-cs-nav-outline-head span')
       const foldBtn = existing.querySelector<HTMLButtonElement>('.ag-cs-nav-outline-fold')
       const searchEl = existing.querySelector<HTMLInputElement>('.ag-cs-nav-outline-search')
@@ -1099,6 +1336,7 @@ export class WorkbenchEnhancer {
         if (titleEl.textContent !== titleText) titleEl.textContent = titleText
         if (foldBtn.textContent !== foldText) foldBtn.textContent = foldText
         if (searchEl.placeholder !== searchPlaceholder) searchEl.placeholder = searchPlaceholder
+        if (searchEl.getAttribute('aria-label') !== searchPlaceholder) searchEl.setAttribute('aria-label', searchPlaceholder)
         if (searchEl.value !== this.outlineQuery) searchEl.value = this.outlineQuery
         this.renderOutlineItems(listEl, doc)
         return
@@ -1107,6 +1345,8 @@ export class WorkbenchEnhancer {
 
     const popover = existing ?? doc.createElement('div')
     popover.className = 'ag-cs-nav-outline-popover'
+    popover.setAttribute('role', 'region')
+    popover.setAttribute('aria-label', titleText)
     popover.replaceChildren()
 
     const head = doc.createElement('div')
@@ -1119,22 +1359,38 @@ export class WorkbenchEnhancer {
     foldBtn.textContent = foldText
     foldBtn.addEventListener('click', (e) => {
       if (e.button !== 0) return
-      foldHistoricalSteps(doc.querySelector<HTMLElement>('[data-chat-flow]') ?? doc)
+      this.foldHistoricalSteps()
     })
     head.append(title, foldBtn)
+
+    const list = doc.createElement('div')
+    list.className = 'ag-cs-nav-outline-list'
 
     const search = doc.createElement('input')
     search.type = 'search'
     search.className = 'ag-cs-nav-outline-search'
     search.value = this.outlineQuery
     search.placeholder = searchPlaceholder
+    search.setAttribute('aria-label', searchPlaceholder)
     search.addEventListener('input', () => {
       this.outlineQuery = search.value
       this.renderOutlineItems(list, doc)
     })
+    search.addEventListener('keydown', (e) => {
+      if (e.isComposing) return
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopPropagation()
+        this.closeOutline(doc)
+        return
+      }
+      if (e.key !== 'Enter' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
+      const first = list.querySelector<HTMLButtonElement>(OUTLINE_ITEM_SELECTOR)
+      if (first === null) return
+      e.preventDefault()
+      first.click()
+    })
 
-    const list = doc.createElement('div')
-    list.className = 'ag-cs-nav-outline-list'
     this.renderOutlineItems(list, doc)
 
     popover.append(head, search, list)
@@ -1157,31 +1413,40 @@ export class WorkbenchEnhancer {
     for (let i = 0; i < turns.length; i += 1) {
       const turn = turns[i]
       /* v8 ignore next -- dense array loop */
-      if (turn === undefined) continue
-      const bubble = turn.querySelector('[data-user-bubble], [data-message-bubble]')
-      const label = (bubble?.textContent ?? turn.textContent).trim().replace(/\s+/g, ' ')
-      if (q.length > 0 && !label.toLowerCase().includes(q)) continue
+      if (turn === undefined || !this.isActiveReadingElement(turn)) continue
+      const prompt = this.outlinePromptText(turn)
+      const turnNumber = this.outlineTurnNumber(turn, i)
+      const key = this.outlineTurnKey(turn, i)
+      if (q.length > 0 && !prompt.full.toLowerCase().includes(q) && !`#${turnNumber}`.includes(q)) continue
 
       let target = previous.get(turn)
       if (target === undefined) {
         const item = doc.createElement('button')
         item.type = 'button'
         item.className = 'ag-cs-nav-outline-item'
-        const created = { turn, index: i, button: item }
+        const created: OutlineTarget = { turn, index: i, turnNumber, key, button: item }
         target = created
         this.outlineTargets.set(item, created)
         item.addEventListener('click', (e) => {
           if (e.button !== 0) return
-          if (this.destroyed || !this.settings.enabled || !turn.isConnected) return
-          const key = turn.getAttribute('data-chat-anchor-key') ?? String(created.index)
-          doc.documentElement.setAttribute('data-ag-cs-active-turn', key)
+          if (this.destroyed || !this.settings.enabled || !turn.isConnected
+            || !this.isActiveReadingElement(turn)) return
+          const current = this.outlineTargets.get(item)
+          const currentKey = current?.key ?? this.outlineTurnKey(turn, current?.index ?? i)
+          doc.documentElement.setAttribute('data-ag-cs-active-turn', currentKey)
+          this.updateOutlineActive(list)
           this.focusTurnElement(turn)
         })
       } else {
         target.index = i
+        target.turnNumber = turnNumber
+        target.key = key
       }
       const item = target.button
-      const text = `${i + 1}. ${label.slice(0, 64) || 'Turn'}`
+      if (item.getAttribute('data-turn-num') !== String(turnNumber)) {
+        item.setAttribute('data-turn-num', String(turnNumber))
+      }
+      const text = `${turnNumber}. ${prompt.snippet}`
       if (item.textContent !== text) item.textContent = text
       items.push(item)
     }
@@ -1196,27 +1461,146 @@ export class WorkbenchEnhancer {
     if (list.childNodes.length !== items.length || items.some((item, index) => list.childNodes[index] !== item)) {
       list.replaceChildren(...items)
     }
+    this.updateOutlineActive(list)
+  }
+
+  private outlinePromptText(turn: HTMLElement): { full: string; snippet: string } {
+    const bubble = turn.querySelector<HTMLElement>(
+      '[data-user-bubble], [data-message-bubble], [data-testid="user-message-content"], [data-testid="user-message-bubble"]',
+    )
+    const raw = ((bubble?.textContent?.trim() ? bubble.textContent : turn.textContent) ?? '')
+      .replace(/\s+/g, ' ').trim()
+    if (raw.length === 0) return { full: 'Turn', snippet: 'Turn' }
+    return { full: raw, snippet: raw.length > 68 ? `${raw.slice(0, 66)}…` : raw }
+  }
+
+  private outlineTurnNumber(turn: HTMLElement, index: number): number {
+    const raw = turn.getAttribute('data-chat-turn')
+    const parsed = raw === null ? Number.NaN : Number.parseInt(raw, 10)
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : index + 1
+  }
+
+  private outlineTurnKey(turn: HTMLElement, index: number): string {
+    return turn.getAttribute('data-chat-anchor-key') ?? String(index)
+  }
+
+  private findOutlineScrollport(target: HTMLElement): HTMLElement | null {
+    return target.closest<HTMLElement>('[data-conversation-scroll]')
+      ?? target.closest('[data-conversation-content]')?.querySelector<HTMLElement>('[data-conversation-scroll]')
+      ?? null
+  }
+
+  private setBooleanMarker(element: Element, name: string, on: boolean, value: string): void {
+    if (on) {
+      if (element.getAttribute(name) !== value) element.setAttribute(name, value)
+    } else if (element.hasAttribute(name)) {
+      element.removeAttribute(name)
+    }
+  }
+
+  private updateOutlineActive(list?: HTMLElement): void {
+    if (this.doc === undefined) return
+    const rootList = list ?? this.doc.querySelector<HTMLElement>('.ag-cs-nav-outline-list')
+    if (rootList === null) return
+    const buttons = [...rootList.querySelectorAll<HTMLButtonElement>(OUTLINE_ITEM_SELECTOR)]
+    if (buttons.length === 0) return
+    const activeKey = this.resolveActiveOutlineKey(buttons)
+    for (const button of buttons) {
+      const target = this.outlineTargets.get(button)
+      const active = target !== undefined && activeKey !== null && target.key === activeKey
+      this.setBooleanMarker(button, 'data-active', active, '1')
+      this.setBooleanMarker(button, 'aria-current', active, 'true')
+    }
+  }
+
+  private resolveActiveOutlineKey(buttons: HTMLButtonElement[]): string | null {
+    const explicit = this.doc?.documentElement.getAttribute('data-ag-cs-active-turn') ?? null
+    if (explicit !== null) return explicit
+    const targets = buttons
+      .map(button => this.outlineTargets.get(button))
+      .filter((target): target is OutlineTarget => target !== undefined)
+    const last = targets.at(-1)
+    if (last === undefined) return null
+    const scrollport = this.findOutlineScrollport(last.turn)
+    const viewportRect = scrollport?.getBoundingClientRect()
+    if (scrollport !== null && viewportRect !== undefined
+      && Number.isFinite(viewportRect.top) && Number.isFinite(viewportRect.height) && viewportRect.height > 0) {
+      const threshold = viewportRect.top + viewportRect.height * 0.35
+      let active = last
+      for (const target of targets) {
+        const rect = target.turn.getBoundingClientRect()
+        if (!Number.isFinite(rect.top)) break
+        if (rect.top <= threshold) active = target
+        else break
+      }
+      return active.key
+    }
+    return last.key
+  }
+
+  private closeOutline(doc: Document): void {
+    this.outlineOpen = false
+    doc.querySelector(OUTLINE_POPOVER_SELECTOR)?.remove()
+    const trigger = doc.querySelector<HTMLButtonElement>(OUTLINE_TRIGGER_SELECTOR)
+    if (trigger !== null && trigger.getAttribute('aria-expanded') !== 'false') {
+      trigger.setAttribute('aria-expanded', 'false')
+    }
+  }
+
+  private clearSonar(): void {
+    for (const [target, timer] of this.sonarTimers) {
+      clearTimeout(timer)
+      target.removeAttribute('data-ag-cs-sonar')
+    }
+    this.sonarTimers.clear()
+  }
+
+  private scrollTurnToTopInViewport(target: HTMLElement): void {
+    const scrollport = this.findOutlineScrollport(target)
+    const behavior: ScrollBehavior = this.doc !== undefined && this.resolveEffectiveMotion(this.doc) === 'off'
+      ? 'auto'
+      : 'smooth'
+    if (scrollport !== null && typeof target.getBoundingClientRect === 'function'
+      && typeof scrollport.getBoundingClientRect === 'function') {
+      const targetRect = target.getBoundingClientRect()
+      const viewportRect = scrollport.getBoundingClientRect()
+      if (Number.isFinite(targetRect.top) && Number.isFinite(viewportRect.top)
+        && Number.isFinite(viewportRect.height) && viewportRect.height > 0) {
+        const top = Math.max(0, Math.round((scrollport.scrollTop || 0) + (targetRect.top - viewportRect.top) - 16))
+        if (typeof scrollport.scrollTo === 'function') {
+          scrollport.scrollTo({ top, behavior })
+        } else {
+          scrollport.scrollTop = top
+        }
+        return
+      }
+    }
+    /* v8 ignore next -- jsdom mock may omit scrollIntoView */
+    if (typeof target.scrollIntoView === 'function') {
+      target.scrollIntoView({ behavior, block: 'start' })
+    }
   }
 
   private focusTurnElement(target: HTMLElement): void {
     this.middleAutoscroll?.stop()
     this.cancelSmoothScroll()
-    /* v8 ignore next -- jsdom mock may omit scrollIntoView */
-    if (typeof target.scrollIntoView === 'function') {
-      target.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    }
+    this.scrollTurnToTopInViewport(target)
+    this.clearSonar()
     target.setAttribute('data-ag-cs-sonar', '1')
     const timer = setTimeout(() => {
-      this.sonarTimers.delete(timer)
+      if (this.sonarTimers.get(target) !== timer) return
+      this.sonarTimers.delete(target)
       target.removeAttribute('data-ag-cs-sonar')
-    }, 720)
-    this.sonarTimers.add(timer)
+    }, SONAR_DURATION_MS)
+    this.sonarTimers.set(target, timer)
   }
 
   private cleanupInjectedUi(): void {
+    this.historicalStepFolder.cancel()
     this.readingOrigin = null
     this.middleAutoscroll?.destroy()
     this.middleAutoscroll = null
+    this.clearSonar()
     this.fullScanPending = this.outlineDirty = false
     this.dirtyCode.clear()
     this.restoreNativePlaceholders(true)
@@ -1240,8 +1624,8 @@ export class WorkbenchEnhancer {
       hidden.removeAttribute('data-ag-sb-more-hidden')
     }
     for (const pill of this.doc.querySelectorAll('.ag-cs-sidebar-glide-pill')) pill.remove()
-    this.doc.querySelector('.ag-cs-nav-outline-trigger')?.remove()
-    this.doc.querySelector('.ag-cs-nav-outline-popover')?.remove()
+    this.doc.querySelector(OUTLINE_TRIGGER_SELECTOR)?.remove()
+    this.doc.querySelector(OUTLINE_POPOVER_SELECTOR)?.remove()
     this.outlineOpen = false
 
     const card = this.doc.querySelector<HTMLElement>('[data-composer-card]')

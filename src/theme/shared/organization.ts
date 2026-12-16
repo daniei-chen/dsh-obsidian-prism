@@ -53,6 +53,16 @@ export function snapshotChatInstructions(state: PrismOrganization, mode: PrismCh
     permissions: { sandbox: mode === 'pure' ? 'read-only' : policy.sandbox === false ? 'inherit' : 'workspace-write', initialized: false } }
 }
 
+/** Reset a policy mode to upstream defaults for future sessions; existing snapshots are never rewritten. */
+export function defaultPrismChatPolicy(mode: PrismChatMode): PrismChatPolicy {
+  return {
+    instructionsEnabled: false,
+    instructions: '',
+    tools: defaultChatTools(mode),
+    ...(mode === 'spark' ? { sandbox: true } : {}),
+  }
+}
+
 /** A matched slash command is not evidence that a native permission write succeeded. */
 export function assertChatPermissionCommandSucceeded(value: unknown): void {
   const remote = value as { ok?: boolean; error?: { message?: string }; value?: { commandId?: string; result?: { kind?: string; text?: string } } } | null
@@ -85,6 +95,53 @@ export const PARTITION_SESSION_LIMIT = 8
 /** Keep pinned items ahead of recent ones; ties preserve the native list order. */
 export function comparePartitionRows(a: { pinned: boolean; updatedAt?: number }, b: { pinned: boolean; updatedAt?: number }): number {
   return Number(b.pinned) - Number(a.pinned) || (b.updatedAt ?? 0) - (a.updatedAt ?? 0)
+}
+
+/** Upstream sidebar-studio Chat ordering: pinned, newest update, then stable ID tie-break. */
+export const PRISM_CHAT_TIME_GROUPS = ['pinned', 'today', 'yesterday', 'week', 'earlier'] as const
+export type PrismChatTimeGroup = typeof PRISM_CHAT_TIME_GROUPS[number]
+export interface PrismChatTimeRow { id: string; pinned: boolean; updatedAt?: number }
+
+const chatTimestamp = (value: number | undefined): number => {
+  const numeric = Number(value)
+  return Number.isFinite(numeric) ? numeric : 0
+}
+
+export function comparePrismChatRows(a: PrismChatTimeRow, b: PrismChatTimeRow): number {
+  if (a.pinned !== b.pinned) return Number(b.pinned) - Number(a.pinned)
+  const au = chatTimestamp(a.updatedAt), bu = chatTimestamp(b.updatedAt)
+  if (au !== bu) return bu - au
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+}
+
+/** Local calendar-day boundaries keep Yesterday and the 7-day range correct across DST changes. */
+export function bucketChatTimeGroup(row: Pick<PrismChatTimeRow, 'pinned' | 'updatedAt'>, nowMs = Date.now()): PrismChatTimeGroup {
+  if (row.pinned) return 'pinned'
+  const timestamp = chatTimestamp(row.updatedAt)
+  if (timestamp <= 0) return 'earlier'
+  const now = new Date(Number.isFinite(nowMs) ? nowMs : Date.now())
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).getTime()
+  const week = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6).getTime()
+  if (timestamp >= today) return 'today'
+  if (timestamp >= yesterday) return 'yesterday'
+  if (timestamp >= week) return 'week'
+  return 'earlier'
+}
+
+/** Project non-empty upstream Chat time groups in order without mutating the source rows. */
+export function groupPrismChatRows<T extends PrismChatTimeRow>(rows: readonly T[], nowMs = Date.now()): { group: PrismChatTimeGroup; rows: T[] }[] {
+  const buckets = new Map<PrismChatTimeGroup, T[]>()
+  for (const row of [...rows].sort(comparePrismChatRows)) {
+    const group = bucketChatTimeGroup(row, nowMs)
+    const bucket = buckets.get(group)
+    if (bucket) bucket.push(row)
+    else buckets.set(group, [row])
+  }
+  return PRISM_CHAT_TIME_GROUPS.flatMap(group => {
+    const bucket = buckets.get(group)
+    return bucket ? [{ group, rows: bucket }] : []
+  })
 }
 
 /** Only declared subagents may propagate activity, never a fork with a parent ID. */
@@ -283,4 +340,139 @@ export function movePrismChatSession(state: PrismOrganization, sessionId: string
   if (!next.chatProjects.some(item => item.id === project)) return next
   next.chatSessions[session] = project
   return next
+}
+
+/** Move multiple admitted Chat sessions in one Prism state update without rewriting their frozen snapshots. */
+export function movePrismChatSessions(state: PrismOrganization, sessionIds: readonly string[], projectId: string): PrismOrganization {
+  let next = normalizePrismOrganization(state)
+  for (const sessionId of new Set(sessionIds)) next = movePrismChatSession(next, sessionId, projectId)
+  return next
+}
+
+/** Native activity evidence for upstream's cross-project Chat move barrier. */
+export interface PrismChatMoveActivity {
+  /** Effective native running state, including active declared subagents. */
+  running: boolean
+  /** False when the live native row is gone and activity cannot be verified. */
+  verified: boolean
+}
+
+export type PrismChatMoveBlockReason = 'running' | 'unverified'
+export type PrismChatMoveFaultReason = 'not-found' | 'invalid-target' | PrismChatMoveBlockReason
+
+export interface PrismChatMovePlan {
+  ok: boolean
+  /** Normalized next state; the normalized input remains unchanged when `ok` is false or nothing moved. */
+  state: PrismOrganization
+  movedIds: string[]
+  unchangedIds: string[]
+  crossProjectIds: string[]
+  fault?: { sessionId: string; reason: PrismChatMoveFaultReason }
+}
+
+/** Build effective native activity from live session/status snapshots, including declared subagents. */
+export function prismChatMoveActivityLookup(
+  rows: Readonly<Record<string, { parentId?: string; origin?: string; running?: boolean } | undefined>>,
+  statuses?: ReadonlyMap<string, { running?: boolean }>,
+): (sessionId: string) => PrismChatMoveActivity {
+  const activeParents = activePartitionParents(rows, statuses)
+  return sessionId => {
+    const row = rows[sessionId]
+    if (!row) return { running: false, verified: false }
+    const running = (statuses?.get(sessionId)?.running ?? row.running) === true || activeParents.has(sessionId)
+    return { running, verified: true }
+  }
+}
+
+/**
+ * Upstream move-chat-session semantics: the same placement is a no-op; regrouping inside the
+ * Pure/Knowledge space only changes Prism grouping, while cross-project/cross-kind moves require
+ * verified idle activity. The batch is preflighted before any placement changes, so a blocked
+ * session never leaves a partial move behind.
+ */
+export function planPrismChatMoves(
+  state: PrismOrganization,
+  sessionIds: readonly string[],
+  projectId: string,
+  activity: (sessionId: string) => PrismChatMoveActivity,
+): PrismChatMovePlan {
+  const base = normalizePrismOrganization(state)
+  const target = safe(projectId, 80)
+  const projects = new Map(base.chatProjects.map(item => [item.id, item]))
+  const failed = (sessionId: string, reason: PrismChatMoveFaultReason): PrismChatMovePlan =>
+    ({ ok: false, state: base, movedIds: [], unchangedIds: [], crossProjectIds: [], fault: { sessionId, reason } })
+  if (target && !projects.has(target)) return failed('', 'invalid-target')
+  const pending: string[] = []
+  const unchangedIds: string[] = []
+  const crossProjectIds: string[] = []
+  for (const rawId of new Set(sessionIds)) {
+    const session = safe(rawId, 128)
+    const snapshot = session ? base.sessionInstructions[session] : undefined
+    if (!session || !snapshot) return failed(session, 'not-found')
+    const current = base.chatSessions[session] ?? ''
+    if (current === target) { unchangedIds.push(session); continue }
+    const currentProject = current ? projects.get(current) : undefined
+    const targetProject = target ? projects.get(target) : undefined
+    const currentKind = currentProject?.kind ?? snapshot.mode
+    const targetKind = targetProject?.kind ?? 'pure'
+    if (currentKind !== 'pure' || targetKind !== 'pure') {
+      const evidence = activity(session)
+      if (!evidence.verified) return failed(session, 'unverified')
+      if (evidence.running) return failed(session, 'running')
+      crossProjectIds.push(session)
+    }
+    pending.push(session)
+  }
+  for (const session of pending) {
+    if (target) base.chatSessions[session] = target
+    else delete base.chatSessions[session]
+  }
+  return { ok: true, state: base, movedIds: pending, unchangedIds, crossProjectIds }
+}
+
+/** Ephemeral client selection for visible Prism-admitted Chat rows; never persisted. */
+export interface PrismChatSelection {
+  active: boolean
+  /** Selected session ID mapped to the Prism project placement observed when it was selected. */
+  selected: ReadonlyMap<string, string>
+}
+
+export type PrismChatSelectionAction =
+  | { kind: 'enter' }
+  | { kind: 'exit' }
+  | { kind: 'clear' }
+  | { kind: 'toggle'; id: string; placement: string }
+  | { kind: 'prune'; eligible: ReadonlyMap<string, string> }
+
+export function createPrismChatSelection(): PrismChatSelection {
+  return { active: false, selected: new Map() }
+}
+
+/** Selection is transient UI state; pruning also rejects rows whose Prism project changed. */
+export function editPrismChatSelection(current: PrismChatSelection, action: PrismChatSelectionAction): PrismChatSelection {
+  switch (action.kind) {
+    case 'enter':
+      return current.active && current.selected.size === 0 ? current : { active: true, selected: new Map() }
+    case 'exit':
+      return !current.active && current.selected.size === 0 ? current : { active: false, selected: new Map() }
+    case 'clear':
+      return !current.active || current.selected.size === 0 ? current : { active: true, selected: new Map() }
+    case 'toggle': {
+      if (!current.active || !action.id) return current
+      const selected = new Map(current.selected)
+      if (selected.has(action.id)) selected.delete(action.id)
+      else selected.set(action.id, action.placement)
+      return { active: true, selected }
+    }
+    case 'prune': {
+      if (!current.active || current.selected.size === 0) return current
+      const selected = new Map<string, string>()
+      let changed = false
+      for (const [id, placement] of current.selected) {
+        if (!action.eligible.has(id) || action.eligible.get(id) !== placement) { changed = true; continue }
+        selected.set(id, placement)
+      }
+      return changed ? { active: true, selected } : current
+    }
+  }
 }

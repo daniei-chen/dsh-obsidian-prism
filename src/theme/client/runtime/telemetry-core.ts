@@ -96,10 +96,22 @@ export interface DerivedSessionTelemetry {
   readonly ttftSeconds: number | null
   readonly tps: number | null
   readonly latestTps: number | null
+  /** Quality of the newest assistant observation, including missing timing/tokens. */
+  readonly latestRateStatus: TelemetryRateStatus
   /** The newest measured decode window has an ambiguous timing or token scope. */
   readonly latestTpsUnreliable: boolean
   readonly latestTpsOutlier: boolean
   readonly latestTpsReasons: readonly TelemetryRateReason[]
+  /** Classified windows accepted into rate averages. */
+  readonly acceptedRateSampleCount: number
+  /** Measured windows excluded because timing or token scope is ambiguous. */
+  readonly excludedRateSampleCount: number
+  /** Assistant observations without a usable decode window or token count. */
+  readonly missingRateSampleCount: number
+  /** Per-reason occurrence counts over classified windows; inapplicable reasons stay absent. */
+  readonly rateReasonCounts: Readonly<Record<TelemetryRateReason, number>>
+  /** Accepted windows that are short or statistical outliers but not rejected. */
+  readonly rateWarnings: number
   readonly rateSampleCount: number
   readonly rounds: number
   readonly totalTokens: number | null
@@ -116,6 +128,20 @@ export interface DerivedSessionTelemetry {
 function clamp01(v: number): number {
   if (!Number.isFinite(v)) return 0
   return Math.max(0, Math.min(1, v))
+}
+
+function tokenCount(value: unknown): number | null {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null
+}
+
+function checkedCountSum(values: readonly (number | null)[]): number | null {
+  let total = 0
+  for (const value of values) {
+    if (value === null) return null
+    total += value
+    if (!Number.isSafeInteger(total) || total < 0) return null
+  }
+  return total
 }
 
 /**
@@ -140,6 +166,7 @@ export function isShortBurstRateSample(sample: {
 }
 
 export type TelemetryRateReason = 'token-scope' | 'retry-scope' | 'short-tool-window' | 'short-burst' | 'short-outlier' | 'nonfinite-rate'
+export type TelemetryRateStatus = 'ok' | 'unreliable' | 'missing'
 
 export interface NativeRateSample {
   readonly durationSeconds: number
@@ -338,28 +365,34 @@ export function deriveSessionTelemetry(input: DeriveTelemetryInput): DerivedSess
     ? [JSON.stringify([node.turn, node.step])]
     : []))
   let latestTtftMs: number | null = null
-  let latestTps: number | null = null
-  let latestTpsUnreliable = false
-  let latestTpsOutlier = false
-  let latestTpsReasons: readonly TelemetryRateReason[] = []
+  let latestMeasuredSample: NativeRateSample | null = null
+  let missingRateSampleCount = 0
   let totalDecodeMs = 0
   let totalDecodeTokens = 0
-  let hasUnreliableRateSample = false
   const rateSamples: NativeRateSample[] = []
 
   for (const node of nodes) {
     if (node.kind !== 'assistant') continue
     turns.add(node.turn)
+    // Each assistant node supersedes the previous observation, even when its
+    // timing or token count is missing and therefore cannot enter rateSamples.
+    latestMeasuredSample = null
 
     const timing = node.timing
     if (timing !== undefined) {
       if (timing.stepStartTime !== null && timing.firstTokenTime !== null) {
         latestTtftMs = Math.max(0, timing.firstTokenTime - timing.stepStartTime)
       }
-      if (timing.firstTokenTime === null) continue
+      if (timing.firstTokenTime === null) {
+        missingRateSampleCount += 1
+        continue
+      }
 
       const decodeMs = Math.max(0, timing.completedTime - timing.firstTokenTime)
-      if (!(decodeMs > 0)) continue
+      if (!(decodeMs > 0)) {
+        missingRateSampleCount += 1
+        continue
+      }
       const usage = typeof node.usage === 'object' && node.usage !== null
         ? node.usage as { outputTokens?: unknown; reasoningTokens?: unknown }
         : undefined
@@ -375,14 +408,17 @@ export function deriveSessionTelemetry(input: DeriveTelemetryInput): DerivedSess
         initialReasons.push('token-scope')
       }
       if (retriedSteps.has(JSON.stringify([node.turn, node.step]))) initialReasons.push('retry-scope')
-      if (outTok === null && initialReasons.length === 0) continue
+      if (outTok === null && initialReasons.length === 0) {
+        missingRateSampleCount += 1
+        continue
+      }
 
       const toolCalls = node.blocks?.some(block => block.kind === 'tool-call') ?? false
       const hasVisibleText = node.blocks?.some(block => block.kind === 'text' && typeof block.text === 'string' && block.text.trim() !== '') ?? false
       const provider = node.providerMetadata?.provider ?? node.requestConfig?.provider
       const model = node.providerMetadata?.model ?? node.requestConfig?.model
       const profile = provider && model ? JSON.stringify([provider, model, 'output']) : null
-      rateSamples.push({
+      const sample: NativeRateSample = {
         durationSeconds: decodeMs / 1000,
         ttftSeconds: timing.stepStartTime === null
           ? null
@@ -392,26 +428,62 @@ export function deriveSessionTelemetry(input: DeriveTelemetryInput): DerivedSess
         profile,
         toolOnly: toolCalls && !hasVisibleText,
         initialReasons,
-      })
+      }
+      rateSamples.push(sample)
+      latestMeasuredSample = sample
+    } else {
+      missingRateSampleCount += 1
     }
   }
 
   const rateQualities = classifyNativeRateSamples(rateSamples)
+  const rateReasonCounts: Record<TelemetryRateReason, number> = {
+    'token-scope': 0,
+    'retry-scope': 0,
+    'short-tool-window': 0,
+    'short-burst': 0,
+    'short-outlier': 0,
+    'nonfinite-rate': 0,
+  }
+  let latestRateStatus: TelemetryRateStatus = 'missing'
+  let latestTps: number | null = null
+  let latestTpsUnreliable = false
+  let latestTpsOutlier = false
+  let latestTpsReasons: readonly TelemetryRateReason[] = []
+  let acceptedRateSampleCount = 0
+  let excludedRateSampleCount = 0
+  let rateWarnings = 0
   for (let index = 0; index < rateSamples.length; index += 1) {
     const sample = rateSamples[index]!
     const quality = rateQualities[index]!
     const decodeMs = sample.durationSeconds * 1000
-    const unreliable = quality.reasons.length > 0
-    hasUnreliableRateSample ||= unreliable
-    latestTpsUnreliable = unreliable
-    latestTpsOutlier = quality.outlier
-    latestTpsReasons = quality.reasons
-    latestTps = unreliable ? null : sample.tps
-    if (!unreliable && sample.tokens !== null) {
+    const status: TelemetryRateStatus = quality.reasons.length > 0
+      ? 'unreliable'
+      : sample.tokens === null || !(sample.durationSeconds > 0)
+        ? 'missing'
+        : 'ok'
+    for (const reason of quality.reasons) rateReasonCounts[reason] += 1
+    if (status === 'ok') {
+      acceptedRateSampleCount += 1
+      if (sample.durationSeconds < 1 || quality.outlier) rateWarnings += 1
+    } else if (status === 'unreliable') {
+      excludedRateSampleCount += 1
+    } else {
+      missingRateSampleCount += 1
+    }
+    if (status === 'ok' && sample.tokens !== null) {
       totalDecodeMs += decodeMs
       totalDecodeTokens += sample.tokens
     }
+    if (sample === latestMeasuredSample) {
+      latestRateStatus = status
+      latestTpsUnreliable = status === 'unreliable'
+      latestTpsOutlier = quality.outlier
+      latestTpsReasons = quality.reasons
+      latestTps = status === 'ok' ? sample.tps : null
+    }
   }
+  const hasUnreliableRateSample = excludedRateSampleCount > 0
 
   const statsTtftMs = sessionStats !== undefined && sessionStats.ttftSteps > 0
     ? sessionStats.ttftMs / sessionStats.ttftSteps
@@ -435,14 +507,16 @@ export function deriveSessionTelemetry(input: DeriveTelemetryInput): DerivedSess
       ? rawTurns
       : turns.size
 
-  const billedInput =
-    tokenUsage !== undefined
-      ? tokenUsage.uncachedInputTokens + tokenUsage.cacheReadTokens + tokenUsage.cacheWriteTokens
-      : 0
-  const totalTokensRaw = tokenUsage !== undefined ? billedInput + tokenUsage.outputTokens : 0
-  const totalTokens = totalTokensRaw > 0 ? totalTokensRaw : null
-  const cacheHitRate = billedInput > 0 && tokenUsage !== undefined && tokenUsage.cacheReadIncomplete !== true
-    ? tokenUsage.cacheReadTokens / billedInput : null
+  const uncachedInput = tokenUsage === undefined ? null : tokenCount(tokenUsage.uncachedInputTokens)
+  const cacheRead = tokenUsage === undefined ? null : tokenCount(tokenUsage.cacheReadTokens)
+  const cacheWrite = tokenUsage === undefined ? null : tokenCount(tokenUsage.cacheWriteTokens)
+  const output = tokenUsage === undefined ? null : tokenCount(tokenUsage.outputTokens)
+  const billedInput = checkedCountSum([uncachedInput, cacheRead, cacheWrite])
+  const totalTokensRaw = checkedCountSum([billedInput, output])
+  const totalTokens = totalTokensRaw !== null && totalTokensRaw > 0 ? totalTokensRaw : null
+  const cacheHitRate = billedInput !== null && billedInput > 0 && cacheRead !== null
+    && tokenUsage !== undefined && tokenUsage.cacheReadIncomplete !== true
+    ? cacheRead / billedInput : null
 
   const warning = previousWarning ? usedFraction > 0.78 : usedFraction >= 0.8
   const critical = usedFraction >= 0.85
@@ -454,10 +528,16 @@ export function deriveSessionTelemetry(input: DeriveTelemetryInput): DerivedSess
     composition: deriveContextComposition(usedFraction, contextBreakdown),
     ttftSeconds,
     tps,
-    latestTps: latestTpsUnreliable ? null : latestTps ?? avgTps,
+    latestTps,
+    latestRateStatus,
     latestTpsUnreliable,
     latestTpsOutlier,
     latestTpsReasons,
+    acceptedRateSampleCount,
+    excludedRateSampleCount,
+    missingRateSampleCount,
+    rateReasonCounts,
+    rateWarnings,
     rateSampleCount: rateSamples.length,
     rounds,
     totalTokens,

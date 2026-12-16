@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { EnhancerSettings } from '../src/theme/client/ui/EnhancerSettings.tsx'
+import {
+  HUMAN_ERROR_COPY,
+  humanErrorActionLabel,
+  humanErrorCloseLabel,
+} from '../src/theme/shared/human-error.ts'
 
 const profiles = [
   { id: 'a', name: 'Alpha', enabled: true, model: 'alpha-default', protocol: 'openai-compat' },
@@ -272,4 +277,105 @@ it('retains typed text after an empty list or error and cancels tests on edit an
   ui.unmount()
   expect(transport.mock.calls[4][1]?.signal?.aborted).toBe(true)
   await act(async () => pending.resolve(Response.json(connected)))
+})
+
+it('projects structured RPC failures into sanitized cards, retries the last action and clears on dismiss', async () => {
+  const { model, transport, test, requests } = await load('a')
+  transport.mockResolvedValueOnce(Response.json({
+    ok: false,
+    code: 'rate_limited',
+    status: 429,
+    upstreamMessage: 'Busy Bearer abc.def sk-secret123456 C:\\Users\\a\\secret.txt at run (C:\\app\\server.mjs:1:2)',
+  }))
+  fireEvent.click(test)
+  const alert = await screen.findByRole('alert')
+  expect(alert.hasAttribute('data-prism-enhancer-status')).toBe(true)
+  expect(alert.getAttribute('data-error-code')).toBe('rate_limited')
+  expect(alert.textContent).toContain(HUMAN_ERROR_COPY.en.net.w)
+  expect(alert.textContent).not.toMatch(/Bearer|abc\.def|sk-secret123456|C:\\Users|server\.mjs/)
+  expect(model.value).toBe('manual')
+
+  transport.mockResolvedValueOnce(Response.json(connected))
+  fireEvent.click(within(alert).getByRole('button', { name: humanErrorActionLabel('en', 'retry') }))
+  expect((await screen.findByRole('status')).textContent).toContain('Connection successful')
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(requests().slice(-2)).toEqual([
+    { action: 'test-connection', params: { profileId: 'a', model: 'manual' } },
+    { action: 'test-connection', params: { profileId: 'a', model: 'manual' } },
+  ])
+
+  transport.mockResolvedValueOnce(Response.json({
+    ok: false,
+    reason: 'missing-key',
+    error: `Configure the key Bearer abc.def sk-secret123456 token=topsecret C:\\Users\\a\\secret.txt at handler (C:\\app\\server.mjs:10:2) ${'x'.repeat(500)}`,
+  }))
+  fireEvent.click(test)
+  const unknown = await screen.findByRole('alert')
+  expect(unknown.getAttribute('data-error-code')).toBe('unknown_error')
+  expect(unknown.textContent).toContain('Configure the key')
+  expect(unknown.textContent).not.toMatch(/Bearer|abc\.def|sk-secret123456|topsecret|C:\\Users|server\.mjs/)
+  expect(unknown.textContent.length).toBeLessThan(900)
+  expect(model.value).toBe('manual')
+
+  const beforeDismiss = requests().length
+  fireEvent.click(within(unknown).getByRole('button', { name: humanErrorCloseLabel('en') }))
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(model.value).toBe('manual')
+  expect(requests()).toHaveLength(beforeDismiss)
+})
+
+it('keeps the unsaved draft after a save failure and re-saves only on explicit retry', async () => {
+  const { model, transport, requests } = await load('a')
+  fireEvent.change(model, { target: { value: 'local-draft' } })
+  transport.mockResolvedValueOnce(Response.json({
+    ok: false,
+    reason: 'save-unexpected',
+    error: 'Save blocked Bearer abc.def sk-secret123456 C:\\Users\\a\\secret.txt',
+  }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  const alert = await screen.findByRole('alert')
+  expect(alert.getAttribute('data-error-code')).toBe('unknown_error')
+  expect(alert.textContent).toContain('Save blocked')
+  expect(alert.textContent).not.toMatch(/Bearer|abc\.def|sk-secret123456|C:\\Users/)
+  expect(model.value).toBe('local-draft')
+  expect(transport).toHaveBeenCalledTimes(2)
+
+  transport.mockResolvedValueOnce(Response.json({
+    ...settings,
+    revision: 'rev-saved',
+    config: { ...config, profileId: 'a', model: 'local-draft' },
+  }))
+  fireEvent.click(within(alert).getByRole('button', { name: humanErrorActionLabel('en', 'retry') }))
+  await screen.findByText('Saved')
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(requests().at(-1)).toEqual({
+    action: 'save-config',
+    params: { profileId: 'a', model: 'local-draft', includeRecentContext: true, recentContextCount: 3, expectedRevision: 'rev-1' },
+  })
+})
+
+it('hides thrown transport text and shows a sanitized retryable background refresh failure', async () => {
+  vi.stubGlobal('BroadcastChannel', PeerChannel)
+  const { model, transport, test, requests } = await load('a')
+  transport.mockRejectedValueOnce(new Error('HTTP 503 Bearer abc.def C:\\Users\\a\\secret.txt at fetch (C:\\app\\net.mjs:1:2)'))
+  fireEvent.click(test)
+  const thrown = await screen.findByRole('alert')
+  expect(thrown.getAttribute('data-error-code')).toBe('http_error')
+  expect(thrown.textContent).toContain(HUMAN_ERROR_COPY.en.net.w)
+  expect(thrown.textContent).not.toMatch(/Bearer|abc\.def|C:\\Users|net\.mjs/)
+  expect(screen.getByRole('button', { name: 'Test connection' })).toBeTruthy()
+
+  fireEvent.change(model, { target: { value: 'local-draft' } })
+  transport.mockResolvedValueOnce(Response.json({ ok: false, reason: 'offline', error: 'Refresh failed Bearer abc.def' }))
+  act(() => PeerChannel.current.invalidate())
+  const refreshAlert = await screen.findByRole('alert')
+  expect(refreshAlert.getAttribute('data-error-code')).toBe('bridge_offline')
+  expect(refreshAlert.textContent).not.toMatch(/Bearer|abc\.def/)
+  expect(model.value).toBe('local-draft')
+
+  transport.mockResolvedValueOnce(Response.json(settings))
+  fireEvent.click(within(refreshAlert).getByRole('button', { name: humanErrorActionLabel('en', 'retry') }))
+  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+  expect(model.value).toBe('local-draft')
+  expect(requests().at(-1)).toEqual({ action: 'get-config' })
 })

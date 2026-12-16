@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type { PrismLocaleCode } from '../../shared/i18n.ts'
+import type { HumanErrorCode } from '../../shared/human-error.ts'
 import { PRISM_RELEASE, PRISM_RELEASES_URL, type PrismUpdateStatus } from '../../shared/prism-release.ts'
 import { describeReleaseCardError, RELEASE_CARD_COPY } from './release-card-copy.ts'
 import { PrismWhaleEmblem } from './PrismWhaleEmblem.tsx'
@@ -33,6 +34,20 @@ const noSubscription = () => () => {}
 const noOperation = () => null
 const noStatus = () => undefined
 const stableChannel = () => 'stable' as const
+
+const RELEASE_HUMAN_ERROR_CODES: Readonly<Record<string, HumanErrorCode>> = {
+  network: 'network_unreachable',
+  timeout: 'timeout',
+  'rate-limit': 'rate_limited',
+  'disk-full': 'config_write_failed',
+  permission: 'config_write_failed',
+}
+
+function releaseHumanErrorCode(code: string): HumanErrorCode {
+  return Object.prototype.hasOwnProperty.call(RELEASE_HUMAN_ERROR_CODES, code)
+    ? RELEASE_HUMAN_ERROR_CODES[code]!
+    : 'unknown_error'
+}
 
 /**
  * Show the installed release and native in-place update actions.
@@ -146,10 +161,8 @@ export function PrismReleaseCard({ locale, version = PRISM_RELEASE, releaseActio
               {text.releases}<span aria-hidden="true">↗</span>
             </a>
           </div>
-          {failed ? <div className={css.failure} role="alert"><strong>{failed.title}</strong><p>{failed.reason}</p>
-            <details><summary>{text.details}</summary><p>{failed.code}</p>{failed.diagnostic && <p>{failed.diagnostic}</p>}
-              {failed.logPath && <p>{text.log} <code>{failed.logPath}</code></p>}
-            </details>
+          {failed ? <div className={css.failure} role="alert" data-error-code={releaseHumanErrorCode(failed.code)} data-prism-release-error="">
+            <strong>{failed.title}</strong><p>{failed.reason}</p>
           </div>
             : pending ? <p role="status">{pending} · {restartRequired || status.restartRequired ? text.readyRestart : text.ready}</p>
               : status?.candidate === null ? <p role="status">{text.verified}</p> : null}

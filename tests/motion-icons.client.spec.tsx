@@ -5,6 +5,7 @@ import {
   ANIMATED_ICON_NAMES,
   createAnimatedIconSvg,
   ICON_ALIASES,
+  ICON_SPECS,
   resolveAnimatedIconName,
 } from '../src/theme/client/runtime/animated-icons.ts'
 import { AnimatedIcon } from '../src/theme/client/ui/AnimatedIcon.tsx'
@@ -630,6 +631,10 @@ describe('Feature #21b-1 & #21b-2: 4-Tier Motion Engine, Choreography & 22 Anima
 
   it('builds all 22 animated SVG icons via createElementNS and React AnimatedIcon cleanly', () => {
     expect(ANIMATED_ICON_NAMES).toHaveLength(22)
+    const specNames = Object.keys(ICON_SPECS)
+    expect(specNames).toHaveLength(22)
+    expect(specNames).toContain('panel-right')
+    expect(specNames).not.toContain('google-spark-orbit')
     for (const [alias, target] of Object.entries(ICON_ALIASES)) {
       expect(resolveAnimatedIconName(alias)).toBe(target)
     }

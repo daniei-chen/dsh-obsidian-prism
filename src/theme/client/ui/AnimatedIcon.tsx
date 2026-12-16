@@ -1,5 +1,5 @@
 /**
- * Pure React TSX component rendering any of the 21 animated Lucide-style SVG icons.
+ * Pure React TSX component rendering any of the 22 animated Lucide-style SVG icons.
  * Respects `motionLevel="off"` cleanly by clearing active icon-state motion triggers
  * while preserving crisp static vector geometry (zero raw HTML string sinks).
  */
@@ -59,7 +59,7 @@ function renderSvgPrimitive(node: SvgPrimitiveNode, idx: number): ReactNode {
 }
 
 /**
- * Render one of the 21 spring-animated SVG icons declaratively in React.
+ * Render one of the 22 spring-animated SVG icons declaratively in React.
  * @param props - Component props.
  * @returns SVG element or `null` if `name` is unrecognized.
  */

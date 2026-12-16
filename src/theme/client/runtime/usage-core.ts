@@ -54,6 +54,8 @@ export interface UsageDayBucket {
   cacheRead: number
   cacheWrite: number
   missingCacheInput: number
+  /** Requests observed with at least one unknown or invalid component. */
+  partial?: number | undefined
   total: number
   hours: number[]
   models: Record<string, UsageModelBucket>
@@ -70,6 +72,8 @@ export interface UsageStepSample {
   cacheRead: number
   cacheWrite: number
   missingCacheInput: number
+  /** `1` when any usage component was absent or malformed; `0` when all were known. */
+  partial?: number | undefined
 }
 
 /** Cached per-session usage rollup record. */
@@ -172,6 +176,10 @@ export interface AggregatedUsageResult {
   tokens: number
   mainTokens: number
   subagentTokens: number
+  /** Known tokens from Sessions without a usable date bucket; included in `tokens`, excluded from dated charts. */
+  unknownTokens: number
+  /** Sessions with displayed usage that includes at least one incomplete observation. */
+  partialSessions: number
   totalInput: number
   cacheReadTokens: number
   cacheHitRate: number | null
@@ -187,8 +195,8 @@ export interface AggregatedUsageResult {
 /** Quota window bucket from an optional live quota provider. */
 export interface UsageQuotaBucket {
   id?: string | undefined
-  remaining?: number | undefined
-  remainingFraction?: number | undefined
+  remaining?: number | string | undefined
+  remainingFraction?: number | string | undefined
   resetAt?: number | string | undefined
   resetTime?: number | string | undefined
   available?: boolean | undefined
@@ -256,6 +264,29 @@ function toNum(v: unknown): number {
 
 function toNonNegNum(v: unknown): number {
   return Math.max(0, toNum(v))
+}
+
+/** Strict token count matching the native projection contract; malformed values stay unknown. */
+function tokenCountValue(value: unknown): number | null {
+  if (typeof value === 'number') {
+    return Number.isSafeInteger(value) && value >= 0 ? value : null
+  }
+  if (typeof value === 'string' && /^\d+$/.test(value)) {
+    const parsed = Number(value)
+    return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null
+  }
+  return null
+}
+
+/** Checked safe-integer sum; any unknown component or overflow stays unavailable. */
+function checkedCountSum(values: readonly (number | null)[]): number | null {
+  let total = 0
+  for (const value of values) {
+    if (value === null) return null
+    total += value
+    if (!Number.isSafeInteger(total) || total < 0) return null
+  }
+  return total
 }
 
 function usageMap<T>(): Record<string, T> {
@@ -389,7 +420,7 @@ export function extractUsageFromEvents(
 
   const contribute = (sample: UsageStepSample, direction: 1 | -1): void => {
     const total = sample.input + sample.output + sample.cacheRead + sample.cacheWrite
-    if (total <= 0) return
+    if (!Number.isSafeInteger(total) || total <= 0) return
     const date = new Date(sample.time)
     const key = homeDayKey(date)
     const day = rollup.days[key] ?? (rollup.days[key] = emptyDayBucket())
@@ -402,6 +433,12 @@ export function extractUsageFromEvents(
       bucket.cacheWrite += direction * sample.cacheWrite
       bucket.missingCacheInput += direction * sample.missingCacheInput
       bucket.total += direction * total
+    }
+    const partialDelta = direction * (sample.partial ?? 0)
+    if (partialDelta !== 0) {
+      const nextPartial = (day.partial ?? 0) + partialDelta
+      if (nextPartial > 0) day.partial = nextPartial
+      else delete day.partial
     }
     const hour = date.getHours()
     day.hours[hour] = numAt(day.hours, hour) + direction
@@ -429,8 +466,24 @@ export function extractUsageFromEvents(
     const ts = toNum(ev.time) || updatedAt
     if (ts <= 0) continue
     const msg = ev.data.message as { source?: { model?: unknown; provider?: unknown } } | undefined
-    const input = toNonNegNum(usage.inputTokens)
-    const cacheWrite = toNonNegNum(usage.cacheWriteTokens)
+    const rawInput = usage.inputTokens
+    const rawCacheRead = usage.cacheReadTokens
+    const rawCacheWrite = usage.cacheWriteTokens
+    const cacheReadCount = rawCacheRead === undefined ? null : tokenCountValue(rawCacheRead)
+    const cacheWriteCount = rawCacheWrite === undefined ? 0 : tokenCountValue(rawCacheWrite)
+    const inputCount = rawInput !== undefined
+      ? tokenCountValue(rawInput)
+      : rawCacheRead !== undefined || rawCacheWrite !== undefined
+        ? cacheReadCount !== null && cacheWriteCount !== null ? 0 : null
+        : null
+    const outputCount = tokenCountValue(usage.outputTokens)
+    const input = inputCount ?? 0
+    const cacheWrite = cacheWriteCount ?? 0
+    const cacheRead = cacheReadCount ?? 0
+    const missingCacheSum = checkedCountSum([input, cacheRead, cacheWrite])
+    const missingCacheInput = inputCount === null || cacheReadCount === null || cacheWriteCount === null
+      ? missingCacheSum ?? 0 : 0
+    const partial = inputCount === null || cacheReadCount === null || cacheWriteCount === null || outputCount === null ? 1 : 0
     const sample: UsageStepSample = {
       turn: typeof ev.data.turn === 'number' ? ev.data.turn : null,
       step: typeof ev.data.step === 'number' ? ev.data.step : null,
@@ -438,10 +491,11 @@ export function extractUsageFromEvents(
       model: typeof msg?.source?.model === 'string' && msg.source.model.trim() !== ''
         ? msg.source.model.trim() : historyModel ?? 'unknown',
       input,
-      output: toNonNegNum(usage.outputTokens),
-      cacheRead: toNonNegNum(usage.cacheReadTokens),
+      output: outputCount ?? 0,
+      cacheRead,
       cacheWrite,
-      missingCacheInput: typeof usage.cacheReadTokens !== 'number' ? input + cacheWrite : 0,
+      missingCacheInput,
+      partial,
     }
     if (lastUsage !== undefined && sample.turn !== null && sample.step !== null
       && lastUsage.turn === sample.turn && lastUsage.step === sample.step) contribute(lastUsage, -1)
@@ -467,14 +521,20 @@ export function extractUsageFromEvents(
 export function buildSummaryFallbackRollup(summary: UsageSessionSummary): SessionDailyModelRollup | null {
   const tu = summary.projections?.values?.tokenUsage
   if (tu === undefined) return null
-  const reported = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0
-  const input = reported(tu.uncachedInputTokens) ? tu.uncachedInputTokens : 0
-  const cacheRead = reported(tu.cacheReadTokens) ? tu.cacheReadTokens : 0
-  const cacheWrite = reported(tu.cacheWriteTokens) ? tu.cacheWriteTokens : 0
-  const output = reported(tu.outputTokens) ? tu.outputTokens : 0
-  const total = input + cacheRead + cacheWrite + output
-  if (!Number.isFinite(total) || total <= 0) return null
-  const complete = [tu.uncachedInputTokens, tu.outputTokens, tu.cacheReadTokens, tu.cacheWriteTokens].every(reported)
+  // Native Session wire counts are JSON numbers; strings, fractions and unsafe integers stay unknown.
+  const count = (value: unknown): number | null =>
+    typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null
+  const inputCount = count(tu.uncachedInputTokens)
+  const cacheReadCount = count(tu.cacheReadTokens)
+  const cacheWriteCount = count(tu.cacheWriteTokens)
+  const outputCount = count(tu.outputTokens)
+  const input = inputCount ?? 0
+  const cacheRead = cacheReadCount ?? 0
+  const cacheWrite = cacheWriteCount ?? 0
+  const output = outputCount ?? 0
+  const total = checkedCountSum([input, cacheRead, cacheWrite, output])
+  if (total === null || total <= 0) return null
+  const complete = inputCount !== null && cacheReadCount !== null && cacheWriteCount !== null && outputCount !== null
     && tu.cacheReadIncomplete !== true
 
   const ts = toNum(summary.updatedAt)
@@ -489,7 +549,7 @@ export function buildSummaryFallbackRollup(summary: UsageSessionSummary): Sessio
   day.output = output
   day.cacheRead = cacheRead
   day.cacheWrite = cacheWrite
-  day.missingCacheInput = tu.cacheReadIncomplete === true || ![tu.uncachedInputTokens, tu.cacheReadTokens, tu.cacheWriteTokens].every(reported)
+  day.missingCacheInput = tu.cacheReadIncomplete === true || inputCount === null || cacheReadCount === null || cacheWriteCount === null
     ? input + cacheRead + cacheWrite : 0
   day.total = total
   day.hours[d.getHours()] = turns
@@ -544,6 +604,7 @@ export function mergeUsageRecordDelta(
       const hours = Array.isArray(d.hours)
         ? Array.from({ length: 24 }, (_, h) => toNonNegNum(d.hours[h]))
         : new Array<number>(24).fill(0)
+      const partial = d.partial === undefined ? 0 : toNonNegNum(d.partial)
       days[dk] = {
         calls: toNonNegNum(d.calls),
         input: toNonNegNum(d.input),
@@ -551,6 +612,7 @@ export function mergeUsageRecordDelta(
         cacheRead: toNonNegNum(d.cacheRead),
         cacheWrite: toNonNegNum(d.cacheWrite),
         missingCacheInput: unknownCacheInput(d),
+        ...partial > 0 ? { partial } : {},
         total: toNonNegNum(d.total),
         hours,
         models,
@@ -568,6 +630,8 @@ export function mergeUsageRecordDelta(
       dst.cacheRead += toNonNegNum(dd.cacheRead)
       dst.cacheWrite += toNonNegNum(dd.cacheWrite)
       dst.missingCacheInput += unknownCacheInput(dd)
+      const deltaPartial = dd.partial === undefined ? 0 : toNonNegNum(dd.partial)
+      if (deltaPartial > 0) dst.partial = (dst.partial ?? 0) + deltaPartial
       dst.total += toNonNegNum(dd.total)
       if (Array.isArray(dd.hours)) {
         for (let h = 0; h < 24; h += 1) {
@@ -704,6 +768,8 @@ export function aggregateUsageRollup(
   let tokens = 0
   let mainTokens = 0
   let subagentTokens = 0
+  let unknownTokens = 0
+  let partialSessions = 0
   let calls = 0
   let totalInput = 0
   let cacheReadTokens = 0
@@ -735,10 +801,15 @@ export function aggregateUsageRollup(
     }
 
     let countedSession = false
+    let hasUsableDay = false
+    let recordHasUsage = false
+    let recordPartial = false
     for (const [dk, day] of Object.entries(rec.days)) {
       if (!isPlainObject(day) || dk > todayKey) continue
       const dayTotal = toNonNegNum(day.total)
       const dayCalls = toNonNegNum(day.calls)
+      const dayPartial = toNonNegNum(day.partial)
+      if (dayTotal > 0 || dayCalls > 0) hasUsableDay = true
       const dayInput = toNonNegNum(day.input)
       const dayCacheRead = toNonNegNum(day.cacheRead)
       const dayCacheWrite = toNonNegNum(day.cacheWrite)
@@ -755,6 +826,8 @@ export function aggregateUsageRollup(
 
       if (!inRange(dk)) continue
       if (dayTotal > 0 || dayCalls > 0) {
+        recordHasUsage = true
+        if (dayPartial > 0 || rec.usageObservation?.complete === false) recordPartial = true
         activeDaySet.add(dk)
         if (rec.subagent) {
           subagentSessionSet.add(rec.sessionId)
@@ -806,6 +879,25 @@ export function aggregateUsageRollup(
         }
       }
     }
+
+    if (!hasUsableDay) {
+      const observed = rec.usageObservation?.tokens
+      if (typeof observed === 'number' && Number.isSafeInteger(observed) && observed > 0
+        && Number.isSafeInteger(unknownTokens + observed)) {
+        unknownTokens += observed
+        tokens += observed
+        if (rec.subagent) {
+          subagentTokens += observed
+          subagentSessionSet.add(rec.sessionId)
+        } else {
+          mainTokens += observed
+          sessionSet.add(rec.sessionId)
+        }
+        recordHasUsage = true
+        if (rec.usageObservation?.complete === false) recordPartial = true
+      }
+    }
+    if (recordHasUsage && recordPartial) partialSessions += 1
   }
 
   let bestHour = 0
@@ -853,6 +945,8 @@ export function aggregateUsageRollup(
     tokens,
     mainTokens,
     subagentTokens,
+    unknownTokens,
+    partialSessions,
     totalInput,
     cacheReadTokens,
     cacheHitRate: totalInput > 0 && missingCacheInput === 0 ? cacheReadTokens / totalInput : null,
@@ -967,15 +1061,20 @@ export function createHomeModelColours(): (ids: readonly string[]) => Record<str
 /**
  * Read normalized remaining quota fraction (`0..1`), or `null` when unavailable.
  * @param bucket - Raw quota window bucket.
- * @returns Clamped fraction in `[0, 1]` or `null` when unavailable.
+ * @returns Validated fraction in `[0, 1]` or `null` when absent or malformed.
  */
 export function quotaRemaining(bucket: UsageQuotaBucket | undefined, _nowMs = Date.now()): number | null {
   if (bucket === undefined || bucket.available === false || bucket.disabled === true) return null
   // Only the provider can report a new remaining value. A deadline/expired flag
   // alone cannot create capacity, even when a formerly exhausted window has ended.
   const raw = bucket.remaining ?? bucket.remainingFraction
-  if (typeof raw === 'number' && Number.isFinite(raw)) {
-    return Math.max(0, Math.min(1, raw))
+  if (typeof raw === 'number') {
+    const fraction = Number.isFinite(raw) && raw >= 0 && raw <= 1 ? raw : null
+    return fraction === null ? null : fraction === 0 ? 0 : fraction
+  }
+  if (typeof raw === 'string' && /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(raw)) {
+    const fraction = Number(raw)
+    if (Number.isFinite(fraction) && fraction >= 0 && fraction <= 1) return fraction === 0 ? 0 : fraction
   }
   return null
 }

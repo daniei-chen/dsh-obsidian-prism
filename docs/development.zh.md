@@ -1,5 +1,7 @@
 # 插件开发
 
+v0.0.36 固定上游检查通过 4,207 项测试。当前构建隔离安装态覆盖壁纸、侧栏/浏览器、代码折叠、设置搜索、自定义 CSS、字体、更新、四项宠物核心动效与 26 项 Host 检查。完整冬季/酒馆/图鉴原生验收及翻译缓存原生场景仍待复测，详见[范围记录](upstream-evidence/native-v0.0.36.json)。只用 `.artifacts` 隔离配置、隐藏 Host 和本地模拟服务；阻止真实会话提示提交。
+
 设置就绪回归只使用隔离 Host profile：首次 `/api/settings/describe` 受控延迟时确认 Prism 不显示开关、不写配置；Host 恢复后再确认真实快照。另一项仅覆盖描述响应的夹具检查 `enabled:false` 仍显示关闭且没有 mutation。设置 `PRISM_BROWSER_TEST_HOME` 与 `PRISM_BROWSER_OUTPUT` 到 `.artifacts` 下的隔离路径，再运行 `pnpm run test:native:settings-readiness:isolated`。
 
 [v0.0.34 安装态实测](upstream-evidence/native-v0.0.34.json)：在 Harness 0.3.0-rc.2 上，Horizon 会话底光（`horizon3-horizon`）12 项通过，壁纸定向复测（`horizon3-drag`）2 项通过。后者检查启动导入和一次鼠标拖动。

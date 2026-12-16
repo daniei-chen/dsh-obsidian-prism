@@ -7,6 +7,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import prismCoreCss from './styles/prism-core.css?inline'
 import prismUserBubblesCss from './styles/prism-user-bubbles.css?inline'
 import prismPermissionIconsCss from './styles/prism-permission-icons.css?inline'
+import prismWorkbenchCss from './styles/prism-workbench.css?inline'
 
 const PLUGIN_ID = '@deepseek-ai/dsh-client-ui-prism'
 
@@ -33,7 +34,13 @@ export function installPrismStyles(ctx: Context): void {
     permissionTag.dataset.pluginCss = `${PLUGIN_ID}/prism-permission-icons.css`
     permissionTag.textContent = prismPermissionIconsCss
     document.head.appendChild(permissionTag)
+    const workbenchTag = document.createElement('style')
+    workbenchTag.dataset.plugin = PLUGIN_ID
+    workbenchTag.dataset.pluginCss = `${PLUGIN_ID}/prism-workbench.css`
+    workbenchTag.textContent = prismWorkbenchCss
+    document.head.appendChild(workbenchTag)
     return () => {
+      workbenchTag.remove()
       permissionTag.remove()
       bubbleTag.remove()
       tag.remove()

@@ -212,3 +212,67 @@ describe('WallpaperOpacitySlider interrupted gestures', () => {
     expect(commit).not.toHaveBeenCalled()
   })
 })
+
+describe('WallpaperVisualSlider live gesture surface', () => {
+  const pointer = { pointerId: 23, isPrimary: true, button: 0 }
+
+  it('announces one active field only after a real preview change and clears every terminal path', async () => {
+    const onGestureChange = vi.fn()
+    const restore = vi.fn()
+    const commit = vi.fn(async () => {})
+    const view = render(<WallpaperOpacitySlider value={0.28} title="Opacity" className="slider"
+      capture={() => ({ revision: 'gesture-surface', source: 1 })} preview={() => restore}
+      commit={commit} onGestureChange={onGestureChange} />)
+    const slider = view.container.querySelector<HTMLInputElement>('input[type="range"]')!
+
+    fireEvent.pointerDown(slider, pointer)
+    expect(onGestureChange).not.toHaveBeenCalled()
+    fireEvent.input(slider, { target: { value: '0.36' } })
+    fireEvent.input(slider, { target: { value: '0.42' } })
+    expect(onGestureChange.mock.calls).toEqual([[true]])
+    fireEvent.pointerUp(slider, pointer)
+    expect(onGestureChange.mock.calls).toEqual([[true], [false]])
+    await act(async () => {})
+    expect(commit).toHaveBeenCalledWith(0.42, { revision: 'gesture-surface', source: 1 })
+
+    fireEvent.keyDown(slider, { key: 'ArrowUp' })
+    fireEvent.input(slider, { target: { value: '0.47' } })
+    fireEvent.keyUp(slider, { key: 'ArrowUp' })
+    expect(onGestureChange.mock.calls.slice(-2)).toEqual([[true], [false]])
+    await act(async () => {})
+
+    fireEvent.pointerDown(slider, pointer)
+    fireEvent.input(slider, { target: { value: '0.51' } })
+    fireEvent.pointerCancel(slider, pointer)
+    expect(onGestureChange.mock.calls.slice(-2)).toEqual([[true], [false]])
+    expect(commit).toHaveBeenCalledTimes(2)
+    expect(restore).toHaveBeenCalledTimes(3)
+  })
+
+  it('clears a live surface when focus is lost, locking interrupts the gesture, or the control unmounts', () => {
+    const onGestureChange = vi.fn()
+    const renderSlider = (locked: boolean) => <WallpaperOpacitySlider value={0.28} title="Opacity" className="slider"
+      capture={() => ({ revision: 'gesture-surface', source: 2 })} preview={() => vi.fn()}
+      commit={vi.fn(async () => {})} locked={locked} onGestureChange={onGestureChange} />
+    const view = render(renderSlider(false))
+    const slider = view.container.querySelector<HTMLInputElement>('input[type="range"]')!
+
+    fireEvent.keyDown(slider, { key: 'End' })
+    fireEvent.input(slider, { target: { value: '0.75' } })
+    fireEvent.blur(slider)
+    expect(onGestureChange.mock.calls.slice(-2)).toEqual([[true], [false]])
+
+    onGestureChange.mockClear()
+    fireEvent.pointerDown(slider, pointer)
+    fireEvent.input(slider, { target: { value: '0.58' } })
+    view.rerender(renderSlider(true))
+    expect(onGestureChange.mock.calls).toEqual([[true], [false]])
+
+    onGestureChange.mockClear()
+    view.rerender(renderSlider(false))
+    fireEvent.pointerDown(slider, pointer)
+    fireEvent.input(slider, { target: { value: '0.63' } })
+    view.unmount()
+    expect(onGestureChange.mock.calls).toEqual([[true], [false]])
+  })
+})

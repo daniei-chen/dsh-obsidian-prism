@@ -2,6 +2,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { PrismReleaseCard } from '../src/theme/client/ui/PrismPluginTab.tsx'
+import { describeReleaseCardError } from '../src/theme/client/ui/release-card-copy.ts'
+import { PRISM_LOCALE_CODES } from '../src/theme/shared/i18n.ts'
 import { PrismUpdateError } from '../src/theme/shared/prism-update-error.ts'
 
 afterEach(cleanup)
@@ -43,18 +45,23 @@ describe('Prism release card on settings and native detail pages', () => {
     expect(view.getByRole('alert').textContent).toContain(title)
   })
 
-  it('shows French diagnostics, then offers an explicit install and restart after retry', async () => {
+  it('shows localized French recovery guidance without diagnostics, then offers an explicit install and restart after retry', async () => {
     const candidate = { version: 'v0.0.5', downloadUrl: 'https://example.test/plugin.tgz' }
     const check = vi.fn()
-      .mockRejectedValueOnce(new PrismUpdateError('network', 'check', 'offline', 'logs/update.log'))
+      .mockRejectedValueOnce(new PrismUpdateError('network', 'check', 'offline Bearer secret D:/private/logs/update.log', 'logs/update.log'))
       .mockResolvedValueOnce({ candidate, pendingVersion: null, managed: true })
     const install = vi.fn(async () => ({ version: candidate.version, restartRequired: true }))
     const view = render(<PrismReleaseCard locale="fr" version="v0.0.4" releaseActions={{ check, install }} autoCheck />)
     const alert = await view.findByRole('alert')
+    expect(alert.getAttribute('data-error-code')).toBe('network_unreachable')
     expect(alert.textContent).toContain('Échec de la recherche de mises à jour')
     expect(alert.textContent).toContain('Impossible de joindre le serveur de mise à jour')
-    fireEvent.click(view.getByText('Détails du diagnostic'))
-    expect(alert.textContent).toContain('Journal d’installation logs/update.log')
+    expect(alert.textContent).not.toContain('Détails du diagnostic')
+    expect(alert.textContent).not.toContain('Journal d’installation')
+    expect(alert.textContent).not.toContain('logs/update.log')
+    expect(alert.textContent).not.toContain('Bearer')
+    expect(alert.textContent).not.toContain('secret')
+    expect(view.container.querySelector('details')).toBeNull()
     fireEvent.click(view.getByRole('button', { name: 'Rechercher des mises à jour' }))
     const button = await view.findByRole('button', { name: 'Installer la mise à jour' })
     expect(view.queryByRole('alert')).toBeNull()
@@ -98,16 +105,69 @@ describe('Prism release card on settings and native detail pages', () => {
     expect(view.queryByRole('button', { name: '安装更新' })).toBeNull()
   })
 
-  it('shows the actual failed installation stage and native log without automatically reinstalling', async () => {
+  it('shows the localized failed installation stage without leaking diagnostics or log paths and never auto-reinstalls', async () => {
     const check = vi.fn(async () => ({ candidate: { version: 'v0.0.4', downloadUrl: 'https://example.test/plugin.tgz' }, pendingVersion: null, managed: true }))
-    const install = vi.fn(async () => { throw new PrismUpdateError('profile-moved', 'install', 'ERR_PNPM_UNEXPECTED_VIRTUAL_STORE', 'D:/profile/logs/pnpm.log') })
+    const install = vi.fn(async () => {
+      throw new PrismUpdateError(
+        'profile-moved',
+        'install',
+        'ERR_PNPM_UNEXPECTED_VIRTUAL_STORE Bearer abc.def sk-secret123456 C:\\Users\\a\\secret.txt',
+        'D:/profile/logs/pnpm.log',
+      )
+    })
     const view = render(<PrismReleaseCard locale="zh-CN" version="v0.0.2" releaseActions={{ check, install }} autoCheck />)
     await waitFor(() => { expect(view.getByRole('button', { name: '安装更新' })).toBeTruthy() })
     fireEvent.click(view.getByRole('button', { name: '安装更新' }))
     await waitFor(() => { expect(view.getByRole('alert').textContent).toContain('数据目录已迁移') })
-    expect(view.getByRole('alert').textContent).toContain('安装更新失败')
-    expect(view.getByRole('alert').textContent).toContain('D:/profile/logs/pnpm.log')
+    const alert = view.getByRole('alert')
+    expect(alert.getAttribute('data-error-code')).toBe('unknown_error')
+    expect(alert.textContent).toContain('安装更新失败')
+    expect(alert.textContent).not.toContain('D:/profile/logs/pnpm.log')
+    expect(alert.textContent).not.toContain('ERR_PNPM_UNEXPECTED_VIRTUAL_STORE')
+    expect(alert.textContent).not.toContain('Bearer')
+    expect(alert.textContent).not.toContain('sk-secret123456')
+    expect(alert.textContent).not.toContain('C:\\Users')
+    expect(alert.textContent).not.toContain('诊断信息')
     expect(install).toHaveBeenCalledOnce()
     expect(view.getByRole('button', { name: '安装更新' }).hasAttribute('disabled')).toBe(false)
+  })
+
+  it.each(PRISM_LOCALE_CODES)('renders localized failure copy in %s without raw diagnostics, paths, secrets or stacks', (locale) => {
+    const failure = new PrismUpdateError(
+      'permission',
+      'install',
+      'EACCES Bearer abc.def token=topsecret sk-secret123456 C:\\Users\\a\\secret.txt at run (C:\\app\\server.mjs:1:2)',
+      'D:/profile/logs/pnpm.log',
+    )
+    const expected = describeReleaseCardError(failure, locale, 'check')
+    const view = render(<PrismReleaseCard locale={locale} releaseActions={{ check: vi.fn(), install: vi.fn(), getFailure: () => failure }} />)
+    const alert = view.getByRole('alert')
+    expect(alert.getAttribute('data-error-code')).toBe('config_write_failed')
+    expect(alert.textContent).toContain(expected.title)
+    expect(alert.textContent).toContain(expected.reason)
+    expect(alert.textContent).not.toContain('D:/profile/logs/pnpm.log')
+    expect(alert.textContent).not.toContain('Bearer')
+    expect(alert.textContent).not.toContain('topsecret')
+    expect(alert.textContent).not.toContain('sk-secret123456')
+    expect(alert.textContent).not.toContain('C:\\Users')
+    expect(alert.textContent).not.toContain('server.mjs')
+    expect(view.container.querySelector('details')).toBeNull()
+  })
+
+  it('maps update failure codes to stable human error codes', () => {
+    const cases = [
+      ['network', 'network_unreachable'],
+      ['timeout', 'timeout'],
+      ['rate-limit', 'rate_limited'],
+      ['disk-full', 'config_write_failed'],
+      ['permission', 'config_write_failed'],
+      ['integrity', 'unknown_error'],
+    ] as const
+    for (const [code, expected] of cases) {
+      const failure = new PrismUpdateError(code, 'check', 'raw')
+      const view = render(<PrismReleaseCard locale="en" releaseActions={{ check: vi.fn(), install: vi.fn(), getFailure: () => failure }} />)
+      expect(view.getByRole('alert').getAttribute('data-error-code')).toBe(expected)
+      view.unmount()
+    }
   })
 })

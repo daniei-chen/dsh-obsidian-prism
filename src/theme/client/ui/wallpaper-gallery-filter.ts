@@ -1,5 +1,5 @@
 import type { PrismLocaleCode } from '../../shared/i18n.ts'
-import type { WallpaperWorkshopFilter, WallpaperWorkshopItem } from '../../shared/wallpaper-workshop.ts'
+import { workshopDeclaredType, type WallpaperWorkshopFilter, type WallpaperWorkshopItem } from '../../shared/wallpaper-workshop.ts'
 
 export type WallpaperGallerySource = 'all' | 'builtin' | 'local' | 'steam-media' | 'scene' | 'fav' | 'steam'
 
@@ -22,12 +22,16 @@ export function recentTitle(item: { name: string; path: string; id: string }): s
 
 // The saved Workshop preference belongs only to the native Steam view. The two
 // gallery shortcuts must still find all matching items, including cover-only media.
-export function matchesWorkshopSource(kind: WallpaperWorkshopItem['kind'], source: WallpaperGallerySource,
+export function matchesWorkshopSource(itemOrKind: WallpaperWorkshopItem['kind'] | Pick<WallpaperWorkshopItem, 'kind' | 'declaredType'>,
+  source: WallpaperGallerySource,
   preference: WallpaperWorkshopFilter): boolean {
+  const kind = typeof itemOrKind === 'string' ? itemOrKind : itemOrKind.kind
+  const declaredType = typeof itemOrKind === 'string'
+    ? (itemOrKind === 'scene' ? 'scene' : 'video') : workshopDeclaredType(itemOrKind)
   switch (source) {
-    case 'steam': return preference === 'all' || preference === kind
-    case 'steam-media': return kind === 'video' || kind === 'cover'
-    case 'scene': return kind === 'scene'
+    case 'steam': return preference === 'all' || preference === declaredType
+    case 'steam-media': return declaredType === 'video' || kind === 'cover'
+    case 'scene': return declaredType === 'scene'
     default: return source === 'all' || source === 'fav'
   }
 }

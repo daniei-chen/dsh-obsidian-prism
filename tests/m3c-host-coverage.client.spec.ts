@@ -453,7 +453,7 @@ describe('Host coverage closure: ThoughtProxy, InlineDiff, OmniServer', () => {
     // Worktree file snapshot when unsafe git config skips subprocesses -> snapshot fallback
     const wtFile = path.join(wtRoot, 'hello.ts')
     fs.writeFileSync(wtFile, 'const x = 1\n', 'utf8')
-    const wtSnap = await readSafeInlineDiff(wtFile, { maxDiffLines: -5, hints: { additions: 1 }, noCache: true })
+    const wtSnap = await readSafeInlineDiff(wtFile, { maxDiffLines: -5, hints: { additions: 1, isCreated: true }, noCache: true })
     expect(wtSnap).toMatchObject({ ok: true, mode: 'new-file' })
 
     // Invalid commondir & symlink .git config & junction to .env fail-closed

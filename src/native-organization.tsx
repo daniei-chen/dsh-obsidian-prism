@@ -1,7 +1,7 @@
 /** Optional three-level project navigation and independent Chat organization over native sessions. */
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
-import { activePartitionParents, comparePartitionRows, editPrismPartition, PARTITION_SESSION_LIMIT, partitionMembership, partitionPage, partitionRelativeTime, type PartitionChange, movePrismChatSession, normalizePrismOrganization, removePrismGroup, snapshotChatInstructions, PRISM_CHAT_INSTRUCTION_LIMIT, type PrismChatMode, type PrismChatPolicy, type PrismOrganization } from './theme/shared/organization.ts'
+import { activePartitionParents, comparePartitionRows, comparePrismChatRows, createPrismChatSelection, defaultPrismChatPolicy, editPrismChatSelection, editPrismPartition, groupPrismChatRows, PARTITION_SESSION_LIMIT, partitionMembership, partitionPage, partitionRelativeTime, type PartitionChange, planPrismChatMoves, prismChatMoveActivityLookup, normalizePrismOrganization, removePrismGroup, snapshotChatInstructions, PRISM_CHAT_INSTRUCTION_LIMIT, type PrismChatMode, type PrismChatPolicy, type PrismChatSelection, type PrismChatTimeGroup, type PrismOrganization } from './theme/shared/organization.ts'
 import { MCP_SERVER_NAME, type PrismChatToolCatalog } from './theme/shared/chat-tools.ts'
 import { callPrismApi } from './theme/client/runtime/prism-api.ts'
 import { translatePrism, type PrismI18nKey } from './theme/shared/i18n.ts'
@@ -28,9 +28,11 @@ export function createNativeOrganizationStore(settings: NativePrismSettings) {
       const operation = lane.then(async () => {
         if (disposed) return
         const fresh = normalizePrismOrganization(settings.getSettings().organizationJson)
+        const before = JSON.stringify(fresh)
         const result = change(fresh) ?? fresh
         const json = JSON.stringify(normalizePrismOrganization(result))
         if (json.length > 262144) throw new Error('Chat organization storage is full. Export a backup before adding more sessions.')
+        if (json === before) return
         await settings.setField('organizationJson', json)
       })
       lane = operation.catch(() => {})
@@ -44,6 +46,60 @@ export function createNativeOrganizationStore(settings: NativePrismSettings) {
 const CREATE_PARTITION_OPTION = 'new:'.padEnd(81, '-')
 const emptyStatus = () => undefined
 const noStatusSubscription = () => () => {}
+type OrganizationRow = { id: string; title?: string; updatedAt: number; pinned: boolean; unread: boolean; running: boolean }
+
+/** Upstream sidebar-studio time-group and archived labels for all nine Prism locales. */
+const CHAT_SECTION_LABELS: Readonly<Record<string, Readonly<Record<PrismChatTimeGroup | 'archived', string>>>> = {
+  'zh-CN': { pinned: '置顶', today: '今天', yesterday: '昨天', week: '7 天内', earlier: '更早', archived: '已归档' },
+  'zh-TW': { pinned: '已釘選', today: '今天', yesterday: '昨天', week: '7 天內', earlier: '更早', archived: '已封存' },
+  en: { pinned: 'Pinned', today: 'Today', yesterday: 'Yesterday', week: 'Past 7 days', earlier: 'Earlier', archived: 'Archived' },
+  ja: { pinned: 'ピン留め', today: '今日', yesterday: '昨日', week: '過去 7 日間', earlier: 'それ以前', archived: 'アーカイブ済み' },
+  ko: { pinned: '고정됨', today: '오늘', yesterday: '어제', week: '최근 7일', earlier: '이전', archived: '보관됨' },
+  es: { pinned: 'Fijados', today: 'Hoy', yesterday: 'Ayer', week: 'Últimos 7 días', earlier: 'Anteriores', archived: 'Archivados' },
+  fr: { pinned: 'Épinglés', today: 'Aujourd’hui', yesterday: 'Hier', week: '7 derniers jours', earlier: 'Plus ancien', archived: 'Archivés' },
+  de: { pinned: 'Angeheftet', today: 'Heute', yesterday: 'Gestern', week: 'Letzte 7 Tage', earlier: 'Älter', archived: 'Archiviert' },
+  tr: { pinned: 'Sabitlenenler', today: 'Bugün', yesterday: 'Dün', week: 'Son 7 gün', earlier: 'Daha eski', archived: 'Arşivlenenler' },
+}
+
+/** Upstream cross-project move barrier messages for all nine Prism locales. */
+const CHAT_MOVE_ERRORS: Readonly<Record<string, Readonly<Record<'running' | 'unverified', string>>>> = {
+  'zh-CN': {
+    running: '运行中的对话不能跨项目移动，请等待完成或保留在当前项目。',
+    unverified: '无法核验原生对话的运行状态，请稍后重试。',
+  },
+  'zh-TW': {
+    running: '執行中的對話不能跨專案移動，請等待完成或保留在目前專案。',
+    unverified: '無法核驗原生對話的執行狀態，請稍後重試。',
+  },
+  en: {
+    running: 'Cannot move a running conversation across projects. Wait for it to finish or keep it in its current project.',
+    unverified: 'Could not verify the native conversation activity. Try again after the session list refreshes.',
+  },
+  ja: {
+    running: '実行中の会話はプロジェクトをまたいで移動できません。完了を待つか、現在のプロジェクトに保持してください。',
+    unverified: 'ネイティブ会話の実行状態を確認できませんでした。セッション一覧の更新後にもう一度お試しください。',
+  },
+  ko: {
+    running: '실행 중인 대화는 프로젝트 간에 이동할 수 없습니다. 완료될 때까지 기다리거나 현재 프로젝트에 유지하세요.',
+    unverified: '네이티브 대화의 실행 상태를 확인할 수 없습니다. 세션 목록이 갱신된 후 다시 시도하세요.',
+  },
+  es: {
+    running: 'No se puede mover una conversación en ejecución entre proyectos. Espera a que termine o mantenla en su proyecto actual.',
+    unverified: 'No se pudo verificar la actividad de la conversación nativa. Inténtalo de nuevo cuando se actualice la lista de sesiones.',
+  },
+  fr: {
+    running: 'Impossible de déplacer une conversation en cours entre projets. Attendez qu’elle se termine ou conservez-la dans son projet actuel.',
+    unverified: 'Impossible de vérifier l’activité de la conversation native. Réessayez après l’actualisation de la liste des sessions.',
+  },
+  de: {
+    running: 'Eine laufende Unterhaltung kann nicht zwischen Projekten verschoben werden. Warte, bis sie abgeschlossen ist, oder behalte das aktuelle Projekt.',
+    unverified: 'Die Aktivität der nativen Unterhaltung konnte nicht überprüft werden. Versuche es nach dem Aktualisieren der Sitzungsliste erneut.',
+  },
+  tr: {
+    running: 'Çalışan bir sohbet projeler arasında taşınamaz. Bitmesini bekleyin veya mevcut projesinde tutun.',
+    unverified: 'Yerel sohbet etkinliği doğrulanamadı. Oturum listesi yenilendikten sonra tekrar deneyin.',
+  },
+}
 
 export function NativeOrganization(props) {
   const { children, actions, organization } = props
@@ -52,12 +108,16 @@ export function NativeOrganization(props) {
   const studio = props.useStore(state => state.settings.sidebarStudio === 'on')
   const locale = props.useStore(state => state.localeCode)
   const t = (key: PrismI18nKey) => translatePrism(locale, key)
+  const chatCopy = CHAT_SECTION_LABELS[locale] ?? CHAT_SECTION_LABELS.en!
   const state = useSyncExternalStore(organization.subscribe, organization.getSnapshot)
   const workspaces = useSyncExternalStore(actions.workspaces.subscribe, actions.workspaces.getSnapshot)
   const sessions = useSyncExternalStore(actions.sessions.subscribe, actions.sessions.getSnapshot)
   const current = useSyncExternalStore(actions.current.subscribe, actions.current.getSnapshot)?.key
   const [mount, setMount] = useState<HTMLElement | null>(null)
   const [query, setQuery] = useState('')
+  const [selection, setSelection] = useState<PrismChatSelection>(createPrismChatSelection)
+  const [batchProjectId, setBatchProjectId] = useState('')
+  const [archivedOpen, setArchivedOpen] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const busyRef = useRef(false)
@@ -88,7 +148,7 @@ export function NativeOrganization(props) {
   useEffect(() => { if (error) editorInput.current?.focus() }, [error])
   const [clock, setClock] = useState(Date.now)
   useEffect(() => {
-    if (!active || chat) return
+    if (!active) return
     let timer: ReturnType<typeof setInterval> | undefined
     const wake = () => {
       clearInterval(timer)
@@ -109,6 +169,9 @@ export function NativeOrganization(props) {
   })
   useEffect(() => {
     setEditor(null); setError(''); setQuery(''); setFoldedMatches(new Set()); setRevealed(new Set())
+    setSelection(current => editPrismChatSelection(current, { kind: 'exit' }))
+    setBatchProjectId('')
+    setArchivedOpen(false)
   }, [active, chat])
   useEffect(() => {
     if (!policyMode || !enabled || !chat) { setPolicyMode(null); return }
@@ -126,6 +189,23 @@ export function NativeOrganization(props) {
     finally { busyRef.current = false; if (live.current) setBusy(false) }
   }
   const mutate = change => { void perform(() => organization.mutate(change)) }
+  const moveActivity = () => prismChatMoveActivityLookup(
+    actions.sessions.getSnapshot()?.byId ?? {},
+    active ? actions.sessionStatus?.getSnapshot?.() : undefined,
+  )
+  const moveError = (fault: { reason: string }) => {
+    if (fault.reason === 'running' || fault.reason === 'unverified') {
+      return (CHAT_MOVE_ERRORS[locale] ?? CHAT_MOVE_ERRORS.en!)[fault.reason]
+    }
+    return t('organizationStale')
+  }
+  const moveChatSession = (sessionId: string, projectId: string) => {
+    mutate(next => {
+      const plan = planPrismChatMoves(next, [sessionId], projectId, moveActivity())
+      if (!plan.ok) throw new Error(moveError(plan.fault!))
+      return plan.state
+    })
+  }
   useEffect(() => {
     if (!active) return
     const doc = document
@@ -202,19 +282,29 @@ export function NativeOrganization(props) {
   const pendingChats = Object.entries(state.sessionInstructions).filter(([, snapshot]) => snapshot.permissions && !snapshot.permissions.initialized)
   // An admitted Chat is useful before its first prompt; native blank Code drafts stay hidden.
   const membership = useMemo(() => partitionMembership(active && !chat ? workspaces.items : []), [active, chat, workspaces.items])
-  const { buckets, loose } = useMemo(() => {
+  const { buckets, loose, archivedRows } = useMemo(() => {
     const pins = new Set(workspaces.pinnedSessionIds ?? [])
     const archived = new Set(workspaces.archivedSessionIds)
     const childActivity = active ? activePartitionParents(sessions.byId, statuses) : new Set<string>()
-    type Row = { id: string; title?: string; updatedAt: number; pinned: boolean; unread: boolean; running: boolean }
-    const buckets = new Map<string, Row[]>()
-    const loose: Row[] = []
+    const buckets = new Map<string, OrganizationRow[]>()
+    const loose: OrganizationRow[] = []
+    const archivedRows: OrganizationRow[] = []
+    const untitled = translatePrism(locale, 'organizationUntitled')
     for (const id of active ? sessions.ids : []) {
       const row = sessions.byId[id]
       const assigned = state.chatSessions[id]
-      if (!row || row.parentId || archived.has(id) || row.blank && !assigned || state.sessionInstructions[id]?.permissions?.initialized === false) continue
+      if (!row || row.parentId || row.blank && !assigned || state.sessionInstructions[id]?.permissions?.initialized === false) continue
+      if (archived.has(id)) {
+        // Archived rows stay visible in Chat only, remain read-only, and never join active eligibility.
+        if (!chat || (!assigned && !state.sessionInstructions[id])) continue
+        if (search && !(row.title || untitled).toLowerCase().includes(search)) continue
+        const status = statuses?.get(id)
+        archivedRows.push({ id, title: row.title, updatedAt: row.updatedAt, pinned: false, unread: status?.completionUnread === true,
+          running: (status?.running ?? row.running) || childActivity.has(id) })
+        continue
+      }
       if (chat ? !assigned && !state.sessionInstructions[id] : studio && assigned) continue
-      if (search && !(row.title || translatePrism(locale, 'organizationUntitled')).toLowerCase().includes(search)) continue
+      if (search && !(row.title || untitled).toLowerCase().includes(search)) continue
       const status = statuses?.get(id)
       const item = { id, title: row.title, updatedAt: row.updatedAt, pinned: pins.has(id), unread: status?.completionUnread === true,
         running: (status?.running ?? row.running) || childActivity.has(id) }
@@ -226,39 +316,108 @@ export function NativeOrganization(props) {
         else buckets.set(dest, [item])
       }
     }
-    if (!chat) for (const [id, rows] of buckets) if (state.projectToPartition[id]) rows.sort(comparePartitionRows)
-    return { buckets, loose }
+    if (chat) {
+      for (const rows of buckets.values()) rows.sort(comparePrismChatRows)
+      loose.sort(comparePrismChatRows)
+      archivedRows.sort(comparePrismChatRows)
+    } else for (const [id, rows] of buckets) if (state.projectToPartition[id]) rows.sort(comparePartitionRows)
+    return { buckets, loose, archivedRows }
   }, [active, chat, studio, locale, sessions, workspaces, membership, statuses, state, search])
-  const renderSession = (row, movable = false) => {
+  // Only visible, permission-admitted Prism Chat rows with a frozen snapshot are movable.
+  const visibleChatEligibility = useMemo(() => {
+    const eligible = new Map<string, string>()
+    if (!chat) return eligible
+    const add = (row: OrganizationRow) => {
+      if (!Object.hasOwn(state.sessionInstructions, row.id)) return
+      eligible.set(row.id, state.chatSessions[row.id] ?? '')
+    }
+    for (const rows of buckets.values()) for (const row of rows) add(row)
+    for (const row of loose) add(row)
+    return eligible
+  }, [chat, buckets, loose, state.chatSessions, state.sessionInstructions])
+  useEffect(() => {
+    setSelection(current => editPrismChatSelection(current, { kind: 'prune', eligible: visibleChatEligibility }))
+  }, [visibleChatEligibility])
+  useEffect(() => {
+    if (!batchProjectId || state.chatProjects.some(item => item.id === batchProjectId)) return
+    setBatchProjectId('')
+  }, [batchProjectId, state.chatProjects])
+  const exitBatch = () => {
+    setSelection(current => editPrismChatSelection(current, { kind: 'exit' }))
+    setBatchProjectId('')
+  }
+  const toggleBatch = () => {
+    setSelection(current => editPrismChatSelection(current, current.active ? { kind: 'exit' } : { kind: 'enter' }))
+    setBatchProjectId('')
+  }
+  const moveSelectedChats = () => {
+    if (!selection.active || selection.selected.size === 0 || busyRef.current) return
+    const selected = [...selection.selected.entries()]
+    const projectId = batchProjectId
+    void perform(async () => {
+      await organization.mutate(next => {
+        const movable = selected.filter(([id, placement]) => Object.hasOwn(next.sessionInstructions, id)
+          && (next.chatSessions[id] ?? '') === placement).map(([id]) => id)
+        const plan = planPrismChatMoves(next, movable, projectId, moveActivity())
+        if (!plan.ok) throw new Error(moveError(plan.fault!))
+        return plan.state
+      })
+      if (live.current) exitBatch()
+    })
+  }
+  const renderSession = (row: OrganizationRow, movable = false, archived = false) => {
     const title = row.title || t('organizationUntitled')
+    const selecting = chat && selection.active
+    const selectable = selecting && !archived && visibleChatEligibility.has(row.id)
+    const selected = selectable && selection.selected.has(row.id)
     const openMenu = event => {
       event.preventDefault()
       event.stopPropagation()
+      if (selecting) return
       actions.menu({ kind: 'session', value: { sessionId: row.id, displayTitle: title } }, event)
     }
-    const more = <button type="button" className="prism-org-session-more" aria-haspopup="menu" title={t('organizationMore')}
+    const more = !selecting && <button type="button" className="prism-org-session-more" aria-haspopup="menu" title={t('organizationMore')}
       aria-label={t('organizationMore') + ' · ' + title} onClick={openMenu}>···</button>
     const session = <button type="button" className="prism-org-session" data-prism-org-session={row.id}
-      aria-current={current === row.id ? 'page' : undefined} title={title} onClick={() => actions.open(row.id)}
+      data-prism-chat-archived={archived ? '1' : undefined}
+      role={selectable ? 'checkbox' : undefined} aria-checked={selectable ? selected : undefined}
+      aria-disabled={selecting && !selectable ? true : undefined}
+      aria-current={!selecting && current === row.id ? 'page' : undefined}
+      data-prism-chat-selected={selectable ? selected ? '1' : '0' : undefined}
+      title={title} onClick={() => {
+        if (!selecting) return actions.open(row.id)
+        if (!selectable) return
+        setSelection(previous => editPrismChatSelection(previous, { kind: 'toggle', id: row.id, placement: visibleChatEligibility.get(row.id) ?? '' }))
+      }}
       onContextMenu={openMenu} onKeyDown={event => {
         if (!event.nativeEvent.isComposing && (event.key === 'ContextMenu' || event.key === 'F10' && event.shiftKey)) openMenu(event)
       }}>
       <span>{title}</span>
+      {selectable && <span aria-hidden="true" style={{ flex: 'none' }}>{selected ? '✓' : '○'}</span>}
       {row.pinned && <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeLinejoin="round" aria-label={t('organizationPinned')} role="img" data-prism-org-pin=""><path d="M5 2h6l-1 5 2.5 2.5h-9L6 7zM8 9.5V15" /></svg>}
       {row.unread && <span role="img" className="prism-org-unread" aria-label={t('organizationUnread')} />}
       {!chat && !row.running && row.updatedAt > 0 && <small>{partitionRelativeTime(row.updatedAt, t('organizationNow'), clock)}</small>}{row.running && <span className="prism-org-running" aria-label={t('organizationRunning')} />}
     </button>
-    if (!movable) return <div key={row.id} className="prism-org-session-row">{session}{more}</div>
+    if (!movable) return <div key={row.id} className="prism-org-session-row" data-prism-chat-archived-row={archived ? row.id : undefined}>{session}{more}</div>
     const assigned = state.chatSessions[row.id] ?? ''
+    const admitted = Object.hasOwn(state.sessionInstructions, row.id)
+    const currentProject = assigned ? state.chatProjects.find(item => item.id === assigned) : undefined
+    const currentKind = currentProject?.kind ?? state.sessionInstructions[row.id]?.mode ?? 'pure'
+    const blockingMove = row.running && currentKind !== 'pure'
     return <div key={row.id} className="prism-org-session-row" data-prism-chat-session-placement={row.id}>
       {session}{more}
-      <select aria-label={`${t('organizationMoveSession')} · ${title}`} disabled={busy} value={assigned}
-        onChange={event => { const projectId = event.target.value; mutate(next => movePrismChatSession(next, row.id, projectId)) }}>
-        <option value="">{t('organizationUngrouped')}</option>
-        {state.chatProjects.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </select>
+      {!selecting && admitted && <select aria-label={`${t('organizationMoveSession')} · ${title}`} disabled={busy || blockingMove} value={assigned}
+        onChange={event => moveChatSession(row.id, event.target.value)}>
+        <option value="" disabled={row.running && assigned !== '' && currentKind !== 'pure'}>{t('organizationUngrouped')}</option>
+        {state.chatProjects.map(item => <option key={item.id} value={item.id}
+          disabled={row.running && item.id !== assigned && (currentKind !== 'pure' || item.kind !== 'pure')}>{item.name}</option>)}
+      </select>}
     </div>
   }
+  const renderChatRows = (rows: OrganizationRow[]) => groupPrismChatRows(rows, clock).flatMap(({ group, rows: items }) => [
+    <div key={'time:' + group} className="prism-org-time-heading" data-prism-chat-time-group={group}>{chatCopy[group]}</div>,
+    ...items.map(row => renderSession(row, true)),
+  ])
   const renderProject = (project, isChat) => {
     const id = isChat ? project.id : project.workspaceId
     const rows = buckets.get(id) ?? []
@@ -301,7 +460,7 @@ export function NativeOrganization(props) {
         {isChat ? <button type="button" onClick={() => chooseEditor('chatProject', project)} aria-label={`${t('organizationEdit')} · ${project.name}`}>···</button>
           : <button type="button" aria-label={`${t('organizationEdit')} · ${project.title}`} onClick={projectMenu}>···</button>}
       </div>
-      {expanded && visible.map(row => renderSession(row, isChat))}
+      {expanded && (isChat ? renderChatRows(visible) : visible.map(row => renderSession(row, isChat)))}
       {expanded && grouped && !search && !rows.length && <p className="prism-org-empty">{t('organizationEmptySessions')}</p>}
       {expanded && pageable && <button type="button" className="prism-org-more" aria-expanded={showAll} onClick={() => setRevealed(previous => {
         const changed = new Set(previous)
@@ -331,6 +490,13 @@ export function NativeOrganization(props) {
       {open && (matches ?? projects.map(project => renderProject(project, chat)))}
     </section>
   }
+  const onOrganizationKeyDown = event => {
+    if (!selection.active || event.key !== 'Escape' || event.nativeEvent.isComposing || event.keyCode === 229
+      || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || busy) return
+    event.preventDefault()
+    event.stopPropagation()
+    exitBatch()
+  }
   return <>
     <div style={{ display: 'contents' }} onClickCapture={event => {
       if (!enabled || !(event.target as Element).closest('[data-sidebar-new-session]')) return
@@ -346,12 +512,28 @@ export function NativeOrganization(props) {
       {(['code', 'chat'] as const).map(mode => <button key={mode} type="button" disabled={busy} aria-pressed={(chat ? 'chat' : 'code') === mode}
         data-prism-org-mode={mode} onClick={() => mutate(next => { next.mode = mode })}>{mode === 'chat' ? 'Chat' : 'Code'}</button>)}
     </div>}
-    {active && mount && createPortal(<div className="prism-organization" aria-busy={busy}>
+    {active && mount && createPortal(<div className="prism-organization" aria-busy={busy} onKeyDown={onOrganizationKeyDown}>
       <label className="prism-org-search"><input aria-label={t('organizationSearch')} placeholder={t('organizationSearch')} value={query} onChange={event => { setQuery(event.target.value); setFoldedMatches(new Set()) }} /></label>
       <div className="prism-org-tools"><span>{chat ? t('organizationChatSpace') : t('organizationPartitions')}</span>
         <button type="button" onClick={() => chooseEditor(chat ? 'folder' : 'partition')}>{t('organizationAddGroup')}</button>
         {chat && <button type="button" onClick={() => chooseEditor('chatProject')}>{t('organizationAddProject')}</button>}
+        {chat && <button type="button" data-prism-chat-batch-toggle="" aria-pressed={selection.active}
+          aria-label={t('organizationMoveSession')} title={t('organizationMoveSession')}
+          disabled={busy || !selection.active && visibleChatEligibility.size === 0} onClick={toggleBatch}>☑</button>}
       </div>
+      {chat && selection.active && <form className="prism-org-tools" data-prism-chat-batch="" aria-label={t('organizationMoveSession')}
+        onSubmit={event => { event.preventDefault(); moveSelectedChats() }}>
+        <span data-prism-chat-batch-count="" aria-live="polite">{selection.selected.size}</span>
+        <select aria-label={t('organizationMoveSession')} disabled={busy} value={batchProjectId}
+          onChange={event => setBatchProjectId(event.target.value)}>
+          <option value="">{t('organizationUngrouped')}</option>
+          {state.chatProjects.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select>
+        <button type="submit" data-prism-chat-batch-apply="" disabled={busy || selection.selected.size === 0}>
+          {t('organizationMoveSession') + ' (' + selection.selected.size + ')'}
+        </button>
+        <button type="button" data-prism-chat-batch-exit="" disabled={busy} onClick={exitBatch}>{t('organizationCancel')}</button>
+      </form>}
       {chat && <div className="prism-org-policies" role="group" aria-label={t('organizationInstructions')}>
         {(['pure', 'spark'] as const).map(mode => <button key={mode} type="button" data-prism-chat-policy={mode} onClick={() => {
           setPolicyMode(mode); setPolicyDraft(state.chatPolicy[mode]); setMcpServersDraft(state.chatPolicy[mode].tools.allowedMcpServers.join('\n'))
@@ -402,7 +584,15 @@ export function NativeOrganization(props) {
         <label><input type="checkbox" data-prism-policy-switch="instructionsEnabled" checked={policyDraft.instructionsEnabled} onChange={event => setPolicyDraft({ ...policyDraft, instructionsEnabled: event.target.checked })} />{t('organizationInstructionsEnabled')}</label>
         <textarea aria-label={t('organizationInstructions')} maxLength={PRISM_CHAT_INSTRUCTION_LIMIT} rows={6} value={policyDraft.instructions} onChange={event => setPolicyDraft({ ...policyDraft, instructions: event.target.value })} />
         <span>{policyDraft.instructions.length} / {PRISM_CHAT_INSTRUCTION_LIMIT}</span><p>{t('organizationInstructionsHint')}</p>
-        <div><button type="submit" disabled={busy}>{t('organizationSave')}</button><button type="button" onClick={() => setPolicyMode(null)}>{t('organizationCancel')}</button></div>
+        <div>
+          <button type="button" data-prism-chat-policy-reset="" disabled={busy} onClick={() => {
+            if (!policyMode) return
+            setPolicyDraft(defaultPrismChatPolicy(policyMode))
+            setMcpServersDraft('')
+          }}>{t('settingsResetField')}</button>
+          <button type="submit" disabled={busy}>{t('organizationSave')}</button>
+          <button type="button" onClick={() => setPolicyMode(null)}>{t('organizationCancel')}</button>
+        </div>
       </form>}
       {error && !editor && <p role="alert">{error}</p>}
       {chat && pendingChats.length > 0 && <div data-prism-chat-initialization role="status">
@@ -411,8 +601,21 @@ export function NativeOrganization(props) {
           onClick={() => { void perform(async () => { await actions.confirm(id); await admitChat(id) }) }}>{t('organizationPermissionRetry')}</button>)}
       </div>}
       {(chat ? state.folders : state.partitions).map(renderGroup)}{renderGroup(null)}
-      {loose.map(row => renderSession(row, chat))}
+      {chat ? loose.length > 0 && <section key="prism-org-chat-loose" className="prism-org-chat-loose" data-prism-chat-loose="">{renderChatRows(loose)}</section>
+        : loose.map(row => renderSession(row, false))}
       {chat && state.chatProjects.length === 0 && <p>{t('organizationChatEmpty')}</p>}
+      {chat && (archivedRows.length > 0 || archivedOpen) && <section key="prism-org-archived" className="prism-org-archive-dock" data-prism-chat-archived-dock="">
+        <div className="prism-org-archive-head">
+          <button type="button" aria-expanded={archivedOpen} data-prism-chat-archived-toggle=""
+            onClick={() => setArchivedOpen(open => !open)}>
+            <span>{chatCopy.archived}</span>
+            <span className="prism-org-count" data-prism-chat-archived-count="">{archivedRows.length}</span>
+          </button>
+        </div>
+        {archivedOpen && <div className="prism-org-archive-list" data-prism-chat-archived-list="">
+          {archivedRows.map(row => renderSession(row, false, true))}
+        </div>}
+      </section>}
       {editor && <form className="prism-org-editor" onKeyDown={event => {
         if (event.key !== 'Escape' || event.nativeEvent.isComposing || busy) return
         event.preventDefault(); event.stopPropagation(); setEditor(null); setError('')

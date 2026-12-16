@@ -305,12 +305,13 @@ describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
       version: '0.0.4',
       thought: {
         activeProfile: 'work sk-1234567890abcdef',
+        customPrompt: 'use Bearer secret_token_123456',
         profiles: [
           {
             name: 'local',
             baseUrl: 'https://user:pass1234@api.example.com/v1',
             model: 'deepseek-chat',
-            customPrompt: 'use Bearer secret_token_123456',
+            customPrompt: 'profile secret must never be exported: sk-profile-secret-12345',
           },
         ],
       },
@@ -318,7 +319,8 @@ describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
     expect(exported.schema).toBe('obsidian-prism-config-v1')
     expect(exported.thought?.activeProfile).toBe('work [REDACTED]')
     expect(exported.thought?.profiles?.[0]?.baseUrl).toBe('https://***@api.example.com/v1')
-    expect(exported.thought?.profiles?.[0]?.customPrompt).toBe('use Bearer [REDACTED]')
+    expect(exported.thought?.customPrompt).toBe('use Bearer [REDACTED]')
+    expect(exported.thought?.profiles?.[0]).not.toHaveProperty('customPrompt')
     const minimalExport = buildSanitizedConfigExport(DEFAULT_PRISM_SETTINGS, {
       thought: { profiles: undefined },
     })
@@ -364,7 +366,7 @@ describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
       expect(imported.settings.accentTone).toBe('cobalt')
       expect(Object.hasOwn(imported.settings, 'apiKey')).toBe(false)
       expect(imported.thought?.profiles).toHaveLength(2)
-      expect(imported.thought?.profiles?.[0]?.customPrompt).toBe('be concise')
+      expect(imported.thought?.profiles?.[0]).not.toHaveProperty('customPrompt')
       expect(imported.thought?.profiles?.[1]?.name).toBe('Profile')
     }
 

@@ -1,0 +1,191 @@
+{
+  "date": "2026-12-16",
+  "version": "0.0.36",
+  "harness": "0.3.0-rc.2",
+  "completeParity": false,
+  "fullCheck": {
+    "files": 270,
+    "tests": 4207,
+    "pinnedFixtureRequired": true,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true
+  },
+  "nativeFunctionalChecks": 138,
+  "nativeGroups": {
+    "wallpaper": 47,
+    "sidebarBrowser": 18,
+    "workbenchCode": 4,
+    "settingsSearch": 8,
+    "customCss": 10,
+    "updateCheck": 5,
+    "typography": 16,
+    "mascotCore": 4,
+    "enhancerHost": 26
+  },
+  "nativeInstallation": [
+    {
+      "phase": "add-plugin",
+      "checks": [
+        "Native Add Plugin installs the complete archive without manual extraction",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    },
+    {
+      "phase": "cold-restart",
+      "checks": [
+        "Cold restart activates the package with no stale path or locale diagnostic",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    },
+    {
+      "phase": "enhancer-host",
+      "checks": [
+        "Opening the installed enhancer, loading settings and entering a model send no provider request.",
+        "Manual discovery filters the loopback catalog and preserves typed text. Testing the selected model sends only “Reply with OK.” and does not save the draft.",
+        "The UI saves the fixed profile, independent model and two turns to private Host storage and restores all four controls after reload.",
+        "Disabling the pinned profile blocks all three actions despite an active second account. Undo restores the original binding and controls.",
+        "An earlier preview cannot send a draft after a change to service or context settings.",
+        "Real enhancement sends only the two most recent synthetic exchanges, redacts the draft and context before transmission and redacts the provider reply.",
+        "Cancelling a live request by ID disconnects the held provider response and returns no enhanced text. No session prompt was submitted.",
+        "The clean first window automatically reads the revision saved in the second window and displays its model without a manual reload.",
+        "The first window retains its unsaved model and conflict alert across a peer save. One explicit Save updates the second window and clears the conflict.",
+        "Both windows return to the original enhancer settings without sending a provider request or a session prompt.",
+        "The native off switch disconnects the independent in-flight request and blocks all provider actions even when the payload claims the feature is on.",
+        "Re-enabling keeps the configuration, rejects a pre-disable preview and accepts a fresh diagnostic without restarting the plugin.",
+        "Off-mode diagnostics make no request; the AI diagnostic checks only the selected local catalog and skips machine translation.",
+        "A warm installed translation is reused, explicit refresh obtains a new reply once, and the replacement becomes the next cache hit.",
+        "The installed technical, concise and custom settings produce distinct system instructions at the local provider for identical source text.",
+        "The Thought UI saves only the translation model for the selected profile. Local AI uses translation-only, then fixture-default after clearing. Both endpoint profiles and the independent enhancer configuration stay unchanged.",
+        "Ctrl+S saves only the trimmed custom translation policy and keeps both model drafts unsaved. The loopback AI receives its internal newlines and indentation.",
+        "Reload restores the multiline prompt and discards the unsaved model edits. At 390px the editor and save button fit, and the button restores the previous custom policy without a provider call.",
+        "Four manual AI diagnostics on a 390px installed page distinguish listed, unlisted, empty and HTTP 403 catalogs. Only four local catalog reads occur; no model call or response body is shown.",
+        "Clearing the cache in the native settings refreshes a synthetic translated block on the second installed page exactly once without a settings revision change.",
+        "With a pinned enhancer, disabling its service shows unavailable while translation and suggestions move to the fallback. Undo restores all three service labels and they fit the 390px settings panel.",
+        "At 390px the installed service editor filters a single loopback catalog locally, ignores case and spaces, disables the empty picker and restores its selection without changing or saving the model.",
+        "Save and leave commits the edited primary model before selecting the other service with the acknowledged revision. The target profile remains unchanged.",
+        "Two installed service editors: Ctrl+S in the peer commits first. A stale Save and continue preserves the model draft and original selection. Explicit retry commits the reviewed draft before switching with the new revision.",
+        "A stale suggestion profile and model save both fail without changing the stored revision. Re-enabling the other account preserves all three current bindings and sends no request.",
+        "Losing the last suggestion service leaves a blank selector with model actions disabled. Re-enabling accounts does not resume context, diagnostics or catalog traffic. Explicit selection restores only the selected local catalog."
+      ],
+      "errors": []
+    }
+  ],
+  "limits": [
+    "All Harness profiles and outputs used for acceptance were isolated beneath .artifacts. Host tests used hidden Electron with web --no-open and headless Chromium; no everyday application profile was opened.",
+    "Synthetic providers were restricted to 127.0.0.1:5192 and session prompt submissions were blocked. No real model prompt was sent.",
+    "All 18 archived JavaScript files were compared to installed bytes. Add Plugin and cold restart verified all 30 archived files and unchanged native configuration.",
+    "Mascot native evidence is scoped to four core checks: persistent actors/canvases, blur/pointer-exit animation, controlled 80% occlusion pause, and 20% resume through both hop phases. Seasonal pixel, Tavern recovery, Codex and full roster acceptance were not included in this scoped run.",
+    "The translation transport fixes passed the pinned automated Host suite; this release record does not claim a native end-to-end translation acceptance.",
+    "Synthetic wallpaper, session content and coverage inputs were controlled fixtures. No physical operating-system overlap or external Wallpaper Engine/WGC capture was measured.",
+    "The fixed upstream source inventory includes product code, tests, documentation and tools. Reviewed-file and line counts are an audit index, not a percentage of feature completion. Full beta.10 parity is not claimed."
+  ],
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "sourceReview": {
+    "trackedPaths": 750,
+    "bytes": 38928443,
+    "textFiles": 741,
+    "binaryFiles": 9,
+    "textLines": 542477,
+    "reviewedFiles": 143,
+    "partiallyReviewedFiles": 11,
+    "unreviewedFiles": 596,
+    "reviewedSegments": 4062,
+    "reviewedLines": 60533,
+    "unreviewedLines": 481944
+  },
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 52776,
+      "sha256": "d657792815c5a34eadbd7ea0bb0f1c74557e2ca86d4a6dd1bcfae7197a09dae7"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28780,
+      "sha256": "1cdbe094209c34a222d479a986a16117f754c88279d5fc871424f4ad1d176946"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 67160,
+      "sha256": "99e9c45710f33fe7f43cc72bac37a19650b4d721cddbbaf8c0c7d9e7e0c2ee22"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8752,
+      "sha256": "1712472e499ec03d3501f364ae19ac3b8003ab682dca05343b1acf18ae4159f7"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 305619,
+      "sha256": "1f8c93a1de92c7d8f2dfb6206e5c519eed84897b110b4fdc52055c1b96e5ca16"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 349348,
+      "sha256": "3a54696c1789d7f3db545e54077da66442f310657902c56d3f6366e4ea4196ff"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3762515,
+      "sha256": "a7c34183eef689f2901698db26b2603f34c79ce4c50520eb7c361c6e57dff2d5"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 47823,
+      "sha256": "1032c1f4fba028f6d38b302a9c805f46c77d509f52b0c7b1f11fb3f93a79ea52"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30727,
+      "sha256": "c9957be5292699ed75e9f19f8c09bd10c50bfeac0b96308338b193f1ae3c73b9"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 344300,
+      "sha256": "77d741e1b86e12b83bbc74b70163f845554e1c3984b834f5c4548db060236bc0"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 332535,
+      "sha256": "5691fa6c8dff163ac0c2bab9609e163f3663c6fa175ade46b63590bea7e9cbc7"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 352613,
+      "sha256": "be2d751ef1851438bb1ec2331d37ac383537f69b04320b7144fc14549c6241f9"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1761964,
+      "sha256": "957d1a772a06daa206df4ce64b6a5620177cf6e0e884976173d682addd675839"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 321812,
+      "sha256": "653d069841d59600405925ac2ce0bac00c9b4c4a964d40772bba27f5fc2d28e8"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 377034,
+      "sha256": "8df4713c1ea7c72cd09f820b3f0d126c02d173fb35f48b81abae9bc9d546f775"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 893979,
+      "sha256": "edf5bdd99227292e32321abf387e02f2ede7e9a09373f704756d1291c5efca1e"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 690970,
+      "sha256": "368b0016f97e4871932bc5a406ca64208923d396bb0c44e8b5de07c511c75f83"
+    }
+  ]
+}

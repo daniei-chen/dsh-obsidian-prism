@@ -141,6 +141,7 @@ const KIND_BY_EXT: Readonly<Record<string, OmniPreviewKind>> = {
   '.bmp': 'image',
   '.html': 'html',
   '.htm': 'html',
+  '.xhtml': 'html',
   '.pdf': 'pdf',
   '.csv': 'table',
   '.tsv': 'table',
@@ -177,7 +178,7 @@ export function detectOmniPreviewKind(filePath: string, mime = ''): OmniPreviewK
   if (lowMime.startsWith('audio/')) return 'audio'
   if (lowMime === 'image/svg+xml') return 'svg'
   if (lowMime.startsWith('image/')) return 'image'
-  if (lowMime.startsWith('text/html')) return 'html'
+  if (lowMime.startsWith('text/html') || lowMime === 'application/xhtml+xml') return 'html'
   if (lowMime === 'application/pdf') return 'pdf'
   if (lowMime.startsWith('font/')) return 'font'
   return 'text'
@@ -457,7 +458,24 @@ async function readSafeFileSlice(
   const toRead = Math.min(avail, clampedMax)
 
   const buf = Buffer.alloc(toRead)
-  const fh = await fs.promises.open(realTarget, 'r')
+  let fh: Awaited<ReturnType<typeof fs.promises.open>> | null = null
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      fh = await fs.promises.open(realTarget, 'r')
+      break
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException | undefined)?.code
+      if (attempt < 2 && (code === 'EBUSY' || code === 'EPERM')) {
+        await new Promise<void>((resolve) => setTimeout(resolve, 15))
+        continue
+      }
+      throw err
+    }
+  }
+  /* v8 ignore next 2 -- the loop either opens a handle or rethrows */
+  if (fh === null) {
+    throw new HttpFileError('Unable to open target file', 400)
+  }
   let bytesRead = 0
   try {
     if (toRead > 0) {
@@ -510,9 +528,22 @@ function escapeHtmlAttr(val: string): string {
 }
 
 /** Injectable OS hooks for `revealInFolder` and `openExternal` (facilitates safe testing). */
+export interface OmniSpawnedProcess {
+  on?: (event: string, listener: () => void) => unknown
+  unref?: () => void
+}
+
 export interface OmniExecHooks {
   revealInFolder?: (absPath: string, info: { isDir: boolean }) => Promise<void> | void
   openExternal?: (target: string, info: { kind: 'url' | 'file' }) => Promise<void> | void
+  /** Optional URL-launch override for deterministic platform tests. */
+  spawnExternal?: (
+    command: string,
+    args: string[],
+    options: { detached: true; stdio: 'ignore'; windowsHide?: boolean },
+  ) => OmniSpawnedProcess | undefined
+  /** Optional platform override paired with `spawnExternal`. */
+  platform?: NodeJS.Platform | string
 }
 
 /** Options for {@link OmniHostController}. */
@@ -540,6 +571,7 @@ export class OmniHostController {
   private readonly execHooks: OmniExecHooks | undefined
   private readonly now: () => number
   private readonly sandboxMounts = new Map<string, SandboxMountEntry>()
+  private readonly activeStreamCleanups = new Set<(abort: boolean) => void>()
 
   constructor(options: OmniHostControllerOptions = {}) {
     this.token = typeof options.token === 'string' && options.token.length >= 32
@@ -563,6 +595,24 @@ export class OmniHostController {
       .createHmac('sha256', this.sandboxSecret)
       .update(`omni-sandbox-v1:${mountId}`)
       .digest('hex')
+  }
+
+  /** Remove all directory-scoped sandbox mounts immediately. */
+  clearSandboxMounts(): void {
+    this.sandboxMounts.clear()
+  }
+
+  /** Release sandbox mounts and active file streams. Safe to call repeatedly. */
+  dispose(): void {
+    this.clearSandboxMounts()
+    for (const cleanup of [...this.activeStreamCleanups]) {
+      try {
+        cleanup(true)
+      } catch {
+        /* best-effort resource cleanup during host disposal */
+      }
+    }
+    this.activeStreamCleanups.clear()
   }
 
   private pruneExpiredSandboxMounts(nowMs: number): void {
@@ -598,6 +648,26 @@ export class OmniHostController {
     }
     entry.expiresAt = nowMs + this.sandboxTtlMs
     return entry.realRootDir
+  }
+
+  private attachStreamLifecycle(
+    stream: fs.ReadStream,
+    req: IncomingMessage,
+    res: ServerResponse,
+  ): () => void {
+    const cleanup = (abort = false): void => {
+      this.activeStreamCleanups.delete(cleanup)
+      req.off('close', onLifecycleClose)
+      res.off('close', onLifecycleClose)
+      if (!stream.destroyed) stream.destroy()
+      if (abort && !res.destroyed) res.destroy()
+    }
+    const onLifecycleClose = (): void => cleanup(false)
+    this.activeStreamCleanups.add(cleanup)
+    req.once('close', onLifecycleClose)
+    res.once('close', onLifecycleClose)
+    stream.once('close', onLifecycleClose)
+    return () => cleanup(false)
   }
 
   private async serveFileStream(
@@ -664,11 +734,7 @@ export class OmniHostController {
         return
       }
       const stream = fs.createReadStream(realTarget, { start: rangeInfo.start, end: rangeInfo.end })
-      const cleanup = (): void => {
-        if (!stream.destroyed) stream.destroy()
-      }
-      req.once('close', cleanup)
-      res.once('close', cleanup)
+      const cleanup = this.attachStreamLifecycle(stream, req, res)
       /* v8 ignore next 4 -- mid-stream OS read error */
       stream.on('error', () => {
         cleanup()
@@ -688,11 +754,7 @@ export class OmniHostController {
       return
     }
     const stream = fs.createReadStream(realTarget)
-    const cleanup = (): void => {
-      if (!stream.destroyed) stream.destroy()
-    }
-    req.once('close', cleanup)
-    res.once('close', cleanup)
+    const cleanup = this.attachStreamLifecycle(stream, req, res)
     /* v8 ignore next 4 -- mid-stream OS read error */
     stream.on('error', () => {
       cleanup()
@@ -1013,10 +1075,40 @@ export class OmniHostController {
       const wsHint = strField(rawParams.workspaceHint)
       const parsed = parseRawOmniPathInput(rawPath, wsHint)
       if (parsed.blockedUnc) {
-        return { ok: false, blockedUnc: true, error: 'Blocked remote UNC path', exists: false }
+        return {
+          ok: false,
+          blockedUnc: true,
+          error: 'Blocked remote UNC path',
+          exists: false,
+          path: '',
+          absPath: '',
+          relPath: '',
+          line: null,
+          endLine: null,
+          col: null,
+          lineStart: null,
+          lineEnd: null,
+          isDir: false,
+          size: 0,
+          ext: '',
+        }
       }
       if (parsed.cleanPath === '') {
-        return { ok: false, exists: false, path: '' }
+        return {
+          ok: false,
+          exists: false,
+          path: '',
+          absPath: '',
+          relPath: '',
+          line: null,
+          endLine: null,
+          col: null,
+          lineStart: null,
+          lineEnd: null,
+          isDir: false,
+          size: 0,
+          ext: '',
+        }
       }
       let isSens = hasBlockedWinSegment(parsed.cleanPath) || isSensitivePath(parsed.cleanPath)
       let st: fs.Stats | null = null
@@ -1041,7 +1133,9 @@ export class OmniHostController {
         name: path.basename(parsed.cleanPath),
         line: parsed.lineStart,
         endLine: parsed.lineEnd,
-        col: parsed.col,
+        col: parsed.col ?? null,
+        lineStart: parsed.lineStart,
+        lineEnd: parsed.lineEnd,
         isDir,
         size: st !== null && st.isFile() ? st.size : 0,
         ext: isDir ? '' : path.extname(parsed.cleanPath).toLowerCase(),
@@ -1087,7 +1181,7 @@ export class OmniHostController {
         return { ok: false, blocked: true, error: 'Blocked remote UNC path' }
       }
 
-      if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(rawTarget) && !/^[A-Za-z]:[\\/]/.test(rawTarget) && !/^file:\/\//i.test(rawTarget)) {
+      if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(rawTarget) && !/^[A-Za-z]:[\\/]/.test(rawTarget)) {
         let parsedUrl: URL
         try {
           parsedUrl = new URL(rawTarget)
@@ -1098,15 +1192,17 @@ export class OmniHostController {
         if (proto !== 'http:' && proto !== 'https:' && proto !== 'mailto:') {
           return { ok: false, blocked: true, error: `Blocked unsafe protocol: ${proto}` }
         }
+        const safeHref = parsedUrl.href
+        if (/[\x00-\x1f\x7f]/.test(safeHref)) {
+          return { ok: false, blocked: true, error: 'Invalid or unsafe target' }
+        }
         /* v8 ignore else -- OS native spawn fallback */
         if (this.execHooks?.openExternal !== undefined) {
-          await this.execHooks.openExternal(parsedUrl.href, { kind: 'url' })
-          return { ok: true, target: parsedUrl.href, kind: 'url' }
+          await this.execHooks.openExternal(safeHref, { kind: 'url' })
+          return { ok: true, target: safeHref, kind: 'url' }
         }
-        /* v8 ignore start -- OS native URL launch */
-        spawnPlatformOpen(parsedUrl.href)
-        return { ok: true, target: parsedUrl.href, kind: 'url' }
-        /* v8 ignore stop */
+        this.launchExternalUrl(safeHref)
+        return { ok: true, target: safeHref, kind: 'url' }
       }
 
       const wsHint = strField(rawParams.workspaceHint)
@@ -1178,6 +1274,21 @@ export class OmniHostController {
     }
 
     return { ok: false, error: `Unknown Omni RPC action: ${act}` }
+  }
+
+  private launchExternalUrl(href: string): void {
+    /* v8 ignore start -- OS native URL launch */
+    const spawnExternal = this.execHooks?.spawnExternal ?? spawn
+    const platform = this.execHooks?.platform ?? process.platform
+    const opts = { detached: true as const, stdio: 'ignore' as const }
+    const child = platform === 'win32'
+      ? spawnExternal('explorer.exe', [href.replaceAll('"', '%22').replaceAll(',', '%2C')], { ...opts, windowsHide: true })
+      : platform === 'darwin'
+        ? spawnExternal('open', ['--', href], opts)
+        : spawnExternal('xdg-open', [href], opts)
+    child?.on?.('error', () => {})
+    child?.unref?.()
+    /* v8 ignore stop */
   }
 }
 

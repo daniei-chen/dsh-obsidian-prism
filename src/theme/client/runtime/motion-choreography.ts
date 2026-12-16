@@ -14,7 +14,7 @@ import { createPrismDomObserver, type PrismDomObservation, type PrismDomSubscrib
 import { isAssistantTranscriptChurn } from './mutation-scope.ts'
 import { parseModelBrandAndTier, type ModelBrand } from './model-glyphs.ts'
 import { isReducedMotion, observeReducedMotion } from './reduced-motion-guard.ts'
-import { isPrismMotionSuspended, MOTION_VISIBILITY_EVENT } from '../../shared/window-visibility.ts'
+import { isPrismMotionSuspended, MOTION_OCCLUDED_ATTRIBUTE, MOTION_VISIBILITY_EVENT } from '../../shared/window-visibility.ts'
 import upstreamStream from './upstream-stream-choreography.cjs'
 import {
   bindMicroInteractions,
@@ -49,6 +49,75 @@ const HOST_ICON_RULES: ReadonlyArray<{
   { selector: '[data-sidebar-right-expand]', icon: 'panel-right', size: 15 },
   { selector: '[data-message-copy], [data-testid="copy-button"]', icon: 'copy-check', size: 14 },
   { selector: '[data-details-close], [data-testid="details-close"]', icon: 'x-close', size: 15 },
+]
+
+type HostIconRule = typeof HOST_ICON_RULES[number]
+
+interface HostIconSnapshot {
+  readonly key: string
+  readonly parent: ParentNode | null
+  readonly original: SVGElement | null
+  readonly originalMarker: string | null
+}
+
+interface PendingHostIcon {
+  readonly host: HTMLElement
+  readonly rule: HostIconRule
+  readonly original: SVGElement | null
+  readonly snapshot: HostIconSnapshot
+}
+
+const HOST_ICON_BATCH_LIMIT = 20
+const HOST_ICON_BATCH_SIZE = 16
+const HOST_ICON_MAX_SCAN_ROOTS = 32
+const HOST_ICON_CANDIDATE_SEL = HOST_ICON_RULES.map(rule => rule.selector).join(', ')
+const HOST_ICON_EXCLUDED_SEL = [
+  '[data-ag-prism-root]',
+  '[data-model-selector-root]',
+  '[data-testid="model-selector-trigger"]',
+  '[data-testid="stop-button"]',
+  '[data-testid="input-cancel-button"]',
+  '[data-testid="sidebar-add-project-button"]',
+  '.ag-cs-model-glyph',
+  '.ag-cs-thinking-spark',
+  '.ag-cs-home-panel',
+  '.ag-prism-thought-overlay',
+].join(', ')
+const HOST_ICON_SUPPRESSED_SEL = '[hidden], [inert], [aria-hidden="true"]'
+const HOST_ICON_RELEVANT_ATTRIBUTES = new Set([
+  'data-composer-stop',
+  'data-composer-submit',
+  'data-sidebar-new-session',
+  'data-sidebar-toggle',
+  'data-sidebar-right-expand',
+  'data-scroll-to-bottom',
+  'data-message-copy',
+  'data-details-close',
+  'aria-label',
+  'title',
+  'role',
+  'data-testid',
+  'data-tooltip-id',
+  'disabled',
+  'aria-disabled',
+  'hidden',
+  'inert',
+  'aria-hidden',
+])
+const HOST_ICON_ATTRIBUTE_FILTER = [
+  'data-phase',
+  'data-content-phase',
+  'data-state',
+  'data-user-message',
+  'aria-selected',
+  'data-sidebar-collapsed',
+  ...HOST_ICON_RELEVANT_ATTRIBUTES,
+]
+const HOST_ICON_ROOT_ATTRIBUTE_FILTER = [
+  'data-ag-cs-motion',
+  'data-ag-cs-battery-saving',
+  'data-ag-cs-ignore-rm',
+  MOTION_OCCLUDED_ATTRIBUTE,
 ]
 
 const OFFSCREEN_SEL = '.ag-cs-home-panel, [data-ag-cs-home-seat], .ag-cs-ripple-canvas, .ag-cs-conv-glow'
@@ -109,12 +178,19 @@ export class MotionChoreographyController {
   private domSubscription: PrismDomSubscription | null = null
   private passScheduled = false
   private passFrame: number | null = null
+  private pendingPassRoots: Set<Element> | null = new Set()
   private readonly observedTargets = new Map<Element, () => void>()
   private seenHeaders = new WeakSet<Element>()
   private seenStaggerRows = new WeakSet<Element>()
   private seenUserMessages = new WeakSet<Element>()
   private transientTimers = new Set<ReturnType<typeof setTimeout>>()
   private microBinding: MicroInteractionBinding | null = null
+  private hostIconStamps = new WeakMap<HTMLElement, HostIconSnapshot>()
+  private pendingHostIconSnapshots = new WeakMap<HTMLElement, HostIconSnapshot>()
+  private readonly deferredHostIcons = new Map<HTMLElement, PendingHostIcon>()
+  private deferredHostIconsFrame: number | null = null
+  private hostIconViewportKey = ''
+  private hostIconMotionPaused = false
   private readonly hostIcons = new Map<HTMLElement, {
     name: AnimatedIconName
     icon: SVGSVGElement
@@ -174,6 +250,20 @@ export class MotionChoreographyController {
   }
 
   private readonly onPointerUp = (): void => { this.upstream?.prepareConvPressDip(null) }
+
+  private readonly onHostIconVisibility = (): void => {
+    this.refreshHostIconPolicy()
+  }
+
+  private readonly onHostIconPolicy = (): void => {
+    this.refreshHostIconPolicy()
+  }
+
+  private readonly onHostIconViewport = (): void => {
+    if (this.destroyed) return
+    this.hostIconViewportKey = this.readHostIconViewportKey()
+    this.invalidateHostIconState()
+  }
 
   private readonly onDocClick = (ev: Event): void => {
     this.onSidebarToggle(ev)
@@ -244,6 +334,8 @@ export class MotionChoreographyController {
     if (next.enabled !== this.config.enabled || next.effectiveMotion !== this.config.effectiveMotion) this.cancelSidebarFlip()
     this.config = next
     if (!next.enabled || next.effectiveMotion === 'off') {
+      this.cancelScheduledPass()
+      this.cancelDeferredHostIcons()
       this.releaseUpstream()
       this.microBinding?.unbind()
       this.microBinding = null
@@ -281,6 +373,7 @@ export class MotionChoreographyController {
     } else {
       this.microBinding?.unbind()
       this.microBinding = null
+      this.cancelDeferredHostIcons()
       this.restoreHostIcons()
     }
     this.syncPass()
@@ -296,16 +389,30 @@ export class MotionChoreographyController {
     this.doc.addEventListener('keydown', this.onInputKey, true)
     this.doc.addEventListener('pointerdown', this.onPointerDown, true)
     this.doc.addEventListener('pointerup', this.onPointerUp, true)
+    this.doc.addEventListener('visibilitychange', this.onHostIconVisibility)
+    const win = this.doc.defaultView
+    win?.addEventListener(MOTION_VISIBILITY_EVENT, this.onHostIconVisibility)
+    win?.addEventListener('resize', this.onHostIconViewport)
+    win?.addEventListener('ag-prism-rm-change', this.onHostIconPolicy)
+    this.hostIconViewportKey = this.readHostIconViewportKey()
+    this.hostIconMotionPaused = this.isHostIconMotionPausedNow()
 
     /* v8 ignore next -- SSR guard */
     if (this.observeDom !== undefined || typeof MutationObserver !== 'undefined') {
       const subscribe = this.observeDom ?? createPrismDomObserver(this.doc).subscribe
-      this.domSubscription = subscribe([{ target: this.doc.body, options: {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ['data-phase', 'data-content-phase', 'data-state', 'data-composer-stop', 'data-user-message', 'aria-label', 'aria-selected', 'data-sidebar-collapsed'],
-      } }], (mutations) => {
+      this.domSubscription = subscribe([
+        { target: this.doc.body, options: {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: HOST_ICON_ATTRIBUTE_FILTER,
+        } },
+        { target: this.doc.documentElement, options: {
+          attributes: true,
+          subtree: false,
+          attributeFilter: HOST_ICON_ROOT_ATTRIBUTE_FILTER,
+        } },
+      ], (mutations) => {
         // AppFrame owns the binding and the grid. Observe its discrete commit so
         // remapped shortcuts and native commands use the same visual motion.
         const commit = mutations.find(record => record.attributeName === 'data-sidebar-collapsed'
@@ -313,6 +420,7 @@ export class MotionChoreographyController {
         if (commit) this.onSidebarCommit(commit.target as HTMLElement)
         if (mutations.every((record) => {
           if (record.attributeName === 'data-sidebar-collapsed') return true
+          if (this.mutationAffectsHostIcons(record)) return false
           if (isAssistantTranscriptChurn(record)) return true
           const target = record.target.nodeType === 1 ? record.target as Element : record.target.parentElement
           if (record.type === 'childList') {
@@ -324,7 +432,7 @@ export class MotionChoreographyController {
         })) return
         /* v8 ignore next -- detached/disabled guard */
         if (!this.destroyed && this.config.enabled && this.config.effectiveMotion !== 'off') {
-          this.schedulePass()
+          this.schedulePass(this.collectIncrementalRoots(mutations))
         }
       })
     }
@@ -340,14 +448,23 @@ export class MotionChoreographyController {
    * The observer watches the whole body, so streaming output would otherwise run the
    * seven full-document queries in `syncPass` hundreds of times a second.
    */
-  private schedulePass(): void {
-    if (this.destroyed || this.passScheduled) return
+  private schedulePass(roots?: readonly Element[] | null): void {
+    if (this.destroyed) return
+    if (roots === undefined || roots === null) {
+      this.pendingPassRoots = null
+    } else if (this.pendingPassRoots !== null) {
+      for (const root of roots) this.pendingPassRoots.add(root)
+      if (this.pendingPassRoots.size > HOST_ICON_MAX_SCAN_ROOTS) this.pendingPassRoots = null
+    }
+    if (this.passScheduled) return
     this.passScheduled = true
     const view = this.doc?.defaultView ?? null
     const run = (): void => {
       this.passScheduled = false
       this.passFrame = null
-      this.syncPass()
+      const roots = this.pendingPassRoots
+      this.pendingPassRoots = new Set()
+      this.syncPass(roots === null ? null : this.normalizeHostIconRoots(roots))
     }
     /* v8 ignore next -- SSR guard */
     if (view !== null) this.passFrame = view.requestAnimationFrame(run)
@@ -355,7 +472,7 @@ export class MotionChoreographyController {
   }
 
   /** Run a synchronous choreography & host-icon pass. */
-  syncPass(): void {
+  syncPass(roots?: readonly Element[] | null): void {
     /* v8 ignore next -- SSR/disabled guard */
     if (this.destroyed || this.doc === undefined || !this.config.enabled || this.config.effectiveMotion === 'off') {
       return
@@ -380,7 +497,10 @@ export class MotionChoreographyController {
     }
     if (this.isStdOrUltra()) {
       this.syncRowStagger()
-      this.syncHostAnimatedIcons()
+      this.syncHostAnimatedIcons(roots)
+    } else {
+      this.cancelDeferredHostIcons()
+      this.restoreHostIcons()
     }
   }
 
@@ -467,11 +587,8 @@ export class MotionChoreographyController {
     this.microBinding = null
     this.domSubscription?.unsubscribe()
     this.domSubscription = null
-    if (this.passFrame !== null) {
-      this.doc?.defaultView?.cancelAnimationFrame(this.passFrame)
-      this.passFrame = null
-    }
-    this.passScheduled = false
+    this.cancelScheduledPass()
+    this.cancelDeferredHostIcons()
     this.releaseOffscreenObservers()
     for (const timer of this.transientTimers) {
       clearTimeout(timer)
@@ -482,6 +599,11 @@ export class MotionChoreographyController {
     this.doc?.removeEventListener('keydown', this.onInputKey, true)
     this.doc?.removeEventListener('pointerdown', this.onPointerDown, true)
     this.doc?.removeEventListener('pointerup', this.onPointerUp, true)
+    this.doc?.removeEventListener('visibilitychange', this.onHostIconVisibility)
+    const win = this.doc?.defaultView
+    win?.removeEventListener(MOTION_VISIBILITY_EVENT, this.onHostIconVisibility)
+    win?.removeEventListener('resize', this.onHostIconViewport)
+    win?.removeEventListener('ag-prism-rm-change', this.onHostIconPolicy)
     this.releaseUpstream()
     this.restoreHostIcons()
     this.restoreSubmitAnchor()
@@ -880,47 +1002,403 @@ export class MotionChoreographyController {
     }
   }
 
-  private syncHostAnimatedIcons(): void {
-    /* v8 ignore next -- SSR guard */
-    if (this.doc === undefined) return
-    const eligible = new Set<HTMLElement>()
-    for (const rule of HOST_ICON_RULES) {
-      const buttons = this.doc.querySelectorAll<HTMLElement>(rule.selector)
-      for (const btn of buttons) {
-        if (rule.excludeSelector !== undefined && btn.matches(rule.excludeSelector)) continue
-        if (btn.closest('[data-ag-prism-root]') !== null) continue
-        eligible.add(btn)
-        const origSvg = Array.from(
-          btn.querySelectorAll<SVGElement>('svg:not(.ag-anim-icon):not([data-ag-prism-whale-emblem])'),
-        ).find(svg => svg.closest('[data-slot="sidebar.brand.mark"]') === null) ?? null
-        const owned = this.hostIcons.get(btn)
-        if (owned !== undefined && owned.name === rule.icon && btn.contains(owned.icon)
-          && owned.original === origSvg && btn.getAttribute('data-ag-cs-icon-injected') === rule.icon) continue
-        this.restoreHostIcon(btn)
-        // A marker without our handle belongs to another owner; do not acquire it.
-        if (btn.hasAttribute('data-ag-cs-icon-injected') || btn.querySelector('[data-ag-cs-injected-icon="1"]') !== null) continue
-        const iconSvg = createAnimatedIconSvg(this.doc, rule.icon, {
-          size: rule.size,
-          attrs: { 'data-ag-cs-injected-icon': '1' },
-        })
-        /* v8 ignore next -- createAnimatedIconSvg only returns null for unknown names */
-        if (iconSvg === null) continue
-        this.hostIcons.set(btn, { name: rule.icon, icon: iconSvg, original: origSvg, originalMarker: origSvg?.getAttribute('data-ag-cs-orig-svg') ?? null })
-        origSvg?.setAttribute('data-ag-cs-orig-svg', '1')
-        btn.setAttribute('data-ag-cs-icon-injected', rule.icon)
-        if (origSvg !== null) {
-          origSvg.insertAdjacentElement('afterend', iconSvg)
-        } else {
-          btn.prepend(iconSvg)
-        }
-      }
+  private cancelScheduledPass(): void {
+    if (this.passFrame !== null) {
+      this.doc?.defaultView?.cancelAnimationFrame(this.passFrame)
+      this.passFrame = null
     }
-    for (const btn of this.hostIcons.keys()) {
-      if (!eligible.has(btn)) this.restoreHostIcon(btn)
+    this.passScheduled = false
+    this.pendingPassRoots = new Set()
+  }
+
+  private cancelDeferredHostIcons(): void {
+    if (this.deferredHostIconsFrame !== null) {
+      this.doc?.defaultView?.cancelAnimationFrame(this.deferredHostIconsFrame)
+      this.deferredHostIconsFrame = null
+    }
+    this.deferredHostIcons.clear()
+    this.pendingHostIconSnapshots = new WeakMap()
+  }
+
+  private invalidateHostIconState(): void {
+    this.hostIconStamps = new WeakMap()
+  }
+
+  private readHostIconViewportKey(): string {
+    const win = this.doc?.defaultView
+    if (win == null) return ''
+    const width = Number.isFinite(win.innerWidth) ? win.innerWidth : 0
+    const height = Number.isFinite(win.innerHeight) ? win.innerHeight : 0
+    const dpr = Number.isFinite(win.devicePixelRatio) && win.devicePixelRatio > 0 ? win.devicePixelRatio : 1
+    return `${width}x${height}@${dpr}`
+  }
+
+  private isHostIconMotionPausedNow(): boolean {
+    const doc = this.doc
+    if (doc === undefined) return false
+    if (isPrismMotionSuspended(doc)) return true
+    const win = doc.defaultView
+    return win !== null && isReducedMotion(doc, win)
+  }
+
+  private refreshHostIconPolicy(): void {
+    if (this.destroyed) return
+    const paused = this.isHostIconMotionPausedNow()
+    const wasPaused = this.hostIconMotionPaused
+    this.hostIconMotionPaused = paused
+    if (paused) {
+      this.cancelDeferredHostIcons()
+      this.restoreHostIcons()
+      this.hostIconStamps = new WeakMap()
+      return
+    }
+    if (wasPaused && this.attached && this.isStdOrUltra()) {
+      this.invalidateHostIconState()
+      this.schedulePass()
     }
   }
 
+  private mutationAffectsHostIcons(record: MutationRecord): boolean {
+    if (record.type === 'attributes') {
+      return record.attributeName !== null && HOST_ICON_RELEVANT_ATTRIBUTES.has(record.attributeName)
+    }
+    const target = record.target.nodeType === 1 ? record.target as Element : record.target.parentElement
+    if (target !== null) {
+      if (target.closest(HOST_ICON_CANDIDATE_SEL) !== null || target.closest('[data-ag-cs-icon-injected]') !== null) return true
+      for (const host of this.hostIcons.keys()) {
+        if (host === target || host.contains(target)) return true
+      }
+    }
+    for (const node of [...record.addedNodes, ...record.removedNodes]) {
+      if (node.nodeType !== 1) continue
+      const element = node as Element
+      if (element.matches(HOST_ICON_CANDIDATE_SEL) || element.querySelector(HOST_ICON_CANDIDATE_SEL) !== null) return true
+      for (const host of this.hostIcons.keys()) {
+        if (element === host || element.contains(host)) return true
+      }
+    }
+    return false
+  }
+
+  private hostIconMutationRoot(target: Element): Element {
+    const candidate = target.closest<HTMLElement>(HOST_ICON_CANDIDATE_SEL)
+    if (candidate !== null) return candidate
+    for (const host of this.hostIcons.keys()) {
+      if (host === target || host.contains(target)) return host
+    }
+    return target.closest<HTMLElement>('button, [role="button"], a[data-testid="new-conversation-button"]') ?? target
+  }
+
+  private collectIncrementalRoots(mutations: readonly MutationRecord[]): Element[] | null {
+    const doc = this.doc
+    const roots = new Set<Element>()
+    for (const record of mutations) {
+      if (record.target === doc || record.target === doc?.documentElement) return null
+      const target = record.target.nodeType === 1 ? record.target as Element : record.target.parentElement
+      if (target !== null) {
+        roots.add(this.hostIconMutationRoot(target))
+      } else {
+        for (const node of [...record.addedNodes, ...record.removedNodes]) {
+          if (node.nodeType !== 1 || !(node as Element).isConnected) continue
+          roots.add(this.hostIconMutationRoot(node as Element))
+        }
+      }
+      if (roots.size > HOST_ICON_MAX_SCAN_ROOTS) return null
+    }
+    return roots.size === 0 ? null : [...roots]
+  }
+
+  private normalizeHostIconRoots(roots: Iterable<Element>): Element[] | null {
+    const kept: Element[] = []
+    for (const root of roots) {
+      if (!root.isConnected || root.nodeType !== 1) continue
+      if (kept.some(parent => parent === root || parent.contains(root))) continue
+      for (let index = kept.length - 1; index >= 0; index -= 1) {
+        if (root.contains(kept[index]!)) kept.splice(index, 1)
+      }
+      kept.push(root)
+      if (kept.length > HOST_ICON_MAX_SCAN_ROOTS) return null
+    }
+    return kept
+  }
+
+  private collectHostIconCandidates(scanRoots: readonly Element[] | null): Set<HTMLElement> {
+    const candidates = new Set<HTMLElement>()
+    if (this.doc === undefined) return candidates
+    if (scanRoots === null) {
+      for (const button of this.doc.querySelectorAll<HTMLElement>(HOST_ICON_CANDIDATE_SEL)) candidates.add(button)
+      return candidates
+    }
+    for (const root of scanRoots) {
+      if (root.matches(HOST_ICON_CANDIDATE_SEL)) candidates.add(root as HTMLElement)
+      for (const button of root.querySelectorAll<HTMLElement>(HOST_ICON_CANDIDATE_SEL)) candidates.add(button)
+    }
+    return candidates
+  }
+
+  private isHostIconSuppressed(host: HTMLElement): boolean {
+    if (!host.isConnected) return true
+    if (host.hasAttribute('disabled') || host.getAttribute('aria-disabled') === 'true') return true
+    if ('disabled' in host && (host as HTMLButtonElement).disabled === true) return true
+    if (host.closest(HOST_ICON_SUPPRESSED_SEL) !== null) return true
+    return host.closest('fieldset[disabled]') !== null
+  }
+
+  private resolveHostIconRule(host: HTMLElement): HostIconRule | null {
+    if (this.isHostIconSuppressed(host)) return null
+    if (host.closest(HOST_ICON_EXCLUDED_SEL) !== null) return null
+    if (host.querySelector('.ag-spark-orbit-svg, .ag-cs-thinking-spark') !== null) return null
+    for (const rule of HOST_ICON_RULES) {
+      if (!host.matches(rule.selector)) continue
+      if (rule.excludeSelector !== undefined && host.matches(rule.excludeSelector)) continue
+      return rule
+    }
+    return null
+  }
+
+  private findHostOriginalSvg(host: HTMLElement): SVGElement | null {
+    const originals = host.querySelectorAll<SVGElement>(
+      'svg:not(.ag-anim-icon):not([data-ag-prism-whale-emblem]):not([data-ag-cs-injected-icon])',
+    )
+    for (const svg of originals) {
+      if (svg.closest('[data-slot="sidebar.brand.mark"]') === null) return svg
+    }
+    return null
+  }
+
+  private createHostIconSnapshot(host: HTMLElement, rule: HostIconRule, original: SVGElement | null): HostIconSnapshot {
+    const key = [
+      rule.icon,
+      host.getAttribute('data-testid') ?? '',
+      host.getAttribute('aria-label') ?? '',
+      host.getAttribute('title') ?? '',
+      host.getAttribute('data-tooltip-id') ?? '',
+      host.getAttribute('role') ?? '',
+      host.hasAttribute('data-ag-cs-filter-btn') ? '1' : '0',
+      host.hasAttribute('data-composer-stop') ? 'stop' : 'send',
+      host.hasAttribute('data-composer-submit') ? 'submit' : '',
+      original?.getAttribute('class') ?? '',
+      original?.getAttribute('width') ?? '',
+    ].join('|')
+    return {
+      key,
+      parent: host.parentElement,
+      original,
+      originalMarker: original?.getAttribute('data-ag-cs-orig-svg') ?? null,
+    }
+  }
+
+  private sameHostIconSnapshot(left: HostIconSnapshot, right: HostIconSnapshot): boolean {
+    return left.key === right.key
+      && left.parent === right.parent
+      && left.original === right.original
+      && left.originalMarker === right.originalMarker
+  }
+
+  private hostIconOwnershipHealthy(
+    host: HTMLElement,
+    owned: { name: AnimatedIconName; icon: SVGSVGElement; original: SVGElement | null; originalMarker: string | null },
+    rule: HostIconRule,
+    original: SVGElement | null,
+    snapshot: HostIconSnapshot,
+  ): boolean {
+    if (owned.name !== rule.icon || owned.original !== original) return false
+    if (!owned.icon.isConnected || !host.contains(owned.icon)) return false
+    if (host.getAttribute('data-ag-cs-icon-injected') !== rule.icon) return false
+    if (original !== null && original.getAttribute('data-ag-cs-orig-svg') !== '1') return false
+    const stamp = this.hostIconStamps.get(host)
+    return stamp !== undefined && this.sameHostIconSnapshot(stamp, snapshot)
+  }
+
+  private hasForeignHostIcon(host: HTMLElement): boolean {
+    return host.hasAttribute('data-ag-cs-icon-injected')
+      || host.querySelector('[data-ag-cs-injected-icon="1"]') !== null
+      || host.querySelector('.ag-anim-icon') !== null
+  }
+
+  private discardPendingHostIcon(host: HTMLElement): void {
+    this.pendingHostIconSnapshots.delete(host)
+    this.deferredHostIcons.delete(host)
+  }
+
+  private applyHostIconItem(item: PendingHostIcon): void {
+    const doc = this.doc
+    if (doc === undefined || this.destroyed || !this.isStdOrUltra() || this.isHostIconMotionPausedNow()) return
+    const { host, rule, snapshot } = item
+    if (!host.isConnected) return
+    const currentRule = this.resolveHostIconRule(host)
+    if (currentRule === null || currentRule.icon !== rule.icon) return
+    const currentOriginal = this.findHostOriginalSvg(host)
+    const currentSnapshot = this.createHostIconSnapshot(host, currentRule, currentOriginal)
+    if (!this.sameHostIconSnapshot(currentSnapshot, snapshot)) {
+      if (this.isStdOrUltra()) this.schedulePass([host])
+      return
+    }
+    const existing = this.hostIcons.get(host)
+    if (existing !== undefined) {
+      if (this.hostIconOwnershipHealthy(host, existing, currentRule, currentOriginal, currentSnapshot)) return
+      this.restoreHostIcon(host)
+    }
+    if (this.hasForeignHostIcon(host)) return
+    const iconSvg = createAnimatedIconSvg(doc, currentRule.icon, {
+      size: currentRule.size,
+      attrs: { 'data-ag-cs-injected-icon': '1' },
+    })
+    /* v8 ignore next -- createAnimatedIconSvg only returns null for unknown names */
+    if (iconSvg === null) return
+    const originalMarker = currentOriginal?.getAttribute('data-ag-cs-orig-svg') ?? null
+    this.hostIcons.set(host, { name: currentRule.icon, icon: iconSvg, original: currentOriginal, originalMarker })
+    currentOriginal?.setAttribute('data-ag-cs-orig-svg', '1')
+    host.setAttribute('data-ag-cs-icon-injected', currentRule.icon)
+    if (currentOriginal !== null && host.contains(currentOriginal) && currentOriginal.parentElement !== null) {
+      currentOriginal.insertAdjacentElement('afterend', iconSvg)
+    } else {
+      host.prepend(iconSvg)
+    }
+    this.hostIconStamps.set(host, {
+      ...currentSnapshot,
+      original: currentOriginal,
+      originalMarker: currentOriginal === null ? null : '1',
+    })
+    this.pendingHostIconSnapshots.delete(host)
+    this.deferredHostIcons.delete(host)
+  }
+
+  private enqueueOrApplyHostIcons(items: readonly PendingHostIcon[]): void {
+    if (items.length === 0) return
+    const view = this.doc?.defaultView ?? null
+    const canDefer = items.length > HOST_ICON_BATCH_LIMIT && view !== null && typeof view.requestAnimationFrame === 'function'
+    if (!canDefer) {
+      for (const item of items) {
+        this.pendingHostIconSnapshots.delete(item.host)
+        this.deferredHostIcons.delete(item.host)
+        this.applyHostIconItem(item)
+      }
+      return
+    }
+    const immediateStart = items.length - HOST_ICON_BATCH_SIZE
+    for (let index = immediateStart; index < items.length; index += 1) {
+      const item = items[index]!
+      this.pendingHostIconSnapshots.delete(item.host)
+      this.deferredHostIcons.delete(item.host)
+      this.applyHostIconItem(item)
+    }
+    for (let index = 0; index < immediateStart; index += 1) {
+      const item = items[index]!
+      this.pendingHostIconSnapshots.set(item.host, item.snapshot)
+      this.deferredHostIcons.delete(item.host)
+      this.deferredHostIcons.set(item.host, item)
+    }
+    this.scheduleDeferredHostIcons()
+  }
+
+  private scheduleDeferredHostIcons(): void {
+    if (this.destroyed || this.deferredHostIconsFrame !== null || this.deferredHostIcons.size === 0) return
+    const view = this.doc?.defaultView ?? null
+    if (view === null || typeof view.requestAnimationFrame !== 'function') {
+      this.flushDeferredHostIcons()
+      return
+    }
+    this.deferredHostIconsFrame = view.requestAnimationFrame(() => { this.flushDeferredHostIcons() })
+  }
+
+  private flushDeferredHostIcons(): void {
+    this.deferredHostIconsFrame = null
+    if (this.destroyed || !this.isStdOrUltra() || this.isHostIconMotionPausedNow()) {
+      this.cancelDeferredHostIcons()
+      return
+    }
+    let budget = HOST_ICON_BATCH_SIZE
+    while (budget > 0 && this.deferredHostIcons.size > 0) {
+      budget -= 1
+      const next = this.deferredHostIcons.entries().next()
+      if (next.done) break
+      const [host, item] = next.value
+      this.deferredHostIcons.delete(host)
+      if (this.pendingHostIconSnapshots.get(host) !== item.snapshot) continue
+      this.pendingHostIconSnapshots.delete(host)
+      this.applyHostIconItem(item)
+    }
+    if (this.deferredHostIcons.size > 0) this.scheduleDeferredHostIcons()
+  }
+
+  private syncHostAnimatedIcons(roots?: readonly Element[] | null): void {
+    /* v8 ignore next -- SSR guard */
+    if (this.doc === undefined) return
+    if (!this.isStdOrUltra()) {
+      this.cancelDeferredHostIcons()
+      this.restoreHostIcons()
+      return
+    }
+    const viewportKey = this.readHostIconViewportKey()
+    if (viewportKey !== this.hostIconViewportKey) {
+      this.hostIconViewportKey = viewportKey
+      this.invalidateHostIconState()
+    }
+    if (this.isHostIconMotionPausedNow()) {
+      this.hostIconMotionPaused = true
+      this.cancelDeferredHostIcons()
+      this.restoreHostIcons()
+      this.hostIconStamps = new WeakMap()
+      return
+    }
+    this.hostIconMotionPaused = false
+
+    let scanRoots = roots === undefined || roots === null ? null : this.normalizeHostIconRoots(roots)
+    const submitAnchor = this.submitAnchor
+    if (scanRoots !== null && submitAnchor !== null && submitAnchor.isConnected
+      && !scanRoots.some(root => root === submitAnchor || root.contains(submitAnchor))) {
+      scanRoots.push(submitAnchor)
+      if (scanRoots.length > HOST_ICON_MAX_SCAN_ROOTS) scanRoots = null
+    }
+
+    const candidates = this.collectHostIconCandidates(scanRoots)
+    const eligible = new Set<HTMLElement>()
+    const pending: PendingHostIcon[] = []
+    for (const button of candidates) {
+      const rule = this.resolveHostIconRule(button)
+      if (rule === null) {
+        this.restoreHostIcon(button)
+        continue
+      }
+      eligible.add(button)
+      let original = this.findHostOriginalSvg(button)
+      let snapshot = this.createHostIconSnapshot(button, rule, original)
+      const owned = this.hostIcons.get(button)
+      if (owned !== undefined && this.hostIconOwnershipHealthy(button, owned, rule, original, snapshot)) continue
+      if (owned !== undefined) {
+        this.restoreHostIcon(button)
+        original = this.findHostOriginalSvg(button)
+        snapshot = this.createHostIconSnapshot(button, rule, original)
+      }
+      if (this.hasForeignHostIcon(button)) {
+        this.discardPendingHostIcon(button)
+        continue
+      }
+      const queued = this.pendingHostIconSnapshots.get(button)
+      if (queued !== undefined && this.deferredHostIcons.has(button)
+        && this.sameHostIconSnapshot(queued, snapshot)) continue
+      pending.push({ host: button, rule, original, snapshot })
+    }
+
+    for (const host of [...this.hostIcons.keys()]) {
+      if (!host.isConnected) {
+        this.restoreHostIcon(host)
+        continue
+      }
+      if (scanRoots !== null && !scanRoots.some(root => root === host || root.contains(host))) continue
+      if (!eligible.has(host)) this.restoreHostIcon(host)
+    }
+    for (const host of [...this.deferredHostIcons.keys()]) {
+      if (host.isConnected && scanRoots !== null && !scanRoots.some(root => root === host || root.contains(host))) continue
+      if (!host.isConnected || this.resolveHostIconRule(host) === null) this.discardPendingHostIcon(host)
+    }
+    this.enqueueOrApplyHostIcons(pending)
+  }
+
   private restoreHostIcon(host: HTMLElement): void {
+    this.hostIconStamps.delete(host)
+    this.discardPendingHostIcon(host)
     const owned = this.hostIcons.get(host)
     if (owned === undefined) return
     this.hostIcons.delete(host)

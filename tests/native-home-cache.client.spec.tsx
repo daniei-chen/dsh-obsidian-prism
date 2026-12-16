@@ -147,7 +147,9 @@ describe('actual native Home observable and authoritative ready list', () => {
   it('publishes only safe local cache while loading and does not save until the native list is ready', async () => {
     const { usage, cache, pending } = track(setup())
     usage.sync()
-    expect(usage.getSnapshot()).toMatchObject({ loading: true, lastUpdatedAt: 0, quotaSnapshot: null, quotaLoading: false, activeCwd: 'C:/Native' })
+    expect(usage.getSnapshot()).toMatchObject({
+      loading: true, freshness: 'stale', lastUpdatedAt: 0, quotaSnapshot: null, quotaLoading: false, activeCwd: 'C:/Native',
+    })
     expect(aggregateUsageRollup(usage.getSnapshot().records).tokens).toBe(110)
     expect(cache.save).not.toHaveBeenCalled()
     pending.resolve(null)
@@ -232,14 +234,18 @@ describe('actual native Home observable and authoritative ready list', () => {
     release()
   })
 
-  it('fences old connection hydration and marks an error list unavailable instead of replaying cache', async () => {
+  it('retains the last usable snapshot across reset and list errors while fencing old hydration', async () => {
     const { usage, pending, next, cache } = track(setup())
     usage.sync(); usage.reset()
     const reset = usage.getSnapshot()
+    expect(reset).toMatchObject({ loading: false, freshness: 'offline', error: 'Connection reset' })
+    expect(reset.records).toEqual(buildNativeUsageRecords(list()))
     pending.resolve(json(list())); await Promise.resolve(); await Promise.resolve()
     expect(usage.getSnapshot()).toBe(reset)
     next({ ...list(), phase: 'error' }); usage.sync()
-    expect(usage.getSnapshot().records).toEqual([])
+    expect(usage.getSnapshot()).toMatchObject({
+      records: buildNativeUsageRecords(list()), loading: false, freshness: 'offline', error: 'Usage list unavailable',
+    })
     expect(cache.save).not.toHaveBeenCalled()
   })
 

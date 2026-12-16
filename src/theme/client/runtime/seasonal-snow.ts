@@ -37,7 +37,7 @@ export class SeasonalSnowController {
   private previousLength = 0
   private previousText = ''
   private composing = false
-  private lastImeCommitAt = -Infinity
+  private compositionTarget: Node | null = null
   private lastPuff = 0
   private midnight: ReturnType<typeof setTimeout> | undefined
   private readonly onVisibility = () => {
@@ -63,11 +63,18 @@ export class SeasonalSnowController {
     this.syncTextLength(event)
   }
   private readonly onCompositionStart = (event: Event) => {
-    if (this.card?.contains(event.target as Node)) this.composing = true
+    const target = event.target
+    if (!this.card || !(target instanceof Node) || !this.card.contains(target)) return
+    this.composing = true
+    this.compositionTarget = target
   }
   private readonly onCompositionEnd = (event: Event) => {
-    if (!this.card?.contains(event.target as Node)) return
+    const target = event.target
+    if (!this.card || !(target instanceof Node) || !this.card.contains(target)) return
+    // A duplicated or out-of-order compositionend has no matching open composition.
+    if (!this.composing || this.compositionTarget !== target) return
     this.composing = false
+    this.compositionTarget = null
     this.syncTextLength(event)
   }
 
@@ -78,20 +85,21 @@ export class SeasonalSnowController {
     const changed = text !== this.previousText
     const input = event as InputEvent | undefined
     const imeCommit = event?.type === 'compositionend' && typeof input?.data === 'string' && input.data.trim().length > 0
+    // An unchanged input is an echo or stale delivery unless it is an explicit
+    // history action. This holds beyond the upstream 40ms post-IME window.
+    if (event?.type === 'input' && !changed && !/^history/i.test(input?.inputType ?? '')) return
+    if (event && !this.eventDataMatchesEditor(event, text)) return
     const editDelta = changed || imeCommit || typeof input?.data === 'string' && input.data.length > 0
       || /^(?:delete|insert|history)/i.test(input?.inputType ?? '')
     if (!editDelta) return
     const now = this.now()
-    const duplicateImeInput = event?.type === 'input' && !changed && now - this.lastImeCommitAt < 40
-    // An admitted empty commit can clear text and still has a duplicate final input.
-    if (event?.type === 'compositionend') this.lastImeCommitAt = now
     if (!this.config.reducedMotion && !isPrismMotionSuspended(this.doc) && this.intersecting) {
       const burst = length === 0 && this.previousLength >= 2
       // Original official typing/clear reactions, including the 90ms admission.
       if (burst) this.renderer?.puff(22, .04)
       else if (changed && length > 0 && now - this.lastPuff > 90) { this.lastPuff = now; this.renderer?.puff(5, .74) }
       this.markInteraction()
-      if (event && !duplicateImeInput && this.canvas && this.root && this.shed) {
+      if (event && this.canvas && this.root && this.shed) {
         this.shed.trigger(this.root, this.root, this.width, burst
           ? { mode: 'burst' }
           : { mode: 'type', caretRatio: this.caretRatio(event) })
@@ -99,6 +107,32 @@ export class SeasonalSnowController {
     }
     this.previousLength = length
     this.previousText = text
+  }
+
+  private eventDataMatchesEditor(event: Event, text: string): boolean {
+    const data = (event as InputEvent | CompositionEvent).data
+    if (typeof data !== 'string' || data.length === 0) return true
+    const normalize = (value: string): string => value.replace(/\r\n?/g, '\n')
+    const wanted = normalize(data)
+    const normalized = normalize(text)
+    const target = event.target
+    if (target instanceof HTMLTextAreaElement) {
+      const end = Number.isFinite(target.selectionEnd) ? target.selectionEnd : target.value.length
+      // Synthetic DOM updates may not move the default caret. A focused editor
+      // at offset 0 is a real caret position and must not fall back to the end.
+      if (end === 0 && target.value.length > 0 && this.doc?.activeElement !== target) return normalized.endsWith(wanted)
+      return normalized.slice(Math.max(0, end - wanted.length), end).endsWith(wanted)
+    }
+    const selection = this.doc?.getSelection?.()
+    if (selection?.focusNode && this.card?.contains(selection.focusNode) && Number.isFinite(selection.focusOffset)) {
+      const node = selection.focusNode
+      if (node.nodeType === 3) {
+        return normalize((node.nodeValue ?? '').slice(0, selection.focusOffset)).endsWith(wanted)
+      }
+      const previous = selection.focusOffset > 0 ? node.childNodes[selection.focusOffset - 1] : null
+      if (previous?.textContent) return normalize(previous.textContent).endsWith(wanted)
+    }
+    return normalized.endsWith(wanted)
   }
 
   private isCompositionInput(event: Event): boolean {
@@ -312,7 +346,7 @@ export class SeasonalSnowController {
     this.card = undefined
     this.intersecting = false
     this.composing = false
-    this.lastImeCommitAt = -Infinity
+    this.compositionTarget = null
   }
 
   private releaseCanvas(): void {

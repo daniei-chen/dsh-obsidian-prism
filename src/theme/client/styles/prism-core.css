@@ -1344,6 +1344,7 @@ html[data-ag-cs-style] .ag-cs-mascot-stage[data-ag-mascot-peek="1"] {
   z-index: 8 !important;
   pointer-events: none !important;
   opacity: 0.85;
+  clip-path: inset(-48px -24px 8px -24px) !important;
 }
 
 html[data-ag-cs-style] .ag-v2-mascot-actor {
@@ -1570,6 +1571,28 @@ html[data-ag-cs-style] .ag-cs-mascot-stage[data-prism-upstream-mascot] .ag-v2-ma
   outline: 2px solid var(--dsw-alias-state-business-primary);
   outline-offset: 2px;
   border-radius: 12px;
+}
+
+/* Peek and native scroll-to-bottom yield lower the stage and pass clicks through
+   to Harness-owned controls without changing control z-index or ownership. */
+html[data-ag-cs-style] .ag-cs-mascot-stage[data-ag-mascot-peek="1"] :is(.ag-v2-mascot-actor, .ag-v2-mini-pile, .ag-v2-mini-crab-canvas, canvas) {
+  pointer-events: none !important;
+  cursor: default !important;
+}
+
+html[data-ag-cs-style] .ag-cs-mascot-stage[data-ag-mascot-peek="1"] .ag-v2-mascot-actor::after {
+  opacity: 0 !important;
+}
+
+html[data-ag-cs-style] .ag-cs-mascot-stage[data-ag-mascot-sb-yield="1"] {
+  z-index: 8 !important;
+  pointer-events: none !important;
+  opacity: 0.34 !important;
+}
+
+html[data-ag-cs-style] .ag-cs-mascot-stage[data-ag-mascot-sb-yield="1"] :is(.ag-v2-mascot-actor, .ag-v2-mini-pile, .ag-v2-mini-crab-canvas, canvas) {
+  pointer-events: none !important;
+  cursor: default !important;
 }
 
 html[data-ag-cs-style][data-ag-cs-has-mascot="1"] [data-ag-cs-mascot-clearance="1"] {

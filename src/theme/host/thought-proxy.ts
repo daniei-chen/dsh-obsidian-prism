@@ -23,8 +23,28 @@ import path from 'node:path'
 import { Readable } from 'node:stream'
 import tls from 'node:tls'
 import { redactSecrets, validateImportedConfigJson, type PrismThoughtTranslate } from '../shared/schema.ts'
+import {
+  isAlreadyTargetLanguage,
+  planMachineTranslation,
+  restoreMachineSegment,
+  type ThoughtMachinePlan,
+} from '../shared/thought-language.ts'
+import {
+  hasInvalidThoughtProxyControlChars,
+  resolveThoughtProxySelection,
+  validateThoughtEndpointUrl,
+  validateThoughtProxyUrl,
+  type ThoughtProxyOverride,
+} from '../shared/thought-endpoint-policy.ts'
 import { atomicWriteFileExclusiveSync } from './path-guard.ts'
 import { createSseDeltaScanner, type SseDeltaScanner } from './thought-upstream/sse-delta-scanner.mjs'
+import {
+  composeThoughtAbortSignal,
+  isThoughtTimeoutError,
+  stripThinkTagsAndQuotes,
+  THOUGHT_AI_NON_STREAM_TIMEOUT_MS,
+  THOUGHT_AI_STREAM_TIMEOUT_MS,
+} from './thought-transport-limits.ts'
 
 /** Sensitive/non-HTTP TCP ports blocked on outbound AI endpoint connections. */
 export const BLOCKED_AI_PORTS = new Set([
@@ -314,40 +334,7 @@ export function isKeylessAllowedEndpoint(rawUrl: string): boolean {
 export function validateOpenAiBaseUrl(
   rawUrl: string,
 ): { ok: true; url: string; insecureHttp: boolean } | { ok: false; reason: string; error: string } {
-  const trimmed = rawUrl.trim()
-  if (trimmed === '' || /[\x00-\x08\x0e-\x1f\x7f\s]/.test(trimmed)) {
-    return { ok: false, reason: 'invalid-url', error: 'Invalid Base URL format' }
-  }
-  const hasExplicitScheme =
-    /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(trimmed)
-    || /^[a-zA-Z][a-zA-Z0-9+.-]*:(?!\d+(?:[/?#]|$))/.test(trimmed)
-  const withProto = hasExplicitScheme ? trimmed : `https://${trimmed}`
-  let parsed: URL
-  try {
-    parsed = new URL(withProto)
-  } catch {
-    return { ok: false, reason: 'invalid-url', error: 'Invalid Base URL format' }
-  }
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    return { ok: false, reason: 'invalid-protocol', error: `Unsupported protocol: ${parsed.protocol}` }
-  }
-  if (parsed.username !== '' || parsed.password !== '') {
-    return { ok: false, reason: 'credentials-in-url', error: 'Credentials inside Base URL are not allowed' }
-  }
-  const port = parsed.port !== '' ? Number(parsed.port) : (parsed.protocol === 'https:' ? 443 : 80)
-  if (!Number.isInteger(port) || port < 1 || port > 65535 || BLOCKED_AI_PORTS.has(port)) {
-    return { ok: false, reason: 'blocked-port', error: `Blocked target port: ${String(port)}` }
-  }
-  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '')
-  if (isBlockedSsrfHost(host)) {
-    return { ok: false, reason: 'blocked-ssrf-host', error: 'Blocked target host (SSRF protection)' }
-  }
-  const pathname = parsed.pathname.replace(/\/+$/, '')
-  return {
-    ok: true,
-    url: `${parsed.origin}${pathname}`,
-    insecureHttp: parsed.protocol === 'http:',
-  }
+  return validateThoughtEndpointUrl(rawUrl)
 }
 
 /**
@@ -412,29 +399,7 @@ export async function verifyOutboundUrlSafety(
  * @returns Canonicalized proxy URL or validation error.
  */
 export function validateProxyUrl(rawProxy: string): { ok: true; url: string } | { ok: false; error: string } {
-  const trimmed = rawProxy.trim()
-  if (trimmed === '' || /[\x00-\x1f\x7f]/.test(trimmed)) {
-    return { ok: false, error: 'Invalid proxy URL' }
-  }
-  let parsed: URL
-  try {
-    parsed = new URL(trimmed)
-  } catch {
-    return { ok: false, error: 'Malformed proxy URL' }
-  }
-  if (!['http:', 'https:', 'socks5:', 'socks5h:'].includes(parsed.protocol)) {
-    return { ok: false, error: `Unsupported proxy protocol: ${parsed.protocol}` }
-  }
-  const defaultPort = parsed.protocol === 'https:' ? 443 : parsed.protocol === 'http:' ? 80 : 1080
-  const port = parsed.port !== '' ? Number(parsed.port) : defaultPort
-  if (!Number.isInteger(port) || port < 1 || port > 65535 || BLOCKED_AI_PORTS.has(port)) {
-    return { ok: false, error: `Blocked proxy port: ${String(port)}` }
-  }
-  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '')
-  if (isBlockedSsrfHost(host)) {
-    return { ok: false, error: 'Blocked SSRF proxy host' }
-  }
-  return { ok: true, url: parsed.href }
+  return validateThoughtProxyUrl(rawProxy)
 }
 
 const PROXY_CREDENTIAL_RE = /((?:https?|socks5h?):\/\/)([^/\s:@]+):([^/\s@]*)@/gi
@@ -1601,7 +1566,10 @@ function thoughtSystemPrompt(config: ThoughtProxyConfig, targetLang: keyof typeo
 }
 
 function stripSourceTags(text: string): string {
-  return text.replace(/<\/?thought_source\b[^>]*>/gi, '').trim()
+  // Provider output occasionally echoes hidden reasoning as well as the source
+  // boundary. Apply the same final cleanup used by the upstream SSE path before
+  // translated text reaches the conversation renderer.
+  return stripThinkTagsAndQuotes(text)
 }
 
 interface CachedTranslation { text: string; engine: string }
@@ -1723,49 +1691,69 @@ export class ThoughtProxyService {
   private importConfig(payload: Record<string, unknown>): Record<string, unknown> {
     const conflict = rejectSettingsConflict(payload, this.getPublicState())
     if (conflict !== undefined) return conflict
-    if (!Array.isArray(payload.profiles) || payload.profiles.length === 0 || payload.profiles.length > PROFILE_LIMIT) {
-      return { ok: false, error: `Import requires between 1 and ${PROFILE_LIMIT} profiles` }
-    }
-    const parsed = validateImportedConfigJson(JSON.stringify({ thought: payload }))
-    if (!parsed.ok || parsed.thought?.profiles?.length !== payload.profiles.length) {
+    if (payload.profiles !== undefined && !Array.isArray(payload.profiles)) {
       return { ok: false, error: 'Invalid translation profile import' }
     }
-    if (payload.activeProfileIndex !== undefined && parsed.thought.activeProfileIndex === undefined) {
+    const rawProfiles = Array.isArray(payload.profiles) ? payload.profiles : []
+    if (rawProfiles.length > PROFILE_LIMIT) {
+      return { ok: false, error: `Import supports at most ${PROFILE_LIMIT} profiles` }
+    }
+    const parsed = validateImportedConfigJson(JSON.stringify({ thought: payload }))
+    if (!parsed.ok || parsed.thought === undefined) {
+      return { ok: false, error: 'Invalid translation profile import' }
+    }
+    const importingProfiles = rawProfiles.length > 0
+    const importedProfiles = parsed.thought.profiles ?? []
+    if (importingProfiles && importedProfiles.length !== rawProfiles.length) {
+      return { ok: false, error: 'Invalid translation profile import' }
+    }
+    if (!importingProfiles && (payload.activeProfile !== undefined || payload.activeProfileIndex !== undefined)) {
+      return { ok: false, error: 'Invalid translation profile import' }
+    }
+    if (importingProfiles && payload.activeProfileIndex !== undefined && parsed.thought.activeProfileIndex === undefined) {
       return { ok: false, error: 'Invalid active translation profile position' }
     }
-    const profiles = this.config.profiles.map(p => ({ ...p }))
-    const imported: ThoughtEndpointProfile[] = []
-    for (const profile of parsed.thought.profiles) {
-      const checked = validateOpenAiBaseUrl(profile.baseUrl)
-      if (!checked.ok) return { ok: false, error: checked.error }
-      const name = profile.name.trim() || 'Profile'
-      const model = profile.model.trim()
-      // A matching endpoint, name and model identify an existing credential owner.
-      const protocol = profile.protocol === 'gemini' || profile.protocol === 'anthropic' ? profile.protocol : 'openai-compat'
-      const existing = profiles.find(p => p.name === name && p.baseUrl === checked.url && p.model === model && p.protocol === protocol)
-      if (existing !== undefined) {
-        imported.push(existing)
-        continue
-      }
-      if (profiles.length >= PROFILE_LIMIT) return { ok: false, error: PROFILE_LIMIT_ERROR }
-      const restored: ThoughtEndpointProfile = {
-        id: crypto.randomUUID(), name, baseUrl: checked.url, model, apiKey: '',
-        protocol, enabled: true, lastUsedAt: 0, updatedAt: Date.now(),
-      }
-      profiles.push(restored)
-      imported.push(restored)
-    }
-    let active: ThoughtEndpointProfile | undefined = imported[parsed.thought.activeProfileIndex ?? -1]
-    if (active === undefined && parsed.thought.activeProfile !== undefined) {
-      active = imported.find(p => p.name === parsed.thought?.activeProfile)
-      if (active === undefined) return { ok: false, error: 'Active translation profile was not found' }
-    }
-    const next = {
+    const next: ThoughtProxyConfig = {
       ...this.config,
-      profiles,
+      profiles: this.config.profiles.map(p => ({ ...p })),
+    }
+    if (parsed.thought.stylePreset === 'technical' || parsed.thought.stylePreset === 'concise' || parsed.thought.stylePreset === 'custom') {
+      next.stylePreset = parsed.thought.stylePreset
+    }
+    if (typeof parsed.thought.customPrompt === 'string') {
+      next.customPrompt = parsed.thought.customPrompt
+    }
+    const imported: ThoughtEndpointProfile[] = []
+    if (importingProfiles) {
+      const profiles = next.profiles
+      for (const profile of importedProfiles) {
+        const checked = validateOpenAiBaseUrl(profile.baseUrl)
+        if (!checked.ok) return { ok: false, error: checked.error }
+        const name = profile.name.trim() || 'Profile'
+        const model = profile.model.trim()
+        // A matching endpoint, name and model identify an existing credential owner.
+        const protocol = profile.protocol === 'gemini' || profile.protocol === 'anthropic' ? profile.protocol : 'openai-compat'
+        const existing = profiles.find(p => p.name === name && p.baseUrl === checked.url && p.model === model && p.protocol === protocol)
+        if (existing !== undefined) {
+          imported.push(existing)
+          continue
+        }
+        if (profiles.length >= PROFILE_LIMIT) return { ok: false, error: PROFILE_LIMIT_ERROR }
+        const restored: ThoughtEndpointProfile = {
+          id: crypto.randomUUID(), name, baseUrl: checked.url, model, apiKey: '',
+          protocol, enabled: true, lastUsedAt: 0, updatedAt: Date.now(),
+        }
+        profiles.push(restored)
+        imported.push(restored)
+      }
+      let active: ThoughtEndpointProfile | undefined = imported[parsed.thought.activeProfileIndex ?? -1]
+      if (active === undefined && parsed.thought.activeProfile !== undefined) {
+        active = imported.find(p => p.name === parsed.thought?.activeProfile)
+        if (active === undefined) return { ok: false, error: 'Active translation profile was not found' }
+      }
       // Only profiles already present in this installation can retain a local binding.
-      translationModels: savedTranslationModels(this.config.translationModels, this.config.profiles),
-      activeProfileId: active?.id ?? (this.config.activeProfileId || imported[0]?.id || ''),
+      next.translationModels = savedTranslationModels(this.config.translationModels, this.config.profiles)
+      next.activeProfileId = active?.id ?? (this.config.activeProfileId || imported[0]?.id || '')
     }
     // Publish only after the complete batch is validated and its atomic write succeeds.
     this.saveConfig(next)
@@ -1774,7 +1762,9 @@ export class ThoughtProxyService {
     this.lastMutationId = readSettingsMutationId(payload)
     return {
       ...this.getPublicState(),
-      importedProfilesNeedingKeys: imported.filter(p => p.apiKey === '' && !isKeylessAllowedEndpoint(p.baseUrl)).length,
+      ...(importingProfiles
+        ? { importedProfilesNeedingKeys: imported.filter(p => p.apiKey === '' && !isKeylessAllowedEndpoint(p.baseUrl)).length }
+        : {}),
     }
   }
 
@@ -1866,6 +1856,9 @@ export class ThoughtProxyService {
       next.proxyMode = payload.proxyMode
     }
     if (typeof payload.proxyUrl === 'string') {
+      if (hasInvalidThoughtProxyControlChars(payload.proxyUrl)) {
+        return { ok: false, error: 'Invalid proxy URL' }
+      }
       const trimmed = payload.proxyUrl.trim()
       if (trimmed === '') {
         next.proxyUrl = ''
@@ -2110,19 +2103,26 @@ export class ThoughtProxyService {
     return { ...this.getPublicState(), restored: true }
   }
 
+  private proxyPolicyState() {
+    return {
+      proxyMode: this.config.proxyMode,
+      proxyUrl: this.config.proxyUrl,
+      maskedProxyUrl: this.config.proxyUrl !== '' ? maskProxyUrl(this.config.proxyUrl) : '',
+    }
+  }
+
   /**
    * Resolve the effective outbound proxy URL for `targetUrl` according to `proxyMode`
-   * (`'direct'`, `'custom'`, or `'auto'` environment proxy settings).
+   * (`'direct'`, `'custom'`, or `'auto'` environment proxy settings), optionally
+   * applying an explicit validated test-request override.
    * @param targetUrl - Destination URL being requested.
+   * @param override - Optional explicit proxy selection for this request.
    * @returns Validated proxy URL or empty string for direct connection.
    */
-  resolveEffectiveProxyUrl(targetUrl: string): string {
-    if (this.config.proxyMode === 'direct') return ''
-    if (this.config.proxyMode === 'custom') {
-      if (this.config.proxyUrl === '') return ''
-      const checked = validateProxyUrl(this.config.proxyUrl)
-      return checked.ok ? checked.url : ''
-    }
+  resolveEffectiveProxyUrl(targetUrl: string, override?: ThoughtProxyOverride | null): string {
+    const selected = resolveThoughtProxySelection(this.proxyPolicyState(), override ?? null)
+    if (!selected.ok || selected.mode === 'direct') return ''
+    if (selected.mode === 'custom') return selected.proxyUrl
     let parsedTarget: URL
     try {
       parsedTarget = new URL(targetUrl)
@@ -2153,10 +2153,14 @@ export class ThoughtProxyService {
     return checked.ok ? checked.url : ''
   }
 
-  private async executeFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  private async executeFetch(
+    url: string,
+    init: RequestInit = {},
+    override?: ThoughtProxyOverride | null,
+  ): Promise<Response> {
     init.signal?.throwIfAborted()
     if (!this.hasCustomFetchImpl) {
-      const proxyUrl = this.resolveEffectiveProxyUrl(url)
+      const proxyUrl = this.resolveEffectiveProxyUrl(url, override)
       if (proxyUrl !== '') {
         return await fetchViaProxy(proxyUrl, url, init)
       }
@@ -2168,9 +2172,14 @@ export class ThoughtProxyService {
    * Perform SSRF-hardened outbound request (`redirect: 'error'`, explicit `3xx` abort).
    * @param url - Destination URL.
    * @param init - Standard fetch `RequestInit` options.
+   * @param override - Optional explicit proxy selection for this request.
    * @returns Verified HTTP `Response`.
    */
-  async requestOutbound(url: string, init: RequestInit = {}): Promise<Response> {
+  async requestOutbound(
+    url: string,
+    init: RequestInit = {},
+    override?: ThoughtProxyOverride | null,
+  ): Promise<Response> {
     init.signal?.throwIfAborted()
     const guardOpts: {
       allowPrivateIp: boolean
@@ -2179,7 +2188,7 @@ export class ThoughtProxyService {
     if (this.dnsLookup !== undefined) guardOpts.dnsLookup = this.dnsLookup
     await verifyOutboundUrlSafety(url, guardOpts)
     init.signal?.throwIfAborted()
-    return fetchNoRedirect((input, reqInit) => this.executeFetch(input, reqInit), url, init)
+    return fetchNoRedirect((input, reqInit) => this.executeFetch(input, reqInit, override), url, init)
   }
 
   /** An omitted ID selects the default. An empty ID is an independent, unsaved draft. */
@@ -2310,6 +2319,7 @@ export class ThoughtProxyService {
       baseUrl?: string
       apiKey?: string
       protocol?: ThoughtProviderProtocol
+      proxyOverride?: ThoughtProxyOverride | null
     } = {},
     signal?: AbortSignal,
   ): Promise<Record<string, unknown>> {
@@ -2390,7 +2400,7 @@ export class ThoughtProxyService {
       const endpoint = resolveChatEndpoint(baseCheck.url, protocol, normalizedModel, !!enhancer)
       const send = (url: string, body: Record<string, unknown>) => this.requestOutbound(url, {
         method: 'POST', headers, body: JSON.stringify(body), signal: signal ?? null,
-      })
+      }, options.proxyOverride)
       let response = await send(endpoint, requestBody)
       let snippet: string | undefined
       // Route and parameter fallbacks share one retry. Each attempt re-enters requestOutbound.
@@ -2432,6 +2442,8 @@ export class ThoughtProxyService {
     const endpoint = this.diagnosticEndpoint(payload)
     if (!endpoint.ok) return endpoint
     const { profile, baseUrl, apiKey, protocol } = endpoint
+    const proxy = resolveThoughtProxySelection(this.proxyPolicyState(), payload)
+    if (!proxy.ok) return { ok: false, error: proxy.error }
     const model = this.translationModel(profile, payload.model)
     if (!model) return { ok: false, error: 'Model is required' }
     // A machine translation cannot establish whether this AI provider works.
@@ -2440,13 +2452,14 @@ export class ThoughtProxyService {
       const translatedText = await this.runWithConcurrency(async () => {
         if (epoch !== this.cacheEpoch) throw new DOMException('Translation settings changed', 'AbortError')
         const target = normalizeTargetLanguage(typeof payload.targetLang === 'string' ? payload.targetLang : '')
-        return this.callAiTranslate(profile?.id ?? '', baseUrl, apiKey, model, protocol, 'Checking connection latency.', target, signal)
+        return this.callAiTranslate(profile?.id ?? '', baseUrl, apiKey, model, protocol, 'Checking connection latency.', target, signal, proxy.override)
       }, signal)
       if (signal?.aborted || epoch !== this.cacheEpoch) return { ok: false, cancelled: true, reason: 'cancelled' }
       return { ok: true, engine: 'ai', translatedText }
     } catch (err) {
       if (isCancelled(err, signal) || epoch !== this.cacheEpoch) return { ok: false, cancelled: true, reason: 'cancelled' }
-      return { ok: false, error: redactWithKeys(err instanceof Error ? err.message : String(err), [apiKey]) }
+      const proxySecret = proxy.override?.customProxyUrl ?? this.config.proxyUrl
+      return { ok: false, error: redactWithKeys(err instanceof Error ? err.message : String(err), [apiKey, proxySecret]) }
     }
   }
 
@@ -2560,8 +2573,16 @@ export class ThoughtProxyService {
     const targetLang = normalizeTargetLanguage(typeof payload.targetLang === 'string' ? payload.targetLang : '')
     const kind = payload.kind === 'title' || payload.kind === 'thought' || payload.kind === 'toolSummary'
       ? payload.kind : payload.isToolSummary === true ? 'toolSummary' : 'thought'
-    const isToolSummary = kind === 'toolSummary'
     if (rawText.trim() === '') return { ok: true, translatedText: '', engine: mode }
+    const thoughtPlan: ThoughtMachinePlan | undefined = kind === 'thought'
+      ? planMachineTranslation(rawText, targetLang) : undefined
+    if (thoughtPlan) {
+      if (!thoughtPlan.hasTranslatableProse) {
+        return { ok: true, translatedText: rawText, skipped: true, engine: mode }
+      }
+    } else if (isAlreadyTargetLanguage(rawText, targetLang)) {
+      return { ok: true, translatedText: rawText, skipped: true, engine: mode }
+    }
 
     const epoch = this.cacheEpoch
     const assertCurrent = (): void => {
@@ -2591,24 +2612,45 @@ export class ThoughtProxyService {
 
     return this.runWithConcurrency(async () => {
       assertCurrent()
-      const prepared = isToolSummary ? protectToolSummaryIdentifiers(rawText) : { masked: rawText, tokens: [] as string[] }
+      const protectIdentifiers = kind === 'toolSummary' || kind === 'title'
+      const prepared = protectIdentifiers ? protectToolSummaryIdentifiers(rawText) : { masked: rawText, tokens: [] as string[] }
       // Paragraph-aware cuts can consume only half the available space. Keep
       // the input budget, but don't discard the remaining paragraphs at cut 3.
       if (prepared.masked.length > MAX_SINGLE_THOUGHT_CHARS * 3) return { ok: false, reason: 'input-too-long' }
       const chunks = splitOversizedThought(prepared.masked, MAX_SINGLE_THOUGHT_CHARS, Infinity)
-
-      if (mode === 'machine') {
-        try {
+      const translateWithMachineStructure = async (): Promise<string> => {
+        if (!thoughtPlan) {
           const outChunks: string[] = []
           for (const ch of chunks) {
             const mtRes = await this.mtClient.translate(ch, targetLang, signal)
             assertCurrent()
             outChunks.push(mtRes.text)
           }
-          assertCurrent()
-          const combined = isToolSummary
+          return protectIdentifiers
             ? restoreToolSummaryIdentifiers(outChunks.join('\n\n'), prepared.tokens)
             : outChunks.join('\n\n')
+        }
+        const outParts: string[] = []
+        for (const segment of thoughtPlan.segments) {
+          if (segment.kind === 'preserve') {
+            outParts.push(segment.text)
+            continue
+          }
+          const translatedChunks: string[] = []
+          for (const ch of splitOversizedThought(segment.masked, MAX_SINGLE_THOUGHT_CHARS, Infinity)) {
+            const mtRes = await this.mtClient.translate(ch, targetLang, signal)
+            assertCurrent()
+            translatedChunks.push(mtRes.text)
+          }
+          outParts.push(restoreMachineSegment(segment, translatedChunks.join('\n\n')))
+        }
+        return outParts.join('')
+      }
+
+      if (mode === 'machine') {
+        try {
+          const combined = await translateWithMachineStructure()
+          assertCurrent()
           cache.set(cacheKey, { text: combined, engine: 'machine' })
           return { ok: true, translatedText: combined, engine: 'machine' }
         } catch (err) {
@@ -2637,7 +2679,7 @@ export class ThoughtProxyService {
             assertCurrent()
           }
           assertCurrent()
-          const combined = isToolSummary
+          const combined = protectIdentifiers
             ? restoreToolSummaryIdentifiers(outChunks.join('\n\n'), prepared.tokens)
             : outChunks.join('\n\n')
           cache.set(cacheKey, { text: combined, engine: 'ai' })
@@ -2647,16 +2689,8 @@ export class ThoughtProxyService {
           if (isCancelled(aiErr, signal)) throw aiErr
           // Graceful machine-fallback on AI upstream error
           try {
-            const fbChunks: string[] = []
-            for (const ch of chunks) {
-              const fbRes = await this.mtClient.translate(ch, targetLang, signal)
-              assertCurrent()
-              fbChunks.push(fbRes.text)
-            }
+            const combined = await translateWithMachineStructure()
             assertCurrent()
-            const combined = isToolSummary
-              ? restoreToolSummaryIdentifiers(fbChunks.join('\n\n'), prepared.tokens)
-              : fbChunks.join('\n\n')
             return {
               ok: true,
               translatedText: combined,
@@ -2676,16 +2710,8 @@ export class ThoughtProxyService {
 
       // No usable AI profile configured -> explicit fallback or error
       try {
-        const fbChunks: string[] = []
-        for (const ch of chunks) {
-          const fbRes = await this.mtClient.translate(ch, targetLang, signal)
-          assertCurrent()
-          fbChunks.push(fbRes.text)
-        }
+        const combined = await translateWithMachineStructure()
         assertCurrent()
-        const combined = isToolSummary
-          ? restoreToolSummaryIdentifiers(fbChunks.join('\n\n'), prepared.tokens)
-          : fbChunks.join('\n\n')
         return { ok: true, translatedText: combined, engine: 'machine-fallback', fallbackReason: 'no-ai-profile' }
       } catch (err) {
         assertCurrent()
@@ -2701,6 +2727,69 @@ export class ThoughtProxyService {
     })
   }
 
+  /**
+   * Translate a bounded group of native tool-summary or title labels.
+   * Each item keeps the single-item host pipeline, cache, model/network ownership,
+   * cancellation, and target-language skip semantics; the client receives one
+   * ordered response so small label groups do not create a burst of RPCs.
+   * @param payload - Batch payload (`items`, `kind`, `mode`, `targetLang`, `noCache`).
+   * @param signal - Cancellation signal owned by the caller.
+   * @returns Ordered item results, skip flags, per-item engines, and optional errors.
+   */
+  async translateBatch(payload: Record<string, unknown>, signal?: AbortSignal): Promise<Record<string, unknown>> {
+    if (signal?.aborted) return { ok: false, cancelled: true, reason: 'cancelled' }
+    const mode = payload.mode === 'ai' ? 'ai' : 'machine'
+    const rawItems = Array.isArray(payload.items) ? payload.items : []
+    if (rawItems.length > 24) return { ok: false, error: 'Batch translation supports at most 24 items', engine: mode }
+    if (rawItems.length === 0) return { ok: true, items: [], engine: mode, batch: true }
+    const kind = payload.kind === 'title' || payload.kind === 'thought' || payload.kind === 'toolSummary'
+      ? payload.kind
+      : payload.isToolSummary === true ? 'toolSummary' : 'thought'
+    const items = rawItems.map(item => typeof item === 'string' ? item : '')
+    const itemPayload: Record<string, unknown> = { ...payload, kind }
+    delete itemPayload.items
+    delete itemPayload.batch
+    delete itemPayload.action
+    delete itemPayload.text
+    if (kind === 'toolSummary') itemPayload.isToolSummary = true
+    else delete itemPayload.isToolSummary
+
+    const results: Array<Record<string, unknown>> = []
+    for (const text of items) {
+      if (signal?.aborted) {
+        return {
+          ok: false, cancelled: true, reason: 'cancelled', engine: mode,
+          items: results.map(result => typeof result.translatedText === 'string' ? result.translatedText : ''),
+          skipped: results.map(result => result.skipped === true),
+        }
+      }
+      const result = await this.translate({ ...itemPayload, text }, signal)
+      if (result.cancelled === true) {
+        return {
+          ok: false, cancelled: true, reason: 'cancelled', engine: mode,
+          items: results.map(item => typeof item.translatedText === 'string' ? item.translatedText : ''),
+          skipped: results.map(item => item.skipped === true),
+        }
+      }
+      results.push(result)
+    }
+    const ok = results.every(result => result.ok !== false)
+    const firstFailure = results.find(result => result.ok === false)
+    return {
+      ok,
+      ...(ok ? {} : { error: typeof firstFailure?.error === 'string' ? firstFailure.error : 'Translation failed' }),
+      items: results.map(result => typeof result.translatedText === 'string' ? result.translatedText : ''),
+      skipped: results.map(result => result.skipped === true),
+      errors: results.map(result => result.ok === false
+        ? (typeof result.error === 'string' ? result.error : 'Translation failed') : undefined),
+      reasons: results.map(result => typeof result.reason === 'string' ? result.reason : undefined),
+      engines: results.map(result => typeof result.engine === 'string' ? result.engine : mode),
+      fallbackReasons: results.map(result => typeof result.fallbackReason === 'string' ? result.fallbackReason : undefined),
+      engine: mode,
+      batch: true,
+    }
+  }
+
   private async callAiTranslate(
     profileId: string,
     baseUrl: string,
@@ -2710,14 +2799,27 @@ export class ThoughtProxyService {
     text: string,
     targetLang: keyof typeof THOUGHT_PROMPTS,
     signal?: AbortSignal,
+    proxyOverride?: ThoughtProxyOverride | null,
   ): Promise<string> {
     const messages = [
       { role: 'system', content: thoughtSystemPrompt(this.config, targetLang) },
       { role: 'user', content: `<thought_source>\n${stripSourceTags(text)}\n</thought_source>` },
     ] as const
+    const request = composeThoughtAbortSignal(
+      protocol === 'openai-compat' ? THOUGHT_AI_STREAM_TIMEOUT_MS : THOUGHT_AI_NON_STREAM_TIMEOUT_MS,
+      signal ?? null,
+    )
+    const requestSignal = request.signal
+    try {
     if (protocol !== 'openai-compat') {
-      const result = await this.requestChat(profileId, model, messages, { protocol, baseUrl, apiKey, maxTokens: 4096 }, signal)
-      if (result.ok !== true) throw new Error(typeof result.error === 'string' ? result.error : 'Provider request failed')
+      const result = await this.requestChat(profileId, model, messages, {
+        protocol, baseUrl, apiKey, maxTokens: 4096, proxyOverride,
+      }, requestSignal)
+      if (result.ok !== true) {
+        if (isThoughtTimeoutError(requestSignal.reason)) throw requestSignal.reason
+        if (signal?.aborted) throw signal.reason ?? new DOMException('Translation aborted', 'AbortError')
+        throw new Error(typeof result.error === 'string' ? result.error : 'Provider request failed')
+      }
       const translated = stripSourceTags(extractProviderAssistantText(result.body, protocol))
       if (translated === '') throw new Error('Provider returned no translated text')
       return translated
@@ -2737,19 +2839,22 @@ export class ThoughtProxyService {
       method: 'POST',
       headers,
       body: JSON.stringify(bodyObj),
-      signal: signal ?? null,
-    })
+      signal: requestSignal,
+    }, proxyOverride)
     if (!res.ok) {
-      const snippet = await readResponseTextBounded(res, 4096, signal)
+      const snippet = await readResponseTextBounded(res, 4096, requestSignal)
       throw new Error(`HTTP ${String(res.status)}: ${snippet.slice(0, 160)}`)
     }
     const ct = (res.headers.get('content-type') ?? '').toLowerCase()
     if (ct.includes('text/event-stream') && res.body !== null) {
-      return stripSourceTags(await readSseDeltaBounded(res.body, MAX_STREAM_BYTES, signal))
+      return stripSourceTags(await readSseDeltaBounded(res.body, MAX_STREAM_BYTES, requestSignal))
     }
-    const raw = await readResponseTextBounded(res, MAX_STREAM_BYTES, signal)
+    const raw = await readResponseTextBounded(res, MAX_STREAM_BYTES, requestSignal)
     const json = JSON.parse(raw) as { choices?: Array<{ message?: { content?: string }; text?: string }> }
     return stripSourceTags(json.choices?.[0]?.message?.content ?? json.choices?.[0]?.text ?? '')
+    } finally {
+      request.cleanup()
+    }
   }
 
   /**
@@ -2775,6 +2880,8 @@ export class ThoughtProxyService {
         return await this.diagnose(payload, signal)
       case 'translate':
         return await this.translate(payload, signal)
+      case 'translate-batch':
+        return await this.translateBatch(payload, signal)
       case 'clear-cache':
         return this.clearCache()
       default:

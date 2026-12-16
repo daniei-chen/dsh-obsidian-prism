@@ -1,5 +1,15 @@
 # Verification record
 
+**Validated v0.0.36 build.** [Installed evidence](upstream-evidence/native-v0.0.36.json) and [archive receipt](upstream-evidence/release-v0.0.36.json). The pinned full check passed 4,207 tests in 270 files, type checking, build and package verification. On isolated Harness 0.3.0-rc.2, 138 distinct functional checks and four Add Plugin/cold-start checks passed. All 18 archived JavaScript files matched the tested installation; installation checks compared all 30 archive files.
+
+- Wallpaper 47; sidebar/browser 18; workbench code 4; settings search 8; custom CSS 10; typography 16; update 5; mascot core motion 4; Host services 26.
+- Mascot checks cover canvas retention, continued drawing after pointer exit/blur, pause at controlled 80% coverage and resume at 20% through both hop phases. Full winter pixels, Tavern recovery and Codex native acceptance remain unverified.
+- The native translation-cache runner did not complete because of settings navigation in this Harness build. Its timeout, cancellation, bounded SSE cleanup and hidden-thought removal passed in the pinned automated Host suite.
+- All native tests used disposable `.artifacts` profiles, hidden Host processes and headless Chromium. Providers were confined to localhost 5192; real prompts were blocked. No everyday profile or physical window-overlap measurement was used.
+
+**Archive:** 2,762,892 bytes, SHA-256 `a3d01ce52a47b7689e84773a6e63eb2fe983763364368529a467abebeeb4ce38`. Upstream review counts include tools and documentation and are not a functional completion ratio; completeParity remains false.
+
+
 **Validated v0.0.35 build.** [Installed evidence](upstream-evidence/native-v0.0.35.json) and [archive receipt](upstream-evidence/release-v0.0.35.json). The pinned full check passed 3,633 tests in 243 files, type checking, build and package verification. On isolated Harness 0.3.0-rc.2, 42 distinct functional checks and four Add Plugin/cold-start checks passed. All 30 archive files matched in the installer profile and both functional profiles. The first settings describe request was a controlled 503 followed by real Host recovery; the explicit disabled value was a response-only test fixture.
 
 - During loading the settings UI exposed zero controls and sent zero mutations. After recovery it matched the actual Host export. A response-only `enabled:false` remained Chinese “已关闭” with no corrective write. Five describe posts were observed across the readiness run, including the injected 503 and retries; one attempted mutation during a held-view read failure stayed client-side with zero forwarded writes.

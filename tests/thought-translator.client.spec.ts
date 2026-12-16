@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ThoughtTranslatorController } from '../src/theme/client/runtime/thought-translator.ts'
+import { PRISM_LOCALE_CODES, translatePrism, type PrismI18nKey } from '../src/theme/shared/i18n.ts'
+import {
+  classifyThoughtFailureReason,
+  isVerifiedTargetThought,
+  sanitizeThoughtFailureDetail,
+} from '../src/theme/shared/thought-language.ts'
 
 describe('ThoughtTranslatorController', () => {
   it('translates native titles and respects a newer host title when disabled', async () => {
@@ -53,6 +59,82 @@ describe('ThoughtTranslatorController', () => {
     expect(fetchSpy).not.toHaveBeenCalled()
     expect(document.querySelector('[data-testid="prism-thought-translated"]')).toBeNull()
     expect(document.documentElement.hasAttribute('data-ag-prism-thought-view')).toBe(false)
+  })
+
+  it('skips target-language thoughts without RPC or overlay, then translates Simplified Chinese for zh-TW', async () => {
+    expect(isVerifiedTargetThought('这是已经翻译的段落。', 'zh-CN')).toBe(true)
+    expect(isVerifiedTargetThought('This sentence is already English.', 'en')).toBe(true)
+    expect(isVerifiedTargetThought('Translation looks ready', 'en')).toBe(true)
+    expect(isVerifiedTargetThought('reasoning', 'en')).toBe(false)
+    expect(isVerifiedTargetThought('Original reasoning', 'en')).toBe(false)
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({
+      ok: true, translatedText: '這是已經翻譯的段落。', engine: 'machine',
+    }), { status: 200 }))
+    const block = document.createElement('div')
+    block.setAttribute('data-variant', 'think')
+    block.setAttribute('data-state', 'ok')
+    const body = document.createElement('div')
+    body.setAttribute('data-reasoning-content', '')
+    body.textContent = '这是已经翻译的段落。'
+    block.appendChild(body)
+    document.body.appendChild(block)
+
+    ctrl = new ThoughtTranslatorController({
+      mode: 'machine',
+      trigger: 'preload',
+      view: 'immersive',
+      translateToolSummaries: false,
+      translateTitles: false,
+      localeCode: 'zh-CN',
+    })
+    await new Promise(resolve => setTimeout(resolve, 20))
+
+    expect(fetchSpy).not.toHaveBeenCalled()
+    expect(document.querySelector('[data-testid="prism-thought-translated"]')).toBeNull()
+    expect(body.hasAttribute('data-ag-prism-thought-source')).toBe(false)
+    expect(block.hasAttribute('data-ag-prism-thought-rendered')).toBe(false)
+
+    ctrl.configure({ localeCode: 'zh-TW' })
+    await vi.waitFor(() => {
+      expect(document.querySelector('[data-testid="prism-thought-translated"]')?.textContent)
+        .toContain('這是已經翻譯的段落。')
+    })
+    expect(fetchSpy).toHaveBeenCalledOnce()
+    const request = JSON.parse(String(fetchSpy.mock.calls[0]?.[1]?.body)) as { targetLang?: string }
+    expect(request.targetLang).toBe('zh-TW')
+
+    ctrl.configure({ mode: 'off' })
+    expect(body.textContent).toBe('这是已经翻译的段落。')
+    expect(document.querySelector('[data-testid="prism-thought-translated"]')).toBeNull()
+  })
+
+  it('does not create an overlay when the host reports a skipped translation', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({
+      ok: true, skipped: true, translatedText: 'Inspect the file before editing.', engine: 'machine',
+    }), { status: 200 }))
+    const block = document.createElement('div')
+    block.setAttribute('data-variant', 'think')
+    block.setAttribute('data-state', 'ok')
+    const body = document.createElement('div')
+    body.setAttribute('data-reasoning-content', '')
+    body.textContent = 'Inspect the file before editing.'
+    block.appendChild(body)
+    document.body.appendChild(block)
+
+    ctrl = new ThoughtTranslatorController({
+      mode: 'machine',
+      trigger: 'preload',
+      view: 'immersive',
+      translateToolSummaries: false,
+      translateTitles: false,
+      localeCode: 'zh-CN',
+    })
+    await vi.waitFor(() => { expect(fetchSpy).toHaveBeenCalledOnce() })
+    await new Promise(resolve => setTimeout(resolve, 20))
+
+    expect(document.querySelector('[data-testid="prism-thought-translated"]')).toBeNull()
+    expect(body.hasAttribute('data-ag-prism-thought-source')).toBe(false)
+    expect(block.hasAttribute('data-ag-prism-thought-rendered')).toBe(false)
   })
 
   it('translates thoughts, preserves file:// pills, shows fallback badge + retry, and restores titles losslessly', async () => {
@@ -492,5 +574,569 @@ describe('ThoughtTranslatorController', () => {
     ctrl.configure({ mode: 'off' })
     expect(titleSpan.textContent).toBe('Fix Windows ADS')
     expect(slotSpan.contains(dot)).toBe(true)
+  })
+
+  it('filters non-prose labels and batches qualifying tool summaries and titles with deduplication', async () => {
+    interface CapturedRequest {
+      action?: string
+      items?: string[]
+      text?: string
+      kind?: string
+      mode?: string
+      targetLang?: string
+      isToolSummary?: boolean
+    }
+    const requests: CapturedRequest[] = []
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+      const body = JSON.parse(String(init?.body)) as CapturedRequest
+      requests.push(body)
+      if (body.action === 'translate-batch') {
+        const items = body.items ?? []
+        return new Response(JSON.stringify({
+          ok: true,
+          items: items.map(item => `ZH:${item}`),
+          skipped: items.map(() => false),
+          engines: items.map(() => body.mode ?? 'machine'),
+          engine: body.mode ?? 'machine',
+          batch: true,
+        }))
+      }
+      return new Response(JSON.stringify({ ok: true, translatedText: `ZH:${body.text ?? ''}`, engine: body.mode }))
+    })
+
+    const toolRow = document.createElement('div')
+    toolRow.setAttribute('data-variant', 'read')
+    const ignoredToolLabels = ['2h ago', 'src/app.ts', 'HTTP 500', 'fix-windows-ads', '这已经是中文摘要']
+    const toolLabels = ignoredToolLabels.map((text) => {
+      const el = document.createElement('span')
+      el.setAttribute('data-testid', 'tool-summary')
+      el.textContent = text
+      toolRow.appendChild(el)
+      return el
+    })
+    const titleRows: Array<{ row: HTMLElement; title: HTMLElement; text: string }> = []
+    for (const text of ['Just now', 'src/theme/client/runtime.ts', '这已经是中文标题']) {
+      const row = document.createElement('div')
+      row.setAttribute('data-session-row', '')
+      const title = document.createElement('span')
+      title.setAttribute('data-testid', 'session-title')
+      title.textContent = text
+      row.appendChild(title)
+      document.body.appendChild(row)
+      titleRows.push({ row, title, text })
+    }
+    document.body.appendChild(toolRow)
+
+    ctrl = new ThoughtTranslatorController({
+      mode: 'machine',
+      trigger: 'preload',
+      view: 'immersive',
+      translateToolSummaries: true,
+      translateTitles: true,
+      localeCode: 'zh-CN',
+    })
+    await new Promise(resolve => setTimeout(resolve, 70))
+    expect(fetchSpy).not.toHaveBeenCalled()
+    expect(toolLabels.map(el => el.textContent)).toEqual(ignoredToolLabels)
+    expect(titleRows.map(({ title }) => title.textContent)).toEqual(['Just now', 'src/theme/client/runtime.ts', '这已经是中文标题'])
+
+    const addedTools: HTMLElement[] = []
+    for (const text of [
+      'Read config file', 'Read config file', 'Inspect workspace files', 'Search matching entries', 'Update project settings',
+    ]) {
+      const el = document.createElement('span')
+      el.setAttribute('data-testid', 'tool-summary')
+      el.textContent = text
+      toolRow.appendChild(el)
+      addedTools.push(el)
+    }
+    const addedTitles: HTMLElement[] = []
+    for (const text of ['Fix Windows ADS', 'Review session output', 'Update workspace settings', 'Summarize changes']) {
+      const row = document.createElement('div')
+      row.setAttribute('data-session-row', '')
+      const title = document.createElement('span')
+      title.setAttribute('data-testid', 'session-title')
+      title.textContent = text
+      row.appendChild(title)
+      document.body.appendChild(row)
+      addedTitles.push(title)
+    }
+    ctrl.scanNow()
+
+    await vi.waitFor(() => {
+      expect(addedTools.map(el => el.textContent)).toEqual([
+        'ZH:Read config file', 'ZH:Read config file', 'ZH:Inspect workspace files',
+        'ZH:Search matching entries', 'ZH:Update project settings',
+      ])
+      expect(addedTitles.map(el => el.textContent)).toEqual([
+        'ZH:Fix Windows ADS', 'ZH:Review session output',
+        'ZH:Update workspace settings', 'ZH:Summarize changes',
+      ])
+    })
+    expect(requests).toHaveLength(2)
+    expect(requests[0]).toMatchObject({
+      action: 'translate-batch',
+      kind: 'toolSummary',
+      mode: 'machine',
+      targetLang: 'zh-CN',
+      isToolSummary: true,
+      items: ['Read config file', 'Inspect workspace files', 'Search matching entries', 'Update project settings'],
+    })
+    expect(requests[1]).toMatchObject({
+      action: 'translate-batch',
+      kind: 'title',
+      mode: 'machine',
+      targetLang: 'zh-CN',
+      items: ['Fix Windows ADS', 'Review session output', 'Update workspace settings', 'Summarize changes'],
+    })
+    expect(requests.some(request => (request.items ?? []).some(item => ignoredToolLabels.includes(item)))).toBe(false)
+
+    ctrl.scanNow()
+    await new Promise(resolve => setTimeout(resolve, 70))
+    expect(requests).toHaveLength(2)
+  })
+
+  it('falls back to individual label RPCs when a legacy host does not implement translate-batch', async () => {
+    const requests: Array<{ action?: string; text?: string; items?: string[] }> = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+      const body = JSON.parse(String(init?.body)) as { action?: string; text?: string; items?: string[] }
+      requests.push(body)
+      if (body.action === 'translate-batch') {
+        return new Response(JSON.stringify({ ok: false, error: 'Unknown thought action: translate-batch' }))
+      }
+      return new Response(JSON.stringify({ ok: true, translatedText: `ZH:${body.text ?? ''}`, engine: 'machine' }))
+    })
+    const row = document.createElement('div')
+    row.setAttribute('data-variant', 'edit')
+    const labels = ['Inspect project files', 'Review changed modules', 'Search related tests', 'Explain failing checks'].map((text) => {
+      const el = document.createElement('span')
+      el.setAttribute('data-testid', 'tool-summary')
+      el.textContent = text
+      row.appendChild(el)
+      return el
+    })
+    document.body.appendChild(row)
+    ctrl = new ThoughtTranslatorController({
+      mode: 'ai',
+      trigger: 'preload',
+      view: 'immersive',
+      translateToolSummaries: true,
+      translateTitles: false,
+      localeCode: 'zh-CN',
+    })
+
+    await vi.waitFor(() => {
+      expect(labels.every(el => el.textContent?.startsWith('ZH:'))).toBe(true)
+    })
+    expect(requests).toHaveLength(5)
+    expect(requests[0]).toMatchObject({
+      action: 'translate-batch',
+      items: ['Inspect project files', 'Review changed modules', 'Search related tests', 'Explain failing checks'],
+    })
+    expect(requests.slice(1)).toMatchObject([
+      { action: 'translate', text: 'Inspect project files' },
+      { action: 'translate', text: 'Review changed modules' },
+      { action: 'translate', text: 'Search related tests' },
+      { action: 'translate', text: 'Explain failing checks' },
+    ])
+  })
+
+  it('preserves batch successes while leaving skipped and failed label items untouched', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+      const body = JSON.parse(String(init?.body)) as { items?: string[] }
+      const items = body.items ?? []
+      return new Response(JSON.stringify({
+        ok: false,
+        items: items.map((item, index) => index === 1 ? item : `ZH:${item}`),
+        skipped: items.map((_, index) => index === 2),
+        errors: items.map((_, index) => index === 1 ? 'timed out' : null),
+        engines: items.map(() => 'machine'),
+        engine: 'machine',
+        batch: true,
+      }))
+    })
+    const row = document.createElement('div')
+    row.setAttribute('data-variant', 'edit')
+    const labels = ['Inspect target modules', 'Review pending changes', 'Search related fixtures', 'Explain failing checks'].map((text) => {
+      const el = document.createElement('span')
+      el.setAttribute('data-testid', 'tool-summary')
+      el.textContent = text
+      row.appendChild(el)
+      return el
+    })
+    document.body.appendChild(row)
+    ctrl = new ThoughtTranslatorController({
+      mode: 'machine', trigger: 'preload', view: 'immersive',
+      translateToolSummaries: true, translateTitles: false, localeCode: 'zh-CN',
+    })
+
+    await vi.waitFor(() => {
+      expect(labels.map(el => el.textContent)).toEqual([
+        'ZH:Inspect target modules', 'Review pending changes',
+        'Search related fixtures', 'ZH:Explain failing checks',
+      ])
+    })
+  })
+
+  it('preserves Markdown structure and native file references, and toggles raw text per thought block', async () => {
+    const windowsPath = String.raw`C:\repo\main.ts`
+    const translatedMarkdown = [
+      'Intro **bold** and `inline()` with [Guide](https://example.test/docs) and [App](src/app.ts:12).',
+      'Unsafe [click](javascript:alert(1)).',
+      '',
+      '- first with **strong**',
+      '- second with `code`',
+      '',
+      '3. third step',
+      '4. fourth step',
+      '',
+      `See /tmp/report.md, ${windowsPath}, and file:///workspace/a.ts.`,
+      '',
+      '```ts',
+      'const value = "**not bold**"',
+      '```',
+    ].join('\n')
+    const firstSource = 'Explain the current patch.'
+    const secondSource = 'Summarize the remaining risk.'
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+      const body = JSON.parse(String(init?.body)) as { text?: string }
+      return new Response(JSON.stringify({
+        ok: true,
+        engine: 'machine',
+        translatedText: body.text === firstSource ? translatedMarkdown : 'Second translation stays visible.',
+      }))
+    })
+    const makeThought = (source: string): HTMLElement => {
+      const block = document.createElement('div')
+      block.setAttribute('data-variant', 'think')
+      block.setAttribute('data-state', 'ok')
+      const body = document.createElement('div')
+      body.setAttribute('data-reasoning-content', '')
+      body.textContent = source
+      block.appendChild(body)
+      document.body.appendChild(block)
+      return block
+    }
+    const firstBlock = makeThought(firstSource)
+    const secondBlock = makeThought(secondSource)
+    const opened: string[] = []
+    const openOmni = (target: string): void => { opened.push(target) }
+
+    ctrl = new ThoughtTranslatorController({
+      mode: 'machine', trigger: 'preload', view: 'immersive',
+      translateToolSummaries: false, translateTitles: false, localeCode: 'zh-CN',
+      onOpenOmni: openOmni,
+    })
+    await vi.waitFor(() => {
+      expect(firstBlock.querySelector('[data-testid="prism-thought-translated"]')).not.toBeNull()
+      expect(secondBlock.querySelector('[data-testid="prism-thought-translated"]')).not.toBeNull()
+    })
+
+    const outputEl = firstBlock.querySelector<HTMLElement>('.ag-prism-thought-text')!
+    const container = firstBlock.querySelector<HTMLElement>('.ag-prism-thought-translated')!
+    const firstParagraph = outputEl.querySelector<HTMLParagraphElement>('p.ag-prism-thought-p')!
+    expect(firstParagraph.querySelector('strong')?.textContent).toBe('bold')
+    expect(firstParagraph.querySelector('code')?.textContent).toBe('inline()')
+    const links = outputEl.querySelectorAll<HTMLAnchorElement>('a.ag-prism-thought-link')
+    expect(links).toHaveLength(1)
+    expect(links[0]!.getAttribute('href')).toBe('https://example.test/docs')
+    expect(links[0]!.textContent).toBe('Guide')
+    expect(outputEl.querySelector('a[href^="javascript"]')).toBeNull()
+
+    const unordered = outputEl.querySelector<HTMLUListElement>('ul.ag-prism-thought-ul')!
+    expect(unordered.querySelectorAll('li')).toHaveLength(2)
+    expect(unordered.querySelector('li strong')?.textContent).toBe('strong')
+    expect(unordered.querySelector('li code')?.textContent).toBe('code')
+    const ordered = outputEl.querySelector<HTMLOListElement>('ol.ag-prism-thought-ol')!
+    expect(ordered.getAttribute('start')).toBe('3')
+    expect(ordered.querySelectorAll('li')).toHaveLength(2)
+    const pre = outputEl.querySelector<HTMLPreElement>('pre.ag-prism-thought-pre')!
+    expect(pre.querySelector('code.ag-prism-thought-code')?.textContent).toBe('const value = "**not bold**"')
+    expect(pre.querySelector('strong')).toBeNull()
+
+    const pills = Array.from(outputEl.querySelectorAll<HTMLButtonElement>('.ag-prism-file-pill'))
+    expect(pills.map(pill => pill.textContent)).toEqual([
+      'App', '/tmp/report.md', windowsPath, 'file:///workspace/a.ts',
+    ])
+    expect(pills.map(pill => pill.getAttribute('data-file-path') ?? pill.getAttribute('data-file-uri'))).toEqual([
+      'src/app.ts:12', '/tmp/report.md', windowsPath, 'file:///workspace/a.ts',
+    ])
+    expect(outputEl.textContent).toContain('file:///workspace/a.ts.')
+    pills.at(-1)!.click()
+    expect(opened).toEqual(['file:///workspace/a.ts'])
+
+    ctrl.configure({ onOpenOmni: undefined })
+    expect(outputEl.querySelectorAll('.ag-prism-file-pill')).toHaveLength(0)
+    expect(Array.from(outputEl.querySelectorAll<HTMLElement>('[data-file-path], [data-file-uri]'))
+      .every(token => token.tagName === 'SPAN')).toBe(true)
+    ctrl.configure({ onOpenOmni: openOmni })
+    expect(outputEl.querySelectorAll('.ag-prism-file-pill')).toHaveLength(4)
+
+    const rawToggle = firstBlock.querySelector<HTMLButtonElement>('[data-testid="prism-thought-raw-toggle"]')!
+    rawToggle.click()
+    expect(outputEl.textContent).toBe(firstSource)
+    expect(container.getAttribute('data-op-show-raw')).toBe('1')
+    expect(container.getAttribute('data-op-manual-raw')).toBe('1')
+    expect(rawToggle.getAttribute('aria-pressed')).toBe('true')
+    expect(rawToggle.textContent).toBe(translatePrism('zh-CN', 'thoughtHideOriginal'))
+    expect(secondBlock.querySelector('.ag-prism-thought-text')?.textContent).toBe('Second translation stays visible.')
+
+    ctrl.configure({ view: 'bilingual' })
+    await new Promise(resolve => setTimeout(resolve, 70))
+    expect(outputEl.textContent).toBe(firstSource)
+
+    rawToggle.click()
+    expect(outputEl.querySelector('strong')?.textContent).toBe('bold')
+    expect(container.getAttribute('data-op-show-raw')).toBe('0')
+    expect(container.getAttribute('data-op-manual-raw')).toBe('0')
+    expect(rawToggle.getAttribute('aria-pressed')).toBe('false')
+    expect(rawToggle.textContent).toBe(translatePrism('zh-CN', 'thoughtSourceBadge'))
+    expect(secondBlock.querySelector('.ag-prism-thought-text')?.textContent).toBe('Second translation stays visible.')
+  })
+
+  it('classifies failures, redacts credentials, and renders localized failure copy', async () => {
+    expect(classifyThoughtFailureReason({ error: 'SOCKS5 CONNECT failed' }, 'machine')).toBe('proxy')
+    expect(classifyThoughtFailureReason({ error: 'AI HTTP 429 rate limit' }, 'ai')).toBe('ratelimit')
+    expect(classifyThoughtFailureReason({ status: 429 }, 'machine')).toBe('mt_ratelimit')
+    expect(classifyThoughtFailureReason({ error: 'Machine translate rate-limited (HTTP 429)' }, 'machine')).toBe('mt_ratelimit')
+    expect(classifyThoughtFailureReason({ status: 401 }, 'ai')).toBe('auth')
+    expect(classifyThoughtFailureReason({ timeout: true }, 'machine')).toBe('timeout')
+    expect(classifyThoughtFailureReason({ offline: true }, 'machine')).toBe('offline')
+    expect(classifyThoughtFailureReason({ code: 'INSECURE_HTTP' }, 'ai')).toBe('insecure_http')
+    expect(classifyThoughtFailureReason({ error: 'Unexpected provider payload' }, 'ai')).toBe('generic')
+
+    const rawError = 'SOCKS5 CONNECT failed via https://user:pass123@proxy.example/path?token=topsecret sk-abcdef123456 Bearer abcdef123456'
+    const sanitized = sanitizeThoughtFailureDetail({ error: rawError })
+    expect(sanitized).toContain('https://***REDACTED***@proxy.example')
+    expect(sanitized).not.toContain('pass123')
+    expect(sanitized).not.toContain('topsecret')
+    expect(sanitized).not.toContain('sk-abcdef123456')
+    expect(sanitized).not.toContain('Bearer abcdef123456')
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({
+      ok: false, translatedText: '', error: rawError,
+    }), { status: 200 }))
+    const block = document.createElement('div')
+    block.setAttribute('data-variant', 'think')
+    block.setAttribute('data-state', 'ok')
+    const body = document.createElement('div')
+    body.setAttribute('data-reasoning-content', '')
+    body.textContent = 'Check network settings.'
+    block.appendChild(body)
+    document.body.appendChild(block)
+    ctrl = new ThoughtTranslatorController({
+      mode: 'machine', trigger: 'preload', view: 'immersive',
+      translateToolSummaries: false, translateTitles: false, localeCode: 'zh-CN',
+    })
+
+    await vi.waitFor(() => {
+      expect(block.querySelector('[data-testid="prism-thought-error"]')).not.toBeNull()
+    })
+    const error = block.querySelector<HTMLElement>('[data-testid="prism-thought-error"]')!
+    expect(error.dataset.failReason).toBe('proxy')
+    expect(error.textContent).toBe(translatePrism('zh-CN', 'thoughtFailureProxy'))
+    expect(error.title).toContain(error.textContent)
+    expect(error.title).not.toContain('pass123')
+    expect(error.title).not.toContain('topsecret')
+    const toggle = block.querySelector<HTMLButtonElement>('[data-testid="prism-thought-raw-toggle"]')!
+    expect(toggle.disabled).toBe(true)
+    expect(block.querySelector('.ag-prism-thought-text')?.textContent).toBe('Check network settings.')
+  })
+
+  it('provides failure and original-toggle copy in all nine locales', () => {
+    const keys: PrismI18nKey[] = [
+      'thoughtHideOriginal', 'thoughtFailureProxy', 'thoughtFailureRateLimit', 'thoughtFailureMtRateLimit',
+      'thoughtFailureAuth', 'thoughtFailureTimeout', 'thoughtFailureOffline', 'thoughtFailureInsecureHttp',
+      'thoughtFailureGeneric',
+    ]
+    expect(PRISM_LOCALE_CODES).toHaveLength(9)
+    for (const locale of PRISM_LOCALE_CODES) {
+      for (const key of keys) {
+        const text = translatePrism(locale, key)
+        expect(text.trim()).not.toBe('')
+        expect(text).not.toBe(key)
+      }
+    }
+    for (const key of keys.filter(key => key.startsWith('thoughtFailure'))) {
+      expect(translatePrism('zh-CN', key)).not.toBe(translatePrism('zh-TW', key))
+    }
+  })
+
+  it('translates standalone tool-step verbs locally without RPC and restores them per locale or toggle', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+    const row = document.createElement('div')
+    row.setAttribute('data-variant', 'read')
+    const searched = document.createElement('span')
+    searched.setAttribute('data-testid', 'tool-summary')
+    searched.textContent = 'Searched'
+    const running = document.createElement('span')
+    running.setAttribute('data-testid', 'tool-summary')
+    running.textContent = 'Running'
+    row.append(searched, running)
+    document.body.appendChild(row)
+
+    ctrl = new ThoughtTranslatorController({
+      mode: 'machine', trigger: 'preload', view: 'immersive',
+      translateToolSummaries: true, translateTitles: false, localeCode: 'zh-CN',
+    })
+    await vi.waitFor(() => {
+      expect(searched.textContent).toBe('已搜索')
+      expect(running.textContent).toBe('正在运行')
+    })
+    expect(fetchSpy).not.toHaveBeenCalled()
+
+    ctrl.configure({ localeCode: 'zh-TW' })
+    await vi.waitFor(() => {
+      expect(searched.textContent).toBe('已搜尋')
+      expect(running.textContent).toBe('執行中')
+    })
+    ctrl.configure({ localeCode: 'ja' })
+    await vi.waitFor(() => {
+      expect(searched.textContent).toBe('検索済み')
+      expect(running.textContent).toBe('実行中')
+    })
+    ctrl.configure({ localeCode: 'de' })
+    await vi.waitFor(() => {
+      expect(searched.textContent).toBe('Gesucht')
+      expect(running.textContent).toBe('Läuft')
+    })
+    expect(fetchSpy).not.toHaveBeenCalled()
+
+    ctrl.configure({ translateToolSummaries: false })
+    expect(searched.textContent).toBe('Searched')
+    expect(running.textContent).toBe('Running')
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it('cools down failed thoughts, renders cooldown failures without RPC, and lets manual retry bypass cooldown', async () => {
+    let now = 1_000_000
+    vi.spyOn(Date, 'now').mockImplementation(() => now)
+    let succeed = false
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+      if (!succeed) {
+        return new Response(JSON.stringify({
+          ok: false, translatedText: '', error: 'SOCKS5 CONNECT failed',
+        }), { status: 200 })
+      }
+      return new Response(JSON.stringify({
+        ok: true, translatedText: '检查网络设置。', engine: 'machine',
+      }), { status: 200 })
+    })
+    const makeThought = (source: string): { block: HTMLElement; body: HTMLElement } => {
+      const block = document.createElement('div')
+      block.setAttribute('data-variant', 'think')
+      block.setAttribute('data-state', 'ok')
+      const body = document.createElement('div')
+      body.setAttribute('data-reasoning-content', '')
+      body.textContent = source
+      block.appendChild(body)
+      document.body.appendChild(block)
+      return { block, body }
+    }
+    const first = makeThought('Check network settings.')
+    ctrl = new ThoughtTranslatorController({
+      mode: 'machine', trigger: 'preload', view: 'immersive',
+      translateToolSummaries: false, translateTitles: false, localeCode: 'zh-CN',
+    })
+    await vi.waitFor(() => {
+      const err = first.block.querySelector<HTMLElement>('[data-testid="prism-thought-error"]')
+      expect(err).not.toBeNull()
+      expect(err?.dataset.failReason).toBe('proxy')
+    })
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+
+    const peer = makeThought('Check network settings.')
+    ctrl.scanNow()
+    await vi.waitFor(() => {
+      const err = peer.block.querySelector<HTMLElement>('[data-testid="prism-thought-error"]')
+      expect(err).not.toBeNull()
+      expect(err?.dataset.failReason).toBe('proxy')
+    })
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+
+    now += 15_001
+    const later = makeThought('Check network settings.')
+    ctrl.scanNow()
+    await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2))
+    await vi.waitFor(() => {
+      expect(later.block.querySelector('[data-testid="prism-thought-error"]')).not.toBeNull()
+    })
+
+    succeed = true
+    first.block.querySelector<HTMLButtonElement>('[data-testid="prism-thought-retry-btn"]')?.click()
+    await vi.waitFor(() => {
+      expect(first.block.querySelector('.ag-prism-thought-text')?.textContent).toBe('检查网络设置。')
+      expect(first.block.querySelector('[data-testid="prism-thought-error"]')).toBeNull()
+    })
+    expect(fetchSpy).toHaveBeenCalledTimes(3)
+  })
+
+  it.each([
+    ['provider rate-limit payload', () => new Response(JSON.stringify({
+      ok: false, engine: 'machine', batch: true, error: 'Machine translate rate-limited (HTTP 429)',
+    }), { status: 200 })],
+    ['transport HTTP failure', () => new Response('bad gateway', { status: 500 })],
+  ])('cools down failed label batches (%s) instead of expanding into individual RPCs', async (_label, makeFailure) => {
+    let now = 2_000_000
+    vi.spyOn(Date, 'now').mockImplementation(() => now)
+    const actions: string[] = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+      const body = JSON.parse(String(init?.body)) as { action?: string }
+      actions.push(body.action ?? '')
+      if (body.action === 'translate-batch') return makeFailure()
+      return new Response(JSON.stringify({ ok: true, translatedText: 'unexpected individual call', engine: 'machine' }), { status: 200 })
+    })
+    const row = document.createElement('div')
+    row.setAttribute('data-variant', 'edit')
+    const sources = ['Inspect target modules', 'Review pending changes', 'Search related fixtures', 'Explain failing checks']
+    const labels = sources.map((source) => {
+      const el = document.createElement('span')
+      el.setAttribute('data-testid', 'tool-summary')
+      el.textContent = source
+      row.appendChild(el)
+      return el
+    })
+    document.body.appendChild(row)
+    ctrl = new ThoughtTranslatorController({
+      mode: 'machine', trigger: 'preload', view: 'immersive',
+      translateToolSummaries: true, translateTitles: false, localeCode: 'zh-CN',
+    })
+    await vi.waitFor(() => expect(actions).toHaveLength(1))
+    expect(actions).toEqual(['translate-batch'])
+
+    ctrl.scanNow()
+    await new Promise(resolve => setTimeout(resolve, 30))
+    expect(actions).toEqual(['translate-batch'])
+    expect(labels.map(el => el.textContent)).toEqual(sources)
+
+    now += 15_001
+    ctrl.scanNow()
+    await vi.waitFor(() => expect(actions).toHaveLength(2))
+    expect(actions).toEqual(['translate-batch', 'translate-batch'])
+  })
+
+  it('renders a failure when a thought RPC returns an empty success without skip', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({
+      ok: true, translatedText: '', engine: 'machine',
+    }), { status: 200 }))
+    const block = document.createElement('div')
+    block.setAttribute('data-variant', 'think')
+    block.setAttribute('data-state', 'ok')
+    const body = document.createElement('div')
+    body.setAttribute('data-reasoning-content', '')
+    body.textContent = 'Check the patch carefully.'
+    block.appendChild(body)
+    document.body.appendChild(block)
+    ctrl = new ThoughtTranslatorController({
+      mode: 'machine', trigger: 'preload', view: 'immersive',
+      translateToolSummaries: false, translateTitles: false, localeCode: 'zh-CN',
+    })
+
+    await vi.waitFor(() => {
+      expect(block.querySelector('[data-testid="prism-thought-error"]')).not.toBeNull()
+    })
+    const error = block.querySelector<HTMLElement>('[data-testid="prism-thought-error"]')!
+    expect(error.dataset.failReason).toBe('generic')
+    expect(block.querySelector('.ag-prism-thought-text')?.textContent).toBe('Check the patch carefully.')
   })
 })

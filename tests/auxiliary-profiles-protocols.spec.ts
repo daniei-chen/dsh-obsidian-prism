@@ -434,3 +434,165 @@ describe('auxiliary AI provider profiles', () => {
     expect(gateway.enhancer.getPublicState()).toMatchObject({ config: { model: 'enhance' } })
   })
 })
+
+describe('auxiliary test-connection preflight safety', () => {
+  it.each([
+    ['http://169.254.169.254/latest/meta-data', 'Blocked target host (SSRF protection)'],
+    ['http://metadata.google.internal/v1', 'Blocked target host (SSRF protection)'],
+    ['http://localhost:22/v1', 'Blocked target port: 22'],
+    ['http://192.168.1.5:6379/v1', 'Blocked target port: 6379'],
+    ['https://user:secret-pass@api.example.test/v1', 'Credentials inside Base URL are not allowed'],
+    ['ftp://api.example.test/v1', 'Unsupported protocol: ftp:'],
+    ['http://[::invalid', 'Invalid Base URL format'],
+  ])('rejects unsafe draft endpoint %s before network or saved proxy use', async (baseUrl, error) => {
+    const { thought, profile, fetchImpl } = savedProvider()
+    expect(thought.saveSettings({
+      proxyMode: 'custom',
+      proxyUrl: 'http://127.0.0.1:7890',
+    })).toMatchObject({ ok: true })
+
+    expect(await thought.testConnection({
+      profileId: profile.id,
+      baseUrl,
+      model: 'model',
+    })).toMatchObject({ ok: false, error })
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
+  it('rejects unsafe proxy saves atomically and preserves the prior validated proxy configuration', async () => {
+    const { thought, profile, fetchImpl } = savedProvider()
+    expect(thought.saveSettings({
+      proxyMode: 'custom',
+      proxyUrl: 'http://127.0.0.1:7890',
+    })).toMatchObject({ ok: true })
+    const persisted = fs.readFileSync(thought.configPath, 'utf8')
+
+    expect(thought.saveSettings({
+      proxyMode: 'custom',
+      proxyUrl: 'http://169.254.169.254:8080',
+    })).toMatchObject({ ok: false, error: 'Blocked SSRF proxy host' })
+    expect(thought.saveSettings({
+      proxyMode: 'custom',
+      proxyUrl: 'http://127.0.0.1:22',
+    })).toMatchObject({ ok: false, error: 'Blocked proxy port: 22' })
+    expect(thought.saveSettings({
+      proxyMode: 'custom',
+      proxyUrl: 'ftp://proxy.example.test:21',
+    })).toMatchObject({ ok: false, error: 'Unsupported proxy protocol: ftp:' })
+    expect(thought.saveSettings({
+      proxyMode: 'custom',
+      proxyUrl: 'http://***@127.0.0.1:8080',
+    })).toMatchObject({ ok: false, error: 'Invalid proxy credentials' })
+    expect(thought.saveSettings({
+      proxyMode: 'custom',
+      proxyUrl: 'http://127.0.0.1:7890\n',
+    })).toMatchObject({ ok: false, error: 'Invalid proxy URL' })
+
+    expect(thought.getPublicState()).toMatchObject({ proxyMode: 'custom', proxyUrl: 'http://127.0.0.1:7890/' })
+    expect(fs.readFileSync(thought.configPath, 'utf8')).toBe(persisted)
+    expect(thought.resolveEffectiveProxyUrl('https://api.example.test/v1')).toContain('http://127.0.0.1:7890')
+    expect(await thought.testConnection({ profileId: profile.id })).toMatchObject({ ok: true, engine: 'ai' })
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['http://169.254.169.254:8080', 'Blocked SSRF proxy host'],
+    ['http://metadata.google.internal:8080', 'Blocked SSRF proxy host'],
+    ['http://127.0.0.1:22', 'Blocked proxy port: 22'],
+    ['socks5://127.0.0.1:6379', 'Blocked proxy port: 6379'],
+    ['ftp://proxy.example.test:21', 'Unsupported proxy protocol: ftp:'],
+    ['http://***@127.0.0.1:8080', 'Invalid proxy credentials'],
+    ['http://127.0.0.1:8080\n', 'Invalid proxy URL'],
+    ['http://[::invalid', 'Malformed proxy URL'],
+  ])('rejects unsafe test-connection proxy override %s before network use', async (customProxyUrl, error) => {
+    const { thought, profile, fetchImpl } = savedProvider()
+    expect(thought.saveSettings({
+      proxyMode: 'custom',
+      proxyUrl: 'http://127.0.0.1:7890',
+    })).toMatchObject({ ok: true })
+
+    expect(await thought.testConnection({
+      profileId: profile.id,
+      model: 'model',
+      proxyMode: 'custom',
+      customProxyUrl,
+    })).toMatchObject({ ok: false, error })
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
+  it('applies explicit proxy overrides without reusing a saved custom proxy', () => {
+    const { thought } = savedProvider()
+    const savedProxy = 'socks5://alice:secretPass@127.0.0.1:1080'
+    const maskedProxy = 'socks5://***@127.0.0.1:1080'
+    expect(thought.saveSettings({ proxyMode: 'custom', proxyUrl: savedProxy })).toMatchObject({
+      ok: true, proxyMode: 'custom', proxyUrl: maskedProxy,
+    })
+
+    expect(thought.resolveEffectiveProxyUrl('https://api.example.test/v1')).toBe(savedProxy)
+    expect(thought.resolveEffectiveProxyUrl('https://api.example.test/v1', {
+      proxyMode: 'direct',
+      customProxyUrl: '',
+    })).toBe('')
+    expect(thought.resolveEffectiveProxyUrl('https://api.example.test/v1', {
+      proxyMode: 'custom',
+      customProxyUrl: 'http://127.0.0.1:7891',
+    })).toBe('http://127.0.0.1:7891/')
+    expect(thought.resolveEffectiveProxyUrl('https://api.example.test/v1', {
+      proxyMode: 'custom',
+      customProxyUrl: maskedProxy,
+    })).toBe(savedProxy)
+    expect(thought.resolveEffectiveProxyUrl('https://api.example.test/v1', {
+      proxyMode: 'custom',
+      customProxyUrl: '',
+    })).toBe('')
+    expect(thought.resolveEffectiveProxyUrl('https://api.example.test/v1', {
+      proxyMode: 'custom',
+      customProxyUrl: 'socks5://***@127.0.0.1:9999',
+    })).toBe('')
+  })
+
+  it('validates an explicitly supplied proxy URL even when the selected mode ignores it', async () => {
+    const { thought, profile, fetchImpl } = savedProvider()
+    expect(await thought.testConnection({
+      profileId: profile.id,
+      model: 'model',
+      proxyMode: 'direct',
+      customProxyUrl: 'http://169.254.169.254:8080',
+    })).toMatchObject({ ok: false, error: 'Blocked SSRF proxy host' })
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
+  it('lets an explicit direct override prevent testConnection from using the saved proxy', async () => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-aux-direct-override-'))
+    directories.push(directory)
+    const thought = new ThoughtProxyService({
+      configPath: path.join(directory, 'thought.json'),
+      allowPrivateIp: true,
+      dnsLookup: async () => [{ address: '8.8.8.8' }],
+    })
+    expect(thought.saveSettings({
+      proxyMode: 'custom',
+      proxyUrl: 'http://127.0.0.1:7890',
+      upsertProfile: {
+        id: 'cloud',
+        name: 'Cloud',
+        baseUrl: 'https://api.example.test/v1',
+        apiKey: '{{SECRET_test_direct_override}}',
+        model: 'model',
+      },
+    })).toMatchObject({ ok: true })
+    const directFetch = vi.fn(async () => Response.json({ choices: [{ message: { content: 'Direct reply' } }] }))
+    vi.stubGlobal('fetch', directFetch)
+    try {
+      expect(await thought.testConnection({
+        profileId: 'cloud',
+        model: 'model',
+        proxyMode: 'direct',
+        customProxyUrl: '',
+      })).toMatchObject({ ok: true, engine: 'ai', translatedText: 'Direct reply' })
+      expect(directFetch).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})

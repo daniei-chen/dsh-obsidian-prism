@@ -70,6 +70,123 @@ describe('upstream short-burst throughput guard', () => {
   })
 })
 
+describe('native rate status and coverage', () => {
+  const noReasons = {
+    'token-scope': 0,
+    'retry-scope': 0,
+    'short-tool-window': 0,
+    'short-burst': 0,
+    'short-outlier': 0,
+    'nonfinite-rate': 0,
+  }
+
+  it('reports missing without reusing an older rate when the newest assistant window has no timing or tokens', () => {
+    const older = assistantNode({ ttftMs: 250, decodeMs: 2000, tokens: 100 })
+    const noTiming = { ...assistantNode({ ttftMs: 500, decodeMs: 1000, tokens: 100 }) as object, timing: undefined } as never
+    const sessionStats = { turns: 2, steps: 2, llmMs: 3000, toolMs: 0, ttftMs: 750, ttftSteps: 2, decodeMs: 20_000, decodeTokens: 3000 }
+    expect(deriveSessionTelemetry({ nodes: [older, noTiming], running: false, sessionStats })).toMatchObject({
+      latestRateStatus: 'missing',
+      latestTps: null,
+      latestTpsUnreliable: false,
+      latestTpsReasons: [],
+      acceptedRateSampleCount: 1,
+      excludedRateSampleCount: 0,
+      missingRateSampleCount: 1,
+      rateWarnings: 0,
+      rateSampleCount: 1,
+      tps: 150,
+    })
+    expect(deriveSessionTelemetry({ nodes: [older], running: false }).latestRateStatus).toBe('ok')
+
+    const zeroDecode = assistantNode({ ttftMs: 250, decodeMs: 0, tokens: 100 })
+    const noUsage = { ...assistantNode({ ttftMs: 250, decodeMs: 2000, tokens: 100 }) as object, usage: {} } as never
+    for (const node of [zeroDecode, noUsage]) {
+      expect(deriveSessionTelemetry({ nodes: [node], running: false })).toMatchObject({
+        latestRateStatus: 'missing',
+        latestTps: null,
+        latestTpsUnreliable: false,
+        acceptedRateSampleCount: 0,
+        excludedRateSampleCount: 0,
+        missingRateSampleCount: 1,
+        tps: null,
+      })
+    }
+  })
+
+  it('classifies accepted, rejected and missing observations with per-reason coverage', () => {
+    const accepted = assistantNode({ ttftMs: 250, decodeMs: 2000, tokens: 100 })
+    const tokenScope = assistantNode({ ttftMs: 400, decodeMs: 2000, tokens: -1 })
+    const toolOnly = {
+      ...assistantNode({ ttftMs: 10_000, decodeMs: 500, tokens: 50 }) as object,
+      blocks: [{ kind: 'reasoning', text: 'Plan' }, { kind: 'tool-call', callId: 'test', name: 'read', argsRaw: '{}' }],
+    } as never
+    const missing = { ...assistantNode({ ttftMs: 500, decodeMs: 1000, tokens: 100 }) as object, timing: undefined } as never
+
+    const mixed = deriveSessionTelemetry({ nodes: [accepted, tokenScope, toolOnly, missing], running: false })
+    expect(mixed).toMatchObject({
+      latestRateStatus: 'missing',
+      latestTps: null,
+      latestTpsUnreliable: false,
+      acceptedRateSampleCount: 1,
+      excludedRateSampleCount: 2,
+      missingRateSampleCount: 1,
+      rateSampleCount: 3,
+      rateWarnings: 0,
+    })
+    expect(mixed.rateReasonCounts).toEqual({
+      ...noReasons,
+      'token-scope': 1,
+      'short-tool-window': 1,
+    })
+
+    const rejectedLatest = deriveSessionTelemetry({ nodes: [accepted, tokenScope], running: false })
+    expect(rejectedLatest).toMatchObject({
+      latestRateStatus: 'unreliable',
+      latestTps: null,
+      latestTpsUnreliable: true,
+      latestTpsReasons: ['token-scope'],
+      acceptedRateSampleCount: 1,
+      excludedRateSampleCount: 1,
+      missingRateSampleCount: 0,
+    })
+  })
+
+  it('counts accepted short and sustained-outlier warnings without rejecting their real rate', () => {
+    const shortAccepted = deriveSessionTelemetry({
+      nodes: [assistantNode({ ttftMs: 100, decodeMs: 800, tokens: 100 })],
+      running: false,
+    })
+    expect(shortAccepted).toMatchObject({
+      latestRateStatus: 'ok',
+      latestTps: 125,
+      latestTpsUnreliable: false,
+      latestTpsOutlier: false,
+      acceptedRateSampleCount: 1,
+      rateWarnings: 1,
+    })
+
+    const baseline = Array.from({ length: 5 }, () => ({
+      ...assistantNode({ ttftMs: 100, decodeMs: 2000, tokens: 100 }) as object,
+      providerMetadata: { provider: 'fixture', model: 'model' },
+    }) as never)
+    const outlier = {
+      ...assistantNode({ ttftMs: 100, decodeMs: 2000, tokens: 1000 }) as object,
+      providerMetadata: { provider: 'fixture', model: 'model' },
+    } as never
+    const sustained = deriveSessionTelemetry({ nodes: [...baseline, outlier], running: false })
+    expect(sustained).toMatchObject({
+      latestRateStatus: 'ok',
+      latestTps: 500,
+      latestTpsUnreliable: false,
+      latestTpsOutlier: true,
+      acceptedRateSampleCount: 6,
+      excludedRateSampleCount: 0,
+      rateWarnings: 1,
+    })
+    expect(sustained.rateReasonCounts).toEqual(noReasons)
+  })
+})
+
 describe('native request scope and beta.10 model rate profiles', () => {
   const baseline = (profile = 'provider/model', count = 5): NativeRateSample[] => Array.from({ length: count }, () => ({
     durationSeconds: 2, ttftSeconds: 0.2, tokens: 100, tps: 50, profile, toolOnly: false,

@@ -30,6 +30,7 @@ const { Base, faults } = vi.hoisted(() => {
       if (++faults.count === faults.failAt) throw new Error('injected engine construction failure')
       faults.live.add(this)
     }
+    configure() {}
     attach() {}
     getPhase() { return 'idle' }
     destroy() {
@@ -44,6 +45,7 @@ vi.mock('../src/theme/client/runtime/motion-choreography.ts', () => ({ MotionCho
 vi.mock('../src/theme/client/runtime/smooth-caret.ts', () => ({ SmoothCaretController: Base }))
 vi.mock('../src/theme/client/runtime/prism-rim-canvas.ts', () => ({ PrismRimCanvasController: Base }))
 vi.mock('../src/theme/client/runtime/workbench-enhancer.ts', () => ({ WorkbenchEnhancer: Base }))
+vi.mock('../src/theme/client/runtime/prompt-collapse.ts', () => ({ PromptCollapseController: Base }))
 vi.mock('../src/theme/client/runtime/host-i18n.ts', () => ({ HostI18nRuntime: Base }))
 vi.mock('../src/theme/client/runtime/deepy-mascot.ts', () => ({ DeepyMascotController: Base }))
 vi.mock('../src/theme/client/runtime/home-ripple-controller.ts', () => ({ HomeRippleController: Base }))

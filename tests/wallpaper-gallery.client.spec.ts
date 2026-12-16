@@ -66,7 +66,25 @@ describe('portable wallpaper gallery persistence', () => {
         { id: '1235', title: 'Blue mountains', kind: 'scene', tags: [], hasPreview: true },
       ],
     })
+    expect(catalog.items).toEqual([
+      expect.objectContaining({
+        id: '1234', declaredType: 'video', playable: true, coverOnly: false, previewExt: '.png', sizeBytes: 4,
+      }),
+      expect.objectContaining({
+        id: '1235', declaredType: 'scene', playable: false, coverOnly: false, previewExt: '.png', sizeBytes: 16,
+      }),
+    ])
+    expect(catalog.stats).toEqual({
+      total: 2, video: 1, scene: 1, web: 1, filtered: 3, scannedDirs: 4, candidateCount: 5,
+      playable: 1, coverOnly: 0, truncated: false,
+      rejected: {
+        'not-a-directory': 0, symlink: 1, 'outside-root': 1, unreadable: 0, 'project-unreadable': 0,
+        'project-invalid': 0, 'unsupported-type': 1, 'declared-type-mismatch': 0, 'missing-media': 0,
+        'invalid-preview': 0, 'invalid-video': 0,
+      },
+    })
     expect(JSON.stringify(catalog.items)).not.toMatch(/loop\.webm|poster\.png|project\.json/)
+    expect(JSON.stringify(catalog.stats)).not.toContain(workshop)
     expect(await service.handleAction('select-steam', { root, id: '1236', version: catalog.version }))
       .toMatchObject({ ok: false, code: 'steam-item-unavailable' })
     expect(await service.handleAction('select-steam', { root, id: '1234', version: catalog.version, expectedRevision: 'stale' }))
@@ -90,6 +108,80 @@ describe('portable wallpaper gallery persistence', () => {
     const disconnected = await service.handleAction('authorize-steam', { path: '', expectedRevision: selected.revision })
     expect(disconnected).toMatchObject({ ok: true, steamRoot: '', steamArtworkId: '', mediaPath: selected.mediaPath })
     expect(await service.handleAction('get-steam')).toMatchObject({ root: '', items: [] })
+  })
+
+  it('marks preview-only videos as cover-only, keeps scene covers image-only, and fails closed after declaration changes', async () => {
+    const directory = fixtureDirectory()
+    const configPath = path.join(directory, 'wallpaper.json')
+    const workshop = path.join(directory, 'library', '431960')
+    const createItem = (id: string, project: Record<string, unknown>) => {
+      const folder = path.join(workshop, id)
+      fs.mkdirSync(folder, { recursive: true })
+      fs.writeFileSync(path.join(folder, 'project.json'), JSON.stringify(project))
+      return folder
+    }
+    const video = createItem('2101', { type: 'video', file: 'clip.webm', preview: 'poster.png' })
+    const videoPoster = path.join(video, 'poster.png')
+    const videoClip = path.join(video, 'clip.webm')
+    writePng(videoPoster)
+    const scene = createItem('2102', { type: 'scene', file: 'scene.pkg', preview: 'poster.png' })
+    const scenePoster = path.join(scene, 'poster.png')
+    writePng(scenePoster)
+    fs.writeFileSync(path.join(scene, 'scene.pkg'), 'scene')
+
+    const service = new WallpaperService({ configPath })
+    const authorized = await service.handleAction('authorize-steam', { path: workshop })
+    const root = authorized.steamRoot as string
+    const first = await service.handleAction('scan-steam', { root })
+    const firstVersion = first.version as number
+    expect(first.items).toMatchObject([
+      {
+        id: '2101', kind: 'cover', declaredType: 'video', playable: false, coverOnly: true,
+        previewExt: '.png', sizeBytes: 16,
+      },
+      {
+        id: '2102', kind: 'scene', declaredType: 'scene', playable: false, coverOnly: false,
+        previewExt: '.png', sizeBytes: 16,
+      },
+    ])
+
+    expect(await service.handleAction('select-steam', { root, version: firstVersion, id: '2101', autoEnable: false }))
+      .toMatchObject({
+        ok: true, mediaType: 'image', coverOnly: true, mediaPath: videoPoster, steamArtworkId: '2101',
+      })
+    const selectedScene = await service.handleAction('select-steam', {
+      root, version: firstVersion, id: '2102', preferBaked: true,
+    })
+    expect(selectedScene).toMatchObject({
+      ok: true, mediaType: 'image', steamSceneId: '2102', mediaPath: scenePoster,
+    })
+    expect(selectedScene).not.toHaveProperty('coverOnly')
+
+    fs.writeFileSync(videoClip, Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))
+    expect(await service.handleAction('select-steam', { root, version: firstVersion, id: '2101' }))
+      .toMatchObject({
+        ok: true, mediaType: 'video', coverOnly: false, mediaPath: videoClip, steamArtworkId: '2101',
+      })
+
+    fs.unlinkSync(videoPoster)
+    fs.writeFileSync(path.join(video, 'project.json'),
+      JSON.stringify({ type: 'video', file: 'clip.webm', preview: 'clip.webm' }))
+    const second = await service.handleAction('scan-steam', { root })
+    const secondVersion = second.version as number
+    expect(second.items).toMatchObject([
+      {
+        id: '2101', kind: 'video', declaredType: 'video', playable: true, coverOnly: false,
+        hasPreview: false, previewExt: '',
+      },
+      { id: '2102', kind: 'scene', declaredType: 'scene', playable: false, coverOnly: false },
+    ])
+    expect(JSON.stringify(second.items)).not.toContain('clip.webm')
+
+    fs.writeFileSync(path.join(scene, 'project.json'), JSON.stringify({ type: 'web', preview: 'poster.png' }))
+    expect(await service.handleAction('select-steam', {
+      root, version: secondVersion, id: '2102', preferBaked: true,
+    })).toMatchObject({ ok: false })
+    expect(service.getConfig()).toMatchObject({ mediaPath: videoClip, source: 'local' })
   })
 
   it('discards a scan that loses its authorized folder before publishing and requires a fresh catalog version', async () => {
@@ -222,6 +314,9 @@ describe('portable wallpaper gallery persistence', () => {
     expect(status).toBe(200)
     expect(headers['Content-Type']).toBe('image/png')
     expect(headers['Accept-Ranges']).toBe('bytes')
+    expect(headers['Cache-Control']).toBe('private, max-age=0, must-revalidate')
+    expect(headers['Content-Security-Policy']).toBe("default-src 'none'; sandbox")
+    expect(headers).not.toHaveProperty('ETag')
     expect(ended).toBe(true)
 
     service.handleRecentMediaRequest(request, response, 'recent-000000000000000000000000')

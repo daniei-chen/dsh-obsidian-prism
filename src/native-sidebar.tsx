@@ -1,6 +1,7 @@
 /** Additive navigation for native open tabs. This component never renders or retains their bodies. */
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react'
 import { useSidebarHover, type SidebarPresentation } from './native-sidebar-hover.ts'
+import { isCompletionReady, NativeTabCompletion, subagentSessionId } from './native-sidebar-completion.ts'
 import { createPortal } from 'react-dom'
 import { createNativeTerminalTitles, type NativeTerminalTitleSource } from './native-terminal-titles.ts'
 import { AnimatedIcon } from './theme/client/ui/AnimatedIcon.tsx'
@@ -322,9 +323,35 @@ function NativeSidebarControl({ sidebar, language, actions, preferences }: { sid
   const status = roster && actions.sessionStatus
   const statuses = useSyncExternalStore(status?.subscribe ?? noSubscription, status?.getSnapshot ?? noSessions, noSessions)
   const rows = useMemo(() => open ? nativeTabMarks(sidebar.tabs, sidebar.sessionId, sessions, statuses) : [], [open, sidebar.tabs, sidebar.sessionId, sessions, statuses])
+  const [causticTabs, setCausticTabs] = useState<ReadonlySet<string>>(() => new Set())
+  const completionRef = useRef<NativeTabCompletion>()
+  completionRef.current ??= new NativeTabCompletion(setCausticTabs)
+  const completion = completionRef.current
+  const completionRows = useMemo(() => rows.map(row => {
+    const childId = row.role === undefined ? undefined : subagentSessionId(row.tab, true)
+    const status = childId === undefined ? undefined : statuses?.get(childId)
+    return {
+      ...row,
+      confirmedChild: row.role !== undefined,
+      ready: childId !== undefined && isCompletionReady(row.tab.id === sidebar.activeTabId, row.running, status),
+    }
+  }), [rows, statuses, sidebar.activeTabId])
+  const completionInput = useMemo(() => completionRows.map(({ tab, confirmedChild, running }) => ({ tab, confirmedChild, running })), [completionRows])
   const runningLabel = translatePrism(resolvePrismLocale(language), 'organizationRunning')
+  const readyLabel = translatePrism(resolvePrismLocale(language), 'organizationUnread')
   const rovingId = sidebar.tabs.some(tab => tab.id === focusedId) ? focusedId
     : sidebar.tabs.some(tab => tab.id === sidebar.activeTabId) ? sidebar.activeTabId : sidebar.tabs[0]?.id
+
+  useLayoutEffect(() => {
+    const doc = trigger.current?.ownerDocument ?? (typeof document === 'undefined' ? undefined : document)
+    completion.sync({
+      open,
+      activeTabId: sidebar.activeTabId,
+      rows: completionInput,
+      statuses,
+    }, doc)
+  }, [completion, open, sidebar.activeTabId, completionInput, statuses])
+  useLayoutEffect(() => () => completion.dispose(), [completion])
 
   useEffect(() => {
     if (!open) return
@@ -404,18 +431,26 @@ function NativeSidebarControl({ sidebar, language, actions, preferences }: { sid
         <button className={css.iconButton} type="button" aria-label={copy.close} onClick={dismiss}>×</button>
       </div>
       <nav className={css.navigation} aria-label={copy.navigation} onKeyDown={navigate}>
-        {rows.length ? <ul>{rows.map(({ tab, role, running, count, ordinal, dark, light }) => <li key={tab.id}>
-          <button type="button" data-prism-native-tab={tab.id} aria-current={tab.id === sidebar.activeTabId ? 'page' : undefined}
-            style={{ '--prism-tab-dark': dark, '--prism-tab-light': light } as CSSProperties}
-            aria-description={[ordinal && `${ordinal} / ${count}`, running && runningLabel].filter(Boolean).join(' · ') || undefined}
-            tabIndex={tab.id === rovingId ? 0 : -1} title={tab.title || tab.kind}
-            onFocus={event => { lastFocusedRow.current = event.currentTarget; setFocusedId(tab.id) }}
-            onClick={() => { close(); actions.activate(sidebar.sessionId!, tab.id, tab) }}>
-            <span className={css.tabTitle}>{role && <TabRoleIcon role={role} />}{tab.title || tab.kind}</span>{' '}
-            <small>{running && <span className={css.running} data-prism-tab-running="" aria-hidden="true" title={runningLabel} />}{tab.kind}</small>
-            {ordinal && <span aria-hidden="true" className={css.ordinal} data-prism-tab-ordinal={ordinal}>#{ordinal}</span>}
-          </button>
-        </li>)}</ul> : <p role="status">{copy.noTabs}</p>}
+        {completionRows.length ? <ul>{completionRows.map(({ tab, role, running, count, ordinal, dark, light, ready }) => {
+          const caustic = causticTabs.has(tab.id)
+          return <li key={tab.id}>
+            <button type="button" data-prism-native-tab={tab.id} aria-current={tab.id === sidebar.activeTabId ? 'page' : undefined}
+              data-prism-tab-caustic={caustic ? '' : undefined}
+              style={{ '--prism-tab-dark': dark, '--prism-tab-light': light } as CSSProperties}
+              aria-description={[ordinal && `${ordinal} / ${count}`, running && runningLabel, ready && readyLabel].filter(Boolean).join(' · ') || undefined}
+              tabIndex={tab.id === rovingId ? 0 : -1} title={tab.title || tab.kind}
+              onFocus={event => { lastFocusedRow.current = event.currentTarget; setFocusedId(tab.id) }}
+              onClick={() => { close(); actions.activate(sidebar.sessionId!, tab.id, tab) }}>
+              <span className={css.tabTitle}>{role && <TabRoleIcon role={role} />}{tab.title || tab.kind}</span>{' '}
+              <small>
+                {running && <span className={css.running} data-prism-tab-running="" aria-hidden="true" title={runningLabel} />}
+                {ready && !caustic && <span className={css.ready} data-prism-tab-ready="" aria-hidden="true" title={readyLabel} />}
+                {tab.kind}
+              </small>
+              {ordinal && <span aria-hidden="true" className={css.ordinal} data-prism-tab-ordinal={ordinal}>#{ordinal}</span>}
+            </button>
+          </li>
+        })}</ul> : <p role="status">{copy.noTabs}</p>}
       </nav>
       <button className={css.expansion} type="button" aria-expanded={sidebar.expanded}
         onClick={() => { dismiss(); actions.toggleExpanded(sidebar.sessionId!) }}>

@@ -132,3 +132,220 @@ describe('portable translation profile backups', () => {
     expect(fetchImpl).not.toHaveBeenCalled()
   })
 })
+describe('portable thought policy backups', () => {
+  it('round-trips global stylePreset and customPrompt without promoting profile fields or leaking secrets', async () => {
+    const prompt = `Use concise notes. Bearer ${'abcdefghijklmnop'}.`
+    const exported = buildSanitizedConfigExport(DEFAULT_PRISM_SETTINGS, {
+      thought: {
+        stylePreset: 'custom',
+        customPrompt: prompt,
+        profiles: [{
+          name: 'Work',
+          baseUrl: 'https://user:secret-pass@api.example.test/v1',
+          model: 'deepseek-chat',
+          protocol: 'anthropic',
+          stylePreset: 'concise',
+          customPrompt: 'profile-only prompt must not be exported',
+        }],
+        activeProfile: 'Work',
+        activeProfileIndex: 0,
+      },
+    })
+    expect(exported.thought).toMatchObject({
+      stylePreset: 'custom',
+      customPrompt: 'Use concise notes. Bearer [REDACTED]',
+      activeProfile: 'Work',
+      activeProfileIndex: 0,
+    })
+    expect(exported.thought?.profiles?.[0]).toEqual({
+      name: 'Work',
+      baseUrl: 'https://***@api.example.test/v1',
+      model: 'deepseek-chat',
+      protocol: 'anthropic',
+    })
+    expect(JSON.stringify(exported.thought)).not.toContain('secret-pass')
+    expect(JSON.stringify(exported.thought)).not.toContain('profile-only prompt')
+
+    const imported = validateImportedConfigJson(JSON.stringify(exported))
+    expect(imported).toMatchObject({
+      ok: true,
+      thought: {
+        stylePreset: 'custom',
+        customPrompt: 'Use concise notes. Bearer [REDACTED]',
+        activeProfile: 'Work',
+        activeProfileIndex: 0,
+      },
+    })
+    if (imported.ok) expect(imported.thought?.profiles?.[0]).not.toHaveProperty('customPrompt')
+
+    const profileOnlyFields = validateImportedConfigJson(JSON.stringify({
+      thought: {
+        profiles: [{
+          name: 'Cloud',
+          baseUrl: 'https://api.example.test/v1',
+          model: 'model',
+          stylePreset: 'concise',
+          customPrompt: 'must stay at profile scope and be discarded',
+        }],
+      },
+    }))
+    expect(profileOnlyFields).toMatchObject({ ok: true, thought: { profiles: [{ name: 'Cloud' }] } })
+    if (profileOnlyFields.ok) {
+      expect(profileOnlyFields.thought?.stylePreset).toBeUndefined()
+      expect(profileOnlyFields.thought?.customPrompt).toBeUndefined()
+      expect(profileOnlyFields.thought?.profiles?.[0]).not.toHaveProperty('customPrompt')
+    }
+  })
+
+  it('imports global-only thought policy with legacy tech normalization and bounded prompt text', () => {
+    const longPrompt = `Bearer ${'secret-token-value'} ${'x'.repeat(5000)}`
+    const exported = buildSanitizedConfigExport(DEFAULT_PRISM_SETTINGS, {
+      thought: { stylePreset: 'tech' as never, customPrompt: longPrompt, profiles: [] },
+    })
+    expect(exported.thought?.stylePreset).toBe('technical')
+    expect(exported.thought?.customPrompt?.length).toBe(4000)
+    expect(exported.thought?.customPrompt).not.toContain('secret-token-value')
+
+    const imported = validateImportedConfigJson(JSON.stringify({
+      thought: { stylePreset: 'tech', customPrompt: longPrompt },
+    }))
+    expect(imported).toMatchObject({ ok: true, thought: { stylePreset: 'technical' } })
+    if (imported.ok) {
+      expect(imported.thought?.customPrompt?.length).toBe(4000)
+      expect(imported.thought?.customPrompt).not.toContain('secret-token-value')
+    }
+
+    expect(validateImportedConfigJson(JSON.stringify({
+      thought: { stylePreset: 'invalid', customPrompt: 42 },
+    }))).toEqual({ ok: false, error: 'no-valid-keys' })
+  })
+
+  it('bounds overlong policy and profile fields and ignores malformed thought metadata', async () => {
+    const { service } = fixture()
+    service.saveSettings({ stylePreset: 'concise', customPrompt: 'existing prompt' })
+    const result = await service.handleAction('import-config', {
+      stylePreset: 'bogus',
+      customPrompt: `prefix ${'p'.repeat(5000)}`,
+      profiles: [{
+        name: `Name-${'n'.repeat(200)}`,
+        baseUrl: `https://api.example.test/v1/${'a'.repeat(600)}`,
+        model: `model-${'m'.repeat(200)}`,
+        protocol: 'gemini',
+      }],
+    })
+    expect(result).toMatchObject({ ok: true, stylePreset: 'concise' })
+    expect((result.customPrompt as string).length).toBe(4000)
+    const [profile] = service.getInternalProfiles()
+    expect(profile?.name.length).toBe(120)
+    expect(profile?.model.length).toBe(120)
+    expect(profile?.baseUrl.length).toBeLessThanOrEqual(500)
+    expect(profile?.protocol).toBe('gemini')
+    expect(profile?.apiKey).toBe('')
+  })
+
+  it('imports a full global configuration with thought policy alongside sanitized profiles', async () => {
+    const { service } = fixture()
+    service.saveSettings({ stylePreset: 'technical', customPrompt: 'old policy' })
+    const document = buildSanitizedConfigExport(
+      { ...DEFAULT_PRISM_SETTINGS, palette: 'warm' },
+      {
+        thought: {
+          stylePreset: 'custom',
+          customPrompt: 'Keep the reply concise.',
+          profiles: [{ name: 'Local', baseUrl: 'http://192.168.1.8:11434/v1', model: 'qwen3' }],
+          activeProfile: 'Local',
+          activeProfileIndex: 0,
+        },
+      },
+    )
+    const imported = validateImportedConfigJson(JSON.stringify(document))
+    expect(imported).toMatchObject({
+      ok: true,
+      settings: { palette: 'warm' },
+      thought: {
+        stylePreset: 'custom',
+        customPrompt: 'Keep the reply concise.',
+        profiles: [{ name: 'Local', baseUrl: 'http://192.168.1.8:11434/v1', model: 'qwen3' }],
+        activeProfile: 'Local',
+        activeProfileIndex: 0,
+      },
+    })
+    if (imported.ok && imported.thought) {
+      // The client applies settings through its native store and forwards the
+      // sanitized thought block to the host in one batch.
+      expect(imported.thought.profiles?.[0]).not.toHaveProperty('apiKey')
+      expect(await service.handleAction('import-config', imported.thought)).toMatchObject({
+        ok: true,
+        stylePreset: 'custom',
+        customPrompt: 'Keep the reply concise.',
+        importedProfilesNeedingKeys: 0,
+      })
+      expect(service.getInternalProfiles()[0]).toMatchObject({
+        name: 'Local',
+        baseUrl: 'http://192.168.1.8:11434/v1',
+        model: 'qwen3',
+        apiKey: '',
+      })
+    }
+  })
+
+  it('restores thought-only policy without changing profiles or stored credentials', async () => {
+    const { service } = fixture()
+    service.saveSettings({
+      stylePreset: 'technical',
+      customPrompt: 'old prompt',
+      upsertProfile: {
+        id: 'local', name: 'Local', baseUrl: 'http://127.0.0.1:11434/v1', model: 'qwen3', apiKey: 'stored-local-secret',
+      },
+    })
+    const before = service.getInternalProfiles()
+    const exported = buildSanitizedConfigExport(DEFAULT_PRISM_SETTINGS, {
+      thought: {
+        stylePreset: 'custom',
+        customPrompt: `new ${'p'.repeat(4100)}`,
+        profiles: [],
+      },
+    })
+    const validated = validateImportedConfigJson(JSON.stringify(exported))
+    expect(validated).toMatchObject({ ok: true, thought: { stylePreset: 'custom' } })
+    if (!validated.ok || validated.thought === undefined) throw new Error('thought-only backup did not validate')
+    const result = await service.handleAction('import-config', {
+      ...validated.thought,
+      profiles: [],
+    })
+    expect(result).toMatchObject({ ok: true, stylePreset: 'custom' })
+    expect(typeof result.customPrompt).toBe('string')
+    expect((result.customPrompt as string).length).toBe(4000)
+    expect(service.getInternalProfiles()).toEqual(before)
+    expect(service.getInternalProfiles()[0]?.apiKey).toBe('stored-local-secret')
+    expect(JSON.stringify(result)).not.toContain('stored-local-secret')
+
+    expect(await service.handleAction('import-config', {
+      stylePreset: 'concise',
+      customPrompt: 'short prompt',
+    })).toMatchObject({ ok: true, stylePreset: 'concise', customPrompt: 'short prompt' })
+    expect(service.getInternalProfiles()).toEqual(before)
+  })
+
+  it('keeps the current global policy when an older profile-only backup omits style fields', async () => {
+    const { service } = fixture()
+    service.saveSettings({ stylePreset: 'custom', customPrompt: 'keep this policy' })
+    const result = await service.handleAction('import-config', {
+      profiles: [{
+        name: 'Cloud',
+        baseUrl: 'https://api.example.test/v1',
+        model: 'model',
+        stylePreset: 'concise',
+        customPrompt: 'legacy profile prompt must not become global policy',
+      }],
+      activeProfile: 'Cloud',
+    })
+    expect(result).toMatchObject({
+      ok: true,
+      stylePreset: 'custom',
+      customPrompt: 'keep this policy',
+      importedProfilesNeedingKeys: 1,
+    })
+    expect(service.getInternalProfiles().map(profile => profile.name)).toEqual(['Cloud'])
+  })
+})

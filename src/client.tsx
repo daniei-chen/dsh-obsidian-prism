@@ -359,6 +359,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
   })
   startup.add(() => wallpaperThemePause.clear())
   const usage = new NativeHomeUsageCache({ getList: () => ctx.sessions.list.getSnapshot(), getActiveCwd: workspace,
+    getScopeKey: () => workspace() ?? '',
     isCacheEnabled: () => isSettingsReady() && settings.getSettings().enabled && settings.getSettings().homeLayout === 'studio' })
   startup.add(() => usage.dispose())
 
@@ -586,9 +587,10 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
     }
     startup.add(cleanup)
     try {
-      lifetime.add(form.subscribe(() => { sync(); syncCommands() }))
+      lifetime.add(form.subscribe(() => { sync(); syncUsage(); syncCommands() }))
       lifetime.add(settingsReadiness.subscribe(() => {
         sync()
+        syncUsage()
         syncCommands()
       }))
       lifetime.add(locale.subscribe(sync))

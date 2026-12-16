@@ -1,11 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { PrismLocaleCode } from '../../shared/i18n.ts'
-import type { WallpaperWorkshopFilter, WallpaperWorkshopItem } from '../../shared/wallpaper-workshop.ts'
+import {
+  WALLPAPER_WORKSHOP_REJECTION_REASONS, createEmptyWallpaperWorkshopStats, sortWorkshopItems,
+  workshopDeclaredType, workshopIsCoverOnly, workshopIsPlayable,
+  type WallpaperWorkshopDetectedCandidate, type WallpaperWorkshopFilter, type WallpaperWorkshopItem,
+  type WallpaperWorkshopRootSource, type WallpaperWorkshopScanStats,
+} from '../../shared/wallpaper-workshop.ts'
 import { buildPrismApiUrl, callPrismApi } from '../runtime/prism-api.ts'
 import { createWallpaperThumbnailPool } from '../runtime/wallpaper-thumbnail-pool.ts'
 import { GALLERY_FILTER_COPY, galleryMatcher, matchesWorkshopSource, recentTitle, type WallpaperGallerySource } from './wallpaper-gallery-filter.ts'
-import { WALLPAPER_GALLERY_RESTORED_COPY } from './wallpaper-gallery-copy.ts'
+import { WALLPAPER_GALLERY_RESTORED_COPY, WALLPAPER_WORKSHOP_STATS_COPY } from './wallpaper-gallery-copy.ts'
 import { WORKSHOP_COPY } from './wallpaper-workshop-copy.ts'
+import { HumanErrorCard } from './HumanErrorCard.tsx'
 import { WallpaperSceneProperties } from './WallpaperSceneProperties.tsx'
 import css from './PrismSettings.module.css'
 
@@ -22,11 +28,57 @@ export interface WallpaperGalleryLibrary {
   favorites: string[]
 }
 
-type WorkshopCatalog = { root: string; version: number; items: Array<WallpaperWorkshopItem & { mediaId: string }> }
-type WorkshopRead = Partial<WorkshopCatalog> & { ok?: boolean; candidates?: string[] }
+type WorkshopCatalog = { root: string; version: number; items: Array<WallpaperWorkshopItem & { mediaId: string }>; stats?: WallpaperWorkshopScanStats }
+type WorkshopRead = Partial<WorkshopCatalog> & { ok?: boolean; candidates?: unknown; candidateCount?: number }
+type WorkshopAction = 'get-steam' | 'detect-steam' | 'scan-steam'
 const WORKSHOP_PAGE_SIZE = 48
 export type WallpaperGalleryBuiltinId = 'obsidian-caustics' | 'daylight-blinds' | 'liquid-mica'
 type BuiltinId = WallpaperGalleryBuiltinId
+
+const WORKSHOP_ROOT_SOURCES: readonly WallpaperWorkshopRootSource[] = [
+  'steam-root', 'steamapps-library-folders', 'config-library-folders',
+]
+
+function isWorkshopCount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+}
+
+function readDetectedCandidates(value: unknown): WallpaperWorkshopDetectedCandidate[] {
+  if (!Array.isArray(value)) return []
+  const candidates: WallpaperWorkshopDetectedCandidate[] = []
+  const seen = new Set<string>()
+  for (const entry of value) {
+    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) continue
+    const raw = entry as Record<string, unknown>
+    if (typeof raw.id !== 'string' || !/^[a-z0-9][a-z0-9_-]{1,63}$/i.test(raw.id) || seen.has(raw.id)) continue
+    if (typeof raw.source !== 'string' || !WORKSHOP_ROOT_SOURCES.includes(raw.source as WallpaperWorkshopRootSource)) continue
+    if (!isWorkshopCount(raw.totalDirs) || !isWorkshopCount(raw.videoCount)) continue
+    seen.add(raw.id)
+    candidates.push({
+      id: raw.id, source: raw.source as WallpaperWorkshopRootSource,
+      totalDirs: raw.totalDirs, videoCount: raw.videoCount,
+    })
+  }
+  return candidates
+}
+
+function readWorkshopStats(value: unknown): WallpaperWorkshopScanStats | undefined {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return
+  const raw = value as Record<string, unknown>
+  const numericKeys = ['total', 'video', 'scene', 'web', 'filtered', 'scannedDirs', 'candidateCount', 'playable', 'coverOnly'] as const
+  if (!numericKeys.some(key => isWorkshopCount(raw[key]))) return
+  const stats = createEmptyWallpaperWorkshopStats()
+  for (const key of numericKeys) stats[key] = isWorkshopCount(raw[key]) ? raw[key] : 0
+  stats.truncated = raw.truncated === true
+  const rejected = raw.rejected
+  if (rejected !== null && typeof rejected === 'object' && !Array.isArray(rejected)) {
+    const source = rejected as Record<string, unknown>
+    for (const reason of WALLPAPER_WORKSHOP_REJECTION_REASONS) {
+      stats.rejected[reason] = isWorkshopCount(source[reason]) ? source[reason] : 0
+    }
+  }
+  return stats
+}
 
 const BUILTINS: Array<{ id: BuiltinId; title: Record<PrismLocaleCode, string>; gradient: string }> = [
   { id: 'obsidian-caustics', title: { 'zh-CN': '黑曜焦散', 'zh-TW': '黑曜焦散', en: 'Obsidian caustics', ja: '黒曜の光', ko: '흑요석 빛', es: 'Cáusticas de obsidiana', fr: 'Caustiques d’obsidienne', de: 'Obsidianlicht', tr: 'Obsidyen ışığı' }, gradient: 'linear-gradient(135deg,#0f1628,#23498f 55%,#5b8ff9)' },
@@ -104,8 +156,9 @@ export function WallpaperGallery({
   onSelectSteam(selection: { id: string; root: string; version: number }): void
 }) {
   const copy = COPY[locale] ?? COPY.en
+  const statsCopy = WALLPAPER_WORKSHOP_STATS_COPY[locale] ?? WALLPAPER_WORKSHOP_STATS_COPY.en
   const [directoryLabel, detectLabel, connectLabel, disconnectLabel, scanLabel, scanningLabel,
-    noLibrariesLabel, sceneLabel, coverLabel, moreLabel, workshopError] = WORKSHOP_COPY[locale] ?? WORKSHOP_COPY.en
+    noLibrariesLabel, sceneLabel, coverLabel, moreLabel] = WORKSHOP_COPY[locale] ?? WORKSHOP_COPY.en
   const [mediaLabel, scenesLabel, clearSearch, clearFilters, removed] = GALLERY_FILTER_COPY[locale] ?? GALLERY_FILTER_COPY.en
   const searchInput = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
@@ -114,10 +167,12 @@ export function WallpaperGallery({
   const [workshopLimit, setWorkshopLimit] = useState(WORKSHOP_PAGE_SIZE)
   const [directoryDraft, setDirectoryDraft] = useState<string>()
   const [catalog, setCatalog] = useState<WorkshopCatalog>()
-  const [candidates, setCandidates] = useState<string[]>()
+  const [candidates, setCandidates] = useState<WallpaperWorkshopDetectedCandidate[]>()
   const [workshopBusy, setWorkshopBusy] = useState(false)
   const [workshopFailed, setWorkshopFailed] = useState(false)
+  const [workshopErrorValue, setWorkshopErrorValue] = useState<unknown>(null)
   const request = useRef<AbortController | undefined>(undefined)
+  const lastWorkshopRequest = useRef<{ action: WorkshopAction; root: string } | undefined>(undefined)
   const [restoreNoticeGeneration, setRestoreNoticeGeneration] = useState(0)
   const pendingRestore = useRef<{ token: string; id: string; wasRecent: boolean } | undefined>(undefined)
   const restoreNoticeTimer = useRef<ReturnType<typeof window.setTimeout> | undefined>(undefined)
@@ -149,24 +204,33 @@ export function WallpaperGallery({
     pendingRestore.current = undefined
   }, [])
   const [thumbnailPool] = useState(createWallpaperThumbnailPool)
-  const fetchWorkshop = useCallback((action: 'get-steam' | 'detect-steam' | 'scan-steam', root: string) => {
+  const fetchWorkshop = useCallback((action: WorkshopAction, root: string) => {
     request.current?.abort()
     const controller = new AbortController()
     request.current = controller
+    lastWorkshopRequest.current = { action, root }
     setWorkshopBusy(true)
     setWorkshopFailed(false)
+    setWorkshopErrorValue(null)
     void callPrismApi<WorkshopRead>('/prism-api/wallpaper/rpc', {
       body: { action, params: { root } }, signal: controller.signal,
     }).then(result => {
       if (controller.signal.aborted) return
-      if (result.ok !== true) throw new Error('Workshop request failed')
-      if (action === 'detect-steam') setCandidates(result.candidates ?? [])
+      if (!result || result.ok !== true) {
+        setWorkshopFailed(true)
+        setWorkshopErrorValue(result ?? { code: 'invalid_response' })
+        return
+      }
+      if (action === 'detect-steam') setCandidates(readDetectedCandidates(result.candidates))
       else if (result.root === root && typeof result.version === 'number' && Array.isArray(result.items)) {
-        setCatalog({ root, version: result.version, items: result.items })
+        setCatalog({ root, version: result.version, items: result.items, stats: readWorkshopStats(result.stats) })
         setWorkshopLimit(WORKSHOP_PAGE_SIZE)
       }
-    }).catch(() => {
-      if (!controller.signal.aborted) setWorkshopFailed(true)
+    }).catch((error: unknown) => {
+      if (!controller.signal.aborted) {
+        setWorkshopFailed(true)
+        setWorkshopErrorValue(error)
+      }
     }).finally(() => {
       if (request.current === controller) {
         request.current = undefined
@@ -174,14 +238,24 @@ export function WallpaperGallery({
       }
     })
   }, [])
+  const retryWorkshop = useCallback(() => {
+    const last = lastWorkshopRequest.current
+    if (last) fetchWorkshop(last.action, last.root)
+  }, [fetchWorkshop])
+  const dismissWorkshopError = useCallback(() => {
+    setWorkshopFailed(false)
+    setWorkshopErrorValue(null)
+  }, [])
   useEffect(() => {
     setCatalog(undefined)
     setDirectoryDraft(undefined)
     setCandidates(undefined)
     if (steamRoot) fetchWorkshop('get-steam', steamRoot)
     else {
+      lastWorkshopRequest.current = undefined
       setWorkshopBusy(false)
       setWorkshopFailed(false)
+      setWorkshopErrorValue(null)
     }
     return () => {
       request.current?.abort()
@@ -196,6 +270,16 @@ export function WallpaperGallery({
   const recentCards = showLocal ? library.recent.filter(item =>
     matches('recent', item.id, recentTitle(item), item.path)) : []
   const currentCatalog = steamRoot && catalog?.root === steamRoot ? catalog : undefined
+  const workshopStats = currentCatalog?.stats
+  const workshopStatsText = workshopStats ? [
+    `${statsCopy.scanned} ${workshopStats.scannedDirs}`,
+    `${statsCopy.items} ${workshopStats.total}`,
+    `${statsCopy.playable} ${workshopStats.playable}`,
+    `${statsCopy.coverOnly} ${workshopStats.coverOnly}`,
+    ...(workshopStats.web > 0 ? [`${statsCopy.web} ${workshopStats.web}`] : []),
+    ...(workshopStats.filtered > 0 ? [`${statsCopy.filtered} ${workshopStats.filtered}`] : []),
+    ...(workshopStats.truncated ? [statsCopy.truncated] : []),
+  ].join(' · ') : ''
   const selectedWorkshopItem = useMemo(() => {
     if (source !== 'local' || !currentCatalog) return
     const { items } = currentCatalog
@@ -205,10 +289,12 @@ export function WallpaperGallery({
     // A video can fall back to its cover after the scan, changing only the media ID.
     if (steamArtworkId) return items.find(item => item.kind !== 'scene' && item.id === steamArtworkId)
   }, [source, currentCatalog, steamSceneId, activeRecentId, steamArtworkId])
-  const workshopCards = currentCatalog?.items.filter(item => matchesWorkshopSource(item.kind, filter, steamFilter)
-    && matches('steam', item.id, item.title, item.tags.join(' '))) ?? []
+  const workshopCards = currentCatalog
+    ? sortWorkshopItems(currentCatalog.items.filter(item => matchesWorkshopSource(item, filter, steamFilter)
+      && matches('steam', item.id, item.title, item.tags.join(' '))))
+    : []
   const workshopPage = workshopCards.slice(0, workshopLimit)
-  const sceneCount = workshopCards.reduce((count, item) => count + Number(item.kind === 'scene'), 0)
+  const sceneCount = workshopCards.reduce((count, item) => count + Number(workshopDeclaredType(item) === 'scene'), 0)
   const workshopGroups = [
     ['steam-media', mediaLabel, workshopCards.length - sceneCount],
     ['scene', scenesLabel, sceneCount],
@@ -281,6 +367,8 @@ export function WallpaperGallery({
             setDirectoryDraft(undefined)
             setWorkshopBusy(false)
             setWorkshopFailed(false)
+            setWorkshopErrorValue(null)
+            lastWorkshopRequest.current = undefined
             onAuthorizeSteam('')
           }}>{disconnectLabel}</button>
         </>}
@@ -289,10 +377,19 @@ export function WallpaperGallery({
       {candidates && candidates.length > 0 && <select className={css.wbInput} aria-label={detectLabel} value=""
         onChange={event => { if (event.target.value) setDirectoryDraft(event.target.value) }}>
         <option value="">{directoryLabel}</option>
-        {candidates.map(candidate => <option key={candidate} value={candidate}>{candidate}</option>)}
+        {candidates.map(candidate => <option key={candidate.id} value={candidate.id}>
+          {statsCopy.sources[candidate.source]} · {candidate.totalDirs} {statsCopy.items} · {candidate.videoCount} {copy.video}
+        </option>)}
       </select>}
       {workshopBusy && <span className={css.rowHint} role="status">{scanningLabel}</span>}
-      {workshopFailed && <span className={css.rowHint} role="alert">{workshopError}</span>}
+      {workshopFailed && <div data-prism-workshop-error="">
+        <HumanErrorCard
+          locale={locale}
+          error={workshopErrorValue ?? { code: 'invalid_response' }}
+          onRetry={retryWorkshop}
+          onDismiss={dismissWorkshopError}
+        />
+      </div>}
       {filter === 'steam' && currentCatalog && currentCatalog.items.length > 0 && <div className={css.wallpaperGalleryFilters} role="group" aria-label="Steam">
         {([['all', copy.all], ['video', copy.video], ['scene', sceneLabel]] as const).map(([id, label]) =>
           <button key={id} type="button" className={id === steamFilter ? css.segBtn + ' ' + css.segBtnActive : css.segBtn}
@@ -301,6 +398,15 @@ export function WallpaperGallery({
               setWorkshopLimit(WORKSHOP_PAGE_SIZE)
             }}>{label}</button>)}
       </div>}
+    </div>}
+    {workshopStats && <div className={css.wallpaperGallerySection} data-prism-workshop-stats=""
+      data-prism-workshop-scanned-dirs={workshopStats.scannedDirs}
+      data-prism-workshop-candidates={workshopStats.candidateCount}
+      data-prism-workshop-total={workshopStats.total}
+      data-prism-workshop-playable={workshopStats.playable}
+      data-prism-workshop-cover-only={workshopStats.coverOnly}
+      data-prism-workshop-filtered={workshopStats.filtered}>
+      <span className={css.rowHint}>{workshopStatsText}</span>
     </div>}
     {builtinCards.length > 0 && <div className={css.wallpaperGallerySection}><span className={css.rowHint}>{copy.builtin}</span><div className={css.wallpaperGalleryGrid}>
       {builtinCards.map(item => {
@@ -339,7 +445,7 @@ export function WallpaperGallery({
       </div>
     </div>}
     {currentCatalog && workshopGroups.map(([group, title, count]) => {
-      const items = workshopPage.filter(item => matchesWorkshopSource(item.kind, group, 'all'))
+      const items = workshopPage.filter(item => matchesWorkshopSource(item, group, 'all'))
       if (!items.length) return null
       return <div key={group} className={css.wallpaperGallerySection} data-prism-workshop-section={group}>
         <span className={css.rowHint}>{title} ({count})</span>
@@ -350,7 +456,15 @@ export function WallpaperGallery({
               ? buildPrismApiUrl('/prism-api/wallpaper/media/steam/' + currentCatalog.version + '/' + item.id, true)
               : ''
             const selected = item === selectedWorkshopItem
-            return <div key={item.id} className={css.wallpaperGalleryItem} data-prism-workshop-kind={item.kind}>
+            const declaredType = workshopDeclaredType(item)
+            const playable = workshopIsPlayable(item)
+            const coverOnly = workshopIsCoverOnly(item)
+            return <div key={item.id} className={css.wallpaperGalleryItem} data-prism-workshop-kind={item.kind}
+              data-prism-workshop-declared-type={declaredType}
+              data-prism-workshop-playable={String(playable)}
+              data-prism-workshop-cover-only={String(coverOnly)}
+              data-prism-workshop-preview-ext={item.previewExt ?? ''}
+              data-prism-workshop-size-bytes={item.sizeBytes ?? 0}>
               {cardButton(selected, item.title, () => onSelectSteam({
                 id: item.id, root: currentCatalog.root, version: currentCatalog.version,
               }), preview ? <GalleryThumbnail url={preview} pool={thumbnailPool} />

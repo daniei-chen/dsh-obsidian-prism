@@ -66,6 +66,35 @@ describe('beta.10 synchronous SSE delta scanner adapter', () => {
     expect(cancelled).toBe(true)
   })
 
+  it('removes provider-emitted hidden think blocks from the installed streaming translation path', async () => {
+    const fetchImpl: FetchLike = async () => new Response(new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(sseFrame('Visible <think>private chain of thought</think> translated text'))
+        controller.enqueue(new TextEncoder().encode('\n\ndata: [DONE]\n\n'))
+        controller.close()
+      },
+    }), { headers: { 'content-type': 'text/event-stream' } })
+    const service = fixture(fetchImpl)
+
+    await expect(service.translate({ mode: 'ai', text: 'source thought' })).resolves.toMatchObject({
+      ok: true, translatedText: 'Visible  translated text', engine: 'ai',
+    })
+  })
+
+  it('removes an unclosed hidden think suffix from streaming provider output', async () => {
+    const fetchImpl: FetchLike = async () => new Response(new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(sseFrame('Visible answer<think>unfinished hidden reasoning'))
+        controller.close()
+      },
+    }), { headers: { 'content-type': 'text/event-stream' } })
+    const service = fixture(fetchImpl)
+
+    await expect(service.translate({ mode: 'ai', text: 'source thought' })).resolves.toMatchObject({
+      ok: true, translatedText: 'Visible answer', engine: 'ai',
+    })
+  })
+
   it('enforces the byte budget and flushes a final EOF [DONE] marker', () => {
     const bounded = createSseDeltaScanner({ maxBytes: 8, maxChars: 64 })
     expect(bounded.push(new Uint8Array(9)).error?.message).toMatch(/size limit/i)

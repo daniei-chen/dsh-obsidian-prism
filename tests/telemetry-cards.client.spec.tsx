@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PrismTelemetryView } from '../src/theme/client/ui/PrismTelemetryBar.tsx'
 import { DEFAULT_PRISM_SETTINGS, type PrismSettings } from '../src/theme/shared/schema.ts'
 import type { TelemetryContextPressure } from '../src/theme/client/runtime/telemetry-core.ts'
+import type { UsageFreshness } from '../src/theme/client/runtime/usage-collector.ts'
 import type { ConversationNode } from '@deepseek-ai/dsh-client-runtime/client'
 import type { SessionDailyModelRollup, UsageQuotaSnapshot } from '../src/theme/client/runtime/usage-core.ts'
 
@@ -23,7 +24,13 @@ function fixture(contextWindow?: number, motionLevel: 'off' | 'standard' = 'stan
     sessionStats: { turns: 2, steps: 2, llmMs: 18000, toolMs: 0, ttftMs: 2960, ttftSteps: 2, decodeMs: 16000, decodeTokens: 3200 },
   }
   const saveTelemetryField = vi.fn(async () => {})
-  const usage = { records, loading: false, quotaSnapshot: null as UsageQuotaSnapshot | null }
+  const usage: {
+    records: readonly SessionDailyModelRollup[]
+    loading: boolean
+    quotaSnapshot: UsageQuotaSnapshot | null
+    quotaFreshness?: UsageFreshness | undefined
+    quotaError?: string | null | undefined
+  } = { records, loading: false, quotaSnapshot: null }
   const props = { sessionId: 'fixture', saveTelemetryField, inputActions: { setDraft: vi.fn() }, nodes, running: false,
     composerPhase: 'active', emptyComposer, illustratedContext: false,
     useProjection: (name: keyof typeof projections) => projections[name],
@@ -113,6 +120,43 @@ describe('native metric cards', () => {
     expect(document.querySelector('[data-ag-pulse-quotas]')).toBeNull()
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
     expect(document.activeElement).toBe(screen.getByRole('button', { name: /^上下文窗口/ }))
+  })
+
+  it('keeps quota chips compatible while exposing retained stale freshness and clears it on recovery', () => {
+    const settings = { telemetryMetrics: 'five,week,context' }
+    const view = fixture(200000, 'off', '', true, settings)
+    const now = 1800000000000
+    vi.spyOn(Date, 'now').mockReturnValue(now)
+    view.usage.quotaSnapshot = {
+      updatedAt: now,
+      groups: [{
+        id: 'one',
+        name: 'Pool A',
+        fiveHour: { remainingFraction: .35, resetAt: (now + 7_200_000) / 1000 },
+        weekly: { remaining: .15 },
+      }],
+    }
+    view.usage.quotaFreshness = 'stale'
+    view.usage.quotaError = 'GetUserStatus offline'
+    view.refresh()
+
+    const chip = screen.getByRole('button', { name: 'Pool A · 5 小时窗口 35% · 2h0m' })
+    expect(chip.getAttribute('data-warn')).toBe('1')
+    const host = document.querySelector('#ag-prism-pulse-bar')!
+    expect(host.getAttribute('data-prism-quota-freshness')).toBe('stale')
+    expect(host.getAttribute('data-prism-quota-stale')).toBe('1')
+    fireEvent.click(chip)
+    const section = document.querySelector('[data-ag-pulse-quotas]')!
+    expect(section.getAttribute('data-prism-quota-freshness')).toBe('stale')
+    expect(section.getAttribute('data-prism-quota-error')).toBe('true')
+
+    view.usage.quotaFreshness = 'live'
+    view.usage.quotaError = null
+    view.refresh()
+    expect(host.getAttribute('data-prism-quota-freshness')).toBe('live')
+    expect(host.hasAttribute('data-prism-quota-stale')).toBe(false)
+    expect(section.hasAttribute('data-prism-quota-error')).toBe(false)
+    expect(screen.getByRole('button', { name: 'Pool A · 5 小时窗口 35% · 2h0m' })).toBeTruthy()
   })
 
   it('does not carry the previous session warning or dialog into a new session', () => {

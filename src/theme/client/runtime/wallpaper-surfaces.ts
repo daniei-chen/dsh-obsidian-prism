@@ -22,6 +22,9 @@ type Wanted = { vars: Record<string, string>; attrs: Record<string, string | nul
 type OwnedVar = { before: string; priority: string; applied: string; appliedPriority: string }
 type OwnedAttr = { before: string | null; applied: string | null }
 type Owned = { vars: Map<string, OwnedVar>; attrs: Map<string, OwnedAttr> }
+const OFF_EVENT: WallpaperSurfaceVisual['event'] = {
+  tint: '0', persona: null, overlayBg: '', overlayFg: '', sp0: '', glow0: '', spSig: '', glowSig: '',
+}
 const ZONES = [
   ['top', '[data-prism-compact-header]'],
   ['side', '[data-sidebar-root]'],
@@ -116,20 +119,30 @@ export class WallpaperSurfaceController {
     for (const dim of root.querySelectorAll<HTMLElement>('.ag-prism-wallpaper-scrim')) want(dim, visual.dimVars)
     this.reconcile(wanted)
     const previous = this.current?.event
+    const previousSignature = previous ? this.eventSignature(previous) : ''
     this.current = visual
     // Deliberately publish after all variables have been reconciled. Layout and
     // video frame updates that retain the palette must not wake a settled glow.
-    if (!previous || previous.spSig !== visual.event.spSig || previous.glowSig !== visual.event.glowSig
-      || previous.persona !== visual.event.persona || previous.tint !== visual.event.tint) {
-      this.publishPalette()
+    if (!previous || previousSignature !== this.eventSignature(visual.event)) {
+      this.publishPalette(visual.event)
     }
     this.options.onVisualState?.(visual)
     return visual
   }
 
-  private publishPalette(): void {
+  private eventSignature(event: WallpaperSurfaceVisual['event']): string {
+    return [event.tint, event.persona ?? '', event.overlayBg, event.overlayFg, event.sp0, event.glow0, event.spSig, event.glowSig].join('|')
+  }
+
+  private publishPalette(detail?: WallpaperSurfaceVisual['event']): void {
+    const winEvents = this.win as Window & { CustomEvent?: typeof CustomEvent }
+    const CustomEventCtor = this.doc.defaultView?.CustomEvent ?? winEvents.CustomEvent
     const EventCtor = this.doc.defaultView?.Event
-    if (EventCtor) this.win.dispatchEvent(new EventCtor('ag-prism-wp-vars-updated'))
+    if (detail && typeof CustomEventCtor === 'function') {
+      this.win.dispatchEvent(new CustomEventCtor('ag-prism-wp-vars-updated', { detail }))
+    } else if (EventCtor) {
+      this.win.dispatchEvent(new EventCtor('ag-prism-wp-vars-updated'))
+    }
   }
 
   private reconcile(wanted: Map<HTMLElement, Wanted>): void {
@@ -189,7 +202,7 @@ export class WallpaperSurfaceController {
     this.reconcile(new Map())
     const changed = this.current !== undefined
     this.current = undefined
-    if (changed) this.publishPalette()
+    if (changed) this.publishPalette(OFF_EVENT)
   }
 
   destroy(): void {

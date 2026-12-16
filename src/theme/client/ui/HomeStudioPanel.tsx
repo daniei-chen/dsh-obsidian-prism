@@ -5,7 +5,7 @@
  * 5h/weekly quota cards, skeleton shimmer, and honest empty states).
  */
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
 import homeExpand from '../runtime/upstream-home-expand.cjs'
 import clsx from 'clsx'
@@ -15,6 +15,7 @@ import { AnimatedIcon } from './AnimatedIcon.tsx'
 import { HomeStudioHeatmap } from './HomeStudioHeatmap.tsx'
 import { HomeStudioModels } from './HomeStudioModels.tsx'
 import { formatCacheHitRate } from '../runtime/cache-rate-format.ts'
+import { sanitizeHumanErrorText } from '../../shared/human-error.ts'
 import {
   aggregateUsageRollup,
   createHomeModelColours,
@@ -29,7 +30,7 @@ import {
   quotaWindows,
   type HomeRangeId,
 } from '../runtime/usage-core.ts'
-import type { UsageCollectorSnapshot } from '../runtime/usage-collector.ts'
+import type { UsageCollectorSnapshot, UsageFreshness } from '../runtime/usage-collector.ts'
 import css from './HomeStudio.module.css'
 
 /** Props for {@link HomeStudioPanel}. */
@@ -37,7 +38,7 @@ export interface HomeStudioPanelProps {
   /** Published usage and quota data supplied by the parent entry. */
   snapshot: UsageCollectorSnapshot
   /** Only supplied when the host has a live quota provider. */
-  refreshQuotas?: (() => Promise<void>) | undefined
+  refreshQuotas?: ((force?: boolean) => Promise<void>) | undefined
   localeCode: PrismLocaleCode
   motionLevel?: PrismMotionLevel | undefined
   /** Persistently hide the dashboard; it can be restored in Harness Settings > Prism. */
@@ -62,6 +63,111 @@ const NO_WORKSPACE: Record<PrismLocaleCode, string> = {
   fr: 'Dossier actuel indisponible. Tous les espaces de travail sont affichés.',
   de: 'Aktuelles Verzeichnis nicht verfügbar. Alle Arbeitsbereiche werden angezeigt.',
   tr: 'Geçerli dizin kullanılamıyor. Tüm çalışma alanları gösteriliyor.',
+}
+
+const USAGE_STATUS_COPY: Record<PrismLocaleCode, {
+  stale: string; offline: string; persistence: string; partial: string; unknown: string
+}> = {
+  'zh-CN': { stale: '正在显示上次已知统计', offline: '连接离线，显示上次已知统计', persistence: '用量缓存未能保存，当前显示不受影响。',
+    partial: '部分用量统计不完整，当前总计为已知下限。', unknown: '部分已知用量没有可用日期，仅计入总计。' },
+  'zh-TW': { stale: '正在顯示上次已知統計', offline: '連線離線，顯示上次已知統計', persistence: '用量快取未能儲存，目前顯示不受影響。',
+    partial: '部分用量統計不完整，目前總計為已知下限。', unknown: '部分已知用量沒有可用日期，僅計入總計。' },
+  en: { stale: 'Showing last known usage', offline: 'Offline — showing last known usage', persistence: 'Usage cache could not be saved. Displayed usage is unaffected.',
+    partial: 'Some usage is incomplete; totals show known lower bounds.', unknown: 'Some known usage has no usable date and appears only in totals.' },
+  ja: { stale: '最後に確認できた使用量を表示中', offline: 'オフライン — 最後に確認できた使用量を表示中', persistence: '使用量キャッシュを保存できませんでした。表示中の使用量は影響を受けません。',
+    partial: '一部の使用量が不完全なため、合計は判明分の下限です。', unknown: '日付が特定できない使用量は合計にのみ含まれます。' },
+  ko: { stale: '마지막으로 확인된 사용량 표시 중', offline: '오프라인 — 마지막으로 확인된 사용량 표시 중', persistence: '사용량 캐시를 저장하지 못했습니다. 표시 중인 사용량에는 영향이 없습니다.',
+    partial: '일부 사용량이 불완전하여 합계는 확인된 하한값입니다.', unknown: '날짜를 확인할 수 없는 사용량은 합계에만 포함됩니다.' },
+  es: { stale: 'Mostrando el último uso conocido', offline: 'Sin conexión: mostrando el último uso conocido', persistence: 'No se pudo guardar la caché de uso. El uso mostrado no se ve afectado.',
+    partial: 'Parte del uso está incompleto; los totales muestran los mínimos conocidos.', unknown: 'Parte del uso conocido no tiene una fecha válida y solo aparece en los totales.' },
+  fr: { stale: 'Dernière utilisation connue affichée', offline: 'Hors ligne — dernière utilisation connue affichée', persistence: "Le cache d'utilisation n'a pas pu être enregistré. L'utilisation affichée n'est pas affectée.",
+    partial: 'Une partie des usages est incomplète ; les totaux indiquent les minimums connus.', unknown: 'Une partie des usages connus n’a pas de date exploitable et apparaît uniquement dans les totaux.' },
+  de: { stale: 'Zuletzt bekannte Nutzung wird angezeigt', offline: 'Offline – zuletzt bekannte Nutzung wird angezeigt', persistence: 'Der Nutzungs-Cache konnte nicht gespeichert werden. Die angezeigte Nutzung bleibt unverändert.',
+    partial: 'Ein Teil der Nutzung ist unvollständig; Summen zeigen bekannte Mindestwerte.', unknown: 'Ein Teil der bekannten Nutzung hat kein verwendbares Datum und erscheint nur in den Summen.' },
+  tr: { stale: 'Bilinen son kullanım gösteriliyor', offline: 'Çevrimdışı — bilinen son kullanım gösteriliyor', persistence: 'Kullanım önbelleği kaydedilemedi. Görüntülenen kullanım etkilenmez.',
+    partial: 'Bazı kullanım verileri eksik; toplamlar bilinen alt sınırları gösterir.', unknown: 'Bilinen bazı kullanımların geçerli tarihi yok; yalnızca toplamlarda görünür.' },
+}
+
+const QUOTA_STATUS_COPY: Record<PrismLocaleCode, { stale: string; offline: string; requestFailed: string }> = {
+  'zh-CN': { stale: '正在显示上次已知配额（可能已过期）', offline: '配额连接离线，暂无可用配额快照', requestFailed: '配额刷新失败' },
+  'zh-TW': { stale: '正在顯示上次已知配額（可能已過期）', offline: '配額連線離線，暫無可用配額快照', requestFailed: '配額重新整理失敗' },
+  en: { stale: 'Showing last known quota (may be out of date)', offline: 'Quota connection offline — no quota snapshot available', requestFailed: 'Quota refresh failed' },
+  ja: { stale: '最後に確認できたクォータを表示中（古い可能性があります）', offline: 'クォータ接続がオフラインのため、スナップショットを取得できません', requestFailed: 'クォータの更新に失敗しました' },
+  ko: { stale: '마지막으로 확인된 할당량 표시 중(오래되었을 수 있음)', offline: '할당량 연결이 오프라인 상태라 스냅샷을 사용할 수 없습니다', requestFailed: '할당량 새로고침 실패' },
+  es: { stale: 'Mostrando la última cuota conocida (puede estar desactualizada)', offline: 'Conexión de cuotas sin conexión: no hay una instantánea disponible', requestFailed: 'No se pudo actualizar la cuota' },
+  fr: { stale: 'Dernier quota connu affiché (peut être obsolète)', offline: 'Connexion des quotas hors ligne — aucune capture disponible', requestFailed: 'Échec de l’actualisation du quota' },
+  de: { stale: 'Zuletzt bekanntes Kontingent wird angezeigt (möglicherweise veraltet)', offline: 'Kontingentverbindung offline – kein Schnappschuss verfügbar', requestFailed: 'Kontingent-Aktualisierung fehlgeschlagen' },
+  tr: { stale: 'Bilinen son kota gösteriliyor (güncel olmayabilir)', offline: 'Kota bağlantısı çevrimdışı — kullanılabilir anlık görüntü yok', requestFailed: 'Kota yenileme başarısız' },
+}
+
+function quotaFreshnessOf(snapshot: UsageCollectorSnapshot): UsageFreshness {
+  if (snapshot.quotaFreshness !== undefined) return snapshot.quotaFreshness
+  if (snapshot.quotaError) return snapshot.quotaSnapshot !== null ? 'stale' : 'offline'
+  return snapshot.quotaSnapshot !== null ? 'live' : 'initial'
+}
+
+function useQuotaRefresh(
+  refreshQuotas: HomeStudioPanelProps['refreshQuotas'],
+  snapshot: UsageCollectorSnapshot,
+) {
+  const [refreshing, setRefreshing] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const request = useRef(0)
+  const refreshingRef = useRef(false)
+  const lastWarmAt = useRef(0)
+  const snapshotRef = useRef(snapshot)
+  snapshotRef.current = snapshot
+
+  useEffect(() => {
+    request.current += 1
+    refreshingRef.current = false
+    lastWarmAt.current = 0
+    setRefreshing(false)
+    setFailed(false)
+    return () => { request.current += 1 }
+  }, [refreshQuotas])
+
+  const refresh = useCallback(async (force = true): Promise<void> => {
+    const callback = refreshQuotas
+    if (!callback || refreshingRef.current || snapshotRef.current.quotaLoading) return
+    refreshingRef.current = true
+    const seq = ++request.current
+    setRefreshing(true)
+    setFailed(false)
+    try {
+      await callback(force)
+    } catch {
+      if (request.current === seq) setFailed(true)
+    } finally {
+      if (request.current === seq) {
+        refreshingRef.current = false
+        setRefreshing(false)
+      }
+    }
+  }, [refreshQuotas])
+
+  const warm = useCallback((): void => {
+    const callback = refreshQuotas
+    if (!callback || refreshingRef.current || snapshotRef.current.quotaLoading) return
+    const current = snapshotRef.current
+    const state = quotaFreshnessOf(current)
+    const now = Date.now()
+    const hasUsableWindows = (current.quotaSnapshot?.groups ?? [])
+      .some(group => quotaWindows(group, now).length > 0)
+    const resetDue = (current.quotaSnapshot?.groups ?? []).some(group =>
+      quotaWindows(group, now).some(([window, bucket]) => {
+        const forecast = quotaForecast(bucket, window, now)
+        return forecast?.resetAtMs != null
+          && forecast.resetAtMs <= now
+          && current.quotaSnapshot!.updatedAt < forecast.resetAtMs
+      }))
+    if (hasUsableWindows && state === 'live' && !resetDue) return
+    if (lastWarmAt.current > 0 && now - lastWarmAt.current < 20_000) return
+    lastWarmAt.current = now
+    void refresh(false)
+  }, [refresh, refreshQuotas])
+
+  return { refreshing, failed, refresh, warm }
 }
 
 const RANGE_KEY_MAP: Readonly<Record<HomeRangeId, PrismI18nKey>> = {
@@ -97,6 +203,7 @@ function navigateChoices(event: KeyboardEvent<HTMLDivElement>) {
 export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLevel = 'ultra', onClose }: HomeStudioPanelProps) {
   const tabsId = useId()
   const panel = useRef<HTMLElement>(null)
+  const quotaRefresh = useQuotaRefresh(refreshQuotas, snapshot)
   const [expanded, setExpanded] = useState(() => {
     try { return homeExpand.readExpandedPref(window.localStorage) } catch { return false }
   })
@@ -131,6 +238,7 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
     if (!node) return
     const next = !expandedTarget.current
     expandedTarget.current = next
+    if (next) quotaRefresh.warm()
     const commit = () => {
       flushSync(() => setExpanded(next))
       // An interrupted collapse changes ARIA before React's state changes.
@@ -182,16 +290,39 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
 
   const loading = tab === 'quotas' ? snapshot.quotaLoading : snapshot.loading
   const showSkeleton = tab !== 'quotas' && loading && snapshot.records.length === 0
+  const usageFreshness = snapshot.freshness ?? (loading ? 'initial' : 'live')
+  const usageStatus = USAGE_STATUS_COPY[localeCode]
+  const usageError = sanitizeHumanErrorText(snapshot.error)
+  const persistenceError = sanitizeHumanErrorText(snapshot.persistenceError)
+  const quotaFreshness = quotaFreshnessOf(snapshot)
+  const usageState = usageFreshness === 'stale' || usageFreshness === 'offline' ? usageFreshness : null
+  const hasUsageState = tab !== 'quotas' && usageState !== null
+  const usageStateLabel = usageState === null ? '' : usageStatus[usageState]
+  const effectiveQuotaFreshness: UsageFreshness = quotaRefresh.failed && quotaFreshness !== 'stale' && quotaFreshness !== 'offline'
+    ? snapshot.quotaSnapshot !== null ? 'stale' : 'offline'
+    : quotaFreshness
+  const hasQuotaState = tab === 'quotas' && (effectiveQuotaFreshness === 'stale' || effectiveQuotaFreshness === 'offline')
+  const statusState = loading
+    ? 'loading'
+    : tab === 'quotas'
+      ? hasQuotaState ? effectiveQuotaFreshness : 'ready'
+      : hasUsageState ? usageFreshness : 'ready'
   const updatedAt = tab === 'quotas' ? snapshot.quotaSnapshot?.updatedAt ?? 0 : snapshot.lastUpdatedAt
   const updatedDate = updatedAt > 0 && Number.isFinite(new Date(updatedAt).getTime()) ? new Date(updatedAt) : null
   const updatedLabel = loading
     ? tab === 'quotas' ? homeExpand.getExpandStrings(localeCode).loading : t('homeLoading')
-    : updatedDate !== null
-      ? new Intl.DateTimeFormat(localeCode, { hour: '2-digit', minute: '2-digit' }).format(updatedDate)
-      : ''
+    : hasUsageState
+      ? usageStateLabel
+      : updatedDate !== null
+        ? new Intl.DateTimeFormat(localeCode, { hour: '2-digit', minute: '2-digit' }).format(updatedDate)
+        : ''
   const updatedDescription = updatedDate === null ? '' : `${t('homeLastUpdated')}: ${new Intl.DateTimeFormat(localeCode, {
     dateStyle: 'medium', timeStyle: 'short',
   }).format(updatedDate)}`
+  const updatedTitle = tab === 'quotas'
+    ? hasQuotaState ? (sanitizeHumanErrorText(snapshot.quotaError) || updatedDescription || undefined) : (updatedDescription || undefined)
+    : (usageError || updatedDescription || undefined)
+  const freshnessDetail = usageError ? `${usageStateLabel}: ${usageError}` : usageStateLabel
 
   return (
     <section
@@ -208,9 +339,9 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
           <span className={css.panelTitle} data-prism-home-title="" title={t('homeStudioLabel')}>{t('homeStudioLabel')}</span>
         </div>
         {updatedLabel !== '' && (
-          <span className={css.panelUpdated} data-state={loading ? 'loading' : 'ready'}>
+          <span className={css.panelUpdated} data-state={statusState}>
             <span className={css.statusDot} aria-hidden="true" />
-            {loading || updatedDate === null ? <span>{updatedLabel}</span> : (
+            {loading || hasUsageState || updatedDate === null ? <span title={updatedTitle}>{updatedLabel}</span> : (
               <time dateTime={updatedDate.toISOString()} title={updatedDescription} aria-label={updatedDescription}>
                 {updatedLabel}
               </time>
@@ -233,7 +364,10 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
               tabIndex={tab === id ? 0 : -1}
               className={clsx(css.tabBtn, 'ag-cs-home-tab', tab === id && css.tabBtnActive)}
               data-prism-home-tab={id}
-              onClick={() => { setTab(id) }}
+              onClick={() => {
+                setTab(id)
+                if (id === 'quotas') quotaRefresh.warm()
+              }}
             >
               <AnimatedIcon name={iconName} size={13} motionLevel={motionLevel} />
               <span>{t(labelKey)}</span>
@@ -309,6 +443,29 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
         </div>
       </div>
 
+      {hasUsageState && (
+        <span className={css.scopeNote} data-prism-home-freshness={usageFreshness}
+          data-prism-home-error={usageError ? 'true' : undefined} title={usageError || undefined}>
+          {freshnessDetail}
+        </span>
+      )}
+      {tab !== 'quotas' && persistenceError && (
+        <span className={css.scopeNote} data-prism-home-persistence="failed" title={persistenceError || undefined}>
+          {usageStatus.persistence}
+        </span>
+      )}
+      {tab !== 'quotas' && aggregated.partialSessions > 0 && (
+        <span className={css.scopeNote} data-prism-home-usage-partial="true"
+          data-prism-home-partial-sessions={aggregated.partialSessions}>
+          {usageStatus.partial}
+        </span>
+      )}
+      {tab !== 'quotas' && aggregated.unknownTokens > 0 && (
+        <span className={css.scopeNote} data-prism-home-usage-unknown="true"
+          data-prism-home-unknown-tokens={aggregated.unknownTokens}>
+          {usageStatus.unknown}
+        </span>
+      )}
       {tab !== 'quotas' && !hasActiveCwd && <span id={`${tabsId}-scope-note`} className={css.scopeNote} role="status">
         {NO_WORKSPACE[localeCode]}
       </span>}
@@ -387,16 +544,31 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
                 )
               )}
 
-              {tab === 'quotas' && <HomeStudioQuotas snapshot={snapshot} refreshQuotas={refreshQuotas} localeCode={localeCode} />}
+              {tab === 'quotas' && <HomeStudioQuotas
+                snapshot={snapshot}
+                refreshQuotas={refreshQuotas}
+                localeCode={localeCode}
+                refreshing={quotaRefresh.refreshing}
+                failed={quotaRefresh.failed}
+                onRefresh={quotaRefresh.refresh}
+              />}
             </>
           )}
         </div>
       ))}
       {expanded && tab === 'overview' && <div role="region" className={clsx(css.expandedSide, 'ag-cs-hs-side')} data-prism-home-quota-side="" aria-label={t('homeTabQuotas')}>
         <div className={css.heatHeader}><strong>{t('homeTabQuotas')}</strong></div>
-        <HomeStudioQuotas snapshot={snapshot} refreshQuotas={refreshQuotas} localeCode={localeCode} />
+        <HomeStudioQuotas
+          snapshot={snapshot}
+          refreshQuotas={refreshQuotas}
+          localeCode={localeCode}
+          refreshing={quotaRefresh.refreshing}
+          failed={quotaRefresh.failed}
+          onRefresh={quotaRefresh.refresh}
+        />
         <button type="button" className={css.refreshBtn} data-ag-hs-inspect="" aria-controls={`${tabsId}-quotas-panel`} onClick={() => {
           setTab('quotas')
+          quotaRefresh.warm()
           tabRefs.current.quotas?.focus()
         }}>{homeExpand.getExpandStrings(localeCode).inspect}</button>
       </div>}
@@ -412,37 +584,65 @@ function quotaResetEta(ms: number, locale: PrismLocaleCode): string {
 }
 
 /** Shared live quota surface for the compact tab and expanded side column. */
-function HomeStudioQuotas({ snapshot, refreshQuotas, localeCode }: Pick<HomeStudioPanelProps, 'snapshot' | 'refreshQuotas' | 'localeCode'>) {
+function HomeStudioQuotas({
+  snapshot,
+  refreshQuotas,
+  localeCode,
+  refreshing,
+  failed,
+  onRefresh,
+}: Pick<HomeStudioPanelProps, 'snapshot' | 'refreshQuotas' | 'localeCode'> & {
+  refreshing: boolean
+  failed: boolean
+  onRefresh: (force?: boolean) => Promise<void>
+}) {
   const t = (key: PrismI18nKey) => translatePrism(localeCode, key)
-  const [refreshing, setRefreshing] = useState(false)
-  const [failed, setFailed] = useState(false)
-  const request = useRef(0)
-  const refreshingRef = useRef(false)
-  useEffect(() => {
-    request.current += 1
-    refreshingRef.current = false
-    setRefreshing(false); setFailed(false)
-    return () => { request.current += 1 }
-  }, [refreshQuotas])
-  const refresh = async () => {
-    if (!refreshQuotas || refreshingRef.current || snapshot.quotaLoading) return
-    refreshingRef.current = true
-    const seq = ++request.current
-    setRefreshing(true); setFailed(false)
-    try { await refreshQuotas() } catch { if (request.current === seq) setFailed(true) } finally {
-      if (request.current === seq) { refreshingRef.current = false; setRefreshing(false) }
-    }
-  }
+  const [clockTick, setClockTick] = useState(0)
   const now = Date.now()
   const pools = (snapshot.quotaSnapshot?.groups ?? []).map(group => ({ group, tracks: quotaWindows(group, now) }))
     .filter(pool => pool.tracks.length > 0)
+  const hasPools = pools.length > 0
+  useEffect(() => {
+    if (!hasPools) return
+    const current = Date.now()
+    const nextResetAt = pools
+      .flatMap(pool => pool.tracks)
+      .map(([window, bucket]) => quotaForecast(bucket, window, current)?.resetAtMs)
+      .filter((resetAt): resetAt is number => resetAt != null && resetAt > current)
+      .reduce<number | null>((nearest, resetAt) => nearest === null || resetAt < nearest ? resetAt : nearest, null)
+    const delay = nextResetAt === null ? 30_000 : Math.max(1, Math.min(30_000, nextResetAt - current + 1))
+    const timer = window.setTimeout(() => setClockTick(tick => tick + 1), delay)
+    return () => { window.clearTimeout(timer) }
+  }, [clockTick, hasPools, snapshot.quotaSnapshot])
+  const quotaState = quotaFreshnessOf(snapshot)
+  const effectiveState: UsageFreshness = failed && quotaState !== 'stale' && quotaState !== 'offline'
+    ? snapshot.quotaSnapshot !== null ? 'stale' : 'offline'
+    : quotaState
+  const quotaStatus = QUOTA_STATUS_COPY[localeCode]
+  const sanitizedQuotaError = sanitizeHumanErrorText(snapshot.quotaError)
+  const quotaError = failed ? sanitizedQuotaError || quotaStatus.requestFailed : sanitizedQuotaError || null
+  const staleOrOffline = effectiveState === 'stale' || effectiveState === 'offline'
+  const statusLabel = effectiveState === 'stale' ? quotaStatus.stale : effectiveState === 'offline' ? quotaStatus.offline : ''
+  const statusDetail = staleOrOffline ? (quotaError ? `${statusLabel}: ${quotaError}` : statusLabel) : ''
+  const updatedAt = snapshot.quotaSnapshot?.updatedAt ?? 0
   const strings = homeExpand.getExpandStrings(localeCode)
-  return <div aria-busy={refreshing || snapshot.quotaLoading}>
-    {failed && <p role="alert">{t('operationError')}</p>}
-    {refreshQuotas !== undefined && <button type="button" className={css.refreshBtn} data-ag-hs-sync=""
-      disabled={refreshing || snapshot.quotaLoading} onClick={() => { void refresh() }}>
-      {t('homeQuotaRefresh')}
-    </button>}
+  return <div aria-busy={refreshing || snapshot.quotaLoading}
+    data-prism-home-quota-freshness={effectiveState}
+    data-prism-quota-stale={staleOrOffline ? '1' : undefined}
+    data-prism-home-quota-updated-at={updatedAt > 0 ? String(updatedAt) : undefined}>
+    {staleOrOffline && <p className={css.quotaStatus}
+      role={quotaError ? 'alert' : 'status'}
+      data-prism-home-quota-error={quotaError ? 'true' : undefined}
+      title={quotaError ?? undefined}>
+      {statusDetail}
+    </p>}
+    {refreshQuotas !== undefined && <div className={css.quotaToolbar}>
+      <button type="button" className={css.refreshBtn} data-ag-hs-sync=""
+        data-prism-home-quota-retry={staleOrOffline ? '' : undefined}
+        disabled={refreshing || snapshot.quotaLoading} onClick={() => { void onRefresh() }}>
+        {t('homeQuotaRefresh')}
+      </button>
+    </div>}
     {pools.length === 0 ? (
       <div className={css.emptyState} data-prism-home-empty="quotas">
         <span>{snapshot.quotaLoading ? strings.loading : refreshQuotas ? strings.empty : t('homeEmptyQuotas')}</span>

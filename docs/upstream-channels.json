@@ -20,9 +20,9 @@
   },
   "native": {
     "target": "DeepSeek Harness 0.3.0-rc.2",
-    "publishedBase": "v0.0.34",
-    "publishedCommit": "2bf437351698848c3caa5b2b783655f878dbc463",
-    "observation": "Validated v0.0.35 build: 3,633 tests in 243 files; 42 distinct installed functional checks and four installation checks on Harness 0.3.0-rc.2. Settings readiness covered localized loading, a controlled first 503 followed by real Host recovery, malformed-descriptor retry, a held-view failure, a response-only disabled snapshot and real writable=false with 13 write regions inert while navigation, search and export stayed usable. Wallpaper sliders previewed opacity, blur, dim and conversation overlay before one committed write per field."
+    "publishedBase": "v0.0.35",
+    "publishedCommit": "cd44718bbe38f7f2573affcaad23a3eed9e68e7f",
+    "observation": "Validated v0.0.36 build: 4,207 tests in 270 files; 138 distinct installed functional checks and four Add Plugin/cold-start checks on isolated Harness 0.3.0-rc.2. Wallpaper 47; sidebar/browser 18; workbench code 4; settings search 8; custom CSS 10; typography 16; update 5; mascot core animation 4; Host services 26. Full winter/Tavern/Codex and native translation-cache acceptance are outside this evidence."
   },
   "scope": {
     "includes": "Exactly static-spec + registry addon channels, declared files, builder-discovered lazy assets and selected backing services. Requirements are bounded behavior judgments, not channel-complete badges.",
@@ -2060,6 +2060,15 @@
       ],
       "scope": "The v0.0.35 archive was tested on isolated Harness 0.3.0-rc.2 profiles. Seven settings-readiness checks cover localized loading, real Host recovery after a controlled 503, malformed-descriptor retry, a held-view failure, a response-only disabled snapshot and real writable=false with 13 write regions inert while navigation, search and export stayed usable. Six sidebar/browser checks ran on the installed build. Wallpaper acceptance adds one opacity preview plus blur, dim and conversation-overlay pointer and held-key previews, alongside one shared legacy-slot import. Cold start adds 26 local Host service checks.",
       "limit": "The explicitly disabled snapshot is a response-only override, not a stored-profile edit. The first 503, malformed descriptor, held-view failure and delayed retry timers are controlled fixtures; recovered reads and writable=false came from the real isolated Host. Wallpaper media are synthetic. Add Plugin, cold start and functional tests used isolated .artifacts profiles; no everyday profile, external capture, physical overlap or complete upstream parity is claimed."
+    },
+    "native-v0.0.36": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-v0.0.36.json",
+        "docs/upstream-evidence/release-v0.0.36.json"
+      ],
+      "scope": "The v0.0.36 archive matched all 18 installed JavaScript files and passed 138 scoped functional checks plus four Add Plugin/cold-start installation checks over 30 files. Includes 47 wallpaper, 18 sidebar/browser, 4 workbench code, 8 settings search, 10 custom CSS, 16 typography, 5 update, 4 mascot core animation and 26 Host checks.",
+      "limit": "Mascot acceptance covers four core motion checks; full winter, Tavern fallback, Codex and roster acceptance were not included. Native translation-cache runner did not complete due settings navigation; Host transport behavior passed automated tests. Profiles were isolated and session prompts blocked. Complete upstream parity is not claimed."
     }
   },
   "channels": [
@@ -2337,7 +2346,8 @@
             "src/theme/client/ui/PrismSettingsSection.tsx",
             "src/theme/host/thought-upstream/sse-delta-scanner.mjs",
             "src/theme/client/runtime/dom-observation.ts",
-            "tests/settings-concurrency.client.spec.tsx"
+            "tests/settings-concurrency.client.spec.tsx",
+            "src/theme/host/thought-transport-limits.ts"
           ],
           "evidence": [
             "thought-specs",
@@ -2353,9 +2363,10 @@
             "llm-profiles-service-runtime-review",
             "llm-profiles-ops-runtime-review",
             "native-post-v0025-bindings",
-            "native-v0.0.26"
+            "native-v0.0.26",
+            "native-v0.0.36"
           ],
-          "limitation": "Cold reasoning, tool summaries and titles wait for the scoped scrollport and its 800px buffer. Cached content remains immediately available. Installed acceptance uses the native disclosure and browser fixtures cover summary and title deferral. Provider quality has separate verification."
+          "limitation": "Cold reasoning, tool summaries and titles wait for the scoped scrollport and its 800px buffer. Cached content remains immediately available. Installed native translation-cache acceptance is pending for the current Harness settings-dialog transition; Host transport timeout, abort, bounded SSE cleanup and hidden-thought removal are covered by the pinned automated suite."
         },
         {
           "id": "microtask-cache-backfill",
@@ -2636,7 +2647,8 @@
             "conv-aura-runtime-review",
             "native-v0.0.29",
             "native-v0.0.34",
-            "native-v0.0.35"
+            "native-v0.0.35",
+            "native-v0.0.36"
           ],
           "limitation": "Installed acceptance covers procedural and local media, artwork sampling, painted Mica, original WebGL blur, video ambient sampling, home plaque, supported optics and capture pause. The three local depth branches clip to the native plaque, outside the composer. Bundled Daylight Blinds uploads the original AVIF and depth PNG, with a procedural fallback. The still-image comparison curtain has native pixel, keyboard and resize evidence. The beta.10 stage follows pointer motion and releases its transform for preview and reduced motion. The hold-to-peek shortcut yields to the native editor. Gallery hover reveal and focus dimming are inert exports in the pinned living-stage source. The per-artwork preset stores explicit fit and dimming. Fresh artwork uses the upstream exposure and blur defaults. The actual individual and full resets preserve the selected artwork and other presets. Conversation opacity remains global. The pinned client reads the dark slot across both theme polarities. The beta.10 preset schema also stores scale/sat/focalX/focalY, but source review finds no runtime renderer consumer for those active-slot values: live parallax sets stage scale, director mood sets glass saturation, and image DNA/layout sets focal output. They have no separate visible effect in the pinned runtime and are not counted as missing active behavior. Static, ambient and reactive activity use native persistence. The upstream fullscreen completion ripple is disabled in the pinned living stage. The pinned WGC capture, Media Foundation H.264, authenticated loopback and original Worker canvas are validated on an owned synthetic window. The warmed isolated Wallpaper Engine preview also paints real frames via automatic PrintWindow fallback. The optional Windows bridge supplies the authenticated loopback H.264 stream. The installed native gallery starts a real Wallpaper Engine scene, paints the upstream Worker and native composer Mica, responds to reduced-motion changes and releases capture on disable. BottomAura also crosses Ch1. The director resamples dark startup video frames up to three times on the same decoder. Native telemetry reads the current rendered APCA and the active recipe customization flag. The brandResonance setting is independent from adaptiveTint; the native adapter projects all five beta.10 brand tokens reversibly and tests the actual CSS plus separate reset/reload. Fixed-beta.10 mascotResonance has no active render consumer: the source only writes data-ag-prism-wp-rim, with no CSS or runtime read, so the stored default is retained without presenting a nonfunctional visual toggle. Native acceptance now verifies persisted mascotResonance and the upstream rim attribute across reload; fixed beta.10 has no active CSS or renderer consumer, so it is recorded as a dormant setting rather than a visible effect. The installed native selector applies the three exact OPTICAL_PRESETS runtime tuples atomically and retains them across reload. These are distinct from recipe-store PRESET_PROFILES; manual visual edits clear the active selection. Zonal reading-scrim alpha remains solver-derived. The native selector also persists the upstream zonalReadingMask/zonalSidebarTrans preset metadata. Pinned beta.10 has no vars-applier consumer for these values; the reading veil remains solver-derived and no separate visual control is claimed. The built-in atmosphere paints with the retained beta.10 renderer and releases its layer in performance mode and on local media selection. An installed H.264 Worker run recovers from a black first frame and switches the palette on the same canvas with the canonical Workshop recipe key. All 29 declared paths now have retained-asset or source-segment behavior reviews with native owner and difference records. Final v0.0.16 installed checks validate the native renderer, activity, static vibe, grain and teardown paths. Optional capture producers and foreign shell ownership retain explicit boundaries; completeParity remains false."
         },

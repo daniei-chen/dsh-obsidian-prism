@@ -39,6 +39,18 @@ describe('cache hit-rate formatting', () => {
     expect(deriveSessionTelemetry({ nodes: [], running: false, tokenUsage })).toMatchObject({ totalTokens: 110, cacheHitRate: null })
   })
 
+  it('keeps malformed or overflowing token usage out of totals while retaining a still-valid cache rate', () => {
+    expect(deriveSessionTelemetry({ nodes: [], running: false, tokenUsage: {
+      uncachedInputTokens: 60, cacheReadTokens: 40, cacheWriteTokens: 0, outputTokens: Number.NaN,
+    } })).toMatchObject({ totalTokens: null, cacheHitRate: 0.4 })
+    expect(deriveSessionTelemetry({ nodes: [], running: false, tokenUsage: {
+      uncachedInputTokens: Number.MAX_SAFE_INTEGER, cacheReadTokens: 1, cacheWriteTokens: 0, outputTokens: 0,
+    } })).toMatchObject({ totalTokens: null, cacheHitRate: null })
+    expect(deriveSessionTelemetry({ nodes: [], running: false, tokenUsage: {
+      uncachedInputTokens: '60' as never, cacheReadTokens: '40' as never, cacheWriteTokens: 0, outputTokens: 10,
+    } })).toMatchObject({ totalTokens: null, cacheHitRate: null })
+  })
+
   it('keeps pending task totals unknown instead of showing partial totals as complete zeroes', () => {
     const split = deriveUsageSubagentSplit([
       { sessionId: 'parent', updatedAt: 1, cwd: '', subagent: false, parentSessionId: '', calls: 0,

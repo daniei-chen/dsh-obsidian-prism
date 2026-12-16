@@ -59,10 +59,17 @@ async function settings(tab = 'workspace') {
   if (!await dialog.isVisible()) {
     const account = page.getByRole('button', { name: '账号菜单', exact: true })
     if (!await account.isVisible()) await page.locator('[data-sidebar-opener]').click()
-    await account.click(); await page.getByRole('menuitem', { name: '设置', exact: true }).click()
+    await account.press('Enter'); await page.getByRole('menuitem', { name: '设置', exact: true }).press('Enter')
   }
-  await dialog.getByRole('button', { name: 'Prism 主题', exact: true }).click()
-  await dialog.locator(`[data-prism-tab="${tab}"]`).click()
+  const section = dialog.locator('[data-prism-settings-section]')
+  if (!await section.isVisible()) {
+    const prism = dialog.getByRole('button', { name: 'Prism 主题', exact: true })
+    await prism.waitFor({ state: 'visible' })
+    await prism.press('Enter')
+  }
+  await section.waitFor({ state: 'visible' })
+  const tabButton = section.locator('[data-prism-tab="' + tab + '"]')
+  if (await tabButton.getAttribute('aria-selected') !== 'true') await tabButton.press('Enter')
   return dialog
 }
 async function saved(operate) {
@@ -72,18 +79,25 @@ async function saved(operate) {
   ])
   assert.equal(receipt.status(), 200)
 }
-async function close() { await dialog.getByRole('button', { name: '关闭', exact: true }).first().click() }
+async function close() {
+  if (await dialog.isVisible()) await dialog.getByRole('button', { name: '关闭', exact: true }).first().click()
+}
 async function exportSettings() {
-  await settings('config'); await dialog.locator('[data-prism-export]').click()
+  await settings('config')
+  await dialog.locator('[data-prism-export]').waitFor({ state: 'visible' })
+  await dialog.locator('[data-prism-export]').press('Enter')
   const value = JSON.parse(await dialog.locator('textarea').inputValue())
   delete value.thought
   return value
 }
 async function importSettings(value) {
   await settings('config'); await dialog.locator('textarea').fill(JSON.stringify(value))
-  await saved(() => dialog.locator('[data-prism-import]').click())
-  await page.waitForFunction(() => Boolean(document.querySelector('[data-prism-config-status]')?.textContent?.trim()))
-  const status = await dialog.locator('[data-prism-config-status]').innerText()
+  await saved(() => dialog.locator('[data-prism-import]').press('Enter'))
+  const statusHandle = await page.waitForFunction(() => {
+    const value = document.querySelector('[data-prism-config-status]')?.textContent?.trim()
+    return value || false
+  })
+  const status = await statusHandle.jsonValue()
   assert.match(status, /配置已安全校验并导入|safely validated and imported/i, `Configuration import reported: ${status}`)
 }
 async function openStage() {
@@ -153,6 +167,10 @@ try {
   await page.clock.setFixedTime(new Date('2026-12-09T12:00:00-05:00'))
   page.on('pageerror', error => errors.push(sanitize(error.message)))
   await page.goto(url, { waitUntil: 'domcontentloaded' }); await page.locator('[data-sidebar-root]').waitFor()
+  // The shared synthetic profile may reopen Home Studio from a prior test. Close
+  // that floating panel so its backdrop cannot intercept the native settings dialog.
+  const homeClose = page.locator('[data-prism-home-close]')
+  if (await homeClose.isVisible()) await homeClose.click()
   original = await exportSettings()
   originalBond = await page.evaluate(key => localStorage.getItem(key), bondKey)
   await close()
@@ -308,6 +326,9 @@ try {
   evidence.coverage.hop = { heldMs: 1300, pausedHop, heldHop, resumedAt20: true, phases: evidence.newSessionNavigation.phases }
   checks.push('a real new-session hop holds its CSS animation and dive timer while 80% covered, then resumes at 20% on the same actors without skipping either phase')
   checks.push('real new-session navigation unmounts the old editor, plays painted dive-out and pop-in on the same stage/actors/canvases, and releases the temporary viewport overlay')
+  if (process.env.PRISM_MASCOT_CORE_ONLY === '1') {
+    evidence.validationScope = 'Core animation acceptance only. Seasonal pixels, tavern fallback, Codex and roster editing were not run in this pass.'
+  } else {
 
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.waitForFunction(() => document.documentElement.getAttribute('data-ag-cs-motion') === 'off')
@@ -588,6 +609,7 @@ try {
   await close()
   checks.push('A blocked Tavern chunk exposes the five live fallback controls. A persisted custom roster survives retry into the real canvas and updates the lineup after close.')
   assert.deepEqual(errors, [])
+  }
 } catch (error) {
   errors.push(sanitize(error.message))
   if (page && !page.isClosed()) evidence.hopFailure = await page.evaluate(() => ({

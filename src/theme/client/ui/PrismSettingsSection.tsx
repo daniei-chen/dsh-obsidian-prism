@@ -21,11 +21,18 @@ import {
   resolveCodeFontStack,
 } from '../../shared/fonts.ts'
 import { translatePrism, type PrismI18nKey, type PrismLocaleCode } from '../../shared/i18n.ts'
+import {
+  hasInvalidThoughtProxyControlChars,
+  isKeylessAllowedEndpoint,
+  validateThoughtEndpointUrl,
+  validateThoughtProxyUrl,
+} from '../../shared/thought-endpoint-policy.ts'
 import { useCustomFontEditor, type PreviewFont } from './useCustomFontEditor.ts'
 import { FONT_SETTINGS_COPY } from '../../shared/font-settings-copy.ts'
 import { appearanceKeywords, searchableInScheme } from './appearance-search.ts'
 import { modifiedValues } from './modified-settings.ts'
 import { FontSaveControl } from './FontSaveControl.tsx'
+import { sanitizeHumanErrorText } from '../../shared/human-error.ts'
 import { motionOverrideHints } from './motion-override-hints.ts'
 import { APPEARANCE_WALLPAPER_COPY } from './appearance-wallpaper-copy.ts'
 import { EXTENSION_COPY } from '../../shared/settings-extension-copy.ts'
@@ -80,6 +87,7 @@ import { NativeTypographySettings, type NativeTypographyActions, type NativeTypo
 import type { NativeAppearance } from '../../shared/native-appearance.ts'
 import { PrismReleaseCard, type PrismReleaseActions } from './PrismPluginTab.tsx'
 import { callPrismApi } from '../runtime/prism-api.ts'
+import { probeThoughtConversation, type ThoughtConversationProbeState } from '../runtime/thought-conversation-probe.ts'
 import type { LocalFontQueryResult } from '../runtime/font-customizer.ts'
 import type { RunPrismSettingsOperation, PrismSettingsRevisionCallbacks } from '../runtime/settings-mutation-lane.ts'
 import type { PrismServiceArea } from '../runtime/settings-window-sync.ts'
@@ -185,6 +193,11 @@ type ProfileDestination = { kind: 'select'; id: string } | { kind: 'copy' | 'new
 
 // The upstream Dock removes invisible paste artifacts at field boundaries.
 const profileText = (value: string): string => value.replace(/[\u200B-\u200D\uFEFF]/g, '').trim()
+
+function safeStatusError(value: unknown, fallback: string): string {
+  const raw = value instanceof Error ? value.message : typeof value === 'string' ? value : ''
+  return sanitizeHumanErrorText(raw) || fallback
+}
 
 interface ThoughtProfileSummary {
   id: string
@@ -389,8 +402,25 @@ const UPSTREAM_MIT_CREDITS = [
   'wp3171216237/dsh-TUI (MIT)',
 ] as const
 
-const KEYLESS_LOCAL_RE = /^https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:\/|$)/i
-const PROXY_SYNTAX_RE = /^(?:https?|socks5h?):\/\/[^\s/$.?#].[^\s]*$/i
+function validateThoughtProxyDraft(rawProxy: string, savedMaskedProxy: string): { ok: true } | { ok: false; error: string } {
+  if (hasInvalidThoughtProxyControlChars(rawProxy)) return { ok: false, error: 'Invalid proxy URL' }
+  const trimmed = rawProxy.trim()
+  if (trimmed === '' || (savedMaskedProxy !== '' && trimmed === savedMaskedProxy)) return { ok: true }
+  if (/^[a-z][a-z0-9+.-]*:\/\/\*\*\*@/i.test(trimmed)) return { ok: false, error: 'Invalid proxy credentials' }
+  const checked = validateThoughtProxyUrl(rawProxy)
+  return checked.ok ? { ok: true } : { ok: false, error: checked.error }
+}
+const THOUGHT_NO_BODY_COPY: Record<PrismLocaleCode, string> = {
+  'zh-CN': '当前会话或所选模型未向界面输出可展开的思考正文（仅显示状态/耗时），因此没有可翻译的思考正文；工具步骤摘要与会话标题翻译仍正常工作。',
+  'zh-TW': '目前工作階段或所選模型未向介面輸出可展開的思考正文（僅顯示狀態及耗時），因此沒有可翻譯的思考正文；工具步驟摘要與工作階段標題翻譯仍正常運作。',
+  en: 'This conversation or selected model does not output expandable thought body text (only status/duration is shown), so there is no thought body to translate; tool step summary and conversation title translation still work normally.',
+  ja: '現在の会話または選択中のモデルは展開可能な思考本文を画面に出力していません（状態と所要時間のみ表示）。翻訳対象の思考本文はありませんが、ツール手順の要約と会話タイトルの翻訳は引き続き動作します。',
+  ko: '현재 대화 또는 선택한 모델이 화면에 펼칠 수 있는 사고 본문을 출력하지 않습니다(상태 및 소요 시간만 표시). 번역할 사고 본문은 없지만 도구 단계 요약과 대화 제목 번역은 계속 정상적으로 작동합니다.',
+  es: 'Esta conversación o el modelo seleccionado no muestra texto desplegable de pensamiento en la interfaz (solo estado y duración), por lo que no hay texto de pensamiento para traducir; la traducción de resúmenes de herramientas y títulos sigue funcionando normalmente.',
+  fr: 'Cette conversation ou le modèle sélectionné n’affiche pas de texte de réflexion dépliable dans l’interface (seuls l’état et la durée apparaissent) ; il n’y a donc aucun texte de réflexion à traduire. La traduction des résumés d’outils et des titres continue de fonctionner normalement.',
+  de: 'Diese Unterhaltung oder das gewählte Modell gibt keinen aufklappbaren Denktext in der Oberfläche aus (nur Status/Dauer sichtbar), sodass kein Denktext zum Übersetzen vorliegt; die Übersetzung von Tool-Schritt-Zusammenfassungen und Gesprächstiteln funktioniert weiterhin normal.',
+  tr: 'Bu sohbet veya seçili model arayüze genişletilebilir düşünce metni çıktısı vermediğinden (yalnızca durum/süre görünür) çevrilecek düşünce metni yoktur; araç adımı özetleri ve sohbet başlığı çevirisi normal şekilde çalışmaya devam eder.',
+}
 
 /**
  * Render the 7-tab Prism Studio Control Center settings section.
@@ -503,6 +533,7 @@ export function PrismSettingsSection({
   const nativeFontDrafts = useRef<NativeTypographyDrafts>({})
   const fontQueryRequest = useRef<symbol | null>(null)
   const fontResetPending = useRef<Record<FontRole, symbol | null>>({ chat: null, code: null })
+  const fontResetPreview = useRef<Record<FontRole, (() => void) | undefined>>({ chat: undefined, code: undefined })
   const [thoughtProfiles, setThoughtProfiles] = useState<ThoughtProfileSummary[]>([])
   const [thoughtActiveProfileId, setThoughtActiveProfileId] = useState('')
   const [profileBindings, setProfileBindings] = useState<ProfileBindings>()
@@ -595,14 +626,50 @@ export function PrismSettingsSection({
   const [thoughtToolSummaries, setThoughtToolSummaries] = useState(false)
   const [thoughtTitles, setThoughtTitles] = useState(false)
   const [thoughtWbStatus, setThoughtWbStatus] = useState<string | { error: string; conflict?: boolean } | null>(null)
+  const [pendingThoughtTest, setPendingThoughtTest] = useState<Record<string, unknown> | null>(null)
   const [thoughtUndoToken, setThoughtUndoToken] = useState('')
   const [thoughtDiag, setThoughtDiag] = useState<ThoughtDiagnosticView | null>(null)
   const [diagnosing, setDiagnosing] = useState(false)
+  const [thoughtConversationProbe, setThoughtConversationProbe] = useState<ThoughtConversationProbeState>({
+    hasActiveConversation: false, hasActivity: false, hasThoughtBody: false, noThoughtBody: false,
+  })
   useEffect(() => {
     setThoughtDiag(null)
     setDiagnosing(false)
     return () => { thoughtQuery.current?.abort(); thoughtQuery.current = null }
   }, [settings.thoughtTranslate, thoughtActiveProfileId, thoughtProxyMode, thoughtProxyUrl, tab, serviceRevision])
+  useEffect(() => {
+    if (tab !== 'thought' && tab !== 'all') return
+    const refresh = (): void => {
+      if (typeof document === 'undefined') return
+      const next = probeThoughtConversation(document)
+      setThoughtConversationProbe(previous => (
+        previous.hasActiveConversation === next.hasActiveConversation
+        && previous.hasActivity === next.hasActivity
+        && previous.hasThoughtBody === next.hasThoughtBody
+        && previous.noThoughtBody === next.noThoughtBody
+          ? previous
+          : next
+      ))
+    }
+    refresh()
+    if (typeof MutationObserver === 'undefined' || typeof document === 'undefined') return
+    const root = document.documentElement
+    if (root === null) return
+    const observer = new MutationObserver(refresh)
+    observer.observe(root, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: [
+        'hidden', 'inert', 'aria-hidden', 'data-content-phase', 'data-conversation-content',
+        'data-assistant-markdown', 'data-chat-group-part', 'data-chat-flow-kind',
+        'data-turn-process', 'data-step-process-body', 'data-variant', 'data-testid',
+        'data-reasoning-content',
+      ],
+    })
+    return () => observer.disconnect()
+  }, [tab])
   const [suggesterEnabled, setSuggesterEnabled] = useState(false)
   const [suggesterProfiles, setSuggesterProfiles] = useState<ThoughtProfileSummary[]>([])
   const [suggesterActiveProfileId, setSuggesterActiveProfileId] = useState('')
@@ -639,6 +706,7 @@ export function PrismSettingsSection({
   const [wallpaperDim, setWallpaperDim] = useState(0.45)
   const [wallpaperConvOverlay, setWallpaperConvOverlay] = useState<number | null>(null)
   const [wallpaperFit, setWallpaperFit] = useState<'cover' | 'contain'>('cover')
+  const [wallpaperGesture, setWallpaperGesture] = useState<WallpaperVisualField | null>(null)
   const [wallpaperPauseOnBlur, setWallpaperPauseOnBlur] = useState(true)
   const [wallpaperOptics, setWallpaperOptics] = useState<WallpaperOptics>({ ...WALLPAPER_OPTICS_DEFAULTS })
   const [wallpaperLibrary, setWallpaperLibrary] = useState<WallpaperGalleryLibrary>({ recent: [], favorites: [] })
@@ -1390,7 +1458,7 @@ export function PrismSettingsSection({
       if (rollback && options.rollbackSelection && canUpdateDraft(ticket, 'thought') && operations.current.confirmedThought !== undefined) {
         applyThoughtRpcState(operations.current.confirmedThought)
       }
-      if (isCurrent(ticket, 'thought')) setThoughtWbStatus({ error, conflict })
+      if (isCurrent(ticket, 'thought')) setThoughtWbStatus({ error: safeStatusError(error, t('operationError')), conflict })
       if (canUpdateDraft(ticket, 'thought') && options.profile && error === 'API key is required for non-local endpoints') {
         setInvalidKey(true)
         profileKeyInput.current?.focus()
@@ -1483,8 +1551,21 @@ export function PrismSettingsSection({
   }
 
   const saveProfile = (saved?: (state: ThoughtRpcState) => void): Promise<void> | undefined => {
-    if (!profileText(thoughtBaseUrl) && profileChanged) {
+    const rawBaseUrl = profileText(thoughtBaseUrl)
+    if (rawBaseUrl === '' && profileChanged) {
       setThoughtWbStatus({ error: t('thoughtUrlRequired') })
+      return
+    }
+    if (rawBaseUrl !== '') {
+      const endpoint = validateThoughtEndpointUrl(rawBaseUrl)
+      if (!endpoint.ok) {
+        setThoughtWbStatus({ error: endpoint.error })
+        return
+      }
+    }
+    const proxy = validateThoughtProxyDraft(thoughtProxyUrl, thoughtSavedMaskedProxy)
+    if (!proxy.ok) {
+      setThoughtWbStatus({ error: proxy.error })
       return
     }
     const params: Record<string, unknown> = {
@@ -1493,10 +1574,10 @@ export function PrismSettingsSection({
     if (thoughtSavedMaskedProxy === '' || thoughtProxyUrl.trim() !== thoughtSavedMaskedProxy) {
       params.proxyUrl = thoughtProxyUrl
     }
-    if (profileText(thoughtBaseUrl) !== '') {
+    if (rawBaseUrl !== '') {
       const upsert: Record<string, unknown> = {
         name: profileText(thoughtProfileName) || 'Profile',
-        baseUrl: profileText(thoughtBaseUrl),
+        baseUrl: rawBaseUrl,
         model: profileText(thoughtModel),
         protocol: thoughtProtocol,
       }
@@ -1505,6 +1586,56 @@ export function PrismSettingsSection({
       params.upsertProfile = upsert
     }
     return mutateThought(params, { replaceDraft: true, success: 'Saved', failure: 'Save failed', profile: operations.current.profile, saved })
+  }
+
+  const testThoughtConnection = (): void => {
+    const rawBaseUrl = profileText(thoughtBaseUrl)
+    if (rawBaseUrl === '') {
+      setThoughtWbStatus({ error: t('thoughtUrlRequired') })
+      return
+    }
+    const endpoint = validateThoughtEndpointUrl(rawBaseUrl)
+    if (!endpoint.ok) {
+      setThoughtWbStatus({ error: endpoint.error })
+      return
+    }
+    const proxy = validateThoughtProxyDraft(thoughtProxyUrl, thoughtSavedMaskedProxy)
+    if (!proxy.ok) {
+      setThoughtWbStatus({ error: proxy.error })
+      return
+    }
+    const pending = saveProfile((savedState) => {
+      const profiles = Array.isArray(savedState.profiles) ? savedState.profiles : []
+      const activeId = typeof savedState.activeProfileId === 'string' ? savedState.activeProfileId : ''
+      const active = profiles.find(profile => profile.id === activeId) ?? profiles[0]
+      const testProfileId = active?.id ?? ''
+      const testBaseUrl = typeof active?.baseUrl === 'string' ? active.baseUrl : ''
+      if (testProfileId === '' || testBaseUrl === '') {
+        setThoughtWbStatus({ error: t('operationError') })
+        return
+      }
+      const testProtocol = active?.protocol ?? 'openai-compat'
+      const testModel = typeof active?.model === 'string' ? active.model : ''
+      const savedProxyMode = savedState.proxyMode === 'auto' || savedState.proxyMode === 'custom' || savedState.proxyMode === 'direct'
+        ? savedState.proxyMode
+        : undefined
+      const proxyParams: Record<string, unknown> = savedProxyMode !== undefined && typeof savedState.proxyUrl === 'string'
+        ? {
+            proxyMode: savedProxyMode,
+            customProxyUrl: savedProxyMode === 'custom' ? savedState.proxyUrl : '',
+          }
+        : {}
+      setPendingThoughtTest({
+        profileId: testProfileId,
+        baseUrl: testBaseUrl,
+        apiKey: '',
+        model: testModel,
+        protocol: testProtocol,
+        ...proxyParams,
+        targetLang: locale,
+      })
+    })
+    if (pending === undefined) return
   }
 
   const goToProfile = (destination: ProfileDestination, state = operations.current.confirmedThought) => {
@@ -1566,7 +1697,9 @@ export function PrismSettingsSection({
     void callPrismApi<ThoughtRpcState>('/prism-api/thought/rpc', { method: 'POST', body, signal: request.signal }).then((res) => {
       if (!request.signal.aborted && canUpdateDraft(ticket, 'thought')) report(res)
     }).catch((err: unknown) => {
-      if (!request.signal.aborted && canUpdateDraft(ticket, 'thought')) setThoughtWbStatus(body.action !== 'diagnose' && err instanceof Error ? err.message : fallback)
+      if (!request.signal.aborted && canUpdateDraft(ticket, 'thought')) {
+        setThoughtWbStatus(body.action !== 'diagnose' ? safeStatusError(err, fallback) : fallback)
+      }
     }).finally(() => {
       if (thoughtQuery.current === request) {
         thoughtQuery.current = null
@@ -1574,6 +1707,22 @@ export function PrismSettingsSection({
       }
     })
   }
+
+  useEffect(() => {
+    if (pendingThoughtTest === null) return
+    const params = pendingThoughtTest
+    setPendingThoughtTest(null)
+    queryThought({
+      action: 'test-connection',
+      params,
+    }, (res) => {
+      if (res.ok === false) {
+        setThoughtWbStatus(safeStatusError(res.error, 'Test failed'))
+        return
+      }
+      setThoughtWbStatus(res.translatedText ?? 'OK')
+    }, 'Test failed')
+  }, [pendingThoughtTest])
 
   const applySuggesterRpcState = (res: SuggesterRpcState, snapshot?: BetaSnapshot): void => {
     if (typeof res.cacheSize === 'number' && Number.isSafeInteger(res.cacheSize) && res.cacheSize >= 0) {
@@ -1670,7 +1819,7 @@ export function PrismSettingsSection({
 
   const reportBetaFailure = (ticket: SettingsTicket, error: unknown): void => {
     if (isCurrent(ticket, 'beta')) {
-      setBetaWbStatus({ error: error instanceof Error ? error.message : t('operationError') })
+      setBetaWbStatus({ error: safeStatusError(error, t('operationError')) })
     }
   }
 
@@ -1915,6 +2064,7 @@ export function PrismSettingsSection({
   const wallpaperSlider = (key: WallpaperVisualField, title: string, value: number, set: (value: number) => void, automatic?: string) => (
     <WallpaperVisualSlider className={css.wbStatus} field={key} title={title} value={value} automatic={automatic} locked={settingsLocked}
       capture={() => operations.current.revisions.capture('wallpaper')} preview={next => previewWallpaperVisual?.(key, next)}
+      onGestureChange={active => setWallpaperGesture(current => active ? key : current === key ? null : current)}
       commit={(next, revision) => {
         if (settingsLocked) return Promise.resolve()
         editBetaField('wallpaper', key)
@@ -2029,10 +2179,19 @@ export function PrismSettingsSection({
 
   const clearCustomFont = (field: 'chatFontCustom' | 'codeFontCustom'): void => {
     const role = field === 'chatFontCustom' ? 'chat' : 'code'
+    if (settingsLocked || fontResetPending.current[role] !== null) return
     const request = Symbol()
     fontResetPending.current[role] = request
     const editor = role === 'chat' ? chatEditor : codeEditor
     editor.reset()
+    fontResetPreview.current[role]?.()
+    let resetPreview: (() => void) | undefined
+    try {
+      resetPreview = previewFont?.(field, '')
+    } catch {
+      resetPreview = undefined
+    }
+    fontResetPreview.current[role] = resetPreview
     if (fontQueryPending === role) {
       fontQueryRequest.current = null
       setFontQueryPending(null)
@@ -2051,7 +2210,12 @@ export function PrismSettingsSection({
         }
         throw error
       } finally {
-        if (fontResetPending.current[role] === request) fontResetPending.current[role] = null
+        if (fontResetPending.current[role] === request) {
+          fontResetPending.current[role] = null
+          const releasePreview = fontResetPreview.current[role]
+          fontResetPreview.current[role] = undefined
+          releasePreview?.()
+        }
       }
     })
   }
@@ -2088,11 +2252,12 @@ export function PrismSettingsSection({
     </span>
   }
 
-  const buildThoughtExportBlock = (): ExportedThoughtConfig | undefined => {
-    if (thoughtProfiles.length === 0) return undefined
+  const buildThoughtExportBlock = (): ExportedThoughtConfig => {
     const activeIndex = thoughtProfiles.findIndex(p => p.id === thoughtActiveProfileId)
-    const active = thoughtProfiles[activeIndex]
+    const active = activeIndex >= 0 ? thoughtProfiles[activeIndex] : undefined
     return {
+      stylePreset: thoughtStylePreset,
+      customPrompt: thoughtCustomPrompt,
       profiles: thoughtProfiles.map(p => ({
         name: p.name,
         baseUrl: p.baseUrl,
@@ -2107,7 +2272,7 @@ export function PrismSettingsSection({
     beginOperation(['config'])
     try {
       const thoughtExport = buildThoughtExportBlock()
-      const json = thoughtExport !== undefined ? exportConfig(thoughtExport) : exportConfig()
+      const json = exportConfig(thoughtExport)
       setJsonBuffer(json)
       setStatusNote(t('exportSuccess'))
     } catch {
@@ -2122,7 +2287,7 @@ export function PrismSettingsSection({
       const thoughtExport = buildThoughtExportBlock()
       const json = jsonBuffer.trim() !== ''
         ? jsonBuffer
-        : (thoughtExport !== undefined ? exportConfig(thoughtExport) : exportConfig())
+        : exportConfig(thoughtExport)
       if (jsonBuffer.trim() === '') setJsonBuffer(json)
       const blob = new Blob([json], { type: 'application/json' })
       url = URL.createObjectURL(blob)
@@ -2242,7 +2407,7 @@ export function PrismSettingsSection({
       setConfigSnapshotPreview({ id: result.id ?? configSnapshotId, createdAt: result.createdAt ?? '', reason: result.reason ?? '', bytes: result.bytes ?? 0, settings: result.settings })
       setConfigSnapshotStatus('')
     } catch (error) {
-      setConfigSnapshotStatus(error instanceof Error ? error.message : t('operationError'))
+      setConfigSnapshotStatus(safeStatusError(error, t('operationError')))
     } finally { setConfigSnapshotBusy(false) }
   }
 
@@ -2257,7 +2422,7 @@ export function PrismSettingsSection({
       if (result.ok !== true) throw new Error(result.error ?? 'Snapshot comparison failed')
       setConfigSnapshotDiff(result)
     } catch (error) {
-      setConfigSnapshotStatus(error instanceof Error ? error.message : t('operationError'))
+      setConfigSnapshotStatus(safeStatusError(error, t('operationError')))
     } finally { setConfigSnapshotBusy(false) }
   }
 
@@ -2270,7 +2435,7 @@ export function PrismSettingsSection({
       applyImportedText(JSON.stringify({ settings: configSnapshotPreview.settings }))
       setConfigSnapshotStatus(locale.startsWith('zh') ? '已提交恢复，正在应用配置。' : 'Restore submitted; applying settings.')
     }).catch(error => {
-      setConfigSnapshotStatus(error instanceof Error ? error.message : t('operationError'))
+      setConfigSnapshotStatus(safeStatusError(error, t('operationError')))
     }).finally(() => setConfigSnapshotBusy(false))
   }
 
@@ -2339,13 +2504,16 @@ export function PrismSettingsSection({
     if (thoughtSavedMaskedProxy !== '' && trimmed === thoughtSavedMaskedProxy) {
       return { key: 'thoughtProxySavedAuthHint', warn: false }
     }
-    if (PROXY_SYNTAX_RE.test(trimmed)) {
-      return { key: 'thoughtProxyValidHint', warn: false }
-    }
-    return { key: 'thoughtProxyInvalidHint', warn: true }
+    return validateThoughtProxyDraft(thoughtProxyUrl, thoughtSavedMaskedProxy).ok
+      ? { key: 'thoughtProxyValidHint', warn: false }
+      : { key: 'thoughtProxyInvalidHint', warn: true }
   }, [thoughtProxyUrl, thoughtSavedMaskedProxy])
 
-  const showKeylessBadge = !thoughtHasApiKey && KEYLESS_LOCAL_RE.test(thoughtBaseUrl.trim())
+  const thoughtHasKeyDraft = profileText(thoughtApiKey) !== ''
+  const keylessThoughtEndpoint = isKeylessAllowedEndpoint(thoughtBaseUrl)
+  const showKeylessBadge = !thoughtHasApiKey && !thoughtHasKeyDraft && keylessThoughtEndpoint
+  const showKeyRequiredHint = !thoughtHasApiKey && !thoughtHasKeyDraft
+    && profileText(thoughtBaseUrl) !== '' && !keylessThoughtEndpoint
 
   useLayoutEffect(() => {
     const content = settingsContentRef.current
@@ -2365,6 +2533,9 @@ export function PrismSettingsSection({
   useEffect(() => {
     if (settingsLocked && mascotTheaterOpen) setMascotTheaterOpen(false)
   }, [settingsLocked, mascotTheaterOpen])
+  useEffect(() => {
+    if (tab !== 'beta' || settingsLocked) setWallpaperGesture(null)
+  }, [tab, settingsLocked])
 
   if (settingsStatus !== 'ready' && !settingsHasConfirmedValue) {
     return <div ref={sectionRef} className={css.section} data-ag-prism-root="settings" data-prism-settings-section=""
@@ -2378,6 +2549,7 @@ export function PrismSettingsSection({
     <div ref={sectionRef} className={css.section} data-ag-prism-root="settings" data-prism-settings-section=""
       aria-busy={settingsStatus === 'loading' || undefined}
       data-prism-settings-locked={settingsLocked ? '' : undefined}
+      data-prism-wallpaper-gesture={wallpaperGesture ?? undefined}
       onKeyDown={event => {
         if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.nativeEvent.isComposing || event.keyCode === 229) return
         const target = event.target as HTMLElement
@@ -3220,6 +3392,8 @@ export function PrismSettingsSection({
                       className={css.textInput}
                       data-prism-setting="chatFontCustom" data-prism-setting-value={chatEditor.draft}
                       {...chatEditor.input}
+                      autoComplete="off"
+                      spellCheck={false}
                       placeholder={extension.chatExample}
                       aria-label={`${t('chatFontTitle')} ${t('chatFontCustom')}`}
                     />
@@ -3291,6 +3465,8 @@ export function PrismSettingsSection({
                       className={css.textInput}
                       data-prism-setting="codeFontCustom" data-prism-setting-value={codeEditor.draft}
                       {...codeEditor.input}
+                      autoComplete="off"
+                      spellCheck={false}
                       placeholder={extension.codeExample}
                       aria-label={`${t('codeFontTitle')} ${t('codeFontCustom')}`}
                     />
@@ -4101,6 +4277,11 @@ export function PrismSettingsSection({
                   onChange={(e) => { setThoughtModel(e.target.value) }}
                 />
               </div>
+              {showKeyRequiredHint && (
+                <span className={css.rowHint} data-prism-thought-key-required="">
+                  {t('thoughtNewKeyRequired')}
+                </span>
+              )}
 
               {thoughtModels.length > 0 && <div className={css.modelPicker}>
                 <input type="search" className={css.wbInput} data-prism-thought-filter=""
@@ -4260,7 +4441,7 @@ export function PrismSettingsSection({
                       },
                     }, (res) => {
                       if (res.ok === false) {
-                        setThoughtWbStatus(res.error ?? 'Fetch failed')
+                        setThoughtWbStatus(safeStatusError(res.error, 'Fetch failed'))
                         return
                       }
                       const list = [...new Set((res.models ?? []).filter(model => typeof model === 'string' && model.trim()))]
@@ -4286,25 +4467,8 @@ export function PrismSettingsSection({
                 <button
                   type="button"
                   className={css.actionBtn}
-                  onClick={() => {
-                    queryThought({
-                      action: 'test-connection',
-                      params: {
-                        profileId: thoughtActiveProfileId,
-                        baseUrl: profileText(thoughtBaseUrl),
-                        apiKey: profileText(thoughtApiKey),
-                        model: translationDraft.trim() || profileText(thoughtModel),
-                        protocol: thoughtProtocol,
-                        targetLang: locale,
-                      },
-                    }, (res) => {
-                      if (res.ok === false) {
-                        setThoughtWbStatus(res.error ?? 'Test failed')
-                        return
-                      }
-                      setThoughtWbStatus(res.translatedText ?? 'OK')
-                    }, 'Test failed')
-                  }}
+                  data-prism-thought-test=""
+                  onClick={testThoughtConnection}
                 >
                   {t('thoughtTestBtn')}
                 </button>
@@ -4315,6 +4479,7 @@ export function PrismSettingsSection({
                   disabled={diagnosing}
                   aria-busy={diagnosing}
                   onClick={() => {
+                    setThoughtConversationProbe(probeThoughtConversation(typeof document === 'undefined' ? undefined : document))
                     const mode = settings.thoughtTranslate
                     if (mode === 'off') { setThoughtWbStatus(`${t('thoughtModeTitle')} · ${t('thoughtModeOff')}`); return }
                     queryThought({ action: 'diagnose', params: { mode, ...(mode === 'ai' && { profileId: thoughtActiveProfileId }) } }, (res) => {
@@ -4360,6 +4525,11 @@ export function PrismSettingsSection({
                   )}
                 </div>
               )}
+              {thoughtConversationProbe.noThoughtBody && thoughtDiag === null && (
+                <div className={css.rowHint} role="note" data-prism-thought-no-body-hint="">
+                  {THOUGHT_NO_BODY_COPY[locale]}
+                </div>
+              )}
               {thoughtDiag !== null && (
                 <div className={css.diagGrid} role="status" data-prism-thought-diagnose-grid="" data-mode={thoughtDiag.mode}>
                   <div className={css.diagItem}>
@@ -4373,6 +4543,11 @@ export function PrismSettingsSection({
                     <span>{t(thoughtDiag.proxy === 'custom' ? 'thoughtProxyCustom' : thoughtDiag.proxy === 'direct' ? 'thoughtProxyDirect' : 'thoughtProxyAuto')}</span>
                   </div>}
                   {thoughtDiag.hint && <div className={css.diagHint}>{t(thoughtDiag.hint)}</div>}
+                  {thoughtConversationProbe.noThoughtBody && (
+                    <div className={css.diagHint} data-prism-thought-diagnose-no-body="">
+                      {THOUGHT_NO_BODY_COPY[locale]}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -4548,7 +4723,7 @@ export function PrismSettingsSection({
               </div>
             </div>
 
-            <div className={css.wbCard} onChangeCapture={(event) => {
+            <div className={css.wbCard} data-prism-wallpaper-card="" onChangeCapture={(event) => {
               if ((event.target as HTMLElement).closest('[data-prism-wallpaper-gallery]') === null) markEdited('wallpaper')
             }}
               onClickCapture={(event) => {
@@ -4679,19 +4854,19 @@ export function PrismSettingsSection({
                 </div>
               </div>
               <div className={css.wbGrid}>
-                <div className={css.wallpaperResettableField}>
+                <div className={css.wallpaperResettableField} data-prism-ghost-anchor={wallpaperGesture === 'opacity' ? '' : undefined}>
                   {wallpaperSlider('opacity', t('wallpaperOpacityTitle'), wallpaperOpacity, setWallpaperOpacity)}
                   {renderWallpaperReset('opacity', wallpaperOpacity, t('wallpaperOpacityTitle'))}
                 </div>
-                <div className={css.wallpaperResettableField}>
+                <div className={css.wallpaperResettableField} data-prism-ghost-anchor={wallpaperGesture === 'blurPx' ? '' : undefined}>
                   {wallpaperSlider('blurPx', t('wallpaperBlurTitle'), wallpaperBlur, setWallpaperBlur)}
                   {renderWallpaperReset('blurPx', wallpaperBlur, t('wallpaperBlurTitle'))}
                 </div>
-                <div className={css.wallpaperResettableField}>
+                <div className={css.wallpaperResettableField} data-prism-ghost-anchor={wallpaperGesture === 'dimOverlay' ? '' : undefined}>
                   {wallpaperSlider('dimOverlay', t('wallpaperDimTitle'), wallpaperDim, setWallpaperDim)}
                   {renderWallpaperReset('dimOverlay', wallpaperDim, t('wallpaperDimTitle'))}
                 </div>
-                <div className={css.wallpaperResettableField}>
+                <div className={css.wallpaperResettableField} data-prism-ghost-anchor={wallpaperGesture === 'convOverlay' ? '' : undefined}>
                   {wallpaperSlider('convOverlay', t('wallpaperConversationOverlay'), wallpaperConvOverlay ?? 0.52,
                     setWallpaperConvOverlay, wallpaperConvOverlay === null ? t('wallpaperOverlayAuto') : undefined)}
                   <button type="button" className={css.actionBtn} disabled={wallpaperConvOverlay === null}
@@ -4744,7 +4919,7 @@ export function PrismSettingsSection({
                   disabled={configSnapshotBusy} onClick={() => {
                     setConfigSnapshotBusy(true); setConfigSnapshotStatus('')
                     void createConfigSnapshot('manual').then(() => setConfigSnapshotStatus(locale.startsWith('zh') ? '快照已创建。' : 'Snapshot created.'))
-                      .catch(error => setConfigSnapshotStatus(error instanceof Error ? error.message : t('operationError')))
+                      .catch(error => setConfigSnapshotStatus(safeStatusError(error, t('operationError'))))
                       .finally(() => setConfigSnapshotBusy(false))
                   }}>{SNAPSHOT_COPY[locale][1]}</button>
                 <select className={css.wbSelect} data-prism-snapshot-select="" value={configSnapshotId}

@@ -222,6 +222,9 @@ export function PrismTelemetryView({
   const quotaGroups = (usage.quotaSnapshot?.groups ?? []).map(group => ({
     ...group, windows: groupQuotaPace(group, now).forecasts,
   })).filter(group => group.windows.length > 0)
+  const quotaFreshness = usage.quotaFreshness
+    ?? (usage.quotaError ? (usage.quotaSnapshot !== null ? 'stale' : 'offline') : usage.quotaSnapshot !== null ? 'live' : 'initial')
+  const quotaStale = quotaGroups.length > 0 && (quotaFreshness === 'stale' || quotaFreshness === 'offline')
   const activeQuotaGroup = quotaGroups.find(group => group.id === selectedQuotaGroupId) ?? quotaGroups[0] ?? null
   const windows = activeQuotaGroup?.windows ?? []
   const tightest = windows.length ? windows.reduce((lowest, row) => row.remaining < lowest.remaining ? row : lowest) : null
@@ -414,6 +417,8 @@ export function PrismTelemetryView({
       data-prism-rate-outlier={telemetry.latestTpsOutlier ? '1' : undefined}
       data-prism-rate-samples={telemetry.rateSampleCount || undefined}
       data-prism-rate-source={telemetry.rateSampleCount > 0 ? 'assistant-nodes' : telemetry.tps !== null ? 'session-stats' : 'none'}
+      data-prism-quota-freshness={quotaGroups.length > 0 ? quotaFreshness : undefined}
+      data-prism-quota-stale={quotaStale ? '1' : undefined}
       onKeyDown={(event) => {
         if (openCard === 'none' || event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing) return
         event.stopPropagation()
@@ -670,7 +675,9 @@ export function PrismTelemetryView({
                 <span className={css.metaValue}>{cachePctText}</span>
               </button>}
             </div>} quota={showQuotaSection && (
-              <section className={css.pvQt} data-ag-pulse-quotas="">
+              <section className={css.pvQt} data-ag-pulse-quotas=""
+                data-prism-quota-freshness={quotaGroups.length > 0 ? quotaFreshness : undefined}
+                data-prism-quota-error={usage.quotaError ? 'true' : undefined}>
                 {activeQuotaGroup !== null && (
                   <>
                     <div className={css.pvQh}>

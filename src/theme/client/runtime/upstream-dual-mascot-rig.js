@@ -1844,6 +1844,7 @@ const upstreamDualMascotRig = (() => {
     };
 
     const cleanups = [];
+    const setOptA = (el, k, on, v) => (on ? el?.setAttribute?.(k, v) : el?.removeAttribute?.(k));
     const MASCOT_DRAG_ATTR = 'data-ag-cs-mascot-drag';
     const RESIZE_ATTR = 'data-ag-cs-resizing';
     let rootMascotDragAttr = false;
@@ -3565,6 +3566,76 @@ const upstreamDualMascotRig = (() => {
     const startBallistic = startEntityBallistic, startMiniBallistic = startEntityBallistic;
 
     const dragReleaseHooks = [];
+    const releaseAllDrags = () => {
+      for (const fn of [...dragReleaseHooks]) {
+        try { fn(); } catch {}
+      }
+    };
+    const SB_YIELD_ATTR = 'data-ag-mascot-sb-yield';
+    const SB_CONTROL_SELECTOR = '[data-scroll-to-bottom][data-prism-scroll-native]';
+    const SB_HIT_PAD = 4;
+    let sbYield = false;
+    const writeSbYieldAttr = (on) => {
+      if (!hostEl) return;
+      try { setOptA(hostEl, SB_YIELD_ATTR, !!on, '1'); } catch {}
+    };
+    const setSbYield = (next) => {
+      const flag = !!next && !disposed && !isDocHidden() && !isMotionSuspended() && yieldMode !== 'peek';
+      if (sbYield === flag) return;
+      sbYield = flag;
+      writeSbYieldAttr(flag);
+      if (sbYield) releaseAllDrags();
+    };
+    const getSbScope = () => {
+      if (!hostEl) return null;
+      return (
+        hostEl.closest?.('[data-conversation-scroll]') ||
+        hostEl.closest?.('[data-conversation-content],[data-prism-conversation-surface],[data-testid="conversation-view"],[data-tiling-pane],[data-side-panel-body]') ||
+        doc
+      );
+    };
+    const isSbControlVisible = (b) => {
+      if (!b || b.isConnected === false) return false;
+      const hasHidden = isFn(b.hasAttribute) ? b.hasAttribute('hidden') : (b.getAttribute?.('hidden') ?? null) !== null;
+      if (b.hidden === true || hasHidden || b.getAttribute?.('aria-hidden') === 'true') return false;
+      if (b.disabled === true || b.getAttribute?.('aria-disabled') === 'true') return false;
+      if (b.closest?.('[hidden],[inert],[aria-hidden="true"],[data-content-phase]:not([data-content-phase="active"])')) return false;
+      try {
+        const cs = win?.getComputedStyle?.(b);
+        if (cs) {
+          if (cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse' || cs.pointerEvents === 'none') return false;
+          const op = parseFloat(cs.opacity);
+          if (isFin(op) && op <= 0.05) return false;
+        }
+      } catch {}
+      return true;
+    };
+    const isPtOverScrollBottom = (x, y) => {
+      if (disposed || !hostEl || !isFin(x) || !isFin(y)) return false;
+      if (!sbYield && isFn(hostEl.getBoundingClientRect)) {
+        try {
+          const hr = hostEl.getBoundingClientRect();
+          if (hr && hr.width > 0 && hr.height > 0 && (x < hr.left - 24 || x > hr.right + 24 || y < hr.top - 48 || y > hr.bottom + 24)) return false;
+        } catch {}
+      }
+      const scope = getSbScope();
+      if (!scope || !isFn(scope.querySelectorAll)) return false;
+      let btns;
+      try {
+        btns = scope.querySelectorAll(SB_CONTROL_SELECTOR);
+      } catch {
+        return false;
+      }
+      if (!btns?.length) return false;
+      for (const b of btns) {
+        if (!isSbControlVisible(b)) continue;
+        let br;
+        try { br = b.getBoundingClientRect?.(); } catch {}
+        if (!br || !(br.width > 1) || !(br.height > 1)) continue;
+        if (x >= br.left - SB_HIT_PAD && x <= br.right + SB_HIT_PAD && y >= br.top - SB_HIT_PAD && y <= br.bottom + SB_HIT_PAD) return true;
+      }
+      return false;
+    };
     let dragRafPending = false, dragRafId = 0, typeRaf = 0;
     const schedTypeRender = () => { if (!disposed && !typeRaf) typeRaf = rAF(() => { typeRaf = 0; if (!disposed) renderAllFrames(); }); };
     const scheduleDragRender = () => {
@@ -3598,13 +3669,65 @@ const upstreamDualMascotRig = (() => {
     const bindEntityPointer = (ent) => {
       const mini = isMiniEnt(ent), domNode = mini ? ent.canvas : ent.el, dragThreshold = mini ? 2.5 : 7;
       let downX = 0, downY = 0, startX = 0, startY = 0, cachedA = 720, cachedB = 680;
-      let lastMoveX = 0, lastMoveY = 0, lastMoveT = 0, moved = false, petTimer = 0, petTriggered = false;
+      let lastMoveT = 0, moved = false, petTimer = 0, petTriggered = false;
+      let active = false, activePointerId = null, lastEvent = null, winDragBound = false, releasingCapture = false;
+      const badPointer = (evt) => activePointerId != null && evt?.pointerId != null && evt.pointerId !== activePointerId;
+      const clearPetTimer = () => {
+        if (petTimer) clearLater(petTimer);
+        petTimer = 0;
+      };
+      const releaseCapture = (id) => {
+        if (id == null || !isFn(ent.el?.releasePointerCapture)) return;
+        releasingCapture = true;
+        try { ent.el.releasePointerCapture(id); } catch {}
+        finally { releasingCapture = false; }
+      };
+      const endPointerSession = (evt) => {
+        const id = activePointerId ?? evt?.pointerId ?? null;
+        clearPetTimer();
+        active = false;
+        moved = false;
+        lastMoveT = 0;
+        lastEvent = null;
+        activePointerId = null;
+        removeWindowDrag();
+        releaseCapture(id);
+      };
+      const cancelActiveDrag = () => {
+        if (!active && !ent.dragging && !moved) return;
+        const wasDrag = moved || ent.dragging;
+        const id = activePointerId;
+        clearPetTimer();
+        active = false;
+        moved = false;
+        lastMoveT = 0;
+        lastEvent = null;
+        activePointerId = null;
+        removeWindowDrag();
+        ent.dragging = false;
+        if (!mini) ent._wokeOnDown = false;
+        if (wasDrag) {
+          ent.ballisticActive = false;
+          ent.vx = ent.vy = ent.rot = 0;
+        }
+        syncMascotDragRootAttr();
+        syncDirectMotionDomAttr(ent, domNode);
+        releaseCapture(id);
+        if (wasDrag && !disposed) startEntityBallistic(ent, 0, 0, { noSnap: true });
+      };
       const onDown = (evt) => {
-        if (yieldMode === 'peek' || evt.button !== 0 || (mini && !miniPileEnabled)) return;
+        if (yieldMode === 'peek' || sbYield || evt.button !== 0 || (mini && !miniPileEnabled)) return;
+        if (isPtOverScrollBottom(evt.clientX, evt.clientY)) { setSbYield(true); return; }
         evt.preventDefault(); evt.stopPropagation();
         if (!mini && evt.altKey) { feedActor(ent, 'coffee'); return; }
-        try { ent.el.setPointerCapture?.(evt.pointerId); } catch {}
+        if (active || ent.dragging || moved) cancelActiveDrag();
         const downNow = nowMs();
+        active = true;
+        activePointerId = evt.pointerId ?? null;
+        lastEvent = null;
+        lastMoveT = downNow;
+        if (activePointerId != null) try { ent.el?.setPointerCapture?.(activePointerId); } catch {}
+        addWindowDrag();
         if (ent.glideUntil && downNow < ent.glideUntil) {
           ent.glideSeq = (ent.glideSeq || 0) + 1; ent.glideUntil = 0;
           try {
@@ -3630,9 +3753,9 @@ const upstreamDualMascotRig = (() => {
           const { minX, maxX } = stageBoundsX(), hw = entHalfW(ent);
           cachedA = minX + hw; cachedB = maxX - hw; startX = entCx(ent);
         } else { cachedA = readStageWidth(); startX = ent.x; }
-        downX = lastMoveX = evt.clientX; downY = lastMoveY = evt.clientY;
+        downX = evt.clientX; downY = evt.clientY;
         startY = ent.stackedOn ? footYOf(ent) : ent.y || 0;
-        lastMoveT = downNow; moved = petTriggered = false;
+        moved = petTriggered = false;
         if (!mini) {
           ent._wokeOnDown = isActorSleepingPose(ent, downNow);
           if (ent._wokeOnDown) ent.awakeUntil = downNow + 20000;
@@ -3644,16 +3767,21 @@ const upstreamDualMascotRig = (() => {
         }
         markActivity(); rstEnt(ent);
         if (!mini) {
-          clearLater(petTimer);
-          petTimer = later(360, () => { if (!moved && !disposed) { petTriggered = true; startClip(ent, 'pet', 1100, { sym: 'heart' }); rb('pet', ent.kind); renderAllFrames(); } });
+          clearPetTimer();
+          petTimer = later(360, () => {
+            petTimer = 0;
+            if (!moved && !disposed) { petTriggered = true; startClip(ent, 'pet', 1100, { sym: 'heart' }); rb('pet', ent.kind); renderAllFrames(); }
+          });
         }
       };
       const onMove = (evt) => {
-        if (lastMoveT === 0) return;
+        if (!active || evt === lastEvent || badPointer(evt)) return;
+        lastEvent = evt;
+        if (evt.buttons != null && !(evt.buttons & 1)) { cancelActiveDrag(); return; }
         const dxTotal = evt.clientX - downX, dyTotal = evt.clientY - downY;
         let justStarted = false;
         if (!moved && Math.hypot(dxTotal, dyTotal) > dragThreshold) {
-          moved = justStarted = true; clearLater(petTimer); detachWithGravitySettle(ent.id);
+          moved = justStarted = true; clearPetTimer(); detachWithGravitySettle(ent.id);
           if (!mini) { ent.sideEdgeSnap = false; ent.sidePushOriginX = null; ent.sideEdgeDirectUntil = 0; }
           ent.ballisticActive = false; ent.dragging = true;
           syncDirectMotionDomAttr(ent, domNode); syncMascotDragRootAttr();
@@ -3661,18 +3789,26 @@ const upstreamDualMascotRig = (() => {
         if (!moved) return;
         evt.stopPropagation?.();
         const now = nowMs(), dt = max(4, now - lastMoveT);
-        ent.vx = ent.vx * 0.4 + (((evt.clientX - lastMoveX) / dt) * 16) * 0.6;
-        ent.vy = ent.vy * 0.4 + (((evt.clientY - lastMoveY) / dt) * 16) * 0.6;
-        ent.rot = clamp(-ent.vx * 0.7, -14, 14);
-        lastMoveX = evt.clientX; lastMoveY = evt.clientY; lastMoveT = now;
-        const nextY = clamp(startY + dyTotal, -180, 0);
+        const prevY = justStarted ? startY : (ent.y || 0), nextY = clamp(startY + dyTotal, -180, 0);
+        let prevX, nextX;
         if (mini) {
-          const nextPx = clamp(startX + dxTotal, cachedA, cachedB) - 32;
-          ent.px = nextPx; ent.lastX = round(nextPx); ent.y = nextY;
-          applyMiniTransform(ent, snapCoord(nextPx, true), snapCoord(nextY, true), '39', ent.rot);
+          prevX = justStarted ? startX : entCx(ent);
+          nextX = clamp(startX + dxTotal, cachedA, cachedB);
         } else {
           const { minAx, maxAx } = actorBoundsX(cachedA);
-          ent.x = clamp(startX + dxTotal, minAx, maxAx); ent.y = nextY;
+          prevX = justStarted ? startX : ent.x;
+          nextX = clamp(startX + dxTotal, minAx, maxAx);
+        }
+        const vx = (ent.vx = ent.vx * 0.4 + ((nextX - prevX) / dt) * 9.6);
+        ent.vy = ent.vy * 0.4 + ((nextY - prevY) / dt) * 9.6;
+        ent.rot = clamp(-vx * 0.7, -14, 14);
+        lastMoveT = now; ent.y = nextY;
+        if (mini) {
+          const nextPx = nextX - 32;
+          ent.px = nextPx; ent.lastX = round(nextPx);
+          applyMiniTransform(ent, snapCoord(nextPx, true), snapCoord(nextY, true), '39', ent.rot);
+        } else {
+          ent.x = nextX;
           applyActorTransform(ent, now);
         }
         if (justStarted) renderAllFrames(now); else scheduleDragRender();
@@ -3695,33 +3831,45 @@ const upstreamDualMascotRig = (() => {
         }
       };
       const onUp = (evt) => {
-        if (lastMoveT === 0) return;
-        clearLater(petTimer);
-        try { ent.el.releasePointerCapture?.(evt.pointerId); } catch {}
-        const prevMoveT = lastMoveT; lastMoveT = 0;
-        if (moved) {
+        if (!active || badPointer(evt)) return;
+        const prevMoveT = lastMoveT, wasDrag = moved || ent.dragging;
+        endPointerSession(evt);
+        ent.dragging = false;
+        syncMascotDragRootAttr();
+        if (wasDrag) {
           if (!mini) ent._wokeOnDown = false;
-          ent.dragging = false; syncMascotDragRootAttr();
           const pNow = nowMs();
           if (pNow - prevMoveT > 35) ent.vx = ent.vy = 0;
           if (Math.hypot(ent.vx, ent.vy) < 4.5 && trySnapOntoTower(ent, pNow)) { syncDirectMotionDomAttr(ent, domNode); moved = false; return; }
           if (!mini) { const wallNow = Date.now(); if (wallNow - ent.lastThrowAt > 8000) ent.throws = 0; ent.throws += 1; ent.lastThrowAt = wallNow; }
           const mul = mini ? 0.78 : 0.85;
-          startEntityBallistic(ent, ent.vx * mul, ent.vy * mul); moved = false; return;
+          startEntityBallistic(ent, ent.vx * mul, ent.vy * mul); return;
         }
         if (mini) { ent.bumpUntilTick = tickIdx + 6; ent.passHopUntilTick = tickIdx + 4; rb('mini_crabs'); renderAllFrames(); }
         else if (!petTriggered) triggerPoke(ent, true);
       };
-      const cancelDragOnBlur = () => {
-        if (lastMoveT === 0 && !ent.dragging) return;
-        clearLater(petTimer); lastMoveT = 0;
-        if (moved || ent.dragging) {
-          moved = ent.dragging = ent.ballisticActive = false; ent.vx = ent.vy = ent.rot = 0;
-          syncMascotDragRootAttr(); syncDirectMotionDomAttr(ent, domNode);
-          if (!disposed) startEntityBallistic(ent, 0, 0, { noSnap: true });
-        }
+      const onCancel = (evt) => {
+        if (badPointer(evt) || (!active && !ent.dragging && !moved)) return;
+        cancelActiveDrag();
       };
-      dragReleaseHooks.push(cancelDragOnBlur);
+      const onLostPointerCapture = (evt) => {
+        if (releasingCapture || badPointer(evt) || (!active && !ent.dragging && !moved)) return;
+        cancelActiveDrag();
+      };
+      const winEvs = [['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onCancel]];
+      function addWindowDrag() {
+        if (winDragBound || !win || !isFn(win.addEventListener)) return;
+        winDragBound = true;
+        for (const [ev, fn] of winEvs) try { win.addEventListener(ev, fn, true); } catch {}
+      }
+      function removeWindowDrag() {
+        if (!winDragBound) return;
+        winDragBound = false;
+        if (win && isFn(win.removeEventListener)) {
+          for (const [ev, fn] of winEvs) try { win.removeEventListener(ev, fn, true); } catch {}
+        }
+      }
+      dragReleaseHooks.push(cancelActiveDrag);
       const onContextMenu = (evt) => { if (!mini && yieldMode !== 'peek') { evt.preventDefault(); evt.stopPropagation(); feedActor(ent, 'donut'); } };
       const onKeyDown = (evt) => {
         if (mini || !options.keyboardAccess || (evt.key !== 'Enter' && evt.key !== ' ')) return;
@@ -3730,16 +3878,33 @@ const upstreamDualMascotRig = (() => {
         markActivity();
         triggerPoke(ent, false);
       };
-      const ptrEvs = [['pointerdown', onDown], ['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onUp]];
+      const ptrEvs = [['pointerdown', onDown], ...winEvs, ['lostpointercapture', onLostPointerCapture]];
       if (!mini) ptrEvs.push(['contextmenu', onContextMenu]);
-      for (const [ev, fn] of ptrEvs) ent.el.addEventListener(ev, fn);
-      if (!mini && options.keyboardAccess) ent.el.addEventListener('keydown', onKeyDown);
+      for (const [ev, fn] of ptrEvs) try { ent.el?.addEventListener(ev, fn, true); } catch {}
+      if (!mini && options.keyboardAccess) try { ent.el?.addEventListener('keydown', onKeyDown); } catch {}
       const unbind = () => {
-        clearLater(petTimer);
-        const idx = dragReleaseHooks.indexOf(cancelDragOnBlur);
+        const wasActive = active || moved || ent.dragging;
+        const id = activePointerId;
+        clearPetTimer();
+        active = false;
+        moved = false;
+        lastMoveT = 0;
+        lastEvent = null;
+        activePointerId = null;
+        removeWindowDrag();
+        for (const [ev, fn] of ptrEvs) try { ent.el?.removeEventListener(ev, fn, true); } catch {}
+        ent.el?.removeEventListener?.('keydown', onKeyDown);
+        if (wasActive) {
+          ent.dragging = ent.ballisticActive = false;
+          ent.vx = ent.vy = ent.rot = 0;
+          ent.y = 0;
+          if (!mini) ent._wokeOnDown = false;
+          syncMascotDragRootAttr();
+          syncDirectMotionDomAttr(ent, domNode);
+        }
+        releaseCapture(id);
+        const idx = dragReleaseHooks.indexOf(cancelActiveDrag);
         if (idx >= 0) dragReleaseHooks.splice(idx, 1);
-        if (ent.el) for (const [ev, fn] of ptrEvs) ent.el.removeEventListener(ev, fn);
-        ent.el?.removeEventListener('keydown', onKeyDown);
       };
       ent._pointerCleanup = unbind; cleanups.push(unbind);
     };
@@ -3801,12 +3966,17 @@ const upstreamDualMascotRig = (() => {
     const canDrawNow = () => !isVramSleepState() && !isMotionSuspended() && !isPpOpen();
     const syncPwr = () => {
       if (disposed) return;
+      if (isMotionSuspended()) {
+        setSbYield(false);
+        releaseAllDrags();
+      }
       syncHeartbeat();
       if (canDrawNow()) renderAllFrames();
     };
     const onWBlur = () => {
       if (disposed) return;
-      for (let i = 0; i < dragReleaseHooks.length; i++) dragReleaseHooks[i]();
+      setSbYield(false);
+      releaseAllDrags();
     };
     if (win && isFn(win.addEventListener)) {
       win.addEventListener('blur', onWBlur);
@@ -4235,13 +4405,34 @@ const upstreamDualMascotRig = (() => {
       if (event === 'activity') { if (wasDozing) renderAllFrames(); return; }
       fn(pl); renderAllFrames();
     };
-    const onApproach = () => { if (yieldMode !== 'peek' && (dozing || nowMs() - lastActivityAt >= 1000)) markActivity(); };
+    const onApproach = () => { if (yieldMode !== 'peek' && !sbYield && (dozing || nowMs() - lastActivityAt >= 1000)) markActivity(); };
     if (isFn(hostEl.addEventListener)) {
       hostEl.addEventListener('pointerenter', onApproach, { passive: true });
       hostEl.addEventListener('pointermove', onApproach, { passive: true });
       cleanups.push(() => { hostEl.removeEventListener('pointerenter', onApproach); hostEl.removeEventListener('pointermove', onApproach); });
     }
-    const onVisibilityChange = () => { if (!disposed) syncVis(); };
+    const onSbPointer = (evt) => { if (!disposed) setSbYield(isPtOverScrollBottom(evt?.clientX, evt?.clientY)); };
+    const clearSbYield = () => { if (!disposed) setSbYield(false); };
+    const onSbPointerOut = (evt) => { if (!disposed && evt && !evt.relatedTarget) setSbYield(false); };
+    if (doc && isFn(doc.addEventListener)) {
+      const docCapturePassive = { capture: true, passive: true };
+      const sbDocEvs = [
+        ['pointermove', onSbPointer, docCapturePassive],
+        ['pointerdown', onSbPointer, docCapturePassive],
+        ['pointerleave', clearSbYield, docCapturePassive],
+        ['pointerout', onSbPointerOut, docCapturePassive],
+      ];
+      for (const [ev, fn, op] of sbDocEvs) doc.addEventListener(ev, fn, op);
+      cleanups.push(() => { for (const [ev, fn, op] of sbDocEvs) doc.removeEventListener(ev, fn, op); });
+    }
+    const onVisibilityChange = () => {
+      if (disposed) return;
+      if (isDocHidden()) {
+        setSbYield(false);
+        releaseAllDrags();
+      }
+      syncVis();
+    };
     if (doc && isFn(doc.addEventListener)) {
       doc.addEventListener('visibilitychange', onVisibilityChange);
       cleanups.push(() => { doc.removeEventListener('visibilitychange', onVisibilityChange); });
@@ -4259,14 +4450,14 @@ const upstreamDualMascotRig = (() => {
       syncStack(); rb('tower_stack', 't:' + top.id); renderAllFrames(); return true;
     };
 
-    const setOptA = (el, k, on, v) => (on ? el?.setAttribute?.(k, v) : el?.removeAttribute?.(k));
     const syncPeekInteractivity = () => {
       const isPeek = yieldMode === 'peek';
+      if (isPeek) setSbYield(false);
       if (hostEl) {
         setOptA(hostEl, 'data-ag-mascot-peek', isPeek, '1');
         if (hostEl.style) { hostEl.style.pointerEvents = isPeek ? 'none' : ''; hostEl.style.zIndex = isPeek ? '8' : ''; }
       }
-      if (isPeek) dragReleaseHooks.forEach((fn) => { try { fn(); } catch {} });
+      if (isPeek) releaseAllDrags();
       for (const a of activeMainActors()) {
         if (!a?.el) continue;
         if (isPeek && !a.dragging) { a.seq = a.overridePose = null; a.overrideUntil = 0; }
@@ -4498,6 +4689,7 @@ const upstreamDualMascotRig = (() => {
         if (canDrawNow()) renderAllFrames();
       },
       onUserType(text = '') {
+        if (disposed) return;
         const now = nowMs(); markActivity();
         const workers = workingActors(); if (!workers.length) return;
         const mains = activeMainActors();
@@ -4507,8 +4699,12 @@ const upstreamDualMascotRig = (() => {
           for (const a of mains) a.typeWriteUntil = 0;
           for (const w of workers) { startClip(w, isQ ? 'tilt' : 'wow', isQ ? 750 : 700, isQ ? { rot: -9, sym: 'q' } : { sym: 'bang' }); applyActorTransform(w, now); }
           rb('typing_punct', 1, now);
+          schedTypeRender();
         } else {
           const sc = mains.find((a) => a.kind === 'clawd') || workers[0];
+          const wasTyping = !!(sc && !sc.dragging && !sc.stackedOn && !workers.some((w) => w.eyeScan) && (
+            sc.typeWriteUntil > now + 400 || (sc.overridePose === 'write' && sc.overrideUntil > now + 400)
+          ));
           if (sc && !sc.dragging && !sc.stackedOn) {
             if (sc.overridePose === 'write' && now < sc.overrideUntil) {
               sc.overrideUntil = now + 1200;
@@ -4523,8 +4719,8 @@ const upstreamDualMascotRig = (() => {
             schedTypeRender();
             later(500, () => { for (const w of activeMainActors()) w.eyeScan = 0; });
           });
+          if (!wasTyping) schedTypeRender();
         }
-        schedTypeRender();
       },
       setRimLight(n = null) {
         if (disposed) return;
@@ -4575,12 +4771,16 @@ const upstreamDualMascotRig = (() => {
       flushBond() { return gB()?.flush() || false; },
       syncPowerState: syncPwr, getHopBridge: getHopApi, destroy() { this.dispose(); },
       dispose() {
-        disposed = true; rim.on = false; rim.s = 0; rimSig = '0';
+        disposed = true;
+        releaseAllDrags();
+        sbYield = false;
+        try { setOptA(hostEl, SB_YIELD_ATTR, false, '1'); } catch {}
+        rim.on = false; rim.s = 0; rimSig = '0';
         bnd?.dispose(); bnd = null;
         try { getHopApi()?.cancelForStage?.(hostEl); } catch {}
         if (!options.hopApi) hopApi.dispose(doc);
         const liveMains = activeMainActors();
-        for (const e of [...liveMains, ...miniCrabs]) if (e) { e.dragging = e.ballisticActive = false; e.rot = 0; }
+        for (const e of [...liveMains, ...miniCrabs]) if (e) { e.dragging = e.ballisticActive = false; e.vx = e.vy = e.rot = 0; e.y = 0; }
         syncMascotDragRootAttr();
         currentTickMs = 0;
         for (const id of [dragRafId, typeRaf, resizeRaf]) if (id && cAF) try { cAF(id); } catch {}
@@ -5699,7 +5899,7 @@ void main() {
     } catch {
       gl = null;
     }
-    if (!isRealWebGL2Context(gl)) return null;
+    if (!isRealWebGL2Context(gl) || gl.isContextLost?.()) return null;
 
     const allShaders = [];
     const allPrograms = [];
@@ -5826,20 +6026,42 @@ void main() {
     let activeRects = procProps.rects;
     let atlasLoadedFlags = { wall: false, floor: false, props: false };
     let atlasBoundRef = null;
+    let atlasEpoch = 0;
     const pendingImages = [];
+    const detachImage = (img) => {
+      try {
+        img.onload = null;
+        img.onerror = null;
+      } catch {}
+    };
+    const releasePendingImages = () => {
+      for (const img of pendingImages) detachImage(img);
+      pendingImages.length = 0;
+    };
 
-    // 无缝热插拔外部美术图集（globalThis.__agOctopathTavernAtlas）
+    // 无缝热插拔外部美术图集（优先上游 globalThis.__agStarTavernAtlas）
     const tryBindExternalAtlas = () => {
-      const ext = (root && root.__agOctopathTavernAtlas) || (win && win.__agOctopathTavernAtlas) || null;
+      const ext =
+        (win && (win.__agStarTavernAtlas || win.__agOctopathTavernAtlas)) ||
+        (G && (G.__agStarTavernAtlas || G.__agOctopathTavernAtlas)) ||
+        (root && (root.__agStarTavernAtlas || root.__agOctopathTavernAtlas)) ||
+        null;
       if (!ext || ext === atlasBoundRef || typeof Image !== 'function') return;
+      releasePendingImages();
       atlasBoundRef = ext;
+      const binding = ++atlasEpoch;
       const loadInto = (url, targetInfo, wrapRepeat, onReady) => {
         if (!url || typeof url !== 'string' || !targetInfo) return;
         const img = new Image();
         img.decoding = 'async';
         pendingImages.push(img);
+        const settleImage = () => {
+          const index = pendingImages.indexOf(img);
+          if (index >= 0) pendingImages.splice(index, 1);
+        };
         img.onload = () => {
-          if (disposed || contextLost) return;
+          settleImage();
+          if (disposed || contextLost || binding !== atlasEpoch || atlasBoundRef !== ext) return;
           const iw = img.naturalWidth || img.width || targetInfo.w;
           const ih = img.naturalHeight || img.height || targetInfo.h;
           if (!iw || !ih) return;
@@ -5858,6 +6080,7 @@ void main() {
             if (opts && typeof opts.onAtlasReady === 'function') opts.onAtlasReady();
           } catch {}
         };
+        img.onerror = settleImage;
         img.src = url;
       };
       loadInto(ext.wallDataUrl, wallTexInfo, false, () => { atlasLoadedFlags.wall = true; });
@@ -6048,7 +6271,9 @@ void main() {
       if (opts && typeof opts.onContextLost === 'function') opts.onContextLost();
     };
     const onCtxRestored = () => {
+      if (disposed) return;
       contextLost = false;
+      if (opts && typeof opts.onContextRestored === 'function') opts.onContextRestored();
     };
     canvas.addEventListener?.('webglcontextlost', onCtxLost, false);
     canvas.addEventListener?.('webglcontextrestored', onCtxRestored, false);
@@ -6509,24 +6734,23 @@ void main() {
       allRbos.length = 0;
     }
 
-    const dispose = () => {
+    const dispose = (releaseContext = true) => {
       if (disposed) return;
       disposed = true;
       canvas.removeEventListener?.('webglcontextlost', onCtxLost, false);
       canvas.removeEventListener?.('webglcontextrestored', onCtxRestored, false);
-      for (const img of pendingImages) {
-        try { img.onload = null; img.onerror = null; } catch {}
-      }
-      pendingImages.length = 0;
+      releasePendingImages();
       cleanupAll();
       if (spriteCanvas) {
         spriteCanvas.width = 0;
         spriteCanvas.height = 0;
       }
-      try {
-        const extLose = gl.getExtension && gl.getExtension('WEBGL_lose_context');
-        if (extLose && typeof extLose.loseContext === 'function') extLose.loseContext();
-      } catch {}
+      if (releaseContext && !contextLost) {
+        try {
+          const extLose = gl.getExtension && gl.getExtension('WEBGL_lose_context');
+          if (extLose && typeof extLose.loseContext === 'function') extLose.loseContext();
+        } catch {}
+      }
       canvas.width = 0;
       canvas.height = 0;
     };
@@ -6769,6 +6993,8 @@ void main() {
     let hoveredSlot = -1;
     let lastArtSource = '';
     let webglStage = null;
+    let webglCanvas = null;
+    let contextFallbackCanvas = null;
     let webglBlocked = false;
     let renderBackend = 'canvas2d';
     let ptrNormX = 0;
@@ -7041,50 +7267,144 @@ void main() {
 
     const swapToFreshCanvas = () => {
       clrRect();
-      unbindCanvasEvents(canvas);
+      const previous = canvas;
+      unbindCanvasEvents(previous);
       const nextCv = createStageCanvas();
-      if (canvas.parentNode) {
-        if (isFn(canvas.parentNode.insertBefore)) canvas.parentNode.insertBefore(nextCv, canvas);
+      if (previous.parentNode) {
+        if (isFn(previous.parentNode.insertBefore)) previous.parentNode.insertBefore(nextCv, previous);
         else ap(stageFrame, nextCv);
-        canvas.remove?.();
+        previous.remove?.();
       } else {
         ap(stageFrame, nextCv);
       }
+      if (webglCanvas === previous) webglCanvas = null;
+      if (contextFallbackCanvas === previous) contextFallbackCanvas = null;
       canvas = nextCv;
       api.canvas = nextCv;
       bindCanvasEvents(canvas);
     };
 
-    const handleWebglFallback = () => {
-      webglBlocked = true;
-      if (webglStage) {
-        try { webglStage.dispose(); } catch {}
-        webglStage = null;
+    const releaseCanvasContext = (cv) => {
+      if (!cv || !isFn(cv.getContext)) return;
+      try {
+        const gl = cv.getContext('webgl2');
+        if (gl && isFn(gl.isContextLost) && gl.isContextLost()) return;
+        const ext = gl && isFn(gl.getExtension) ? gl.getExtension('WEBGL_lose_context') : null;
+        if (ext && isFn(ext.loseContext)) ext.loseContext();
+      } catch {}
+    };
+
+    const showContextFallback = () => {
+      if (disposed || contextFallbackCanvas) return;
+      const lostCanvas = webglCanvas || canvas;
+      if (lostCanvas) {
+        clrRect();
+        unbindCanvasEvents(lostCanvas);
+        lostCanvas.hidden = true;
+        sa(lostCanvas, 'hidden', '');
+        sa(lostCanvas, 'aria-hidden', 'true');
+        if (lostCanvas.style) lostCanvas.style.display = 'none';
       }
+      const nextCv = createStageCanvas();
+      if (lostCanvas?.parentNode && isFn(lostCanvas.parentNode.insertBefore)) {
+        lostCanvas.parentNode.insertBefore(nextCv, lostCanvas.nextSibling);
+      } else {
+        ap(stageFrame, nextCv);
+      }
+      canvas = nextCv;
+      contextFallbackCanvas = nextCv;
+      api.canvas = nextCv;
+      bindCanvasEvents(canvas);
+      renderBackend = 'canvas2d';
+      if (isOpen && !doc.hidden) drawStageFrame(nowMs(), true);
+    };
+
+    const handleWebglFallback = (owner = webglStage) => {
+      if (disposed || !webglStage || (owner && owner !== webglStage)) return;
+      if (isFn(webglStage.isContextLost) && webglStage.isContextLost()) {
+        showContextFallback();
+        return;
+      }
+      webglBlocked = true;
+      const active = webglStage;
+      webglStage = null;
+      try { active.dispose(); } catch {}
+      if (webglCanvas && webglCanvas !== canvas) {
+        try { webglCanvas.remove?.(); } catch {}
+      }
+      webglCanvas = null;
       renderBackend = 'canvas2d';
       swapToFreshCanvas();
+      if (isOpen && !doc.hidden) drawStageFrame(nowMs(), true);
+    };
+
+    const handleWebglRestored = (owner) => {
+      if (disposed || !webglStage || (owner && owner !== webglStage)) return;
+      const fallback = contextFallbackCanvas;
+      const restoredCanvas = webglCanvas;
+      if (!fallback || !restoredCanvas) return;
+      // A revived WebGL context invalidates every program, buffer, texture and FBO
+      // created by the old stage. Drop the stale stage without losing the restored
+      // context, put its canvas back in charge and let ensureWebglStage() rebuild
+      // the full resource set (including the external atlas) on that same canvas.
+      const stale = webglStage;
+      webglStage = null;
+      try { stale.dispose(false); } catch {}
+      unbindCanvasEvents(fallback);
+      try { fallback.remove?.(); } catch {}
+      if (contextFallbackCanvas === fallback) contextFallbackCanvas = null;
+      restoredCanvas.hidden = false;
+      restoredCanvas.removeAttribute?.('hidden');
+      restoredCanvas.removeAttribute?.('aria-hidden');
+      if (restoredCanvas.style) restoredCanvas.style.display = 'block';
+      canvas = restoredCanvas;
+      webglCanvas = restoredCanvas;
+      api.canvas = restoredCanvas;
+      bindCanvasEvents(canvas);
+      clrRect();
+      webglBlocked = false;
+      renderBackend = 'canvas2d';
       if (isOpen && !doc.hidden) drawStageFrame(nowMs(), true);
     };
 
     const ensureWebglStage = () => {
       if (webglStage || webglBlocked || disposed) return webglStage;
       const glEngine = getCastingWebGL();
-      if (!glEngine || !isFn(glEngine.createStage)) return null;
+      if (!glEngine || !isFn(glEngine.createStage)) {
+        webglBlocked = true;
+        renderBackend = 'canvas2d';
+        return null;
+      }
       try {
-        const inst = glEngine.createStage({
+        let inst = null;
+        inst = glEngine.createStage({
           canvas,
           doc,
-          onContextLost: handleWebglFallback,
+          onContextLost: () => handleWebglFallback(inst),
+          onContextRestored: () => handleWebglRestored(inst),
           onAtlasReady: () => { if (isOpen && !doc.hidden) drawStageFrame(nowMs(), true); },
         });
         if (inst) {
           webglStage = inst;
+          webglCanvas = canvas;
           renderBackend = 'webgl2';
           webglStage.setPointer(ptrNormX, ptrNormY, ptrInside);
           return webglStage;
         }
       } catch {}
+      webglBlocked = true;
       renderBackend = 'canvas2d';
+      // Once a canvas has been claimed by WebGL it cannot also supply a 2D
+      // context, so rotate to a fresh canvas before drawing the fallback.
+      let claimedByWebgl = false;
+      try {
+        const probe = canvas.getContext?.('webgl2');
+        claimedByWebgl = isFn(glEngine.isRealWebGL2Context) ? glEngine.isRealWebGL2Context(probe) : Boolean(probe);
+      } catch {}
+      if (claimedByWebgl) {
+        releaseCanvasContext(canvas);
+        swapToFreshCanvas();
+      }
       return null;
     };
 
@@ -7456,12 +7776,25 @@ void main() {
 
     const reclaimStageVram = () => {
       stopLoop();
+      const hadWebgl = Boolean(webglStage || webglCanvas);
       if (webglStage) {
         try { webglStage.dispose(); } catch {}
         webglStage = null;
+      } else if (webglCanvas) {
+        releaseCanvasContext(webglCanvas);
       }
+      if (contextFallbackCanvas && contextFallbackCanvas !== canvas) {
+        try { contextFallbackCanvas.remove?.(); } catch {}
+      }
+      contextFallbackCanvas = null;
+      if (webglCanvas && webglCanvas !== canvas) {
+        try { webglCanvas.remove?.(); } catch {}
+      }
+      webglCanvas = null;
+      if (hadWebgl && !disposed) swapToFreshCanvas();
       canvas.width = 0;
       canvas.height = 0;
+      renderBackend = 'canvas2d';
     };
 
     const stepLoop = () => {

@@ -274,6 +274,8 @@ describe('Prism native settings keyboard and failure feedback', () => {
     await waitFor(() => { expect(fetch).toHaveBeenCalled() })
     fireEvent.click(screen.getByRole('button', { name: translatePrism('en', 'exportConfigBtn') }))
     await waitFor(() => { expect(props.exportConfig).toHaveBeenCalledWith({
+      stylePreset: 'technical',
+      customPrompt: '',
       profiles: [
         { name: 'Work', baseUrl: 'https://one.example/v1', model: 'one' },
         { name: 'Work', baseUrl: 'https://two.example/v1', model: 'two' },

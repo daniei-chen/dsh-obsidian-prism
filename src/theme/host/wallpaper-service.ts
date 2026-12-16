@@ -21,7 +21,6 @@ import os from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import { setTimeout as delay } from 'node:timers/promises'
-import { parseHttpByteRange } from './omni-server.ts'
 import { getSettingsRevision, readSettingsMutationId, rejectSettingsConflict } from './settings-revision.ts'
 import { normalizeWallpaperOptics, WALLPAPER_OPTICS_DEFAULTS, type WallpaperOptics } from '../shared/wallpaper-optics.ts'
 import {
@@ -58,9 +57,9 @@ import {
   sendPrismJson,
 } from './path-guard.ts'
 import {
-  detectWallpaperWorkshopRoots, fingerprintWorkshopScene, inspectWorkshopEntry, isDefaultSteamWorkshopPath,
+  detectWallpaperWorkshopCandidates, fingerprintWorkshopScene, inspectWorkshopEntry, isDefaultSteamWorkshopPath,
   readSavedWorkshopSceneCover, resolveWorkshopChild, resolveWorkshopDirectory,
-  resolveWorkshopSceneProject, scanWallpaperWorkshop, type WallpaperWorkshopEntry,
+  resolveWorkshopSceneProject, scanWallpaperWorkshopDetailed, type WallpaperWorkshopEntry,
 } from './wallpaper-workshop.ts'
 import { WallpaperLiveSceneHost } from './wallpaper-live-scene.ts'
 import { readNativeSceneOverrides } from './wallpaper-scene-overrides.ts'
@@ -68,7 +67,10 @@ import {
   buildWeApplyPropertiesPayload, normalizePropertyValues, parseWeProjectProperties, type ScenePropertyValues,
   type SceneProperty,
 } from '../shared/wallpaper-scene-properties.mjs'
-import { readWallpaperWorkshopFilter, STEAM_WORKSHOP_ID, type WallpaperWorkshopFilter } from '../shared/wallpaper-workshop.ts'
+import {
+  cloneWallpaperWorkshopStats, createEmptyWallpaperWorkshopStats, readWallpaperWorkshopFilter, STEAM_WORKSHOP_ID,
+  workshopDeclaredType, type WallpaperWorkshopFilter, type WallpaperWorkshopScanStats,
+} from '../shared/wallpaper-workshop.ts'
 import {
   canonicalWallpaperFavorite, projectUpstreamArtworkMapPatch, projectUpstreamLocalArtworkMaps,
   projectUpstreamWallpaperConfig, projectUpstreamWallpaperPatch, projectWorkshopArtworkMaps,
@@ -564,9 +566,61 @@ export type WallpaperPathValidationResult =
 type ValidatedWallpaperMedia = Extract<WallpaperPathValidationResult, { ok: true }>
 type OpenWallpaperMedia = ValidatedWallpaperMedia & { fd: number }
 const readWallpaperFile = promisify(fs.read)
+const WALLPAPER_MEDIA_CSP = "default-src 'none'; sandbox"
+const WALLPAPER_MEDIA_REVALIDATE_CACHE = 'private, max-age=0, must-revalidate'
+const WALLPAPER_PREVIEW_CACHE = 'private, max-age=300'
 
 function closeWallpaperFile(fd: number): void {
   try { fs.closeSync(fd) } catch {}
+}
+
+type WallpaperByteRange = { start: number; end: number; length: number }
+
+function parseWallpaperSingleByteRange(rangeHeader: string | undefined, fileSize: number): WallpaperByteRange | 'invalid' | null {
+  if (typeof rangeHeader !== 'string' || rangeHeader.trim() === '') return null
+  if (!Number.isSafeInteger(fileSize) || fileSize <= 0) return 'invalid'
+  const match = /^bytes=(\d*)-(\d*)$/i.exec(rangeHeader.trim())
+  if (match === null) return 'invalid'
+  const rawStart = match[1] ?? ''
+  const rawEnd = match[2] ?? ''
+  if (rawStart === '' && rawEnd === '') return 'invalid'
+
+  let start: number
+  let end: number
+  if (rawStart === '') {
+    const suffix = Number(rawEnd)
+    if (!Number.isSafeInteger(suffix) || suffix <= 0) return 'invalid'
+    start = Math.max(0, fileSize - suffix)
+    end = fileSize - 1
+  } else {
+    start = Number(rawStart)
+    end = rawEnd === '' ? fileSize - 1 : Number(rawEnd)
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end)) return 'invalid'
+    if (start < 0 || start >= fileSize || end < start) return 'invalid'
+    if (end >= fileSize) end = fileSize - 1
+  }
+  return { start, end, length: end - start + 1 }
+}
+
+function wallpaperMediaEtag(media: Pick<OpenWallpaperMedia, 'size' | 'mtimeMs'>): string {
+  return `"${media.size.toString(16)}-${Math.floor(media.mtimeMs).toString(16)}"`
+}
+
+function matchesIfNoneMatch(header: string | string[] | undefined, etag: string): boolean {
+  if (header === undefined) return false
+  const value = Array.isArray(header) ? header.join(',') : header
+  return value.split(',').some((part) => {
+    const candidate = part.trim()
+    return candidate === '*' || candidate === etag || candidate === `W/${etag}`
+  })
+}
+
+function sendWallpaperMediaMethodNotAllowed(res: ServerResponse): void {
+  sendPrismJson(res, 405, { ok: false, error: 'Method not allowed' }, {
+    Allow: 'GET, HEAD',
+    'Accept-Ranges': 'bytes',
+    'Content-Security-Policy': WALLPAPER_MEDIA_CSP,
+  })
 }
 
 function isBlockedWallpaperPath(value: string): boolean {
@@ -725,6 +779,241 @@ function openWallpaperMedia(rawPath: string, workshopItemDir?: string): OpenWall
   }
 }
 
+type BakedCacheRootResult =
+  | { ok: true; realCacheDir: string }
+  | { ok: false; code: string; error: string }
+
+type BakedSceneVideoMetadata = ValidatedWallpaperMedia & {
+  isBakedSceneVideo: true
+  renderedCacheDir: string
+  expectedRootDir: string
+}
+
+type OpenBakedSceneVideo = BakedSceneVideoMetadata & { fd: number }
+
+type WallpaperMediaScope = {
+  bakeDirectory?: string
+  steamRoot?: string
+}
+
+function resolveValidatedBakedCacheRoot(rawDir: unknown): BakedCacheRootResult {
+  if (typeof rawDir !== 'string') {
+    return { ok: false, code: 'invalid-cache-dir', error: 'Baked scene cache directory must be a non-empty string' }
+  }
+  const trimmed = rawDir.trim()
+  if (!trimmed || trimmed.length > 4096 || /[\x00-\x1f\x7f]/.test(trimmed)
+    || /^[a-zA-Z][a-zA-Z0-9+.-]+:/.test(trimmed)) {
+    return { ok: false, code: 'invalid-cache-dir', error: 'Baked scene cache directory path is invalid' }
+  }
+  if (hasBlockedUncOrDevicePath(trimmed)) {
+    return { ok: false, code: 'blocked-unc-or-device', error: 'UNC and NT device paths are not allowed' }
+  }
+  const resolved = path.resolve(trimmed)
+  if (hasBlockedUncOrDevicePath(resolved) || hasBlockedWinSegment(resolved) || isBlockedWallpaperPath(resolved)) {
+    return { ok: false, code: 'blocked-sensitive-path', error: 'Baked scene cache directory is in a blocked location' }
+  }
+  let dirStat: fs.Stats
+  try {
+    dirStat = fs.lstatSync(resolved)
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException | undefined)?.code === 'ENOENT' ? 'dir-not-found' : 'dir-unreadable'
+    return { ok: false, code, error: `Baked scene cache directory not accessible: ${code}` }
+  }
+  if (dirStat.isSymbolicLink() || !dirStat.isDirectory()) {
+    return {
+      ok: false,
+      code: dirStat.isSymbolicLink() ? 'symlink-not-allowed' : 'not-a-directory',
+      error: 'Baked scene cache directory must be a non-symlink directory',
+    }
+  }
+  let realCacheDir: string
+  try {
+    realCacheDir = canonicalRealpathSync(resolved)
+  } catch {
+    return { ok: false, code: 'dir-unreadable', error: 'Failed to resolve canonical baked scene cache directory' }
+  }
+  if (hasBlockedUncOrDevicePath(realCacheDir) || hasBlockedWinSegment(realCacheDir) || isBlockedWallpaperPath(realCacheDir)) {
+    return { ok: false, code: 'blocked-sensitive-path', error: 'Resolved baked scene cache directory is in a blocked location' }
+  }
+  return { ok: true, realCacheDir }
+}
+
+/**
+ * Validate and open a baked scene recording through one descriptor. Mirrors
+ * beta.10 media-stream.mjs `validateBakedSceneVideoPath`: strict `.mp4`,
+ * non-symlink cache root, canonical containment, byte cap, and MP4 magic.
+ */
+function openBakedSceneVideo(rawPath: string, renderedCacheDir: string): OpenBakedSceneVideo | Extract<WallpaperPathValidationResult, { ok: false }> {
+  const rootCheck = resolveValidatedBakedCacheRoot(renderedCacheDir)
+  if (!rootCheck.ok) return rootCheck
+  const realCacheDir = rootCheck.realCacheDir
+  if (typeof rawPath !== 'string') {
+    return { ok: false, code: 'invalid-path', error: 'Baked scene video path must be a non-empty string' }
+  }
+  const trimmed = rawPath.trim()
+  if (!trimmed || trimmed.length > 4096 || /[\x00-\x1f\x7f]/.test(trimmed)) {
+    return { ok: false, code: 'invalid-path', error: 'Baked scene video path is empty or contains control characters' }
+  }
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]+:/.test(trimmed)) {
+    return { ok: false, code: 'invalid-scheme', error: 'Only local file paths are allowed' }
+  }
+  if (hasBlockedUncOrDevicePath(trimmed)) {
+    return { ok: false, code: 'blocked-unc-or-device', error: 'UNC and NT device paths are not allowed' }
+  }
+  if (path.extname(trimmed).toLowerCase() !== '.mp4') {
+    return { ok: false, code: 'unsupported-extension', error: 'Baked scene video must use .mp4 extension' }
+  }
+  const resolved = path.resolve(trimmed)
+  if (hasBlockedUncOrDevicePath(resolved)) {
+    return { ok: false, code: 'blocked-unc-or-device', error: 'UNC and NT device paths are not allowed' }
+  }
+  if (hasBlockedWinSegment(resolved) || isBlockedWallpaperPath(resolved)) {
+    return { ok: false, code: 'blocked-sensitive-path', error: 'Baked scene video path is in a blocked location' }
+  }
+  if (!isPathWithinRoot(realCacheDir, resolved)) {
+    return { ok: false, code: 'path-outside-root', error: 'Baked scene video must be strictly inside renderedCacheDir' }
+  }
+  if (hasSymlinkInChain(resolved, realCacheDir)) {
+    return { ok: false, code: 'symlink-not-allowed', error: 'Symbolic links are not allowed for baked scene videos' }
+  }
+
+  let lstat: fs.Stats
+  let realPath: string
+  try {
+    lstat = fs.lstatSync(resolved)
+    if (lstat.isSymbolicLink()) {
+      return { ok: false, code: 'symlink-not-allowed', error: 'Symbolic link baked scene video is not allowed' }
+    }
+    if (!lstat.isFile()) {
+      return { ok: false, code: 'not-a-regular-file', error: 'Baked scene video must be a regular file' }
+    }
+    realPath = canonicalRealpathSync(resolved)
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException | undefined)?.code === 'ENOENT' ? 'file-not-found' : 'file-unreadable'
+    return { ok: false, code, error: `Baked scene video not accessible: ${code}` }
+  }
+  if (
+    hasBlockedUncOrDevicePath(realPath)
+    || hasBlockedWinSegment(realPath)
+    || isBlockedWallpaperPath(realPath)
+    || !isPathWithinRoot(realCacheDir, realPath)
+    || hasSymlinkInChain(realPath, realCacheDir)
+  ) {
+    return { ok: false, code: 'path-outside-root', error: 'Canonical baked scene video escapes renderedCacheDir' }
+  }
+  if (path.extname(realPath).toLowerCase() !== '.mp4') {
+    return { ok: false, code: 'unsupported-extension', error: 'Canonical baked scene video must be .mp4' }
+  }
+
+  let fd: number | null = null
+  try {
+    const openFlags = process.platform !== 'win32' && typeof fs.constants.O_NOFOLLOW === 'number'
+      ? fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW
+      : 'r'
+    fd = fs.openSync(realPath, openFlags)
+    const stat = fs.fstatSync(fd)
+    if (!stat.isFile() || (lstat.ino && stat.ino && (lstat.ino !== stat.ino || lstat.dev !== stat.dev))) {
+      return { ok: false, code: 'file-unreadable', error: 'Baked scene video changed during verification' }
+    }
+    if (stat.size <= 0) return { ok: false, code: 'empty-file', error: 'Baked scene video is empty' }
+    if (stat.size > MAX_VIDEO_FILE_BYTES) {
+      return { ok: false, code: 'file-too-large', error: `Baked scene video exceeds max allowed size (${String(MAX_VIDEO_FILE_BYTES)} bytes)` }
+    }
+    const header = Buffer.alloc(64)
+    const bytesRead = fs.readSync(fd, header, 0, header.length, 0)
+    if (!verifyMediaMagicBytes('.mp4', header, bytesRead)) {
+      return { ok: false, code: 'invalid-magic-bytes', error: 'Baked scene video signature does not match MP4 format' }
+    }
+    const opened: OpenBakedSceneVideo = {
+      ok: true,
+      realPath,
+      ext: '.mp4',
+      mediaType: 'video',
+      mimeType: 'video/mp4',
+      size: stat.size,
+      mtimeMs: stat.mtimeMs,
+      isBakedSceneVideo: true,
+      renderedCacheDir: realCacheDir,
+      expectedRootDir: realCacheDir,
+      fd,
+    }
+    fd = null
+    return opened
+  } catch {
+    return { ok: false, code: 'file-unreadable', error: 'Failed to read baked scene video' }
+  } finally {
+    if (fd !== null) closeWallpaperFile(fd)
+  }
+}
+
+/** Validate one baked scene recording without retaining the verified descriptor. */
+export function validateBakedSceneVideoPath(filePath: string, renderedCacheDir: string): BakedSceneVideoMetadata | Extract<WallpaperPathValidationResult, { ok: false }> {
+  const opened = openBakedSceneVideo(filePath, renderedCacheDir)
+  if (!opened.ok) return opened
+  const { fd, ...metadata } = opened
+  closeWallpaperFile(fd)
+  return metadata
+}
+
+function isPathInsideBakedCache(rawPath: string, bakeDirectory: string | undefined): boolean {
+  if (!bakeDirectory || typeof rawPath !== 'string') return false
+  const trimmed = rawPath.trim()
+  if (!trimmed) return false
+  const resolvedRaw = path.resolve(trimmed)
+  const resolvedBake = path.resolve(bakeDirectory)
+  if (isPathWithinRoot(resolvedBake, resolvedRaw)) return true
+  try {
+    return isPathWithinRoot(canonicalRealpathSync(resolvedBake), resolvedRaw)
+  } catch {
+    return false
+  }
+}
+
+function resolveWorkshopMediaItemDir(rawPath: string, steamRoot: string | undefined): string | null | undefined {
+  if (!steamRoot || typeof rawPath !== 'string') return undefined
+  const trimmed = rawPath.trim()
+  if (!trimmed || trimmed.length > 4096 || /[\x00-\x1f\x7f]/.test(trimmed)) return undefined
+  const resolvedRaw = path.resolve(trimmed)
+  const configuredRoot = path.resolve(steamRoot)
+  const realRoot = resolveWorkshopDirectory(steamRoot)
+  const insideConfigured = isPathWithinRoot(configuredRoot, resolvedRaw)
+  const insideReal = realRoot !== undefined && isPathWithinRoot(realRoot, resolvedRaw)
+  if (!insideConfigured && !insideReal) return undefined
+  if (!realRoot) return null
+  const root = insideReal ? realRoot : configuredRoot
+  const parts = path.relative(root, resolvedRaw).split(/[\\/]+/).filter(Boolean)
+  if (parts.length === 0 || !STEAM_WORKSHOP_ID.test(parts[0])) return null
+  const itemDir = resolveWorkshopDirectory(path.join(realRoot, parts[0]))
+  if (!itemDir || !isPathWithinRoot(realRoot, itemDir)) return null
+  return itemDir
+}
+
+function openScopedWallpaperMedia(rawPath: string, scope: WallpaperMediaScope): OpenWallpaperMedia | Extract<WallpaperPathValidationResult, { ok: false }> {
+  if (isPathInsideBakedCache(rawPath, scope.bakeDirectory)) {
+    return openBakedSceneVideo(rawPath, scope.bakeDirectory ?? '')
+  }
+  const itemDir = resolveWorkshopMediaItemDir(rawPath, scope.steamRoot)
+  if (itemDir === null) {
+    return { ok: false, code: 'path-outside-workshop', error: 'Wallpaper file is outside an authorized Workshop item' }
+  }
+  const checked = openWallpaperMedia(rawPath, itemDir)
+  if (!checked.ok || itemDir !== undefined || !scope.steamRoot) return checked
+  const realRoot = resolveWorkshopDirectory(scope.steamRoot)
+  if (realRoot && isPathWithinRoot(realRoot, checked.realPath)) {
+    closeWallpaperFile(checked.fd)
+    return { ok: false, code: 'path-outside-workshop', error: 'Wallpaper file is outside an authorized Workshop item' }
+  }
+  return checked
+}
+
+function validateScopedWallpaperMedia(rawPath: string, scope: WallpaperMediaScope): WallpaperPathValidationResult {
+  const opened = openScopedWallpaperMedia(rawPath, scope)
+  if (!opened.ok) return opened
+  const { fd, ...metadata } = opened
+  closeWallpaperFile(fd)
+  return metadata
+}
+
 function defaultWallpaperConfigPath(): string {
   return prismConfigPath('wallpaper')
 }
@@ -749,6 +1038,9 @@ export class WallpaperService {
   private picker: AbortController | null = null
   private readonly recentUndo = new Map<string, { entry: WallpaperRecentEntry; index: number; expiresAt: number; timer: ReturnType<typeof setTimeout> }>()
   private steamCatalog = new Map<string, WallpaperWorkshopEntry>()
+  private steamCatalogStats: WallpaperWorkshopScanStats = createEmptyWallpaperWorkshopStats()
+  /** Ephemeral host-only map from opaque discovery IDs to canonical roots. */
+  private steamDetectedRoots = new Map<string, string>()
   private steamScan: AbortController | undefined
   private steamCatalogVersion = 0
   private readonly liveScene = new WallpaperLiveSceneHost()
@@ -773,12 +1065,13 @@ export class WallpaperService {
       const stored = parsed as Record<string, unknown>
       const raw = projectUpstreamWallpaperConfig(stored) as Partial<WallpaperConfig>
       let mediaPath = typeof raw.mediaPath === 'string' ? raw.mediaPath.trim() : ''
+      const steamRoot = typeof raw.steamRoot === 'string' ? resolveWorkshopDirectory(raw.steamRoot) ?? '' : ''
       const optics = normalizeWallpaperOptics(raw)
       let mediaType: '' | WallpaperMediaType = ''
       let enabled = raw.enabled === true
       let library = normalizeWallpaperLibrary(raw.library)
       if (optics.source === 'local' && mediaPath !== '') {
-        const checked = validateWallpaperMediaPath(mediaPath)
+        const checked = validateScopedWallpaperMedia(mediaPath, { bakeDirectory: this.bakeDirectory, steamRoot })
         if (checked.ok) {
           mediaPath = checked.realPath
           mediaType = checked.mediaType
@@ -793,7 +1086,6 @@ export class WallpaperService {
         enabled = false
       }
       const importedMaps = projectUpstreamLocalArtworkMaps(raw, mediaPath)
-      const steamRoot = typeof raw.steamRoot === 'string' ? resolveWorkshopDirectory(raw.steamRoot) ?? '' : ''
       let steamSceneId: string | undefined
       if (steamRoot && optics.source === 'local') {
         if (mediaType === 'image' && typeof raw.steamSceneId === 'string' && STEAM_WORKSHOP_ID.test(raw.steamSceneId)) {
@@ -846,6 +1138,18 @@ export class WallpaperService {
       if ((error as NodeJS.ErrnoException)?.code !== 'ENOENT') this.configLoadError = 'config-unreadable'
       return { ...DEFAULT_WALLPAPER_CONFIG }
     }
+  }
+
+  private mediaScope(): WallpaperMediaScope {
+    return { bakeDirectory: this.bakeDirectory, steamRoot: this.config.steamRoot }
+  }
+
+  private openConfiguredMedia(rawPath: string): OpenWallpaperMedia | Extract<WallpaperPathValidationResult, { ok: false }> {
+    return openScopedWallpaperMedia(rawPath, this.mediaScope())
+  }
+
+  private validateConfiguredMedia(rawPath: string): WallpaperPathValidationResult {
+    return validateScopedWallpaperMedia(rawPath, this.mediaScope())
   }
 
   private saveConfig(next: WallpaperConfig, mutationId?: string, retainScene = false): void {
@@ -990,7 +1294,7 @@ export class WallpaperService {
         next.mediaType = ''
         next.enabled = false
       } else {
-        const checked = validateWallpaperMediaPath(trimmed)
+        const checked = this.validateConfiguredMedia(trimmed)
         if (!checked.ok) return { ok: false, code: checked.code, error: checked.error }
         next.mediaPath = checked.realPath
         next.mediaType = checked.mediaType
@@ -1216,7 +1520,7 @@ export class WallpaperService {
     const cancelled = () => signal?.aborted === true || this.config.mediaPath !== path
     const cancelReply = { ok: false, code: 'cancelled', error: 'Wallpaper read was cancelled' }
     if (cancelled()) return cancelReply
-    const checked = openWallpaperMedia(path)
+    const checked = this.openConfiguredMedia(path)
     if (!checked.ok) return { ok: false, code: checked.code, error: checked.error }
     try {
       if (checked.size > MAX_BLOB_FALLBACK_BYTES) {
@@ -1231,7 +1535,7 @@ export class WallpaperService {
         offset += bytesRead
       }
       if (cancelled()) return cancelReply
-      return { ok: true, mimeType: checked.mimeType, mediaType: checked.mediaType, base64: buffer.toString('base64') }
+      return { ok: true, mimeType: checked.mimeType, mediaType: checked.mediaType, size: checked.size, base64: buffer.toString('base64') }
     } catch {
       return { ok: false, code: 'file-unreadable', error: 'Unable to read wallpaper file' }
     } finally {
@@ -1267,7 +1571,7 @@ export class WallpaperService {
       if (selectedPath === null || selectedPath.trim() === '') {
         return { ok: false, cancelled: true }
       }
-      const checked = validateWallpaperMediaPath(selectedPath)
+      const checked = this.validateConfiguredMedia(selectedPath)
       if (!checked.ok) {
         return { ok: false, code: checked.code, error: checked.error }
       }
@@ -1357,7 +1661,7 @@ export class WallpaperService {
     if (!RECENT_ID_RE.test(id)) return { ok: false, code: 'invalid-recent-id', error: 'Invalid recent media ID' }
     const entry = this.config.library.recent.find(item => item.id === id)
     if (entry === undefined) return { ok: false, code: 'recent-not-found', error: 'Recent wallpaper not found' }
-    const checked = validateWallpaperMediaPath(entry.path)
+    const checked = this.validateConfiguredMedia(entry.path)
     if (!checked.ok) return { ok: false, code: checked.code, error: checked.error }
     const conflict = rejectSettingsConflict(payload, this.getConfig())
     if (conflict !== undefined) return conflict
@@ -1391,6 +1695,7 @@ export class WallpaperService {
   private getSteamCatalog(): Record<string, unknown> {
     return {
       ok: true, root: this.config.steamRoot, filter: this.config.steamFilter, version: this.steamCatalogVersion,
+      stats: cloneWallpaperWorkshopStats(this.steamCatalogStats),
       items: [...this.steamCatalog.values()].map(({ item, mediaPath }) => ({
         ...item, tags: [...item.tags], mediaId: makeRecentWallpaperId(mediaPath),
       })),
@@ -1400,7 +1705,9 @@ export class WallpaperService {
   private authorizeSteam(payload: Record<string, unknown>): Record<string, unknown> {
     const conflict = rejectSettingsConflict(payload, this.getConfig())
     if (conflict !== undefined) return conflict
-    const value = typeof payload.path === 'string' ? payload.path.trim() : undefined
+    const rawValue = typeof payload.path === 'string' ? payload.path.trim() : undefined
+    const value = rawValue && this.steamDetectedRoots.has(rawValue)
+      ? this.steamDetectedRoots.get(rawValue) : rawValue
     const steamRoot = value === '' ? '' : value === undefined ? undefined : resolveWorkshopDirectory(value)
     if (steamRoot === undefined) {
       return { ok: false, code: 'invalid-steam-root', error: 'Steam Workshop needs a readable local directory' }
@@ -1410,7 +1717,9 @@ export class WallpaperService {
     if (changed) {
       this.steamScan?.abort()
       this.steamCatalog.clear()
+      this.steamCatalogStats = createEmptyWallpaperWorkshopStats()
       this.steamCatalogVersion++
+      this.steamDetectedRoots.clear()
     }
     return this.getConfig()
   }
@@ -1418,7 +1727,10 @@ export class WallpaperService {
   private async scanSteam(payload: Record<string, unknown>, signal?: AbortSignal): Promise<Record<string, unknown>> {
     const root = this.config.steamRoot
     if (!root || payload.root !== root || resolveWorkshopDirectory(root) !== root) {
-      return { ok: false, code: 'steam-not-authorized', error: 'Choose an accessible Steam Workshop directory before scanning' }
+      return {
+        ok: false, code: 'steam-not-authorized', error: 'Choose an accessible Steam Workshop directory before scanning',
+        stats: createEmptyWallpaperWorkshopStats(),
+      }
     }
     this.steamScan?.abort()
     const operation = new AbortController()
@@ -1426,15 +1738,19 @@ export class WallpaperService {
     const scanSignal = signal ? AbortSignal.any([signal, operation.signal]) : operation.signal
     try {
       scanSignal.throwIfAborted()
-      const entries = await scanWallpaperWorkshop(root, scanSignal, validateWallpaperMediaPath)
+      const { entries, stats } = await scanWallpaperWorkshopDetailed(root, scanSignal, validateWallpaperMediaPath)
       scanSignal.throwIfAborted()
       this.steamCatalog = new Map(entries.map(entry => [entry.item.id, entry]))
+      this.steamCatalogStats = stats
       this.steamCatalogVersion++
       return this.getSteamCatalog()
     } catch {
       return scanSignal.aborted
-        ? { ok: false, code: 'steam-scan-cancelled' }
-        : { ok: false, code: 'steam-scan-unreadable', error: 'The Steam Workshop directory could not be scanned' }
+        ? { ok: false, code: 'steam-scan-cancelled', stats: cloneWallpaperWorkshopStats(this.steamCatalogStats) }
+        : {
+          ok: false, code: 'steam-scan-unreadable', error: 'The Steam Workshop directory could not be scanned',
+          stats: cloneWallpaperWorkshopStats(this.steamCatalogStats),
+        }
     } finally {
       if (this.steamScan === operation) this.steamScan = undefined
     }
@@ -1455,8 +1771,12 @@ export class WallpaperService {
     const entry = payload.root === this.config.steamRoot && payload.version === this.steamCatalogVersion
       ? this.findSteamItem(payload.id) : undefined
     if (!entry) return { ok: false, code: 'steam-item-unavailable', error: 'Scan the authorized folder to select a Workshop wallpaper' }
+    const declaredType = workshopDeclaredType(entry.item)
     const checked = validateWallpaperMediaPath(entry.mediaPath, entry.directory)
     if (!checked.ok) return checked
+    if (declaredType === 'scene' && checked.mediaType !== 'image') {
+      return { ok: false, code: 'steam-item-unavailable', error: 'Workshop scene needs a validated cover image' }
+    }
     const cancelled = { ok: false, cancelled: true, code: 'scene-switch-cancelled' }
     if (signal?.aborted) return cancelled
     const preferBaked = payload.preferBaked === true
@@ -1500,9 +1820,12 @@ export class WallpaperService {
       if (lifetime.aborted || this.findSteamItem(payload.id) !== entry) return this.getConfig()
     }
     this.stopScene()
-    const selected = this.activateLocalWallpaper(checked, autoEnable, mutationId, entry.item.title, {
-      sceneId: steamSceneId, artworkId: steamSceneId ? undefined : id, preferBaked,
-    })
+    const selected = {
+      ...this.activateLocalWallpaper(checked, autoEnable, mutationId, entry.item.title, {
+        sceneId: steamSceneId, artworkId: steamSceneId ? undefined : id, preferBaked,
+      }),
+      ...(declaredType === 'video' ? { coverOnly: checked.mediaType === 'image' } : {}),
+    }
     if (!steamSceneId || preferBaked || selected.enabled !== true || !this.liveScene.configured) return selected
     this.sceneRestoreAttempted = true
     const selection = new AbortController()
@@ -1575,7 +1898,7 @@ export class WallpaperService {
   }
 
   private readSceneRecording(id: string, hash: string): ValidatedWallpaperMedia | undefined {
-    const file = validateWallpaperMediaPath(this.sceneRecordingPath(id, hash), this.bakeDirectory)
+    const file = validateBakedSceneVideoPath(this.sceneRecordingPath(id, hash), this.bakeDirectory)
     if (file.ok && file.mediaType === 'video' && this.sceneRecordingId(file.realPath) === id) return file
   }
 
@@ -1824,13 +2147,13 @@ export class WallpaperService {
         if (superseded) return superseded
         if (!unchanged) return { ok: false, code: 'scene-bake-source-changed' }
       }
-      let checked = validateWallpaperMediaPath(recording, directory)
+      let checked = validateBakedSceneVideoPath(recording, directory)
       if (!checked.ok || checked.mediaType !== 'video') return { ok: false, code: 'scene-bake-output-invalid' }
       if (cached && payload.force !== true && !fs.existsSync(cached)) {
         // Publish the complete validated file before committing the new setting.
         fs.renameSync(recording, cached)
         published = cached
-        checked = validateWallpaperMediaPath(cached, directory)
+        checked = validateBakedSceneVideoPath(cached, directory)
         if (!checked.ok || checked.mediaType !== 'video') return { ok: false, code: 'scene-bake-output-invalid' }
       }
       const state = this.activateLocalWallpaper(checked, true, readSettingsMutationId(payload), title, { sceneId: selected })
@@ -1862,7 +2185,7 @@ export class WallpaperService {
 
   handleSteamPreviewRequest(req: IncomingMessage, res: ServerResponse, id: string, version: number): void {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
-      sendPrismJson(res, 405, { ok: false, error: 'Method not allowed' })
+      sendWallpaperMediaMethodNotAllowed(res)
       return
     }
     const entry = version === this.steamCatalogVersion ? this.findSteamItem(id) : undefined
@@ -1871,7 +2194,7 @@ export class WallpaperService {
       sendPrismJson(res, 404, { ok: false, error: 'Workshop preview not available' })
       return
     }
-    this.streamValidatedMediaRequest(req, res, opened)
+    this.streamValidatedMediaRequest(req, res, opened, undefined, true)
   }
 
   /**
@@ -1881,14 +2204,14 @@ export class WallpaperService {
    */
   handleMediaRequest(req: IncomingMessage, res: ServerResponse): void {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
-      sendPrismJson(res, 405, { ok: false, error: 'Method not allowed' })
+      sendWallpaperMediaMethodNotAllowed(res)
       return
     }
     if (this.config.mediaPath === '') {
       sendPrismJson(res, 404, { ok: false, error: 'No wallpaper media configured' })
       return
     }
-    const checked = openWallpaperMedia(this.config.mediaPath)
+    const checked = this.openConfiguredMedia(this.config.mediaPath)
     if (!checked.ok) {
       sendPrismJson(res, 403, { ok: false, code: checked.code, error: checked.error })
       return
@@ -1912,7 +2235,7 @@ export class WallpaperService {
     const dir = path.dirname(main.realPath)
     const filename = `${path.basename(main.realPath, path.extname(main.realPath))}${COMPANION_SUFFIXES[kind]}`
     const sibling = path.join(dir, filename)
-    const checked = openWallpaperMedia(sibling)
+    const checked = this.openConfiguredMedia(sibling)
     if (!checked.ok) return
     if (checked.size <= MAX_COMPANION_BYTES && checked.mimeType === 'image/png'
       && wallpaperPathKey(checked.realPath) === wallpaperPathKey(sibling)) return checked
@@ -1922,10 +2245,10 @@ export class WallpaperService {
   /** Opaque routes are scoped to the validated, currently enabled image. */
   handleCompanionMediaRequest(req: IncomingMessage, res: ServerResponse, id: string, kind: WallpaperCompanionKind): void {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
-      sendPrismJson(res, 405, { ok: false, error: 'Method not allowed' })
+      sendWallpaperMediaMethodNotAllowed(res)
       return
     }
-    const main = this.config.enabled && this.config.source === 'local' ? validateWallpaperMediaPath(this.config.mediaPath) : undefined
+    const main = this.config.enabled && this.config.source === 'local' ? this.validateConfiguredMedia(this.config.mediaPath) : undefined
     const companion = main?.ok && main.mediaType === 'image' && id === makeRecentWallpaperId(main.realPath)
       ? this.openCompanion(main, kind) : undefined
     if (!companion) {
@@ -1938,7 +2261,7 @@ export class WallpaperService {
   /** Stream one validated item from the portable recent gallery without exposing a raw path endpoint. */
   handleRecentMediaRequest(req: IncomingMessage, res: ServerResponse, id: string): void {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
-      sendPrismJson(res, 405, { ok: false, error: 'Method not allowed' })
+      sendWallpaperMediaMethodNotAllowed(res)
       return
     }
     const entry = this.config.library.recent.find(item => item.id === id)
@@ -1946,7 +2269,7 @@ export class WallpaperService {
       sendPrismJson(res, 404, { ok: false, error: 'Recent wallpaper not found' })
       return
     }
-    const checked = openWallpaperMedia(entry.path)
+    const checked = this.openConfiguredMedia(entry.path)
     if (!checked.ok) {
       sendPrismJson(res, 410, { ok: false, code: checked.code, error: checked.error })
       return
@@ -1959,22 +2282,31 @@ export class WallpaperService {
     res: ServerResponse,
     checked: OpenWallpaperMedia,
     headers?: Record<string, string>,
+    etagCache = false,
   ): void {
     let transferred = false
     try {
+      const etag = etagCache ? wallpaperMediaEtag(checked) : ''
       const baseHeaders: Record<string, string | number> = {
         'Content-Type': checked.mimeType,
         'Accept-Ranges': 'bytes',
-        'Cache-Control': 'private, max-age=0, must-revalidate',
+        'Cache-Control': etagCache ? WALLPAPER_PREVIEW_CACHE : WALLPAPER_MEDIA_REVALIDATE_CACHE,
+        'Content-Security-Policy': WALLPAPER_MEDIA_CSP,
         'Referrer-Policy': 'no-referrer',
         'X-Content-Type-Options': 'nosniff',
         ...headers,
+        ...(etagCache ? { ETag: etag } : {}),
       }
-      const rangeInfo = parseHttpByteRange(
+      if (etagCache && matchesIfNoneMatch(req.headers['if-none-match'], etag)) {
+        res.writeHead(304, baseHeaders)
+        res.end()
+        return
+      }
+      const rangeInfo = parseWallpaperSingleByteRange(
         typeof req.headers.range === 'string' ? req.headers.range : undefined,
         checked.size,
       )
-      if (rangeInfo !== null && rangeInfo.unsatisfiable === true) {
+      if (rangeInfo === 'invalid') {
         res.writeHead(416, {
           ...baseHeaders,
           'Content-Range': `bytes */${String(checked.size)}`,
@@ -2051,7 +2383,14 @@ export class WallpaperService {
       case 'select-recent':
         return this.selectRecent(payload)
       case 'detect-steam':
-        return { ok: true, candidates: await detectWallpaperWorkshopRoots(signal ?? new AbortController().signal) }
+      {
+        const detected = await detectWallpaperWorkshopCandidates(signal ?? new AbortController().signal)
+        this.steamDetectedRoots = new Map(detected.map(candidate => [candidate.id, candidate.root]))
+        return {
+          ok: true, candidateCount: detected.length, manualAllowed: true,
+          candidates: detected.map(({ id, source, totalDirs, videoCount }) => ({ id, source, totalDirs, videoCount })),
+        }
+      }
       case 'get-steam':
         return this.getSteamCatalog()
       case 'authorize-steam':

@@ -139,6 +139,161 @@ describe('Inline diff on settled Harness tools', () => {
     expect(requests).toEqual([])
   })
 
+  it('accepts created targets with zero or absent deletion counts and preserves isCreated in requests', async () => {
+    const byTool = toolRow()
+    byTool.row.dataset.variant = 'write'
+    byTool.row.dataset.tool = 'write_file'
+    byTool.totals.textContent = '+12'
+    byTool.totals.click()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(requests[0]).toEqual({
+      uri: 'C:\\project\\src\\test-9.ts',
+      hints: { additions: 12, deletions: 0, isCreated: true },
+    })
+
+    const byMarker = toolRow()
+    byMarker.row.dataset.variant = 'write'
+    byMarker.row.dataset.agDiffCreated = '1'
+    byMarker.totals.textContent = '+4 -0'
+    byMarker.totals.click()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(requests[1]).toEqual({
+      uri: 'C:\\project\\src\\test-9.ts',
+      hints: { additions: 4, deletions: 0, isCreated: true },
+    })
+
+    const byRowText = toolRow()
+    byRowText.row.dataset.variant = 'write'
+    byRowText.row.dataset.tool = 'apply_patch'
+    byRowText.row.querySelector('.x_title')!.textContent = 'Created'
+    byRowText.totals.textContent = '+3'
+    byRowText.totals.click()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(requests[2]).toEqual({
+      uri: 'C:\\project\\src\\test-9.ts',
+      hints: { additions: 3, deletions: 0, isCreated: true },
+    })
+  })
+
+  it('separates client request and cache keys when only isCreated differs', async () => {
+    const makeTarget = (created: boolean) => {
+      const row = document.createElement('div')
+      row.dataset.variant = created ? 'write' : 'edit'
+      row.dataset.filePath = 'src/key.ts'
+      if (created) row.dataset.agDiffCreated = '1'
+      const button = document.createElement('button')
+      button.dataset.testid = 'diff-line-count'
+      button.textContent = '+1 -0'
+      row.appendChild(button)
+      document.body.appendChild(row)
+      return button
+    }
+    const normal = makeTarget(false)
+    const created = makeTarget(true)
+    normal.click()
+    await vi.advanceTimersByTimeAsync(0)
+    created.click()
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(requests).toEqual([
+      { uri: 'C:\\project\\src\\key.ts', hints: { additions: 1, deletions: 0 } },
+      { uri: 'C:\\project\\src\\key.ts', hints: { additions: 1, deletions: 0, isCreated: true } },
+    ])
+  })
+
+  it('renders an accessible cumulative notice and focuses the selected hunk in natural order', async () => {
+    payload = {
+      ok: true,
+      mode: 'git-diff',
+      source: 'worktree',
+      fileName: 'focus.ts',
+      additions: 8,
+      deletions: 2,
+      cumulativeDiff: true,
+      focusHunk: 1,
+      totalLines: 24,
+      truncated: true,
+      lines: [
+        { kind: 'hunk', ln: '', sign: '@@', text: '@@ -1 +1,2 @@' },
+        { kind: 'add', ln: '1', sign: '+', text: 'first' },
+        { kind: 'hunk', ln: '', sign: '@@', text: '@@ -20 +20,2 @@' },
+        { kind: 'add', ln: '20', sign: '+', text: 'second' },
+        { kind: 'hunk', ln: '', sign: '@@', text: '@@ -40 +40,2 @@' },
+        { kind: 'add', ln: '40', sign: '+', text: 'third' },
+      ],
+    }
+    const { row, totals } = toolRow()
+    totals.click()
+    await vi.advanceTimersByTimeAsync(0)
+    const card = row.nextElementSibling as HTMLElement
+
+    expect(card.dataset.agDiffCumulative).toBe('1')
+    expect(card.dataset.diffTotalLines).toBe('24')
+    const status = card.querySelector<HTMLElement>('[role="status"]')!
+    expect(status.dataset.agDiffCumulative).toBe('1')
+    expect(status.textContent).toContain('Working-tree cumulative diff (+8 -2)')
+    expect(status.textContent).toContain('exceeds inline threshold')
+
+    const hunks = [...card.querySelectorAll<HTMLElement>('.ag-cs-inline-diff-hunk')]
+    expect(hunks.map(hunk => hunk.querySelector('.ag-cs-inline-diff-hunk-label')?.textContent)).toEqual([
+      '@@ -1 +1,2 @@',
+      '@@ -20 +20,2 @@',
+      '@@ -40 +40,2 @@',
+    ])
+    expect(hunks.filter(hunk => hunk.dataset.agDiffFocus === '1')).toEqual([hunks[1]])
+    const focusedHeader = hunks[1]!.querySelector<HTMLButtonElement>('button')!
+    expect(focusedHeader.dataset.agDiffFocus).toBe('1')
+    expect(focusedHeader.getAttribute('aria-expanded')).toBe('true')
+    expect(focusedHeader.querySelector('[data-ag-diff-focus-badge="1"]')?.textContent).toBe('This step')
+    expect(focusedHeader.textContent).toContain('@@ -20 +20,2 @@')
+    expect(focusedHeader.textContent).toContain('This step')
+    expect(hunks[0]!.querySelector('[data-ag-diff-focus="1"]')).toBeNull()
+    expect(hunks[1]!.querySelector('.ag-cs-inline-diff-line[data-ag-diff-focus="1"]')).not.toBeNull()
+    expect(hunks[2]!.querySelector('[data-ag-diff-focus="1"]')).toBeNull()
+  })
+
+  it('recomputes the focused cumulative hunk from step hints when focusHunk is omitted', async () => {
+    payload = {
+      ok: true,
+      mode: 'git-diff',
+      source: 'worktree',
+      fileName: 'fallback.ts',
+      additions: 5,
+      deletions: 4,
+      cumulativeDiff: true,
+      totalLines: 11,
+      lines: [
+        { kind: 'hunk', ln: '', sign: '@@', text: '@@ -1 +1 @@' },
+        { kind: 'add', ln: '1', sign: '+', text: 'a1' },
+        { kind: 'add', ln: '2', sign: '+', text: 'a2' },
+        { kind: 'add', ln: '3', sign: '+', text: 'a3' },
+        { kind: 'del', ln: '1', sign: '-', text: 'd1' },
+        { kind: 'del', ln: '2', sign: '-', text: 'd2' },
+        { kind: 'del', ln: '3', sign: '-', text: 'd3' },
+        { kind: 'hunk', ln: '', sign: '@@', text: '@@ -20 +20 @@' },
+        { kind: 'add', ln: '20', sign: '+', text: 'step-a1' },
+        { kind: 'add', ln: '21', sign: '+', text: 'step-a2' },
+        { kind: 'del', ln: '20', sign: '-', text: 'step-d1' },
+      ],
+    }
+    const row = document.createElement('div')
+    row.dataset.variant = 'edit'
+    row.dataset.filePath = 'src/fallback.ts'
+    const button = document.createElement('button')
+    button.dataset.testid = 'diff-line-count'
+    button.textContent = '+2 -1'
+    row.appendChild(button)
+    document.body.appendChild(row)
+
+    button.click()
+    await vi.advanceTimersByTimeAsync(0)
+    const hunks = [...row.nextElementSibling!.querySelectorAll<HTMLElement>('.ag-cs-inline-diff-hunk')]
+    expect(hunks).toHaveLength(2)
+    expect(hunks[0]!.dataset.agDiffFocus).toBeUndefined()
+    expect(hunks[1]!.dataset.agDiffFocus).toBe('1')
+    expect(hunks[1]!.querySelector('[data-ag-diff-focus-badge="1"]')?.textContent).toBe('This step')
+  })
+
   it('supports a menu on the totals, respects native selection and Shift, and releases menu listeners and stale actions', async () => {
     const { totals, row, link } = toolRow()
     expect(context(totals)).toBe(true)

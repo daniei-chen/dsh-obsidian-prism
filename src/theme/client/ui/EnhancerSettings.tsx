@@ -3,6 +3,7 @@ import { translatePrism, type PrismLocaleCode } from '../../shared/i18n.ts'
 import { callPrismApi } from '../runtime/prism-api.ts'
 import { createPrismSettingsWindowSync, type PrismSettingsWindowSync } from '../runtime/settings-window-sync.ts'
 import { enhancerCopy } from './enhancer-settings-copy.ts'
+import { HumanErrorCard } from './HumanErrorCard.tsx'
 import css from './PrismSettings.module.css'
 
 interface Config {
@@ -35,6 +36,7 @@ function hasEdits(a: Config, b: Config): boolean {
   return a.profileId !== b.profileId || a.model !== b.model || a.includeRecentContext !== b.includeRecentContext
     || a.recentContextCount !== b.recentContextCount
 }
+
 type Action = 'get-config' | 'save-config' | 'fetch-models' | 'test-connection'
 type Reply = ({ ok: false; reason?: string; code?: string; error: string } & Partial<Settings>) | ({ ok: true } & (
   Settings | { models: string[]; latencyMs: number; protocol?: string } | { model: string; protocol: string; latencyMs: number; reply?: string }
@@ -47,7 +49,9 @@ export function EnhancerSettings({ locale, onSetup, onBindingSaved }: {
   const [models, setModels] = useState<string[]>([])
   const [busy, setBusy] = useState<Action>()
   const [result, setResult] = useState<Reply & { probeOnly?: boolean }>()
+  const [errorSource, setErrorSource] = useState<unknown>(undefined)
   const request = useRef<AbortController | undefined>(undefined)
+  const lastAction = useRef<Action | 'refresh' | undefined>(undefined)
   const baseline = useRef<Settings | undefined>(undefined)
   const currentDraft = useRef<Config | undefined>(undefined)
   const saving = useRef(false)
@@ -63,7 +67,6 @@ export function EnhancerSettings({ locale, onSetup, onBindingSaved }: {
   const override = draft?.model.trim()
   const effectiveModel = override || selected?.model
   const configuring = busy === 'get-config' || busy === 'save-config'
-  const failure = translatePrism(locale, 'operationError')
   const peers = useRef<PrismSettingsWindowSync | undefined>(undefined)
   const [changed, setChanged] = useState(false)
   useEffect(() => {
@@ -78,11 +81,23 @@ export function EnhancerSettings({ locale, onSetup, onBindingSaved }: {
       setBusy(undefined)
       setModels([])
       setResult(undefined)
+      setErrorSource(undefined)
       void callPrismApi<Reply>('/prism-api/enhancer/rpc', {
         method: 'POST', body: { action: 'get-config' }, signal: controller.signal,
       }).then(response => {
         if (controller.signal.aborted) return
-        if (!response.ok || !('config' in response)) throw new Error('Invalid enhancer state')
+        if (!response.ok) {
+          lastAction.current = 'refresh'
+          setErrorSource(response)
+          setResult(response)
+          return
+        }
+        if (!('config' in response)) {
+          lastAction.current = 'refresh'
+          setErrorSource({ code: 'invalid_response' })
+          setResult({ ok: false, reason: 'invalid-response', error: '' })
+          return
+        }
         const previous = baseline.current
         const config = previous && currentDraft.current
           ? reconcileDraft(previous.config, currentDraft.current, response.config) : response.config
@@ -91,8 +106,12 @@ export function EnhancerSettings({ locale, onSetup, onBindingSaved }: {
         currentDraft.current = config
         setSettings({ ...response, config })
         setChanged(wasChanged => hasEdits(config, response.config) && (updated || wasChanged))
-      }).catch(() => {
-        if (!controller.signal.aborted) setResult({ ok: false, reason: 'request-failed', error: '' })
+      }).catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          lastAction.current = 'refresh'
+          setErrorSource(error)
+          setResult({ ok: false, reason: 'request-failed', error: '' })
+        }
       }).finally(() => {
         if (request.current === controller) request.current = undefined
       })
@@ -115,6 +134,7 @@ export function EnhancerSettings({ locale, onSetup, onBindingSaved }: {
       if (change.profileId !== undefined) setModels([])
     }
     setResult(undefined)
+    setErrorSource(undefined)
     const config = { ...settings.config, ...change }
     currentDraft.current = config
     if (baseline.current && !hasEdits(config, baseline.current.config)) setChanged(false)
@@ -132,6 +152,7 @@ export function EnhancerSettings({ locale, onSetup, onBindingSaved }: {
     saving.current = action === 'save-config'
     setBusy(action)
     setResult(undefined)
+    setErrorSource(undefined)
     if (action === 'fetch-models' || action === 'get-config') setModels([])
     try {
       const guard = settings?.profilesRevision ? { expectedRevision: settings.revision, expectedProfilesRevision: settings.profilesRevision } : {}
@@ -152,7 +173,11 @@ export function EnhancerSettings({ locale, onSetup, onBindingSaved }: {
           setSettings({ ...saved, config })
           setChanged(true)
           setModels([])
-        } else setResult(response)
+        } else {
+          lastAction.current = action
+          setErrorSource(response)
+          setResult(response)
+        }
       } else if (query && 'models' in response) {
         // Testing an endpoint without a model probes its catalog only.
         const list = [...new Set(response.models.filter(model => typeof model === 'string' && model.trim()))]
@@ -175,9 +200,17 @@ export function EnhancerSettings({ locale, onSetup, onBindingSaved }: {
           if (changedRevision) peers.current?.publish(['enhancer'])
           window.dispatchEvent(new CustomEvent('dsh:prism:enhancer-changed'))
         }
-      } else throw new Error(failure)
-    } catch {
-      if (!controller.signal.aborted) setResult({ ok: false, reason: 'request-failed', error: '' })
+      } else {
+        lastAction.current = action
+        setErrorSource({ code: 'invalid_response' })
+        setResult({ ok: false, reason: 'invalid-response', error: '' })
+      }
+    } catch (error: unknown) {
+      if (!controller.signal.aborted) {
+        lastAction.current = action
+        setErrorSource(error)
+        setResult({ ok: false, reason: 'request-failed', error: '' })
+      }
     } finally {
       if (request.current === controller) {
         request.current = undefined
@@ -186,6 +219,20 @@ export function EnhancerSettings({ locale, onSetup, onBindingSaved }: {
         if (refreshPending.current) { refreshPending.current = false; refreshPeer.current?.() }
       }
     }
+  }
+  const retry = () => {
+    const action = lastAction.current
+    if (action === 'refresh') {
+      if (baseline.current && refreshPeer.current) refreshPeer.current()
+      else void run('get-config')
+      return
+    }
+    if (action) void run(action)
+  }
+  const dismissError = () => {
+    lastAction.current = undefined
+    setResult(undefined)
+    setErrorSource(undefined)
   }
 
   return <fieldset className={css.customCssEditor} data-prism-enhancer-settings="">
@@ -242,12 +289,17 @@ export function EnhancerSettings({ locale, onSetup, onBindingSaved }: {
       {draft && <button type="button" data-prism-enhancer-save="" disabled={configuring} onClick={() => void run('save-config')}>{copy.save}</button>}
       <button type="button" data-prism-enhancer-load="" disabled={configuring} onClick={() => void run('get-config')}>{copy.load}</button>
     </div>
-    {result && <p role={result.ok ? 'status' : 'alert'} data-prism-enhancer-status="">
-      {!result.ok ? result.error || failure
-        : 'models' in result ? [result.probeOnly && copy.probeOnly, result.probeOnly && result.protocol,
+    {result ? (!result.ok ? <HumanErrorCard
+      locale={locale}
+      error={errorSource ?? result}
+      dataAttributes={{ 'data-prism-enhancer-status': '' }}
+      onRetry={retry}
+      onDismiss={dismissError}
+    /> : <p role="status" data-prism-enhancer-status="">
+      {'models' in result ? [result.probeOnly && copy.probeOnly, result.probeOnly && result.protocol,
           copy.loaded + ': ' + result.models.length, result.latencyMs + ' ms'].filter(Boolean).join(' · ')
           : 'model' in result ? [copy.connected, result.model, result.protocol, result.latencyMs + ' ms', result.reply].filter(Boolean).join(' · ')
             : copy.saved}
-    </p>}
+    </p>) : null}
   </fieldset>
 }

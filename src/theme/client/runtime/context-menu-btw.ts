@@ -20,6 +20,8 @@ export interface ContextMenuBtwConfig {
   enabled: boolean
   localeCode: PrismLocaleCode
   hasActiveSession: () => boolean
+  /** Read the live native session identity; undefined means unavailable and must not be fabricated. */
+  getSessionId?: (() => string | undefined) | undefined
   /** Read the already-cached native command directory; this must not start an RPC. */
   hasCommand?: (name: string) => boolean
   doc?: Document | undefined
@@ -70,6 +72,9 @@ const NATIVE_TARGET_SELECTOR = [
   '[data-ag-prism-root]', '.agy-overlay', '[data-ag-zh-widget]', '.ag-zh-widget',
 ].join(',')
 
+const PLUGIN_MENU_SELECTOR = '.ag-cs-ctx-menu, .ag-cs-diff-ctx-menu, .ag-omni-menu'
+const CONTEXT_MENU_OPEN_EVENT = 'ag-prism:ctx-open'
+
 interface MenuContext {
   x: number
   y: number
@@ -77,13 +82,33 @@ interface MenuContext {
   selectedText: string
   source: Element
   route: string
+  root: Element | null
+  sessionKey: string | null
+  sessionEpoch: number
+  returnFocus: HTMLElement | null
 }
+
+interface SessionSnapshot {
+  key: string | null
+  epoch: number
+  consistent: boolean
+}
+
+interface ActiveContextMenu {
+  owner: symbol
+  close: () => void
+  returnFocus: HTMLElement | null
+}
+
+/** Same-document exclusivity for plugin-owned menus; native menus never register here. */
+const activeContextMenus = new WeakMap<Document, ActiveContextMenu>()
 
 /** Controller managing the conversation right-click `/btw` quick-action menu. */
 export class ContextMenuBtwController {
   private enabled = false
   private localeCode: PrismLocaleCode = 'en'
   private hasActiveSession: () => boolean
+  private getSessionId?: (() => string | undefined) | undefined
   private hasCommand: (name: string) => boolean
   private readonly doc: Document
   private readonly win: Window
@@ -92,6 +117,10 @@ export class ContextMenuBtwController {
   private toastEl: HTMLDivElement | null = null
   private toastTimer: number | null = null
   private menuContext: MenuContext | null = null
+  private menuOwner: symbol | null = null
+  private menuObserver: MutationObserver | null = null
+  private sessionEpoch = 0
+  private lastSessionKey: string | null | undefined = undefined
 
   private readonly onContextMenu = (ev: MouseEvent): void => {
     /* v8 ignore next -- listener bound only while enabled */
@@ -103,11 +132,26 @@ export class ContextMenuBtwController {
       return
     }
 
+    const { text, selectedText } = this.readSelectionText(target)
+    const session = this.captureSession(target)
+    if (!session.consistent) {
+      this.closeMenu()
+      return
+    }
     ev.preventDefault()
     ev.stopPropagation()
-
-    const { text, selectedText } = this.readSelectionText(target)
-    this.openMenu({ x: ev.clientX, y: ev.clientY, text, selectedText, source: target, route: this.win.location.href })
+    this.openMenu({
+      x: ev.clientX,
+      y: ev.clientY,
+      text,
+      selectedText,
+      source: target,
+      route: this.win.location.href,
+      root: this.captureSourceRoot(target),
+      sessionKey: session.key,
+      sessionEpoch: session.epoch,
+      returnFocus: this.captureReturnFocus(),
+    })
   }
 
   private readonly onDismissPointer = (ev: Event): void => {
@@ -119,7 +163,8 @@ export class ContextMenuBtwController {
 
   private readonly onKeyDown = (ev: KeyboardEvent): void => {
     const menu = this.menuEl
-    if (menu === null || ev.defaultPrevented || ev.isComposing || ev.keyCode === 229
+    const context = this.menuContext
+    if (menu === null || context === null || ev.defaultPrevented || ev.isComposing || ev.keyCode === 229
       || ev.ctrlKey || ev.altKey || ev.metaKey || ev.shiftKey) return
     const target = ev.target
     if (target instanceof Node && !menu.contains(target) && target !== this.doc
@@ -127,6 +172,18 @@ export class ContextMenuBtwController {
       && (!(target instanceof Element) || target.closest(NATIVE_TARGET_SELECTOR)
         || !target.closest(CONVERSATION_TARGET_SELECTOR))) return
     if (ev.key === 'Tab') { this.closeMenu(); return }
+    if (ev.key === 'Escape') {
+      ev.preventDefault()
+      ev.stopPropagation()
+      this.closeMenu(true)
+      return
+    }
+    if (!this.isContextCurrent(context)) {
+      ev.preventDefault()
+      ev.stopPropagation()
+      this.closeMenu(true)
+      return
+    }
     const items = [...menu.querySelectorAll<HTMLButtonElement>('[data-prism-ctx-action]')]
     const active = items.findIndex(item => item === this.doc.activeElement)
     const navigation: Record<string, number> = {
@@ -134,11 +191,7 @@ export class ContextMenuBtwController {
       ArrowDown: active < 0 ? 0 : active + 1,
       ArrowUp: active < 0 ? items.length - 1 : active - 1,
     }
-    if (ev.key === 'Escape') {
-      ev.preventDefault()
-      ev.stopPropagation()
-      this.closeMenu()
-    } else if (Object.hasOwn(navigation, ev.key) && items.length > 0) {
+    if (Object.hasOwn(navigation, ev.key) && items.length > 0) {
       ev.preventDefault()
       ev.stopPropagation()
       this.setActiveItem(items, navigation[ev.key]!)
@@ -158,10 +211,16 @@ export class ContextMenuBtwController {
     this.closeMenu()
   }
 
+  private readonly onOtherCtxOpen = (ev: Event): void => {
+    const source = (ev as CustomEvent<{ source?: unknown }>).detail?.source
+    if (source !== 'btw') this.closeMenu(true)
+  }
+
   constructor(config: ContextMenuBtwConfig) {
     this.doc = config.doc ?? document
     this.win = config.win ?? window
     this.hasActiveSession = config.hasActiveSession
+    this.getSessionId = config.getSessionId
     this.hasCommand = config.hasCommand ?? (() => true)
     this.configure(config)
   }
@@ -174,6 +233,7 @@ export class ContextMenuBtwController {
     const previousLocale = this.localeCode
     if (config.localeCode) this.localeCode = config.localeCode
     if (config.hasActiveSession) this.hasActiveSession = config.hasActiveSession
+    if ('getSessionId' in config) this.getSessionId = config.getSessionId
     if (config.hasCommand) this.hasCommand = config.hasCommand
     if (typeof config.enabled === 'boolean') {
       this.enabled = config.enabled
@@ -183,7 +243,11 @@ export class ContextMenuBtwController {
         this.destroy()
       }
     }
-    if (this.menuContext !== null && this.localeCode !== previousLocale) this.openMenu(this.menuContext)
+    const openContext = this.menuContext
+    if (openContext !== null) {
+      if (!this.isContextCurrent(openContext)) this.closeMenu(true)
+      else if (this.localeCode !== previousLocale) this.openMenu(openContext)
+    }
   }
 
   /** Attach the enabled-only context-menu listener; dismissal binds only while open. */
@@ -196,8 +260,10 @@ export class ContextMenuBtwController {
   /** Close any active menu/toast and detach all registered listeners. */
   destroy(): void {
     this.enabled = false
-    this.closeMenu()
+    this.closeMenu(true)
     this.clearToast()
+    this.sessionEpoch += 1
+    this.lastSessionKey = undefined
     if (!this.attached) return
     this.doc.removeEventListener('contextmenu', this.onContextMenu, true)
     this.attached = false
@@ -231,8 +297,13 @@ export class ContextMenuBtwController {
   }
 
   private openMenu(context: MenuContext): void {
+    if (this.menuEl !== null && !this.isContextCurrent(context)) {
+      this.closeMenu(true)
+      return
+    }
     this.closeMenu()
-    if (!this.enabled || !this.doc.body || !context.source.isConnected) return
+    const body = this.doc.body
+    if (!this.enabled || body === null || !this.isContextCurrent(context)) return
     const selectionText = context.text
     const menu = this.doc.createElement('div')
     menu.className = 'ag-cs-ctx-menu'
@@ -303,28 +374,160 @@ export class ContextMenuBtwController {
         ev.preventDefault()
         ev.stopPropagation()
         if (!this.enabled || this.menuEl !== menu || !menu.isConnected) return
-        if (!context.source.isConnected || context.route !== this.win.location.href
-          || context.source.closest(NATIVE_TARGET_SELECTOR)) { this.closeMenu(); return }
-        this.closeMenu()
+        if (!this.isContextCurrent(context)) { this.closeMenu(true); return }
+        this.closeMenu(true)
         item.action()
       })
       btn.addEventListener('mouseenter', () => {
         if (this.menuEl !== menu) return
+        if (!this.isContextCurrent(context)) { this.closeMenu(true); return }
         const items = [...menu.querySelectorAll<HTMLButtonElement>('[data-prism-ctx-action]')]
         this.setActiveItem(items, items.indexOf(btn))
       })
       menu.appendChild(btn)
     }
 
-    this.doc.body.appendChild(menu)
+    const previous = activeContextMenus.get(this.doc)
+    if (previous !== undefined) {
+      try { previous.close() } catch { /* another menu must not block the newest menu */ }
+    }
+    body.appendChild(menu)
     this.positionFloating(menu, context.x, context.y)
     this.menuEl = menu
     this.menuContext = context
+    this.menuOwner = Symbol('context-menu-btw')
+    activeContextMenus.set(this.doc, {
+      owner: this.menuOwner,
+      close: () => { this.closeMenu(true) },
+      returnFocus: context.returnFocus,
+    })
     this.doc.addEventListener('pointerdown', this.onDismissPointer, true)
     this.doc.addEventListener('keydown', this.onKeyDown, true)
     this.doc.addEventListener('scroll', this.onDismissScroll, true)
     this.win.addEventListener('blur', this.onDismissScrollOrBlur)
     this.win.addEventListener('resize', this.onDismissScrollOrBlur)
+    this.win.addEventListener(CONTEXT_MENU_OPEN_EVENT, this.onOtherCtxOpen)
+    this.observeMenuDom(context)
+    this.emitContextMenuOpen()
+  }
+
+  private captureReturnFocus(): HTMLElement | null {
+    const active = this.doc.activeElement
+    if (!(active instanceof HTMLElement) || active === this.doc.body || active === this.doc.documentElement) {
+      return null
+    }
+    if (active.closest(PLUGIN_MENU_SELECTOR)) {
+      const opener = activeContextMenus.get(this.doc)?.returnFocus ?? null
+      return opener?.isConnected && !opener.closest(PLUGIN_MENU_SELECTOR) ? opener : null
+    }
+    return active
+  }
+
+  private readSessionId(): string | null {
+    if (this.getSessionId === undefined) return null
+    try {
+      const value = this.getSessionId()
+      return typeof value === 'string' && value.length > 0 ? value : null
+    } catch {
+      return null
+    }
+  }
+
+  private readSourceSessionId(source: Element): string | null {
+    const value = source.closest('[data-conversation-session]')?.getAttribute('data-conversation-session')
+    return value !== null && value !== undefined && value.length > 0 ? value : null
+  }
+
+  private captureSourceRoot(source: Element): Element | null {
+    return source.closest('[data-conversation-session]') ?? source.closest(CONVERSATION_ROOT_SELECTOR)
+  }
+
+  private captureSession(source: Element): SessionSnapshot {
+    const activeId = this.readSessionId()
+    const sourceId = this.readSourceSessionId(source)
+    const key = activeId === null && sourceId === null ? null : JSON.stringify([activeId, sourceId])
+    const consistent = activeId === null || sourceId === null || activeId === sourceId
+    if (this.lastSessionKey !== undefined && this.lastSessionKey !== key) this.sessionEpoch += 1
+    this.lastSessionKey = key
+    return { key, epoch: this.sessionEpoch, consistent }
+  }
+
+  private isContextCurrent(context: MenuContext): boolean {
+    if (!this.enabled || !context.source.isConnected
+      || context.route !== this.win.location.href
+      || this.captureSourceRoot(context.source) !== context.root
+      || context.source.closest(NATIVE_TARGET_SELECTOR) !== null) return false
+    const session = this.captureSession(context.source)
+    return session.consistent && session.key === context.sessionKey && session.epoch === context.sessionEpoch
+  }
+
+  private observeMenuDom(context: MenuContext): void {
+    if (typeof MutationObserver !== 'function' || this.doc.body === null) return
+    const observer = new MutationObserver((records) => {
+      if (this.menuEl === null || this.menuContext !== context) return
+      for (const record of records) {
+        if (!this.isContextCurrent(context)) { this.closeMenu(true); return }
+        if (record.type !== 'childList') continue
+        for (const node of record.addedNodes) {
+          if (node === this.menuEl) continue
+          if (node instanceof Element
+            && (node.matches(PLUGIN_MENU_SELECTOR) || node.querySelector(PLUGIN_MENU_SELECTOR) !== null)) {
+            this.closeMenu(true)
+            return
+          }
+        }
+      }
+    })
+    const sessionRoot = context.source.closest('[data-conversation-session]')
+    const conversationRoot = context.source.closest(CONVERSATION_ROOT_SELECTOR)
+    const targets = new Map<Node, { childList: boolean; attributes: boolean }>()
+    const addTarget = (node: Node | null, childList: boolean, attributes: boolean): void => {
+      if (node === null) return
+      const current = targets.get(node) ?? { childList: false, attributes: false }
+      current.childList ||= childList
+      current.attributes ||= attributes
+      targets.set(node, current)
+    }
+    addTarget(this.doc.body, true, false)
+    addTarget(sessionRoot, true, true)
+    addTarget(conversationRoot, true, true)
+    addTarget(context.source, false, true)
+    addTarget(context.source.parentElement, true, false)
+    for (const [target, options] of targets) {
+      const observerOptions: MutationObserverInit = {}
+      if (options.childList) observerOptions.childList = true
+      if (options.attributes) {
+        observerOptions.attributes = true
+        observerOptions.attributeFilter = ['data-conversation-session', 'hidden', 'inert', 'aria-hidden']
+      }
+      observer.observe(target, observerOptions)
+    }
+    this.menuObserver = observer
+  }
+
+  private emitContextMenuOpen(): void {
+    const inlineDiff = (this.win as unknown as {
+      __agPrismInlineDiff?: { closeMenuIfOpen?: () => void }
+    }).__agPrismInlineDiff
+    try { inlineDiff?.closeMenuIfOpen?.() } catch { /* optional foreign plugin hook */ }
+    const EventCtor = (this.win as unknown as { CustomEvent?: typeof CustomEvent }).CustomEvent
+      ?? (typeof CustomEvent === 'function' ? CustomEvent : undefined)
+    if (EventCtor === undefined) return
+    try {
+      this.win.dispatchEvent(new EventCtor(CONTEXT_MENU_OPEN_EVENT, { detail: { source: 'btw' } }))
+    } catch { /* optional cross-menu notification */ }
+  }
+
+  private releaseMenu(): void {
+    const owner = this.menuOwner
+    if (owner === null) return
+    this.menuOwner = null
+    if (activeContextMenus.get(this.doc)?.owner === owner) activeContextMenus.delete(this.doc)
+  }
+
+  private focusReturnTarget(element: HTMLElement | null): void {
+    if (element === null || !element.isConnected || element.closest(PLUGIN_MENU_SELECTOR) !== null) return
+    try { element.focus({ preventScroll: true }) } catch { /* focus may be unavailable */ }
   }
 
   private setActiveItem(items: HTMLButtonElement[], index: number): void {
@@ -435,16 +638,23 @@ export class ContextMenuBtwController {
     }
   }
 
-  private closeMenu(): void {
-    if (this.menuEl) {
+  private closeMenu(restoreFocus = false): void {
+    const context = this.menuContext
+    const menu = this.menuEl
+    this.menuObserver?.disconnect()
+    this.menuObserver = null
+    if (menu !== null || context !== null) {
       this.doc.removeEventListener('pointerdown', this.onDismissPointer, true)
       this.doc.removeEventListener('keydown', this.onKeyDown, true)
       this.doc.removeEventListener('scroll', this.onDismissScroll, true)
       this.win.removeEventListener('blur', this.onDismissScrollOrBlur)
       this.win.removeEventListener('resize', this.onDismissScrollOrBlur)
-      this.menuEl.remove()
-      this.menuEl = null
+      this.win.removeEventListener(CONTEXT_MENU_OPEN_EVENT, this.onOtherCtxOpen)
+      menu?.remove()
     }
+    this.releaseMenu()
+    this.menuEl = null
     this.menuContext = null
+    if (restoreFocus) this.focusReturnTarget(context?.returnFocus ?? null)
   }
 }

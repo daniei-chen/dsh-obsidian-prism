@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { NATIVE_TERMINAL_FONTS, NATIVE_UI_FONTS, nativeFontPreset, type NativeAppearance } from '../../shared/native-appearance.ts'
-import { sanitizeCustomFontInput } from '../../shared/fonts.ts'
+import { MAX_CUSTOM_FONT_LENGTH, sanitizeCustomFontInput } from '../../shared/fonts.ts'
 import { translatePrism, type PrismLocaleCode } from '../../shared/i18n.ts'
 import { FontSaveControl } from './FontSaveControl.tsx'
 import css from './PrismSettings.module.css'
@@ -202,6 +202,7 @@ function FontRow({ role, appearance, actions, locale, drafts }: {
       </select>
       {selected === 'custom' && <input type="text" className={css.wbInput} aria-label={`${title} ${t('chatFontCustom')}`} data-prism-native-font-custom={role}
         data-appearance-target={customTarget} value={editor.draft} aria-invalid={editor.status === 'invalid'}
+        maxLength={MAX_CUSTOM_FONT_LENGTH} autoComplete="off" spellCheck={false}
         onChange={event => changeDraft(event.target.value)}
         onCompositionStart={() => { composing.current = true }}
         onCompositionEnd={() => { composing.current = false }}

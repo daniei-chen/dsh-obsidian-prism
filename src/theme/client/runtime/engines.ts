@@ -7,6 +7,7 @@ import { MotionChoreographyController } from './motion-choreography.ts'
 import { SmoothCaretController } from './smooth-caret.ts'
 import { PrismRimCanvasController } from './prism-rim-canvas.ts'
 import { WorkbenchEnhancer } from './workbench-enhancer.ts'
+import { PromptCollapseController } from './prompt-collapse.ts'
 import { HostI18nRuntime } from './host-i18n.ts'
 import { DeepyMascotController } from './deepy-mascot.ts'
 import { HomeRippleController } from './home-ripple-controller.ts'
@@ -84,6 +85,8 @@ export class PrismEngines {
   readonly rimCanvas: PrismRimCanvasController
   /** Native component visual enhancements. */
   readonly workbench: WorkbenchEnhancer
+  /** Long native user prompts with a theme-owned collapse/expand control. */
+  readonly promptCollapse: PromptCollapseController
   /** Optional host string localization. */
   readonly hostI18n: HostI18nRuntime
   /** Pixel whale rendering and interaction. */
@@ -140,6 +143,10 @@ export class PrismEngines {
       this.smoothCaret = this.resources.own(new SmoothCaretController(doc, this.domObservation))
       this.rimCanvas = this.resources.own(new PrismRimCanvasController(doc, true, observeDom, this.domObservation))
       this.workbench = this.resources.own(new WorkbenchEnhancer(settings, localeCode, doc, win, observeDom))
+      this.promptCollapse = this.resources.own(new PromptCollapseController(
+        doc, win, localeCode, observeDom, observeSize,
+      ))
+      this.promptCollapse.configure(settings.enabled, localeCode)
       this.hostI18n = this.resources.own(new HostI18nRuntime(doc, observeDom, this.domObservation?.tasks))
       const getActiveSessionId = options.getActiveSessionId
       this.seasonalSnow = this.resources.own(new SeasonalSnowController(doc, observeDom, getActiveSessionId, observeSize, observeVisibility, this.domObservation?.isBusy))
@@ -149,8 +156,12 @@ export class PrismEngines {
       this.modelGlyphs = this.resources.own(new ModelGlyphController(doc, observeDom))
       this.effortSlider = this.resources.own(new EffortSliderController(doc))
       this.effortMenu = this.resources.own(new EffortMenuBridge({ doc, observeDom, enabled: false, label: '', reduceMotion: false, material: 'starfield' }))
+      const getContextSessionId = () => options.getActiveSessionId?.() ?? getSessions()?.list.getSnapshot().current
       this.contextMenu = this.resources.own(new ConditionalController<ContextMenuBtwConfig, ContextMenuBtwController>(
-        { enabled: false, localeCode, hasActiveSession, hasCommand: options.hasCommand, doc, win }, { load: () => this.loadFactory('context-menu') },
+        {
+          enabled: false, localeCode, hasActiveSession, getSessionId: getContextSessionId,
+          hasCommand: options.hasCommand, doc, win,
+        }, { load: () => this.loadFactory('context-menu') },
         { release: (controller) => { controller.configure({ enabled: false }) }, onLoadError: options.onModuleError },
       ))
       this.diff = this.resources.own(new ConditionalController<InlineDiffControllerConfig, InlineDiffController>(
@@ -218,6 +229,7 @@ export class PrismEngines {
     if (flags) this.options.betaState.thought = { ...flags }
     const thoughtFlags = this.options.betaState.thought
     const omniEnabled = settings.enabled && settings.omniModule === 'on'
+    this.promptCollapse.configure(settings.enabled, localeCode)
     this.effortMenu.configure({
       enabled: settings.enabled && settings.effortSliderModule !== 'off',
       label: translatePrism(localeCode, 'effortSliderTitle'),
@@ -294,6 +306,7 @@ export class PrismEngines {
     this.smoothCaret.attach()
     this.rimCanvas.attach()
     this.workbench.attach()
+    this.promptCollapse.attach()
     this.deepyMascot.attach()
     this.homeRipple.attach()
     this.convAura.attach()

@@ -2240,7 +2240,12 @@ wallpaperRun: try {
   let brandDialog = await settings()
   await save('set-config', () => card('builtin-liquid-mica').click())
   await page.waitForFunction(() => document.documentElement.getAttribute('data-ag-prism-wp-brand') === '1')
-  const readBrand = () => page.evaluate(() => {
+  const readBrand = async () => {
+    // A live wallpaper setting can replace its stage while the root attributes
+    // already reflect the committed value. Observe the new stage before
+    // reading its scoped inline tokens.
+    await page.waitForFunction(() => Boolean(document.querySelector('#ag-prism-wallpaper-root')))
+    return page.evaluate(() => {
     const html = document.documentElement, style = getComputedStyle(html)
     return {
       enabled: html.getAttribute('data-ag-prism-wp-brand'), tint: html.getAttribute('data-ag-wp-tint'),
@@ -2248,9 +2253,10 @@ wallpaperRun: try {
       fg: style.getPropertyValue('--ag-prism-wp-brand-fg').trim(), soft: style.getPropertyValue('--ag-prism-wp-brand-soft').trim(),
       border: style.getPropertyValue('--ag-prism-wp-brand-border').trim(), rgb: style.getPropertyValue('--ag-prism-wp-brand-rgb').trim(),
       spectrum: style.getPropertyValue('--ag-wp-prism-0').trim(), alias: style.getPropertyValue('--prism-wallpaper-tint').trim(),
-      rootAccent: document.querySelector('#ag-prism-wallpaper-root').style.getPropertyValue('--prism-wp-accent'),
+      rootAccent: document.querySelector('#ag-prism-wallpaper-root')?.style.getPropertyValue('--prism-wp-accent') ?? '',
     }
-  })
+    })
+  }
   const brandOn = await readBrand()
   assert.match(brandOn.hex, /^#[0-9a-f]{6}$/i)
   assert.equal(brandOn.primary, brandOn.hex, 'Retained CSS consumes the original brand token')

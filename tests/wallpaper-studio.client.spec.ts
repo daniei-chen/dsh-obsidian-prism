@@ -150,6 +150,13 @@ describe('WallpaperController', () => {
     expect(makeUrl).toHaveBeenCalledTimes(1)
     image.dispatchEvent(new Event('error'))
     expect(fetchMock).toHaveBeenCalledTimes(2)
+    const root = document.getElementById('ag-prism-wallpaper-root')!
+    expect(root.getAttribute('data-prism-wallpaper-media-fallback')).toBe('image-decode-failed')
+    expect(root.getAttribute('data-prism-wallpaper-error')).toBe('image-decode-failed')
+    expect(root.querySelector('canvas[data-prism-wallpaper-builtin]')).not.toBeNull()
+    expect(ctrl.getDebugState()).toMatchObject({
+      mediaPath: '/media/recovery.png', renderMode: 'fallback-builtin', lastError: 'image-decode-failed',
+    })
     ctrl.configure({ enabled: false })
     expect(revoke).toHaveBeenCalledWith('blob:recovered-wallpaper')
   })
@@ -506,5 +513,152 @@ describe('WallpaperController', () => {
     pauseSpy.mockClear()
     window.dispatchEvent(new Event('blur'))
     expect(pauseSpy).not.toHaveBeenCalled()
+  })
+
+  it('keeps video muted, re-locks on volumechange, and removes the guard on release', () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+    vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {})
+    ctrl = new WallpaperController({ enabled: true, mediaPath: '/media/muted.webm', mediaKind: 'video' })
+    const root = document.querySelector<HTMLElement>('#ag-prism-wallpaper-root')!
+    const first = root.querySelector<HTMLVideoElement>('video')!
+    expect(first.muted).toBe(true)
+    expect(first.defaultMuted).toBe(true)
+    expect(first.volume).toBe(0)
+
+    first.muted = false
+    first.defaultMuted = false
+    first.volume = 0.75
+    first.dispatchEvent(new Event('volumechange'))
+    expect(first.muted).toBe(true)
+    expect(first.defaultMuted).toBe(true)
+    expect(first.volume).toBe(0)
+
+    ctrl.configure({ mediaPath: '/media/muted-next.webm' })
+    const second = root.querySelector<HTMLVideoElement>('video')!
+    expect(second).not.toBe(first)
+    expect(first.isConnected).toBe(false)
+    expect(first.muted).toBe(true)
+    expect(first.defaultMuted).toBe(true)
+    expect(first.volume).toBe(0)
+    first.muted = false
+    first.volume = 0.4
+    expect(first.muted).toBe(false)
+    expect(first.volume).toBe(0.4)
+
+    expect(second.muted).toBe(true)
+    expect(second.defaultMuted).toBe(true)
+    expect(second.volume).toBe(0)
+    ctrl.destroy()
+    expect(second.muted).toBe(true)
+    expect(second.defaultMuted).toBe(true)
+    expect(second.volume).toBe(0)
+    second.muted = false
+    second.volume = 0.3
+    expect(second.muted).toBe(false)
+    expect(second.volume).toBe(0.3)
+  })
+
+  it('preserves the saved image selection and shows a recoverable builtin fallback when decoding fails', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      if (String(input).includes('/prism-api/wallpaper/media?')) return new Response(null, { status: 503 })
+      const body = JSON.parse(String(init?.body)) as { action?: string }
+      if (body.action === 'get-media-blob') return new Response(JSON.stringify({ ok: false, error: 'blob-unavailable' }))
+      return new Response(JSON.stringify({ ok: true }))
+    })
+    ctrl = new WallpaperController({ enabled: true, mediaPath: '/media/broken.png', opacity: 0.6, blurPx: 4 })
+    await vi.waitFor(() => expect(document.querySelector('#ag-prism-wallpaper-root img')).not.toBeNull())
+    const root = document.querySelector<HTMLElement>('#ag-prism-wallpaper-root')!
+    const image = root.querySelector<HTMLImageElement>('img')!
+    image.dispatchEvent(new Event('error'))
+    await vi.waitFor(() => expect(root.querySelector('canvas[data-prism-wallpaper-builtin]')).not.toBeNull())
+
+    expect(root.getAttribute('data-prism-wallpaper-media-fallback')).toBe('image-decode-failed')
+    expect(root.getAttribute('data-prism-wallpaper-error')).toBe('image-decode-failed')
+    expect(root.getAttribute('data-prism-wallpaper-render-mode')).toBe('fallback-builtin')
+    expect(root.querySelector('img')).toBeNull()
+    expect(root.style.getPropertyValue('--ag-wp-opacity')).toBe('0.6')
+    expect(root.style.getPropertyValue('--ag-wp-blur')).toBe('4px')
+    expect(ctrl.getDebugState()).toMatchObject({
+      enabled: true,
+      source: 'local',
+      mediaKind: 'image',
+      mediaPath: '/media/broken.png',
+      renderMode: 'fallback-builtin',
+      lastError: 'image-decode-failed',
+      mediaFallback: 'image-decode-failed',
+    })
+    const rpcActions = fetchMock.mock.calls
+      .filter(([input]) => String(input).includes('/prism-api/wallpaper/rpc'))
+      .map(([, init]) => (JSON.parse(String(init?.body)) as { action?: string }).action)
+    expect(rpcActions).toEqual(['get-media-blob'])
+
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 404 }))
+    ctrl.configure({ mediaPath: '/media/working.png' })
+    await vi.waitFor(() => expect(root.querySelector('img')?.getAttribute('src')).toContain('working.png'))
+    expect(root.hasAttribute('data-prism-wallpaper-media-fallback')).toBe(false)
+    expect(root.hasAttribute('data-prism-wallpaper-error')).toBe(false)
+    expect(ctrl.getDebugState()).toMatchObject({
+      mediaPath: '/media/working.png', renderMode: 'http', lastError: '', mediaFallback: '',
+    })
+  })
+
+  it('preserves the active wallpaper and exposes bridge-offline when startup config sync degrades', async () => {
+    const flags = document.querySelector<HTMLMetaElement>('meta[name="dsh-prism-boot-flags"]')!
+    flags.content = JSON.stringify({ suggesterEnabled: false, wallpaperEnabled: true })
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      if (String(input).includes('/prism-api/wallpaper/media?')) return new Response(null, { status: 404 })
+      throw new Error('unexpected rpc')
+    })
+    ctrl = new WallpaperController({ enabled: true, mediaPath: '/media/saved.png', opacity: 0.55 })
+    await vi.waitFor(() => expect(document.querySelector('#ag-prism-wallpaper-root img')).not.toBeNull())
+    const root = document.querySelector<HTMLElement>('#ag-prism-wallpaper-root')!
+    const image = root.querySelector<HTMLImageElement>('img')!
+
+    fetchMock.mockRejectedValueOnce(new Error('gateway offline'))
+    await ctrl.syncFromHostIfBootFlagEnabled()
+    expect(root.querySelector('img')).toBe(image)
+    expect(root.getAttribute('data-prism-wallpaper-error')).toBe('bridge-offline')
+    expect(ctrl.getDebugState()).toMatchObject({
+      enabled: true,
+      source: 'local',
+      mediaPath: '/media/saved.png',
+      renderMode: 'http',
+      lastError: 'bridge-offline',
+    })
+    const rpcCalls = () => fetchMock.mock.calls
+      .filter(([input]) => String(input).includes('/prism-api/wallpaper/rpc'))
+      .map(([, init]) => JSON.parse(String(init?.body)) as { action?: string })
+    expect(rpcCalls()).toEqual([{ action: 'get-config' }])
+
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ ok: false, error: 'config unavailable' }), { status: 200 }))
+    await ctrl.syncFromHostIfBootFlagEnabled()
+    expect(root.querySelector('img')).toBe(image)
+    expect(root.getAttribute('data-prism-wallpaper-error')).toBe('bridge-offline')
+
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({
+      ok: true,
+      enabled: true,
+      source: 'local',
+      mediaPath: '/media/recovered.png',
+      mediaType: 'image',
+      opacity: 0.7,
+    }), { status: 200 }))
+    await ctrl.syncFromHostIfBootFlagEnabled()
+    await vi.waitFor(() => expect(root.querySelector('img')?.getAttribute('src')).toContain('recovered.png'))
+    expect(root.hasAttribute('data-prism-wallpaper-error')).toBe(false)
+    expect(ctrl.getDebugState()).toMatchObject({
+      enabled: true,
+      source: 'local',
+      mediaPath: '/media/recovered.png',
+      renderMode: 'http',
+      lastError: '',
+    })
+    expect(rpcCalls()).toEqual([
+      { action: 'get-config' },
+      { action: 'get-config' },
+      { action: 'get-config' },
+    ])
   })
 })

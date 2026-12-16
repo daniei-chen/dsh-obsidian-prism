@@ -5,12 +5,21 @@
  * immersive/bilingual views, fallback badge + retry, and lossless title restore.
  */
 
-import { translatePrism, type PrismLocaleCode } from '../../shared/i18n.ts'
+import { translatePrism, type PrismI18nKey, type PrismLocaleCode } from '../../shared/i18n.ts'
 import type {
   PrismThoughtTranslate,
   PrismThoughtTrigger,
   PrismThoughtView,
 } from '../../shared/schema.ts'
+import {
+  classifyThoughtFailureReason,
+  isThoughtLabelCandidate,
+  isVerifiedTargetThought,
+  lookupStaticToolVerb,
+  sanitizeThoughtFailureDetail,
+  type ThoughtFailureLike,
+  type ThoughtFailureReason,
+} from '../../shared/thought-language.ts'
 import { callPrismApi } from './prism-api.ts'
 import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription, type PrismObserveVisibility } from './dom-observation.ts'
 import type { PrismDomTasks, PrismScheduledTask } from './dom-tasks.ts'
@@ -39,15 +48,43 @@ export interface ThoughtTranslatorConfig {
 interface ThoughtRpcTranslateResult {
   ok?: boolean
   cancelled?: boolean
+  skipped?: boolean
   translatedText: string
   engine?: string
   fallbackUsed?: boolean
   fallbackReason?: string
   error?: string
+  detail?: string
+  reason?: string
+  code?: string
+  status?: number
+  offline?: boolean
+  timeout?: boolean
+}
+
+interface ThoughtRpcBatchTranslateResult {
+  ok?: boolean
+  cancelled?: boolean
+  items?: unknown[]
+  skipped?: unknown[]
+  errors?: unknown[]
+  reasons?: unknown[]
+  codes?: unknown[]
+  statuses?: unknown[]
+  engines?: unknown[]
+  fallbackReasons?: unknown[]
+  engine?: string
+  error?: string
+  reason?: string
+  code?: string
+  status?: number
+  transportError?: boolean
 }
 
 interface QueueJob {
   key: string
+  /** Additional deduplication keys owned by a coalesced label batch. */
+  keys?: readonly string[]
   priority: number
   isRelevant: () => boolean
   run: (signal: AbortSignal) => Promise<void>
@@ -60,22 +97,65 @@ interface TranslationWork {
 }
 
 type TranslationKind = 'thought' | 'toolSummary' | 'title'
+type InlineLabelKind = 'toolSummary' | 'title'
 
 interface RenderedThought {
   body: HTMLElement
   source: string
   container: HTMLElement
   key: string
+  translatedText: string
+  failed: boolean
+  manualShowRaw: boolean
+}
+
+interface FailureCooldown {
+  count: number
+  until: number
+  reason: ThoughtFailureReason
+  error: string
+}
+
+interface PendingLabel {
+  el: HTMLElement
+  textNode: Text
+  original: string
+  cacheKey: string
+  kind: InlineLabelKind
+  isRelevant: () => boolean
+}
+
+interface PendingLabelGroup {
+  cacheKey: string
+  original: string
+  candidates: PendingLabel[]
 }
 
 const THOUGHT_SELECTOR = '[data-variant="think"], [data-testid="reasoning-row"], [data-reasoning-content]'
 const TOOL_SUMMARY_SELECTOR = '[data-variant]:not([data-variant="think"]) [data-testid="tool-summary"], [data-variant]:not([data-variant="think"]) button[class*="fileLink"], [data-variant]:not([data-variant="think"]) [class*="summary"]'
 
-const FILE_PILL_RE = /file:\/\/\/[^\s<>"'`)\]]+/g
+const INLINE_MARKDOWN_RE =
+  /(`+)([^`\n]*?)\1|!?\[([^\]\n]+)\]\(([^()\s]*(?:\([^()\s]*\)[^()\s]*)*)\)|\*\*([^*\n]+?)\*\*|(file:\/\/\/[^\s<>"'`)\]]+|https?:\/\/[^\s<>"'`)\]]+|(?:[A-Za-z]:[\\/]|\.{1,2}[\\/]|\/(?:[A-Za-z0-9_.@-]+\/)+)(?:[^\s<>"'`)\]]+)|(?:[A-Za-z0-9_.@-]+[\\/])+[A-Za-z0-9_.@-]+\.[A-Za-z][A-Za-z0-9]{0,7}(?::\d+(?:-\d+)?|#L\d+(?:-L?\d+)?)?|\b[A-Za-z0-9_][A-Za-z0-9_.-]*\.(?:tsx?|jsx?|mjs|cjs|json|jsonl|mdx?|txt|py|rs|go|java|kt|rb|php|cs|ya?ml|toml|xml|html?|css|scss|less|sh|ps1|bat|cmd|sql|pdf|png|jpe?g|gif|webp|svg|zip|tar|gz|env|ini|cfg|conf|lock|parquet|sqlite)(?::\d+(?:-\d+)?|#L\d+(?:-L?\d+)?)?\b)/g
 const MAX_CONCURRENCY = 3
+const LABEL_BATCH_THRESHOLD = 4
+const LABEL_BATCH_MAX = 24
+const FAILURE_COOLDOWN_MS = [15_000, 45_000, 120_000] as const
+const FAILURE_COOLDOWN_LIMIT = 512
 const SESSION_ROW_SELECTOR = '[data-session-row], [data-row-key^="session:"]'
 const TRANSLATION_TARGETS = `${THOUGHT_SELECTOR}, ${TOOL_SUMMARY_SELECTOR}, ${SESSION_ROW_SELECTOR}`
 const OWN_OVERLAY_SELECTOR = '.ag-prism-thought-translated'
+const LEGACY_BATCH_UNSUPPORTED_RE =
+  /HTTP (?:400|404|405|501)|unknown(?: thought)? action|unsupported(?: thought)? (?:action|batch)|method not allowed|not implemented|translate-batch (?:is )?(?:unknown|unsupported|not supported)/i
+const FAILURE_I18N_KEYS: Readonly<Record<ThoughtFailureReason, PrismI18nKey>> = {
+  proxy: 'thoughtFailureProxy',
+  ratelimit: 'thoughtFailureRateLimit',
+  mt_ratelimit: 'thoughtFailureMtRateLimit',
+  auth: 'thoughtFailureAuth',
+  timeout: 'thoughtFailureTimeout',
+  offline: 'thoughtFailureOffline',
+  insecure_http: 'thoughtFailureInsecureHttp',
+  generic: 'thoughtFailureGeneric',
+}
 
 /** Controller translating reasoning thoughts, tool summaries, and session titles. */
 export class ThoughtTranslatorController {
@@ -111,6 +191,7 @@ export class ThoughtTranslatorController {
   private readonly renderedLabels = new Map<HTMLElement, string>()
   private readonly labelNodes = new Map<HTMLElement, Text>()
   private readonly appliedLabelText = new WeakMap<Text, string>()
+  private readonly failureCooldowns = new Map<string, FailureCooldown>()
 
   private readonly onClickExpand = (event: MouseEvent): void => {
     /* v8 ignore next -- listener bound only when mode !== off */
@@ -260,6 +341,7 @@ export class ThoughtTranslatorController {
     this.work.queue = this.work.queue.filter(job => {
       if (job.isRelevant()) return true
       this.work.queuedKeys.delete(job.key)
+      for (const key of job.keys ?? []) this.work.queuedKeys.delete(key)
       return false
     })
     this.syncViewAttribute()
@@ -270,10 +352,11 @@ export class ThoughtTranslatorController {
       this.scanThought(block)
     }
 
+    const pendingLabels: PendingLabel[] = []
     if (this.translateToolSummaries) {
       const summaries = Array.from(this.doc.querySelectorAll<HTMLElement>(TOOL_SUMMARY_SELECTOR))
       for (const el of summaries) {
-        this.ensureInlineLabelTranslated(el, 'toolSummary')
+        this.ensureInlineLabelTranslated(el, 'toolSummary', false, pendingLabels)
       }
     } else {
       this.restoreLabelsByKind('toolSummary')
@@ -281,19 +364,57 @@ export class ThoughtTranslatorController {
 
     if (this.translateTitles) {
       for (const el of this.findSessionTitleNodes()) {
-        this.ensureInlineLabelTranslated(el, 'title')
+        this.ensureInlineLabelTranslated(el, 'title', false, pendingLabels)
       }
     } else {
       this.restoreLabelsByKind('title')
     }
+    this.flushPendingLabels(pendingLabels)
   }
 
   private clearCaches(): void {
     for (const cache of Object.values(this.caches)) cache.clear()
+    this.failureCooldowns.clear()
   }
 
   private cacheKey(kind: TranslationKind, text: string): string {
     return `${this.revisionGeneration}:${this.settingsRevision}::${kind}::${this.mode}::${this.localeCode}::${text}`
+  }
+
+  private getFailureCooldown(cacheKey: string): FailureCooldown | null {
+    const record = this.failureCooldowns.get(cacheKey)
+    if (!record) return null
+    if (Date.now() >= record.until) {
+      this.failureCooldowns.delete(cacheKey)
+      return null
+    }
+    return record
+  }
+
+  private recordRpcFailure(cacheKey: string, result: ThoughtRpcTranslateResult): void {
+    if (result.cancelled === true || (result.skipped === true && result.ok !== false)) return
+    const now = Date.now()
+    const previous = this.failureCooldowns.get(cacheKey)
+    const count = previous && now < previous.until ? previous.count + 1 : 1
+    const metadata = result as ThoughtRpcTranslateResult & ThoughtFailureLike
+    const reason = classifyThoughtFailureReason(metadata, this.mode)
+    const detail = sanitizeThoughtFailureDetail(metadata)
+    this.failureCooldowns.delete(cacheKey)
+    this.failureCooldowns.set(cacheKey, {
+      count,
+      until: now + FAILURE_COOLDOWN_MS[Math.min(count - 1, FAILURE_COOLDOWN_MS.length - 1)]!,
+      reason,
+      error: detail || 'Translation failed',
+    })
+    while (this.failureCooldowns.size > FAILURE_COOLDOWN_LIMIT) {
+      const oldest = this.failureCooldowns.keys().next().value as string | undefined
+      if (oldest === undefined) break
+      this.failureCooldowns.delete(oldest)
+    }
+  }
+
+  private clearFailureCooldown(cacheKey: string): void {
+    this.failureCooldowns.delete(cacheKey)
   }
 
   private releaseViewportTargets(): void {
@@ -464,6 +585,10 @@ export class ThoughtTranslatorController {
     forceRefresh: boolean,
     cacheOnly = false,
   ): void {
+    if (isVerifiedTargetThought(rawText, this.localeCode)) {
+      if (this.renderedThoughts.has(block)) this.restoreThought(block)
+      return
+    }
     const cacheKey = this.cacheKey('thought', rawText)
     const rendered = this.renderedThoughts.get(block)
     if (!forceRefresh && rendered?.key === cacheKey && rendered.body === bodyEl && bodyEl.nextElementSibling === rendered.container
@@ -477,6 +602,16 @@ export class ThoughtTranslatorController {
       return
     }
     if (cacheOnly || !forceRefresh && !this.isNearViewport(block)) return
+    const cooldown = forceRefresh ? null : this.getFailureCooldown(cacheKey)
+    if (cooldown) {
+      this.renderThoughtOverlay(block, bodyEl, cacheKey, {
+        ok: false,
+        translatedText: rawText,
+        error: cooldown.error,
+        reason: cooldown.reason,
+      })
+      return
+    }
 
     const priority = this.computeViewportPriority(block)
     const work = this.work
@@ -486,9 +621,17 @@ export class ThoughtTranslatorController {
       isRelevant: () => this.isCurrentThought(block, bodyEl, rawText)
         && (forceRefresh || this.isNearViewport(block)),
       run: async (signal) => {
-        const result = await this.requestTranslation(rawText, 'thought', signal, forceRefresh)
+        let result = await this.requestTranslation(rawText, 'thought', signal, forceRefresh)
         if (!result || signal.aborted || this.work !== work) return
+        if (result.skipped && result.ok !== false) {
+          this.clearFailureCooldown(cacheKey)
+          if (this.isCurrentThought(block, bodyEl, rawText) && this.renderedThoughts.has(block)) {
+            this.restoreThought(block)
+          }
+          return
+        }
         if (result.translatedText.trim() && !result.error && result.ok !== false) {
+          this.clearFailureCooldown(cacheKey)
           this.caches.thought.set(cacheKey, result)
           if (forceRefresh) {
             // Already rendered peers would otherwise skip the refresh on the next scan.
@@ -499,6 +642,11 @@ export class ThoughtTranslatorController {
             }
           }
           this.scheduleScan() // Hydrate peers which shared this deduplicated request.
+        } else {
+          if (!result.error && result.ok !== false) {
+            result = { ...result, ok: false, error: 'Translation failed' }
+          }
+          this.recordRpcFailure(cacheKey, result)
         }
         if (this.isCurrentThought(block, bodyEl, rawText)) {
           this.renderThoughtOverlay(block, bodyEl, cacheKey, result)
@@ -532,7 +680,19 @@ export class ThoughtTranslatorController {
       container.setAttribute('data-testid', 'prism-thought-translated')
     }
     if (bodyEl.nextElementSibling !== container) bodyEl.insertAdjacentElement('afterend', container)
-    this.renderedThoughts.set(block, { body: bodyEl, source: this.getSourceText(bodyEl), container, key: cacheKey })
+    const previous = this.renderedThoughts.get(block)
+    const manualShowRaw = previous?.container === container ? previous.manualShowRaw : false
+    const failed = result.ok === false || typeof result.error === 'string'
+    const translatedText = typeof result.translatedText === 'string' ? result.translatedText : ''
+    this.renderedThoughts.set(block, {
+      body: bodyEl,
+      source: this.getSourceText(bodyEl),
+      container,
+      key: cacheKey,
+      translatedText,
+      failed,
+      manualShowRaw,
+    })
     this.overlayOwners.set(container, block)
     container.replaceChildren()
 
@@ -547,6 +707,37 @@ export class ThoughtTranslatorController {
       header.appendChild(badge)
     }
 
+    if (failed) {
+      const reason = classifyThoughtFailureReason(result, this.mode)
+      const error = this.doc.createElement('span')
+      error.className = 'ag-prism-thought-error'
+      error.setAttribute('data-testid', 'prism-thought-error')
+      error.setAttribute('data-fail-reason', reason)
+      const reasonText = translatePrism(this.localeCode, FAILURE_I18N_KEYS[reason])
+      const detail = sanitizeThoughtFailureDetail(result)
+      error.textContent = reasonText
+      if (detail) error.title = `${reasonText}: ${detail}`
+      header.appendChild(error)
+    }
+
+    const showRaw = failed || manualShowRaw
+    const rawBtn = this.doc.createElement('button')
+    rawBtn.type = 'button'
+    rawBtn.className = 'ag-prism-thought-raw-toggle'
+    rawBtn.setAttribute('data-testid', 'prism-thought-raw-toggle')
+    rawBtn.setAttribute('aria-pressed', String(showRaw))
+    rawBtn.disabled = failed
+    rawBtn.textContent = translatePrism(this.localeCode, showRaw ? 'thoughtHideOriginal' : 'thoughtSourceBadge')
+    rawBtn.addEventListener('click', (ev) => {
+      ev.preventDefault()
+      ev.stopPropagation()
+      if (this.mode === 'off' || !rawBtn.isConnected || !container.isConnected) return
+      const rendered = this.renderedThoughts.get(block)
+      if (!rendered || rendered.container !== container || rendered.key !== cacheKey) return
+      this.setThoughtRawView(block, !rendered.manualShowRaw)
+    })
+    header.appendChild(rawBtn)
+
     const retryBtn = this.doc.createElement('button')
     retryBtn.type = 'button'
     retryBtn.className = 'ag-prism-thought-retry'
@@ -556,6 +747,7 @@ export class ThoughtTranslatorController {
       ev.stopPropagation()
       if (this.mode === 'off' || !retryBtn.isConnected || !container.isConnected || this.renderedThoughts.get(block)?.container !== container) return
       this.caches.thought.delete(cacheKey)
+      this.clearFailureCooldown(cacheKey)
       block.removeAttribute('data-ag-prism-thought-rendered')
       const source = this.getSourceText(bodyEl)
       if (source) {
@@ -567,35 +759,224 @@ export class ThoughtTranslatorController {
 
     const content = this.doc.createElement('div')
     content.className = 'ag-prism-thought-text'
-    if (result.error && !result.translatedText) {
-      content.textContent = this.getSourceText(bodyEl)
+    if (failed) {
+      this.appendStructuredThoughtText(content, this.getSourceText(bodyEl))
     } else {
-      this.appendTextWithFilePills(content, result.translatedText)
+      this.appendStructuredThoughtText(content, showRaw ? this.getSourceText(bodyEl) : translatedText)
     }
     container.appendChild(content)
+    container.setAttribute('data-op-show-raw', showRaw ? '1' : '0')
+    container.setAttribute('data-op-manual-raw', manualShowRaw ? '1' : '0')
   }
 
-  private appendTextWithFilePills(host: HTMLElement, text: string): void {
-    FILE_PILL_RE.lastIndex = 0
-    let cursor = 0
-    let m: RegExpExecArray | null
-    while ((m = FILE_PILL_RE.exec(text)) !== null) {
-      if (m.index > cursor) {
-        host.appendChild(this.doc.createTextNode(text.slice(cursor, m.index)))
+  private setThoughtRawView(block: HTMLElement, manualShowRaw: boolean): void {
+    const rendered = this.renderedThoughts.get(block)
+    if (!rendered) return
+    rendered.manualShowRaw = manualShowRaw
+    const { container, source, translatedText, failed } = rendered
+    const content = container.querySelector<HTMLElement>('.ag-prism-thought-text')
+    if (!content) return
+    const showRaw = failed || manualShowRaw
+    content.replaceChildren()
+    if (failed) this.appendStructuredThoughtText(content, source)
+    else this.appendStructuredThoughtText(content, manualShowRaw ? source : translatedText)
+    container.setAttribute('data-op-show-raw', showRaw ? '1' : '0')
+    container.setAttribute('data-op-manual-raw', manualShowRaw ? '1' : '0')
+    const toggle = container.querySelector<HTMLButtonElement>('.ag-prism-thought-raw-toggle')
+    if (toggle) {
+      toggle.setAttribute('aria-pressed', String(showRaw))
+      toggle.disabled = failed
+      toggle.textContent = translatePrism(this.localeCode, showRaw ? 'thoughtHideOriginal' : 'thoughtSourceBadge')
+    }
+  }
+
+  private appendStructuredThoughtText(host: HTMLElement, text: string): void {
+    const source = String(text ?? '')
+    const lines = source.split(/\r?\n/)
+    let index = 0
+    while (index < lines.length) {
+      const line = lines[index] ?? ''
+      if (!line.trim()) {
+        index += 1
+        continue
       }
-      const href = m[0]
-      host.appendChild(this.createFileToken(href))
-      cursor = m.index + href.length
-    }
-    if (cursor < text.length) {
-      host.appendChild(this.doc.createTextNode(text.slice(cursor)))
+      const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line)
+      if (fence) {
+        const marker = fence[1] ?? '```'
+        const fenceChar = marker[0] === '~' ? '~' : '`'
+        const closeRe = new RegExp(`^ {0,3}${fenceChar}{${marker.length},}\\s*$`)
+        const codeLines: string[] = []
+        let cursor = index + 1
+        let closed = false
+        while (cursor < lines.length) {
+          const candidate = lines[cursor] ?? ''
+          cursor += 1
+          if (closeRe.test(candidate)) {
+            closed = true
+            break
+          }
+          codeLines.push(candidate)
+        }
+        const pre = this.doc.createElement('pre')
+        pre.className = 'ag-prism-thought-pre'
+        const code = this.doc.createElement('code')
+        code.className = 'ag-prism-thought-code'
+        code.textContent = codeLines.join('\n')
+        pre.appendChild(code)
+        host.appendChild(pre)
+        index = closed ? cursor : lines.length
+        continue
+      }
+      const unordered = /^\s{0,3}[-*+]\s+(.*)$/.exec(line)
+      if (unordered) {
+        const list = this.doc.createElement('ul')
+        list.className = 'ag-prism-thought-ul'
+        while (index < lines.length) {
+          const item = /^\s{0,3}[-*+]\s+(.*)$/.exec(lines[index] ?? '')
+          if (!item) break
+          const li = this.doc.createElement('li')
+          li.className = 'ag-prism-thought-li'
+          this.appendInlineMarkdown(li, item[1] ?? '', 0)
+          list.appendChild(li)
+          index += 1
+        }
+        host.appendChild(list)
+        continue
+      }
+      const ordered = /^\s{0,3}\d{1,3}[.)]\s+(.*)$/.exec(line)
+      if (ordered) {
+        const listStart = Number(/^\s{0,3}(\d{1,3})/.exec(line)?.[1] ?? '1')
+        const list = this.doc.createElement('ol')
+        list.className = 'ag-prism-thought-ol'
+        if (Number.isFinite(listStart) && listStart !== 1) list.setAttribute('start', String(listStart))
+        while (index < lines.length) {
+          const item = /^\s{0,3}\d{1,3}[.)]\s+(.*)$/.exec(lines[index] ?? '')
+          if (!item) break
+          const li = this.doc.createElement('li')
+          li.className = 'ag-prism-thought-li'
+          this.appendInlineMarkdown(li, item[1] ?? '', 0)
+          list.appendChild(li)
+          index += 1
+        }
+        host.appendChild(list)
+        continue
+      }
+      const paragraph = this.doc.createElement('p')
+      paragraph.className = 'ag-prism-thought-p'
+      this.appendInlineMarkdown(paragraph, line, 0)
+      index += 1
+      while (index < lines.length) {
+        const next = lines[index] ?? ''
+        if (!next.trim() || /^\s{0,3}(?:`{3,}|~{3,})/.test(next)
+          || /^\s{0,3}[-*+]\s+/.test(next) || /^\s{0,3}\d{1,3}[.)]\s+/.test(next)) break
+        paragraph.appendChild(this.doc.createElement('br'))
+        this.appendInlineMarkdown(paragraph, next, 0)
+        index += 1
+      }
+      host.appendChild(paragraph)
     }
   }
 
-  private createFileToken(href: string): HTMLElement {
+  private appendInlineMarkdown(host: HTMLElement, text: string, depth: number): void {
+    const tokenRe = new RegExp(INLINE_MARKDOWN_RE.source, 'g')
+    let cursor = 0
+    let match: RegExpExecArray | null
+    while ((match = tokenRe.exec(text)) !== null) {
+      if (match.index > cursor) host.appendChild(this.doc.createTextNode(text.slice(cursor, match.index)))
+      if (match[2] !== undefined) {
+        const code = this.doc.createElement('code')
+        code.className = 'ag-prism-thought-code'
+        code.textContent = match[2]
+        host.appendChild(code)
+      } else if (match[3] !== undefined && match[4] !== undefined) {
+        this.appendMarkdownLink(host, match[3], match[4])
+      } else if (match[5] !== undefined) {
+        const strong = this.doc.createElement('strong')
+        if (depth < 2) this.appendInlineMarkdown(strong, match[5], depth + 1)
+        else strong.textContent = match[5]
+        host.appendChild(strong)
+      } else if (match[6] !== undefined) {
+        const rawToken = match[6]
+        let token = rawToken
+        let trailing = ''
+        if (/^(?:file:\/\/|https?:\/\/|[A-Za-z]:[\\/]|\.{1,2}[\\/]|\/)/i.test(token)) {
+          const stripped = token.replace(/[.,;:!?]+$/, '')
+          if (stripped) {
+            trailing = token.slice(stripped.length)
+            token = stripped
+          }
+        }
+        if (/^https?:\/\//i.test(token)) {
+          const anchor = this.doc.createElement('a')
+          anchor.className = 'ag-prism-thought-link'
+          anchor.href = token
+          anchor.target = '_blank'
+          anchor.rel = 'noopener noreferrer'
+          anchor.textContent = token
+          host.appendChild(anchor)
+        } else {
+          const isPath = !/^file:\/\//i.test(token)
+          host.appendChild(this.createFileToken(token, token, isPath ? 'path' : 'uri'))
+        }
+        if (trailing) host.appendChild(this.doc.createTextNode(trailing))
+      }
+      cursor = match.index + match[0].length
+    }
+    if (cursor < text.length) host.appendChild(this.doc.createTextNode(text.slice(cursor)))
+  }
+
+  private appendMarkdownLink(host: HTMLElement, rawLabel: string, rawUrl: string): void {
+    const label = rawLabel.trim().replace(/^`+|`+$/g, '').trim() || rawLabel.trim()
+    const target = rawUrl.trim().replace(/^<|>$/g, '')
+    if (!label || !target) {
+      if (label) host.appendChild(this.doc.createTextNode(label))
+      return
+    }
+    if (/^(?:https?|mailto|tel):/i.test(target)) {
+      const anchor = this.doc.createElement('a')
+      anchor.className = 'ag-prism-thought-link'
+      anchor.href = target
+      anchor.target = '_blank'
+      anchor.rel = 'noopener noreferrer'
+      anchor.textContent = label
+      host.appendChild(anchor)
+      return
+    }
+    if (/^file:\/\//i.test(target)) {
+      if (!/^file:\/\/\/[^\s<>"'`)\u0000-\u001f]+$/i.test(target)) {
+        host.appendChild(this.doc.createTextNode(label))
+        return
+      }
+      host.appendChild(this.createFileToken(target, label, 'uri'))
+      return
+    }
+    if (this.isNativePathTarget(target)) {
+      host.appendChild(this.createFileToken(target, label, 'path'))
+      return
+    }
+    host.appendChild(this.doc.createTextNode(label))
+  }
+
+  private isNativePathTarget(target: string): boolean {
+    if (!target || /[\s<>"'`\u0000-\u001f]/.test(target)
+      || /^(?![A-Za-z]:[\\/])[A-Za-z][A-Za-z0-9+.-]*:/.test(target)) return false
+    const segment = '[A-Za-z0-9_.@-]+'
+    const separator = '[\\\\/]'
+    const suffix = '(?:#L\\d+(?:-L?\\d+)?|#[-A-Za-z0-9_.]+|:\\d+(?:-\\d+)?(?::\\d+)?)?'
+    return new RegExp(
+      `^(?:[A-Za-z]:${separator}(?:${segment}${separator})*${segment}(?:\\.[A-Za-z][A-Za-z0-9]{0,7})?`
+      + `|${separator}{2}(?:${segment}${separator}?)+`
+      + `|(?:${separator}${segment})+(?:${separator}|$)`
+      + `|(?:${segment}${separator})+(?:${segment}(?:\\.[A-Za-z][A-Za-z0-9]{0,7})?)?`
+      + `|${segment}\\.[A-Za-z][A-Za-z0-9]{0,7})${suffix}$`,
+    ).test(target)
+  }
+
+  private createFileToken(target: string, label = target, kind?: 'uri' | 'path'): HTMLElement {
+    const tokenKind = kind ?? (/^file:\/\//i.test(target) ? 'uri' : 'path')
     const token = this.doc.createElement(this.onOpenOmni === undefined ? 'span' : 'button')
-    token.setAttribute('data-file-uri', href)
-    token.textContent = href
+    token.setAttribute(tokenKind === 'uri' ? 'data-file-uri' : 'data-file-path', target)
+    token.textContent = label
     if (this.onOpenOmni !== undefined) {
       token.setAttribute('type', 'button')
       token.className = 'ag-prism-file-pill'
@@ -603,7 +984,7 @@ export class ThoughtTranslatorController {
         ev.preventDefault()
         ev.stopPropagation()
         if (this.mode !== 'off' && this.doc.contains(token) && token.closest('.ag-prism-thought-translated')) {
-          this.onOpenOmni?.(href)
+          this.onOpenOmni?.(target)
         }
       })
     }
@@ -611,10 +992,14 @@ export class ThoughtTranslatorController {
   }
 
   private syncFileActions(): void {
-    for (const token of this.doc.querySelectorAll<HTMLElement>('.ag-prism-thought-translated [data-file-uri]')) {
+    for (const token of this.doc.querySelectorAll<HTMLElement>('.ag-prism-thought-translated [data-file-uri], .ag-prism-thought-translated [data-file-path]')) {
       if ((token.tagName === 'BUTTON') === (this.onOpenOmni !== undefined)) continue
-      const href = token.getAttribute('data-file-uri')
-      if (href !== null) token.replaceWith(this.createFileToken(href))
+      const uri = token.getAttribute('data-file-uri')
+      const path = token.getAttribute('data-file-path')
+      const target = uri ?? path
+      if (target !== null) {
+        token.replaceWith(this.createFileToken(target, token.textContent ?? target, uri !== null ? 'uri' : 'path'))
+      }
     }
   }
 
@@ -622,6 +1007,7 @@ export class ThoughtTranslatorController {
     el: HTMLElement,
     kind: 'toolSummary' | 'title',
     cacheOnly = false,
+    pendingLabels?: PendingLabel[],
   ): void {
     const textNode = this.findLabelTextNode(el)
     if (this.labelNodes.has(el) && this.labelNodes.get(el) !== textNode) this.restoreLabel(el)
@@ -630,7 +1016,18 @@ export class ThoughtTranslatorController {
     const current = textNode.data
     const previous = this.originalLabels.get(el)
     const original = previous !== undefined && (current === previous || current === this.renderedLabels.get(el)) ? previous : current
-    if (!original.trim()) return
+    const trimmed = original.trim()
+    if (!trimmed) {
+      if (this.originalLabels.has(el)) this.restoreLabel(el)
+      return
+    }
+    const staticTranslation = kind === 'toolSummary'
+      ? lookupStaticToolVerb(trimmed, this.localeCode)
+      : null
+    if (!staticTranslation && !isThoughtLabelCandidate(trimmed, kind, this.localeCode)) {
+      if (this.originalLabels.has(el)) this.restoreLabel(el)
+      return
+    }
     if (previous !== original) {
       this.originalLabels.set(el, original)
       this.labelNodes.set(el, textNode)
@@ -640,6 +1037,11 @@ export class ThoughtTranslatorController {
     }
     const cacheKey = this.cacheKey(kind, original.trim())
     if (el.getAttribute('data-ag-prism-label-key') === cacheKey && current === this.renderedLabels.get(el)) return
+    if (staticTranslation) {
+      this.clearFailureCooldown(cacheKey)
+      this.renderLabel(el, textNode, original, cacheKey, staticTranslation)
+      return
+    }
 
     const cache = this.caches[kind]
     const cached = cache.get(cacheKey)
@@ -648,32 +1050,224 @@ export class ThoughtTranslatorController {
       return
     }
     if (cacheOnly || !this.isNearViewport(el)) return
+    if (this.getFailureCooldown(cacheKey)) return
 
-    const work = this.work
-    const isRelevant = (): boolean => {
-      const row = el.closest<HTMLElement>(SESSION_ROW_SELECTOR)
-      return el.isConnected && this.findLabelTextNode(el) === textNode && this.labelNodes.get(el) === textNode
-        && this.originalLabels.get(el) === original && [original, this.renderedLabels.get(el)].includes(textNode.data)
-        && (kind === 'title' ? row !== null && this.findSessionTitleNodes(row).includes(el) : el.matches(TOOL_SUMMARY_SELECTOR))
+    const pending: PendingLabel = {
+      el, textNode, original, cacheKey, kind,
+      isRelevant: () => this.isLabelCurrent(el, kind, original, textNode) && this.isNearViewport(el),
     }
+    if (pendingLabels) {
+      pendingLabels.push(pending)
+      return
+    }
+    this.enqueueLabelGroup(kind, { cacheKey, original: trimmed, candidates: [pending] })
+  }
+
+  private isLabelCurrent(el: HTMLElement, kind: InlineLabelKind, original: string, textNode: Text): boolean {
+    const row = el.closest<HTMLElement>(SESSION_ROW_SELECTOR)
+    return el.isConnected && this.findLabelTextNode(el) === textNode && this.labelNodes.get(el) === textNode
+      && this.originalLabels.get(el) === original && [original, this.renderedLabels.get(el)].includes(textNode.data)
+      && (kind === 'title' ? row !== null && this.findSessionTitleNodes(row).includes(el) : el.matches(TOOL_SUMMARY_SELECTOR))
+  }
+
+  private flushPendingLabels(pendingLabels: readonly PendingLabel[]): void {
+    if (pendingLabels.length === 0) return
+    const byKind = new Map<InlineLabelKind, Map<string, PendingLabel[]>>()
+    for (const pending of pendingLabels) {
+      if (this.work.queuedKeys.has(pending.cacheKey) || !pending.isRelevant()) continue
+      let groups = byKind.get(pending.kind)
+      if (!groups) {
+        groups = new Map()
+        byKind.set(pending.kind, groups)
+      }
+      const candidates = groups.get(pending.cacheKey)
+      if (candidates) candidates.push(pending)
+      else groups.set(pending.cacheKey, [pending])
+    }
+    for (const [kind, byKey] of byKind) {
+      const groups: PendingLabelGroup[] = Array.from(byKey, ([cacheKey, candidates]) => ({
+        cacheKey,
+        original: candidates[0]!.original.trim(),
+        candidates,
+      }))
+      if (groups.length >= LABEL_BATCH_THRESHOLD && groups.length <= LABEL_BATCH_MAX) {
+        this.enqueueLabelBatch(kind, groups)
+      } else {
+        for (const group of groups) this.enqueueLabelGroup(kind, group)
+      }
+    }
+  }
+
+  private enqueueLabelGroup(kind: InlineLabelKind, group: PendingLabelGroup): void {
+    const work = this.work
+    const first = group.candidates[0]
+    if (!first) return
     this.enqueue({
-      key: cacheKey,
-      isRelevant: () => isRelevant() && this.isNearViewport(el),
-      priority: this.computeViewportPriority(el),
+      key: group.cacheKey,
+      isRelevant: () => group.candidates.some(candidate => candidate.isRelevant()),
+      priority: this.computeViewportPriority(first.el),
       run: async (signal) => {
-        const res = await this.requestTranslation(original.trim(), kind, signal)
+        const res = await this.requestTranslation(group.original, kind, signal)
         if (!res || signal.aborted || this.work !== work) return
-        if (kind === 'toolSummary' && !this.translateToolSummaries) return
-        if (kind === 'title' && !this.translateTitles) return
-        if (res.translatedText && !res.error && res.ok !== false) {
-          cache.set(cacheKey, res)
-          this.scheduleScan()
+        if (res.skipped && res.ok !== false) {
+          this.clearFailureCooldown(group.cacheKey)
+          return
         }
-        if (res.translatedText && res.ok !== false && isRelevant()) {
-          this.renderLabel(el, textNode, original, cacheKey, res.translatedText)
+        if (res.error || res.ok === false || !res.translatedText.trim()) {
+          this.recordRpcFailure(
+            group.cacheKey,
+            res.error || res.ok === false ? res : { ...res, error: 'Translation failed' },
+          )
+          return
+        }
+        if (this.cacheLabelResult(kind, group.cacheKey, res)) {
+          this.clearFailureCooldown(group.cacheKey)
+          this.scheduleScan()
+          this.renderLabelCandidates(group.candidates, res)
         }
       },
     })
+  }
+
+  private enqueueLabelBatch(kind: InlineLabelKind, groups: readonly PendingLabelGroup[]): void {
+    const work = this.work
+    const first = groups[0]
+    if (!first) return
+    const keys = groups.map(group => group.cacheKey)
+    this.enqueue({
+      key: keys[0]!,
+      keys,
+      isRelevant: () => groups.some(group => group.candidates.some(candidate => candidate.isRelevant())),
+      priority: Math.min(...groups.map(group => this.computeViewportPriority(group.candidates[0]!.el))),
+      run: async (signal) => {
+        const response = await this.requestBatchTranslation(groups.map(group => group.original), kind, signal)
+        if (!response || signal.aborted || this.work !== work) return
+        let cachedAny = false
+        if (!Array.isArray(response.items) || response.items.length !== groups.length) {
+          if (this.isLegacyBatchUnsupported(response)) {
+            for (const group of groups) {
+              if (signal.aborted || this.work !== work) return
+              if (!group.candidates.some(candidate => candidate.isRelevant())) continue
+              const res = await this.requestTranslation(group.original, kind, signal)
+              if (!res || signal.aborted || this.work !== work) return
+              if (res.skipped && res.ok !== false) {
+                this.clearFailureCooldown(group.cacheKey)
+                continue
+              }
+              if (res.error || res.ok === false || !res.translatedText.trim()) {
+                this.recordRpcFailure(
+                  group.cacheKey,
+                  res.error || res.ok === false ? res : { ...res, error: 'Translation failed' },
+                )
+                continue
+              }
+              if (this.cacheLabelResult(kind, group.cacheKey, res)) {
+                this.clearFailureCooldown(group.cacheKey)
+                cachedAny = true
+                this.renderLabelCandidates(group.candidates, res)
+              }
+            }
+            if (cachedAny) this.scheduleScan()
+            return
+          }
+          const batchError = typeof response.error === 'string' && response.error.trim()
+            ? response.error : 'Translation failed'
+          for (const group of groups) {
+            this.recordRpcFailure(group.cacheKey, {
+              ok: false,
+              translatedText: '',
+              error: batchError,
+              ...(typeof response.reason === 'string' ? { reason: response.reason } : {}),
+              ...(typeof response.code === 'string' ? { code: response.code } : {}),
+              ...(typeof response.status === 'number' ? { status: response.status } : {}),
+            })
+          }
+          return
+        }
+        for (let index = 0; index < groups.length; index += 1) {
+          const group = groups[index]!
+          const failureError = response.errors?.[index]
+          if (typeof failureError === 'string' && failureError.trim()) {
+            const reason = response.reasons?.[index]
+            const code = response.codes?.[index]
+            const status = response.statuses?.[index]
+            this.recordRpcFailure(group.cacheKey, {
+              ok: false,
+              translatedText: '',
+              error: failureError,
+              ...(typeof reason === 'string' ? { reason } : {}),
+              ...(typeof code === 'string' ? { code } : {}),
+              ...(typeof status === 'number' ? { status } : {}),
+            })
+            continue
+          }
+          const res = this.labelResultFromBatch(response, index)
+          if (!res) {
+            if (response.skipped?.[index] === true) {
+              this.clearFailureCooldown(group.cacheKey)
+            } else {
+              const reason = response.reasons?.[index]
+              const code = response.codes?.[index]
+              const status = response.statuses?.[index]
+              this.recordRpcFailure(group.cacheKey, {
+                ok: false,
+                translatedText: '',
+                error: 'Translation failed',
+                ...(typeof reason === 'string' ? { reason } : {}),
+                ...(typeof code === 'string' ? { code } : {}),
+                ...(typeof status === 'number' ? { status } : {}),
+              })
+            }
+            continue
+          }
+          if (!this.cacheLabelResult(kind, group.cacheKey, res)) continue
+          this.clearFailureCooldown(group.cacheKey)
+          cachedAny = true
+          this.renderLabelCandidates(group.candidates, res)
+        }
+        if (cachedAny) this.scheduleScan()
+      },
+    })
+  }
+
+  private cacheLabelResult(kind: InlineLabelKind, cacheKey: string, res: ThoughtRpcTranslateResult): boolean {
+    if (!res || res.skipped || res.error || res.ok === false || !res.translatedText.trim()) return false
+    if (kind === 'toolSummary' && !this.translateToolSummaries) return false
+    if (kind === 'title' && !this.translateTitles) return false
+    this.caches[kind].set(cacheKey, res)
+    return true
+  }
+
+  private renderLabelCandidates(candidates: readonly PendingLabel[], res: ThoughtRpcTranslateResult): void {
+    for (const candidate of candidates) {
+      if (candidate.isRelevant()) {
+        this.renderLabel(candidate.el, candidate.textNode, candidate.original, candidate.cacheKey, res.translatedText)
+      }
+    }
+  }
+
+  private labelResultFromBatch(response: ThoughtRpcBatchTranslateResult, index: number): ThoughtRpcTranslateResult | undefined {
+    if (response.skipped?.[index] === true) return undefined
+    const error = response.errors?.[index]
+    if (typeof error === 'string' && error.trim()) return undefined
+    const translatedText = typeof response.items?.[index] === 'string' ? response.items[index] as string : ''
+    if (!translatedText.trim()) return undefined
+    const engine = typeof response.engines?.[index] === 'string' ? response.engines[index] as string : response.engine
+    const fallbackReason = typeof response.fallbackReasons?.[index] === 'string'
+      ? response.fallbackReasons[index] as string : undefined
+    const reason = typeof response.reasons?.[index] === 'string' ? response.reasons[index] as string : undefined
+    const code = typeof response.codes?.[index] === 'string' ? response.codes[index] as string : undefined
+    const status = typeof response.statuses?.[index] === 'number' ? response.statuses[index] as number : undefined
+    return {
+      ok: true,
+      translatedText,
+      ...(engine ? { engine } : {}),
+      ...(engine === 'machine-fallback' ? { fallbackUsed: true } : {}),
+      ...(fallbackReason ? { fallbackReason } : {}),
+      ...(reason ? { reason } : {}),
+      ...(code ? { code } : {}),
+      ...(status !== undefined ? { status } : {}),
+    }
   }
 
   private findLabelTextNode(el: HTMLElement): Text | null {
@@ -738,10 +1332,49 @@ export class ThoughtTranslatorController {
     }
   }
 
+  private async requestBatchTranslation(
+    items: readonly string[],
+    kind: InlineLabelKind,
+    signal: AbortSignal,
+  ): Promise<ThoughtRpcBatchTranslateResult | undefined> {
+    try {
+      const response = await callPrismApi<ThoughtRpcBatchTranslateResult>('/prism-api/thought/rpc', {
+        method: 'POST',
+        body: {
+          action: 'translate-batch',
+          items: [...items],
+          mode: this.mode,
+          targetLang: this.localeCode,
+          kind,
+          isToolSummary: kind === 'toolSummary',
+        },
+        signal,
+        doc: this.doc,
+      })
+      if (response.cancelled) return undefined
+      return response
+    } catch (error) {
+      if (signal.aborted) return undefined
+      const message = error instanceof Error ? error.message : 'Translation failed'
+      const compatibilityFailure = LEGACY_BATCH_UNSUPPORTED_RE.test(message)
+      return { ok: false, error: message, transportError: !compatibilityFailure }
+    }
+  }
+
+  private isLegacyBatchUnsupported(response: ThoughtRpcBatchTranslateResult): boolean {
+    if (response.transportError === true) return false
+    return typeof response.error === 'string' && LEGACY_BATCH_UNSUPPORTED_RE.test(response.error)
+  }
+
+  private jobKeys(job: QueueJob): readonly string[] {
+    return job.keys && job.keys.length > 0 ? job.keys : [job.key]
+  }
+
   private enqueue(job: QueueJob): void {
     const work = this.work
-    if (this.mode === 'off' || work.queuedKeys.has(job.key)) return
-    work.queuedKeys.add(job.key)
+    const keys = this.jobKeys(job)
+    if (this.mode === 'off' || keys.some(key => work.queuedKeys.has(key))) return
+    for (const key of keys) work.queuedKeys.add(key)
     work.queue.push(job)
     work.queue.sort((a, b) => a.priority - b.priority)
     this.pumpQueue(work)
@@ -764,12 +1397,15 @@ export class ThoughtTranslatorController {
       const next = work.queue.shift()
       /* v8 ignore next -- queue.length > 0 checked above */
       if (!next) break
-      if (!next.isRelevant()) { work.queuedKeys.delete(next.key); continue }
+      if (!next.isRelevant()) {
+        for (const key of this.jobKeys(next)) work.queuedKeys.delete(key)
+        continue
+      }
       const request = new AbortController()
       work.requests.add(request)
       void next.run(request.signal).finally(() => {
         work.requests.delete(request)
-        work.queuedKeys.delete(next.key)
+        for (const key of this.jobKeys(next)) work.queuedKeys.delete(key)
         this.pumpQueue(work)
       })
     }

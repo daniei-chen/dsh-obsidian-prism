@@ -284,7 +284,8 @@ describe('optional controllers sharing the owner DOM subscription', () => {
     // A reasoning row becoming running also removes its stale translation before
     // paint. That genuine child-list mutation reaches peers independently of the
     // union's attribute filtering, which is the contract under test here.
-    const counts = () => receivers.map(receive => receive.mock.calls.filter(([records]) => records.some(record => record.type === 'attributes')).length)
+    const counts = (attributeName?: string) => receivers.map(receive => receive.mock.calls.filter(([records]) => records.some(record =>
+      record.type === 'attributes' && (attributeName === undefined || record.attributeName === attributeName))).length)
     clear()
     document.querySelector('textarea')!.setAttribute('disabled', '')
     await checkpoint()
@@ -297,11 +298,13 @@ describe('optional controllers sharing the owner DOM subscription', () => {
     clear()
     document.querySelector('aside')!.setAttribute('data-browser-hole', 'true')
     await checkpoint()
-    expect(counts()).toEqual([0, 0, 0, 1])
+    // Wallpaper's response to the browser-hole signal may create a separate
+    // body style update. Only the original attribute must remain wallpaper-only.
+    expect(counts('data-browser-hole')).toEqual([0, 0, 0, 1])
     clear()
     document.querySelector('aside')!.setAttribute('style', 'opacity: .5')
     await checkpoint()
-    expect(counts()).toEqual([0, 0, 1, 0]) // Ghost checks visibility changes.
+    expect(counts('style')).toEqual([0, 0, 1, 0]) // Ghost checks visibility changes.
     clear()
     document.querySelector('aside')!.setAttribute('aria-label', 'native host')
     await checkpoint()

@@ -1,0 +1,132 @@
+/* Prism workbench adaptations for native Harness Markdown and long user prompts. */
+
+/* The controller owns this reversible state and never wraps or reparents the
+   native UserMessageBubble. Height remains measurable through overflow: hidden. */
+html[data-ag-cs-style] [data-ag-prism-prompt-state] {
+  overflow: hidden;
+}
+
+html[data-ag-cs-style] [data-ag-prism-prompt-state="collapsed"] {
+  max-height: 108px;
+}
+
+html[data-ag-cs-style] [data-ag-prism-prompt-state="expanded"] {
+  max-height: var(--ag-prism-prompt-height, 9999px);
+}
+
+html[data-ag-cs-style]:not([data-ag-cs-motion="off"]):not([data-ag-cs-perf-mode="performance"])
+  [data-ag-prism-prompt-state] {
+  transition: max-height 220ms var(--ag-ease-out, cubic-bezier(0.2, 0, 0, 1));
+}
+
+/* Theme-owned portal and button outside the React-owned message DOM. */
+.ag-prism-prompt-controls {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.ag-prism-prompt-toggle {
+  position: fixed;
+  top: 0;
+  right: 8px;
+  left: auto;
+  bottom: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 24px;
+  max-width: calc(100vw - 16px);
+  padding: 2px 10px;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(218, 228, 255, 0.16));
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-1, #141418) 94%, transparent);
+  color: var(--dsw-alias-label-secondary, #C4C4CE);
+  font: inherit;
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--dsw-alias-label-primary, #FFFFFF) 10%, transparent),
+    0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+.ag-prism-prompt-toggle:hover {
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #4285F4) 42%, var(--dsw-alias-border-l2, rgba(218, 228, 255, 0.16)));
+  background-color: color-mix(in srgb, var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.08)) 88%, var(--dsw-alias-bg-layer-1, #141418));
+  color: var(--dsw-alias-label-primary, #F2F2F5);
+}
+
+.ag-prism-prompt-toggle:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary, #4285F4);
+  outline-offset: 2px;
+}
+
+.ag-prism-prompt-toggle[data-ag-prism-prompt-offscreen="1"] {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+html[data-ag-cs-style]:not([data-ag-cs-motion="off"]):not([data-ag-cs-perf-mode="performance"])
+  .ag-prism-prompt-toggle {
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    opacity 150ms ease,
+    transform 150ms var(--ag-ease-spring, cubic-bezier(0.34, 1.4, 0.64, 1));
+}
+
+html[data-ag-cs-style]:not([data-ag-cs-motion="off"]):not([data-ag-cs-perf-mode="performance"])
+  .ag-prism-prompt-toggle:active {
+  transform: scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-ag-cs-style]:not([data-ag-cs-ignore-rm="1"]) [data-ag-prism-prompt-state],
+  html[data-ag-cs-style]:not([data-ag-cs-ignore-rm="1"]) .ag-prism-prompt-toggle {
+    transition: none !important;
+  }
+
+  html[data-ag-cs-style]:not([data-ag-cs-ignore-rm="1"]) .ag-prism-prompt-toggle:active {
+    transform: none;
+  }
+}
+
+/* Native Harness responses expose the settled group marker rather than
+   [data-assistant-markdown], so mirror the core table and quote rules at both
+   scopes. Leave .md-table-wide scroll, focus, padding and sizing to Harness. */
+html[data-ag-cs-style] :is([data-assistant-markdown], [data-chat-group-part="response"]) table td,
+html[data-ag-cs-style] :is([data-assistant-markdown], [data-chat-group-part="response"]) table th {
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-ag-cs-style] :is([data-assistant-markdown], [data-chat-group-part="response"]) table {
+  border-radius: var(--ag-cs-r-sm, 4px);
+  box-shadow: inset 0 0 0 1px var(--dsw-alias-border-l2, rgba(218, 228, 255, 0.14));
+}
+
+html[data-ag-cs-style] :is([data-assistant-markdown], [data-chat-group-part="response"]) table th,
+html[data-ag-cs-style] :is([data-assistant-markdown], [data-chat-group-part="response"]) table td {
+  border-bottom-color: var(--dsw-alias-border-l1, rgba(218, 228, 255, 0.12));
+  box-shadow: inset -1px 0 0 var(--dsw-alias-border-l1, rgba(218, 228, 255, 0.12));
+}
+
+html[data-ag-cs-style] :is([data-assistant-markdown], [data-chat-group-part="response"]) table tbody tr:hover > td {
+  background-color: color-mix(in srgb, var(--dsw-alias-label-primary, currentColor) 5%, transparent);
+}
+
+html[data-ag-cs-style] :is([data-assistant-markdown], [data-chat-group-part="response"]) blockquote:not(.markdown-alert) {
+  border-left-color: var(--ag-cs-thought-rule, rgba(92, 198, 252, 0.28));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--dsw-alias-brand-primary, #669DF6) 6%, transparent), transparent);
+  color: var(--dsw-alias-label-secondary, #C4C4CE);
+  font-style: italic;
+}

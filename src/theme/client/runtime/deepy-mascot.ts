@@ -16,6 +16,10 @@ const CLEARANCE_ATTR = 'data-ag-cs-mascot-clearance'
 const MODEL_ATTRS = ['data-model-id', 'data-provider-id', 'data-effort-id', 'title', 'aria-busy']
 const ANCHOR_GRACE_MS = 1_000
 const OVERLAY_STYLE = ['position', 'left', 'right', 'top', 'bottom', 'width', 'height', 'box-sizing'] as const
+const TYPE_TAIL_LENGTH = 4
+const TYPE_COALESCE_MS = 60
+const TYPE_MIN_TRAILING_MS = 16
+const TYPE_PUNCTUATION = /[?!\uFF1F\uFF01]/
 
 interface AnchorGeometry {
   card: HTMLElement
@@ -36,6 +40,22 @@ interface ComposerModel {
   camp: UpstreamMascotCamp
   tier: ModelTier
   streamTier: 2 | 3
+}
+
+interface AcceptedComposerInput {
+  inputType: string
+  data: string
+  tail: string
+  selectionStart: number
+  selectionEnd: number
+  selectionNode: Node | null
+  selectionOffset: number
+}
+
+interface TypingContext {
+  card: HTMLElement
+  sessionId: string | undefined
+  route: string | undefined
 }
 
 /** Composer artwork width in logical CSS pixels. */
@@ -161,6 +181,16 @@ export class DeepyMascotController {
   private anchorExpiry: ReturnType<typeof setTimeout> | undefined
   private overlayStyle: Array<{ name: string; value: string; priority: string }> | null = null
   private overlayExpiry: ReturnType<typeof setTimeout> | undefined
+  private typingContext: TypingContext | null = null
+  private typeTimer: ReturnType<typeof setTimeout> | undefined
+  private pendingTypeTail = ''
+  private typeEpoch = 0
+  private lastTypeAt = -Infinity
+  private composing = false
+  private compositionTarget: HTMLElement | null = null
+  private lastImeCommitData = ''
+  private lastImeCommitSnapshot: string | null = null
+  private lastAcceptedInput: AcceptedComposerInput | null = null
 
   private readonly checkOverlayLifetime = (): void => {
     clearTimeout(this.overlayExpiry)
@@ -205,15 +235,284 @@ export class DeepyMascotController {
     this.captureAnchorGeometry()
   }
 
-  private readonly onComposerInput = (event: Event): void => {
+  private now(): number {
+    const perf = this.doc?.defaultView?.performance ?? (typeof performance !== 'undefined' ? performance : undefined)
+    return perf && typeof perf.now === 'function' ? perf.now() : Date.now()
+  }
+
+  private composerInputTarget(event: Event): HTMLElement | null {
     const ElementCtor = this.doc?.defaultView?.Element
     const target = event.target
-    if (!ElementCtor || !(target instanceof ElementCtor) || target.closest('[data-composer-card]') !== this.mountedCard
-      || this.sleeping || !this.config.enabled || !target.matches('textarea, [data-composer-input][contenteditable="true"]')) return
+    if (!ElementCtor || !(target instanceof ElementCtor) || this.mountedCard === null
+      || this.sleeping || !this.config.enabled || this.upstreamRig === null
+      || target.closest('[data-composer-card]') !== this.mountedCard
+      || !target.matches('textarea, [data-composer-input][contenteditable="true"]')) return null
+    return target as HTMLElement
+  }
+
+  private asTextarea(target: HTMLElement): HTMLTextAreaElement | null {
+    const TextareaCtor = this.doc?.defaultView?.HTMLTextAreaElement
+    return TextareaCtor && target instanceof TextareaCtor ? target as HTMLTextAreaElement : null
+  }
+
+  private draftSnapshot(target: HTMLElement): string {
+    const textarea = this.asTextarea(target)
+    return textarea ? textarea.value : target.textContent ?? ''
+  }
+
+  private readTextBefore(node: Node, offset: number, limit: number): string {
+    if (node.nodeType === 3) {
+      const text = node.nodeValue ?? ''
+      return text.slice(Math.max(0, offset - limit), offset)
+    }
+    const parts: string[] = []
+    let remaining = limit
+    const append = (current: Node): void => {
+      if (remaining <= 0) return
+      if (current.nodeType === 3) {
+        const text = current.nodeValue ?? ''
+        if (text.length === 0) return
+        const part = text.slice(-remaining)
+        parts.unshift(part)
+        remaining -= part.length
+        return
+      }
+      for (let index = current.childNodes.length - 1; index >= 0 && remaining > 0; index--) {
+        append(current.childNodes[index]!)
+      }
+    }
+    const count = Math.min(offset, node.childNodes.length)
+    for (let index = count - 1; index >= 0 && remaining > 0; index--) append(node.childNodes[index]!)
+    return parts.join('').slice(-limit)
+  }
+
+  private readBeforeCaret(target: HTMLElement, limit = TYPE_TAIL_LENGTH): string | null {
+    const textarea = this.asTextarea(target)
+    if (textarea) {
+      const value = textarea.value
+      const end = Number.isFinite(textarea.selectionEnd) ? textarea.selectionEnd : value.length
+      // Some synthetic DOM tests set value without moving the default caret.
+      // A focused editor at offset 0 is a real caret position and must not
+      // fall back to the end of the draft.
+      if (end === 0 && value.length > 0 && this.doc?.activeElement !== textarea) return value.slice(-limit)
+      return value.slice(Math.max(0, end - limit), end)
+    }
+    const selection = this.doc?.getSelection?.()
+    const range = selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null
+    const node = range ? range.endContainer : selection?.focusNode
+    const offset = range ? range.endOffset : selection?.focusOffset
+    if (!node || (target !== node && !target.contains(node)) || typeof offset !== 'number' || !Number.isFinite(offset)) return null
+    return this.readTextBefore(node, offset, limit)
+  }
+
+  private readDraftTail(target: HTMLElement, event?: Event): string {
+    const data = event ? (event as InputEvent | CompositionEvent).data : undefined
+    if (typeof data === 'string' && data.length > 0) return data.slice(-TYPE_TAIL_LENGTH)
+    const textarea = this.asTextarea(target)
+    if (textarea) {
+      const value = textarea.value
+      const end = Number.isFinite(textarea.selectionEnd) ? textarea.selectionEnd : value.length
+      return value.slice(Math.max(0, end - TYPE_TAIL_LENGTH), end)
+    }
+    const selection = this.doc?.getSelection?.()
+    const range = selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null
+    const node = range ? range.endContainer : selection?.focusNode
+    const offset = range ? range.endOffset : selection?.focusOffset
+    if (node && (target === node || target.contains(node)) && typeof offset === 'number' && Number.isFinite(offset)) {
+      return this.readTextBefore(node, offset, TYPE_TAIL_LENGTH)
+    }
+    // Keep the upstream bounded last-child fallback for editors without a DOM selection.
+    let cursor: Node | null = target
+    for (let depth = 0; cursor && depth < 8; depth++) {
+      if (cursor.nodeType === 3) return (cursor.nodeValue ?? '').slice(-TYPE_TAIL_LENGTH)
+      cursor = cursor.lastChild
+    }
+    return ''
+  }
+
+  private normalizeText(text: string): string {
+    return text.replace(/\r\n?/g, '\n')
+  }
+
+  private captureAcceptedInput(target: HTMLElement, inputType: string, data: string, tail: string): AcceptedComposerInput {
+    const textarea = this.asTextarea(target)
+    if (textarea) {
+      return {
+        inputType, data, tail,
+        selectionStart: Number.isFinite(textarea.selectionStart) ? textarea.selectionStart : -1,
+        selectionEnd: Number.isFinite(textarea.selectionEnd) ? textarea.selectionEnd : -1,
+        selectionNode: null,
+        selectionOffset: -1,
+      }
+    }
+    const selection = this.doc?.getSelection?.()
+    return {
+      inputType, data, tail,
+      selectionStart: -1,
+      selectionEnd: -1,
+      selectionNode: selection?.focusNode ?? null,
+      selectionOffset: selection?.focusOffset ?? -1,
+    }
+  }
+
+  private sameAcceptedInput(left: AcceptedComposerInput, right: AcceptedComposerInput): boolean {
+    return left.inputType === right.inputType
+      && left.data === right.data
+      && left.tail === right.tail
+      && left.selectionStart === right.selectionStart
+      && left.selectionEnd === right.selectionEnd
+      && left.selectionNode === right.selectionNode
+      && left.selectionOffset === right.selectionOffset
+  }
+
+  private isImeEchoInput(inputType: string, data: string): boolean {
+    if (/^history/i.test(inputType)) return false
+    if (inputType && !/^insert(?:Text|FromComposition|ReplacementText)?$/i.test(inputType)) return false
+    if (data.length === 0) return true
+    if (this.lastImeCommitData.length === 0) return false
+    return data === this.lastImeCommitData
+      || this.lastImeCommitData.endsWith(data)
+      || data.endsWith(this.lastImeCommitData)
+  }
+
+  private clearPendingType(resetThrottle = false): void {
+    this.typeEpoch++
+    if (this.typeTimer !== undefined) {
+      clearTimeout(this.typeTimer)
+      this.typeTimer = undefined
+    }
+    this.pendingTypeTail = ''
+    if (resetThrottle) this.lastTypeAt = -Infinity
+  }
+
+  private resetTypingBridge(): void {
+    this.clearPendingType(true)
+    this.composing = false
+    this.compositionTarget = null
+    this.lastImeCommitData = ''
+    this.lastImeCommitSnapshot = null
+    this.lastAcceptedInput = null
+  }
+
+  private canDeliverUserType(): boolean {
+    return !this.destroyed && !this.sleeping && this.config.enabled
+      && this.upstreamRig !== null && this.mountedCard !== null && this.mountedCard.isConnected !== false
+  }
+
+  private deliverUserType(tail: string): void {
+    if (!tail || !this.canDeliverUserType()) return
+    this.lastTypeAt = this.now()
+    this.onUserType(tail)
+  }
+
+  private queueUserTypeTail(tail: string): void {
+    const clean = tail.slice(-TYPE_TAIL_LENGTH)
+    if (!clean) return
+    const now = this.now()
+    if (TYPE_PUNCTUATION.test(clean) || now - this.lastTypeAt >= TYPE_COALESCE_MS) {
+      this.clearPendingType()
+      this.deliverUserType(clean)
+      return
+    }
+    this.pendingTypeTail = clean
+    if (this.typeTimer !== undefined) return
+    const delay = Math.max(TYPE_MIN_TRAILING_MS, TYPE_COALESCE_MS - (now - this.lastTypeAt))
+    const epoch = this.typeEpoch
+    const context = this.typingContext
+    this.typeTimer = setTimeout(() => {
+      this.typeTimer = undefined
+      if (epoch !== this.typeEpoch || context !== this.typingContext) return
+      const pending = this.pendingTypeTail
+      this.pendingTypeTail = ''
+      if (pending && this.canDeliverUserType()) this.deliverUserType(pending)
+    }, delay)
+  }
+
+  private readonly onComposerCompositionStart = (event: Event): void => {
+    const target = this.composerInputTarget(event)
+    if (target === null) return
+    this.composing = true
+    this.compositionTarget = target
+    this.lastImeCommitSnapshot = null
+    this.lastImeCommitData = ''
+  }
+
+  private readonly onComposerCompositionEnd = (event: Event): void => {
+    const target = this.composerInputTarget(event)
+    if (target === null) return
+    // Only the matching end of an open composition is current. Late or duplicated
+    // compositionend events cannot overwrite a newer draft or trigger twice.
+    if (!this.composing || this.compositionTarget !== target) return
+    this.composing = false
+    this.compositionTarget = null
+    const data = typeof (event as CompositionEvent).data === 'string' ? (event as CompositionEvent).data : ''
+    const snapshot = this.draftSnapshot(target)
+    if (!this.eventDataMatchesCaret(target, data)) return
+    this.lastImeCommitData = data
+    this.lastImeCommitSnapshot = snapshot
+    const tail = this.readDraftTail(target, event)
+    this.lastAcceptedInput = this.captureAcceptedInput(target, 'compositionend', data, tail)
+    if (tail) this.queueUserTypeTail(tail)
+    else this.clearPendingType(true)
+  }
+
+  private eventDataMatchesCaret(target: HTMLElement, data: string): boolean {
+    if (!data) return true
+    const before = this.readBeforeCaret(target, Math.max(TYPE_TAIL_LENGTH, data.length))
+    if (before === null) return true
+    return this.normalizeText(before).endsWith(this.normalizeText(data))
+  }
+
+  private readonly onComposerInput = (event: Event): void => {
+    const target = this.composerInputTarget(event)
+    if (target === null) return
     const input = event as InputEvent
-    if (input.isComposing || (typeof input.inputType === 'string' && input.inputType.startsWith('delete'))) return
-    const text = target instanceof this.doc!.defaultView!.HTMLTextAreaElement ? (target as HTMLTextAreaElement).value : target.textContent ?? ''
-    this.onUserType(text)
+    const inputType = typeof input.inputType === 'string' ? input.inputType : ''
+    // Composition updates, including browser-specific commit inputs before
+    // compositionend, are delivered once by the matching compositionend.
+    if (this.composing) return
+    if (input.isComposing === true || inputType === 'insertCompositionText') return
+    if (/^delete/i.test(inputType)) {
+      this.clearPendingType(true)
+      this.lastImeCommitSnapshot = null
+      this.lastAcceptedInput = this.captureAcceptedInput(target, inputType, '', '')
+      return
+    }
+    const data = typeof input.data === 'string' ? input.data : ''
+    if (this.lastImeCommitSnapshot !== null) {
+      const snapshot = this.draftSnapshot(target)
+      if (snapshot === this.lastImeCommitSnapshot) {
+        if (this.isImeEchoInput(inputType, data)) return
+      } else {
+        this.lastImeCommitSnapshot = null
+      }
+    }
+    const tail = this.readDraftTail(target, input)
+    const accepted = this.captureAcceptedInput(target, inputType, data, tail)
+    if (!tail) {
+      this.clearPendingType(true)
+      this.lastAcceptedInput = accepted
+      return
+    }
+    if (!this.eventDataMatchesCaret(target, data)) return
+    if (this.lastAcceptedInput !== null && !/^history/i.test(inputType)
+      && this.sameAcceptedInput(accepted, this.lastAcceptedInput)) return
+    this.lastAcceptedInput = accepted
+    this.queueUserTypeTail(tail)
+  }
+
+  private syncTypingContext(card: HTMLElement | null): void {
+    if (card === null) {
+      if (this.typingContext !== null) this.resetTypingBridge()
+      this.typingContext = null
+      return
+    }
+    const sessionId = this.composerSessionId(card)
+    const route = this.getActiveSessionId?.()
+    if (this.typingContext?.card === card && this.typingContext.sessionId === sessionId
+      && this.typingContext.route === route) return
+    this.resetTypingBridge()
+    this.typingContext = { card, sessionId, route }
   }
 
   /**
@@ -237,6 +536,8 @@ export class DeepyMascotController {
     this.attached = true
     this.doc.addEventListener('visibilitychange', this.onVisibilityOrAttr)
     this.doc.addEventListener('input', this.onComposerInput, true)
+    this.doc.addEventListener('compositionstart', this.onComposerCompositionStart, true)
+    this.doc.addEventListener('compositionend', this.onComposerCompositionEnd, true)
     this.doc.defaultView?.addEventListener('resize', this.onGeometryChange)
     this.doc.addEventListener('scroll', this.onViewportScroll, true)
 
@@ -331,12 +632,14 @@ export class DeepyMascotController {
       candidate.closest('[data-conversation-content]')?.getAttribute('data-conversation-session') === route)) ?? cards[0] ?? null
 
     if (!active) {
+      this.syncTypingContext(null)
       this.unmountStage()
       return
     }
     // A session route can briefly have no editor. Keep the same rig (and its
     // towers, positions and interactions) parked until its new card mounts.
     if (card === null) {
+      this.syncTypingContext(null)
       if (this.stageEl) this.hop.cancelForStage(this.stageEl)
       this.releaseHopOverlay()
       if (this.anchorGeometry && this.anchorExpiry === undefined) {
@@ -352,6 +655,7 @@ export class DeepyMascotController {
       return
     }
 
+    this.syncTypingContext(card)
     const stage = this.ensureMounted(card)
     this.syncActiveSession()
     this.readRuntimeSignals(card)
@@ -382,6 +686,8 @@ export class DeepyMascotController {
     this.sessionUnsub = null
     this.doc?.removeEventListener('visibilitychange', this.onVisibilityOrAttr)
     this.doc?.removeEventListener('input', this.onComposerInput, true)
+    this.doc?.removeEventListener('compositionstart', this.onComposerCompositionStart, true)
+    this.doc?.removeEventListener('compositionend', this.onComposerCompositionEnd, true)
     this.doc?.defaultView?.removeEventListener('resize', this.onGeometryChange)
     this.doc?.removeEventListener('scroll', this.onViewportScroll, true)
     this.unmountStage()
@@ -401,6 +707,7 @@ export class DeepyMascotController {
     if (this.doc === undefined) return card as HTMLDivElement
     if (this.mountedCard === card && this.stageEl !== null && this.stageEl.isConnected) return this.stageEl
 
+    this.syncTypingContext(card)
     this.mountedCard?.removeAttribute('data-ag-cs-mascot-anchor')
     this.mountedCard = card
     card.setAttribute('data-ag-cs-mascot-anchor', 'composer')
@@ -592,6 +899,7 @@ export class DeepyMascotController {
   }
 
   private unmountStage(): void {
+    this.syncTypingContext(null)
     clearTimeout(this.winterCalendar)
     this.winterCalendar = undefined
     this.hop.dispose(this.doc)
@@ -708,6 +1016,7 @@ export class DeepyMascotController {
     const scope = sessionId !== undefined ? sessions?.scope(sessionId) : undefined
     const next = scope !== undefined ? sessions?.sessionOf(scope) : undefined
     if (next === this.activeSession) return
+    if (this.typingContext !== null) this.resetTypingBridge()
     this.releaseActiveSession()
     this.activeSession = next
     if (next !== undefined) {
@@ -768,6 +1077,7 @@ export class DeepyMascotController {
   private enterSleep(): void {
     if (this.sleeping) return
     this.sleeping = true
+    this.resetTypingBridge()
     this.upstreamRig?.park(true)
   }
 

@@ -4,12 +4,13 @@
  * with ZERO `allow-same-origin`. Pure React DOM rendering only.
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { translatePrism, type PrismLocaleCode } from '../../shared/i18n.ts'
 import type { PrismMotionLevel } from '../../shared/schema.ts'
 import { buildPrismApiUrl, callPrismApi } from '../runtime/prism-api.ts'
 import type { OmniOpenDetail } from '../runtime/omni-client.ts'
 import { AnimatedIcon } from './AnimatedIcon.tsx'
+import { HumanErrorCard } from './HumanErrorCard.tsx'
 import css from './OmniSidePane.module.css'
 
 export type OmniPreviewKind =
@@ -102,12 +103,69 @@ export function parseTable(raw: string, path: string): OmniTable {
   return /\.(?:jsonl|ndjson)$/i.test(path) ? parseJsonLinesTable(raw) : parseDelimitedTable(raw, /\.(?:tsv|tab)$/i.test(path) ? '\t' : '')
 }
 
-function normalizePreviewKind(res: OmniMetaResponse): OmniPreviewKind {
+const FALLBACK_EXTENSION_KINDS: Readonly<Record<string, OmniPreviewKind>> = {
+  mp4: 'video', webm: 'video', mov: 'video', m4v: 'video', mkv: 'video', ogv: 'video', avi: 'video',
+  mp3: 'audio', wav: 'audio', ogg: 'audio', opus: 'audio', m4a: 'audio', aac: 'audio', flac: 'audio', weba: 'audio',
+  svg: 'image', svgz: 'image', png: 'image', jpg: 'image', jpeg: 'image', webp: 'image',
+  gif: 'image', ico: 'image', avif: 'image', bmp: 'image', apng: 'image',
+  html: 'html', htm: 'html', xhtml: 'html', pdf: 'pdf',
+  csv: 'csv', tsv: 'csv', tab: 'csv', jsonl: 'csv', ndjson: 'csv', json: 'json',
+  ttf: 'font', otf: 'font', woff: 'font', woff2: 'font',
+  md: 'markdown', markdown: 'markdown', mdx: 'markdown',
+}
+
+function cleanPreviewPath(path: string): string {
+  return path.split(/[?#]/)[0]?.trim().toLowerCase() ?? ''
+}
+
+function normalizeMimeValue(mime: string | undefined): string {
+  return (mime ?? '').split(';')[0]?.trim().toLowerCase() ?? ''
+}
+
+/** Upstream beta.10 PDF gate: explicit kind=pdf must never bypass the HTML sandbox. */
+function isVerifiedPdfResource(path: string, mime: string | undefined): boolean {
+  const cleanPath = cleanPreviewPath(path)
+  if (/\.(?:html?|xhtml|svg)$/i.test(cleanPath)) return false
+  const normalizedMime = normalizeMimeValue(mime)
+  if (normalizedMime) return normalizedMime === 'application/pdf'
+  return Boolean(cleanPath) && cleanPath.endsWith('.pdf')
+}
+
+function detectFallbackPreviewKind(path: string, mime: string | undefined): OmniPreviewKind {
+  const cleanPath = cleanPreviewPath(path)
+  const dotIndex = cleanPath.lastIndexOf('.')
+  const slashIndex = Math.max(cleanPath.lastIndexOf('/'), cleanPath.lastIndexOf('\\'))
+  const ext = dotIndex > slashIndex ? cleanPath.slice(dotIndex + 1) : ''
+  const byExtension = ext ? FALLBACK_EXTENSION_KINDS[ext] : undefined
+  if (byExtension !== undefined) return byExtension
+  const normalizedMime = normalizeMimeValue(mime)
+  if (!normalizedMime) return 'text'
+  if (normalizedMime === 'image/svg+xml') return 'image'
+  if (normalizedMime.startsWith('video/')) return 'video'
+  if (normalizedMime.startsWith('audio/')) return 'audio'
+  if (normalizedMime.startsWith('image/')) return 'image'
+  if (normalizedMime === 'text/html' || normalizedMime === 'application/xhtml+xml') return 'html'
+  if (normalizedMime === 'application/pdf') return 'pdf'
+  if (normalizedMime === 'text/csv' || normalizedMime === 'text/tab-separated-values'
+    || normalizedMime.includes('jsonl') || normalizedMime.includes('ndjson')) return 'csv'
+  if (normalizedMime === 'application/json' || normalizedMime.endsWith('+json')) return 'json'
+  if (normalizedMime.startsWith('font/') || normalizedMime.includes('opentype')
+    || normalizedMime.includes('truetype') || normalizedMime.includes('font-woff')) return 'font'
+  return 'text'
+}
+
+function normalizePreviewKind(res: OmniMetaResponse, fallbackPath = ''): OmniPreviewKind {
   const raw = res.kind ?? res.previewKind ?? 'text'
+  const path = res.resolvedPath ?? res.path ?? fallbackPath
+  const mime = res.mime ?? res.mimeType
+  if (raw === 'pdf' && !isVerifiedPdfResource(path, mime)) {
+    const detected = detectFallbackPreviewKind(path, mime)
+    return detected === 'pdf' ? 'text' : detected
+  }
   if (raw === 'table') return 'csv'
   if (raw === 'svg') return 'image'
   if (raw === 'font') return 'font'
-  if (raw === 'text' && /\.(?:md|markdown|mdx)$/i.test(res.resolvedPath ?? res.path ?? '')) {
+  if (raw === 'text' && /\.(?:md|markdown|mdx)$/i.test(cleanPreviewPath(path))) {
     return 'markdown'
   }
   if (raw === 'binary') return 'text'
@@ -138,19 +196,40 @@ export function OmniSidePane({ enabled, localeCode, motionLevel = 'ultra' }: Omn
   const [fontSample, setFontSample] = useState('The quick brown fox jumps over the lazy dog 0123456789')
   const [fontLigatures, setFontLigatures] = useState(true)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [failure, setFailure] = useState<{ payload: unknown } | null>(null)
+  const [retryKey, setRetryKey] = useState(0)
+  const openerRef = useRef<HTMLElement | null>(null)
+  const paneOpenRef = useRef(false)
+  const paneWasOpenRef = useRef(false)
+  const paneRef = useRef<HTMLElement>(null)
+  const closeButtonRef = useRef<HTMLButtonElement>(null)
+  const paneOpen = enabled && openDetail !== null
+  const closePane = (): void => {
+    paneOpenRef.current = false
+    setOpenDetail(null)
+  }
 
   useEffect(() => {
     if (!enabled) {
+      paneOpenRef.current = false
       setOpenDetail(null)
       setMeta(null)
       setSandboxUrl('')
-      setError(null)
+      setFailure(null)
       return
     }
     const onOpen = (ev: Event): void => {
       const detail = (ev as CustomEvent<OmniOpenDetail | undefined>).detail
       if (!detail || !detail.target) return
+      if (!paneOpenRef.current) {
+        const active = document.activeElement
+        openerRef.current = active instanceof HTMLElement
+          && active !== document.body
+          && active !== document.documentElement
+          ? active
+          : null
+        paneOpenRef.current = true
+      }
       setOpenDetail(detail)
       setRawMode(false)
     }
@@ -159,10 +238,40 @@ export function OmniSidePane({ enabled, localeCode, motionLevel = 'ultra' }: Omn
   }, [enabled])
 
   useEffect(() => {
+    if (paneOpen) {
+      paneWasOpenRef.current = true
+      closeButtonRef.current?.focus({ preventScroll: true })
+      return
+    }
+    if (!paneWasOpenRef.current) return
+    paneWasOpenRef.current = false
+    const opener = openerRef.current
+    openerRef.current = null
+    if (opener?.isConnected) {
+      opener.focus({ preventScroll: true })
+    }
+  }, [paneOpen])
+
+  useEffect(() => {
+    if (!paneOpen) return
+    const onEscape = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      const active = document.activeElement
+      if (!active || !paneRef.current?.contains(active)) return
+      event.preventDefault()
+      event.stopPropagation()
+      paneOpenRef.current = false
+      setOpenDetail(null)
+    }
+    window.addEventListener('keydown', onEscape)
+    return () => { window.removeEventListener('keydown', onEscape) }
+  }, [paneOpen])
+
+  useEffect(() => {
     if (!openDetail || !enabled) return
     const operation = new AbortController()
     const isCancelled = (): boolean => operation.signal.aborted
-    setError(null)
+    setFailure(null)
     setMeta(null)
     setSandboxUrl('')
     setLoading(false)
@@ -204,17 +313,18 @@ export function OmniSidePane({ enabled, localeCode, motionLevel = 'ultra' }: Omn
         )
         if (isCancelled()) return
         if (res.ok === false) {
-          setError(res.error ?? 'Unable to preview resource')
+          setFailure({ payload: res })
           return
         }
-        const kind = normalizePreviewKind(res)
         const resolvedPath = res.resolvedPath ?? res.path ?? openDetail.target
+        const kind = normalizePreviewKind(res, resolvedPath)
+        const normalizedMime = res.mimeType ?? res.mime
         const normalizedMeta: OmniMetaResponse = {
           ...res,
           kind,
           resolvedPath,
           text: res.text ?? res.textSlice ?? '',
-          mimeType: res.mimeType ?? res.mime ?? 'text/plain',
+          ...(normalizedMime ? { mimeType: normalizedMime } : {}),
         }
         setMeta(normalizedMeta)
         if (kind === 'html') {
@@ -228,7 +338,7 @@ export function OmniSidePane({ enabled, localeCode, motionLevel = 'ultra' }: Omn
         }
       } catch (err) {
         if (!isCancelled()) {
-          setError(err instanceof Error ? err.message : 'Unable to preview resource')
+          setFailure({ payload: err })
         }
       } finally {
         if (!isCancelled()) setLoading(false)
@@ -238,10 +348,10 @@ export function OmniSidePane({ enabled, localeCode, motionLevel = 'ultra' }: Omn
     return () => {
       operation.abort()
     }
-  }, [openDetail, enabled])
+  }, [openDetail, enabled, retryKey])
 
   const table = useMemo(() => {
-    if (!meta || normalizePreviewKind(meta) !== 'csv') return { headers: [], rows: [] }
+    if (!meta || normalizePreviewKind(meta, openDetail?.target ?? '') !== 'csv') return { headers: [], rows: [] }
     return parseTable(meta.text ?? '', meta.resolvedPath ?? meta.path ?? openDetail?.target ?? '')
   }, [meta, openDetail?.target])
 
@@ -255,15 +365,23 @@ export function OmniSidePane({ enabled, localeCode, motionLevel = 'ultra' }: Omn
     )
     : ''
 
-  const effectiveKind: OmniPreviewKind = meta ? normalizePreviewKind(meta) : 'text'
+  const effectiveKind: OmniPreviewKind = meta ? normalizePreviewKind(meta, openDetail.target) : 'text'
   const showRawToggle = effectiveKind === 'markdown' || effectiveKind === 'csv' || effectiveKind === 'json' || effectiveKind === 'html'
   const title = openDetail.title ?? (effectiveKind === 'url' ? resolvedPath : resolvedPath.split(/[\\/]/).at(-1) || resolvedPath)
 
   return (
     <aside
+      ref={paneRef}
       className={css.pane}
       data-testid="prism-omni-side-pane"
       aria-label={openDetail.target}
+      aria-busy={loading}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || event.defaultPrevented) return
+        event.preventDefault()
+        event.stopPropagation()
+        closePane()
+      }}
     >
       <header className={css.header}>
         <div className={css.titleGroup}>
@@ -302,7 +420,8 @@ export function OmniSidePane({ enabled, localeCode, motionLevel = 'ultra' }: Omn
             type="button"
             className={css.btn}
             data-testid="prism-omni-close"
-            onClick={() =>{  setOpenDetail(null) }}
+            ref={closeButtonRef}
+            onClick={closePane}
           >
             <AnimatedIcon name="x-close" size={13} motionLevel={motionLevel} />
             <span>{translatePrism(localeCode, 'omniClosePane')}</span>
@@ -311,16 +430,31 @@ export function OmniSidePane({ enabled, localeCode, motionLevel = 'ultra' }: Omn
       </header>
 
       <div className={css.body}>
-        {loading && <div className={css.status}>Loading preview...</div>}
-        {error && <div className={css.error} data-testid="prism-omni-error">{error}</div>}
+        {loading && (
+          <div className={css.status} role="status" aria-live="polite" aria-atomic="true">
+            Loading preview...
+          </div>
+        )}
+        {failure && (
+          <HumanErrorCard
+            error={failure.payload}
+            locale={localeCode}
+            dataAttributes={{ 'data-testid': 'prism-omni-error' }}
+            onRetry={() => {
+              setFailure(null)
+              setRetryKey(value => value + 1)
+            }}
+            onDismiss={() => { setFailure(null) }}
+          />
+        )}
 
-        {!loading && !error && meta && rawMode && (
+        {!loading && !failure && meta && rawMode && (
           <pre className={css.code} data-testid="prism-omni-raw-pre">
             {meta.text}
           </pre>
         )}
 
-        {!loading && !error && meta && !rawMode && (
+        {!loading && !failure && meta && !rawMode && (
           <>
             {(effectiveKind === 'text' || effectiveKind === 'json') && (
               <pre className={css.code} data-testid="prism-omni-text-pre">
@@ -380,6 +514,7 @@ export function OmniSidePane({ enabled, localeCode, motionLevel = 'ultra' }: Omn
             {effectiveKind === 'pdf' && (
               <iframe
                 className={css.frame}
+                data-testid="prism-omni-pdf-iframe"
                 title={resolvedPath}
                 src={streamUrl}
               />

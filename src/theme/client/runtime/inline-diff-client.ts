@@ -5,6 +5,11 @@
  */
 
 import { translatePrism, type PrismLocaleCode } from '../../shared/i18n.ts'
+import {
+  HUMAN_ERROR_LIMITS,
+  projectHumanError,
+  sanitizeHumanErrorText,
+} from '../../shared/human-error.ts'
 import { createAnimatedIconSvg } from './animated-icons.ts'
 import { diffLabels } from './inline-diff-labels.ts'
 import diffStyle from '../styles/inline-diff.css?inline'
@@ -30,6 +35,9 @@ export interface InlineDiffPayload {
   deletions?: number | undefined
   truncated?: boolean | undefined
   focused?: boolean | undefined
+  cumulativeDiff?: boolean | undefined
+  focusHunk?: number | undefined
+  totalLines?: number | undefined
   lines?: InlineDiffLine[] | undefined
   error?: string | undefined
   reason?: string | undefined
@@ -51,6 +59,8 @@ const COUNT = '[data-testid="diff-line-count"]'
 const FILE_LINK = 'button[class*="fileLink"]'
 const NATIVE_TOTALS = '[data-disclosure-row] [class*="diffStat"]'
 const LEGACY_FILE = '[data-produced-files-row] button[title]'
+const CREATED_TOOL_RE = /^(?:write_file|write_to_file|create_file|create_new_file)$/i
+const CREATED_ROW_RE = /(?:^|[\s\u3000:])(?:Created|Wrote)(?=[\s\u3000:]|$)|已创建|创建了|新建/i
 const TRIGGER_SELECTOR = `${COUNT}, ${NATIVE_TOTALS}, ${LEGACY_FILE}, [data-disclosure-row] ${FILE_LINK}`
 const EXCLUDED = [
   '[data-changed-files]', '[data-testid="changed-files-card"]', '[data-changes-review]',
@@ -65,6 +75,28 @@ const NEGATIVE_TTL_MS = 8_000
 const REQUEST_TIMEOUT_MS = 5_500
 const MAX_PENDING = 32
 const DETERMINISTIC_FAILURE = /^(?:not_found|blocked(?:_\w+)?|outside_git_repo|invalid_uri|not_a_file|binary)$/
+const focusHunkLabels: Record<PrismLocaleCode, string> = {
+  'zh-CN': '本步',
+  'zh-TW': '本步',
+  en: 'This step',
+  ja: 'このステップ',
+  ko: '이 단계',
+  es: 'Este paso',
+  fr: 'Cette étape',
+  de: 'Dieser Schritt',
+  tr: 'Bu adım',
+}
+const cumulativeNoticeLabels: Record<PrismLocaleCode, string> = {
+  'zh-CN': '工作区累计改动 (+{a} -{d}) · 单步精确对比请点右上角在侧栏打开',
+  'zh-TW': '工作區累計改動 (+{a} -{d}) · 單步精確對比請點右上角在側欄開啟',
+  en: 'Working-tree cumulative diff (+{a} -{d}) · click top-right to view exact step diff in Sidebar',
+  ja: '作業ツリーの累積差分 (+{a} -{d}) · 単一ステップの正確な差分は右上からサイドバーで開けます',
+  ko: '작업 트리 누적 변경 (+{a} -{d}) · 단계별 정확한 차이는 우측 상단에서 사이드바로 여세요',
+  es: 'Diff acumulado del árbol (+{a} -{d}) · haz clic arriba a la derecha para ver el paso exacto',
+  fr: 'Diff cumulé de l’espace (+{a} -{d}) · cliquez en haut à droite pour le diff exact',
+  de: 'Kumulierter Arbeitsbaum-Diff (+{a} -{d}) · oben rechts für exakten Schritt-Diff öffnen',
+  tr: 'Çalışma ağacı toplam diff’i (+{a} -{d}) · tam adım farkı için sağ üstten kenar çubuğunda açın',
+}
 
 function resolveAgainstWorkspaceRoot(rawPath: string, workspaceRoot: string | undefined): string {
   const trimmed = rawPath.trim()
@@ -84,11 +116,53 @@ interface DiffTargetInfo {
   filePath: string
   addCount?: number | undefined
   delCount?: number | undefined
+  isCreated: boolean
+}
+
+function pickFocusHunk(payload: InlineDiffPayload, info: DiffTargetInfo): number {
+  if (payload.mode !== 'git-diff') return -1
+  const hunks: Array<{ idx: number; adds: number; dels: number }> = []
+  let current: { idx: number; adds: number; dels: number } | null = null
+  for (const line of payload.lines ?? []) {
+    if (line.kind === 'hunk') {
+      current = { idx: hunks.length, adds: 0, dels: 0 }
+      hunks.push(current)
+    } else {
+      if (current === null) {
+        current = { idx: 0, adds: 0, dels: 0 }
+        hunks.push(current)
+      }
+      if (line.kind === 'add') current.adds += 1
+      else if (line.kind === 'del') current.dels += 1
+    }
+  }
+  const explicitFocus = payload.focusHunk
+  if (typeof explicitFocus === 'number' && Number.isInteger(explicitFocus)
+    && hunks.some(hunk => hunk.idx === explicitFocus)) return explicitFocus
+  if (payload.cumulativeDiff !== true || hunks.length < 2) return -1
+  const hintAdd = Math.max(0, info.addCount ?? 0)
+  const hintDel = Math.max(0, info.delCount ?? 0)
+  if (hintAdd === 0 && hintDel === 0) return -1
+  let bestIdx = -1
+  let bestScore = -Infinity
+  for (const hunk of hunks) {
+    let score = hintDel > 0
+      ? (hunk.dels > 0 ? 10000 : 0) + (hintAdd > 0 && hunk.adds > 0 && hunk.dels > 0 ? 5000 : 0)
+      : (hintAdd > 0 && hunk.adds > 0 && hunk.dels === 0 ? 4000 : 0)
+    if (hunk.adds === hintAdd && hunk.dels === hintDel) score += 2000
+    score -= Math.abs(hunk.adds - hintAdd) * 4 + Math.abs(hunk.dels - hintDel) * 6
+    score -= hunk.idx * 0.5
+    if (score > bestScore) {
+      bestScore = score
+      bestIdx = hunk.idx
+    }
+  }
+  return bestIdx
 }
 
 function sameTarget(a: DiffTargetInfo, b: DiffTargetInfo | null): boolean {
   return b !== null && a.mountHost === b.mountHost && a.trigger === b.trigger && a.filePath === b.filePath
-    && a.addCount === b.addCount && a.delCount === b.delCount
+    && a.addCount === b.addCount && a.delCount === b.delCount && a.isCreated === b.isCreated
 }
 
 interface DiffWork {
@@ -312,12 +386,15 @@ export class InlineDiffController {
     const mountHost = host.closest<HTMLElement>('button') ?? host
     if (trigger.matches(LEGACY_FILE)) {
       const filePath = trigger.title.trim()
-      return filePath ? { trigger, mountHost, filePath } : null
+      const isCreated = [trigger, host, legacy].some(
+        element => element?.getAttribute('data-ag-diff-created') === '1',
+      )
+      return filePath ? { trigger, mountHost, filePath, isCreated } : null
     }
 
     // ToolRow's path opens a native preview. A patch with multiple targets or
     // a move has fileTargetLinks and one aggregate total, never a per-file hint.
-    const disclosure = trigger.closest('[data-disclosure-row]')
+    const disclosure = trigger.closest<HTMLElement>('[data-disclosure-row]')
     const native = trigger.matches(NATIVE_TOTALS)
     if (native && !tool) return null
     if (tool) {
@@ -339,8 +416,21 @@ export class InlineDiffController {
     const counts = trigger.matches(FILE_LINK) ? '' : trigger.textContent
     const add = /\+(\d+)/.exec(counts)
     const del = /[-−](\d+)/.exec(counts)
-    if (native && (!add || !del)) return null
-    return { trigger, mountHost, filePath, addCount: add ? Number(add[1]) : undefined, delCount: del ? Number(del[1]) : undefined }
+    const addCount = add ? Number(add[1]) : undefined
+    const delCount = del ? Number(del[1]) : undefined
+    const explicitCreated = [trigger, host, tool, scope].some(
+      element => element?.getAttribute('data-ag-diff-created') === '1',
+    )
+    const createdTool = [tool, scope, host].some((element) => {
+      const toolName = element?.dataset.tool ?? element?.dataset.toolName ?? ''
+      return CREATED_TOOL_RE.test(toolName)
+    })
+    const zeroOrAbsentDeletion = delCount === undefined || delCount === 0
+    const createdRow = zeroOrAbsentDeletion
+      && CREATED_ROW_RE.test(`${tool?.textContent ?? ''}\n${host.textContent ?? ''}`)
+    const isCreated = explicitCreated || createdTool || createdRow
+    if (native && !isCreated && (!add || !del)) return null
+    return { trigger, mountHost, filePath, addCount, delCount, isCreated }
   }
 
   private async fetchDiff(info: DiffTargetInfo): Promise<InlineDiffPayload | undefined> {
@@ -348,7 +438,7 @@ export class InlineDiffController {
     const work = this.syncWorkspace()
     const workspaceRoot = work.workspaceRoot
     const resolvedUri = resolveAgainstWorkspaceRoot(info.filePath, workspaceRoot)
-    const key = `${workspaceRoot ?? ''}::${resolvedUri}::${info.addCount ?? ''}::${info.delCount ?? ''}`
+    const key = `${workspaceRoot ?? ''}::${resolvedUri}::${info.addCount ?? ''}::${info.delCount ?? ''}::${info.isCreated ? '1' : '0'}`
     const cached = this.cache.get(key)
     if (cached) {
       this.cache.delete(key)
@@ -388,9 +478,15 @@ export class InlineDiffController {
     controller: AbortController,
   ): Promise<InlineDiffPayload | undefined> {
     try {
-      const hints: { additions?: number; deletions?: number } = {}
-      if (info.addCount !== undefined) hints.additions = info.addCount
-      if (info.delCount !== undefined) hints.deletions = info.delCount
+      const hints: { additions?: number; deletions?: number; isCreated?: boolean } = {}
+      if (info.isCreated) {
+        hints.additions = info.addCount ?? 0
+        hints.deletions = info.delCount ?? 0
+        hints.isCreated = true
+      } else {
+        if (info.addCount !== undefined) hints.additions = info.addCount
+        if (info.delCount !== undefined) hints.deletions = info.delCount
+      }
       const payload = await callPrismApi<InlineDiffPayload>('/prism-api/inline-diff', {
         method: 'POST',
         body: {
@@ -462,13 +558,13 @@ export class InlineDiffController {
     this.clearLoading(info)
     if (!payload || !this.isCurrentWork(work)
       || !sameTarget(info, this.resolveTarget(info.trigger))) return
-    const card = this.renderCard(payload, info.mountHost)
+    const card = this.renderCard(payload, info.mountHost, info)
     info.mountHost.insertAdjacentElement('afterend', card)
     info.trigger.setAttribute('data-ag-inline-diff-open', '1')
     this.activeCards.set(info.mountHost, { card, previewPath: payload.filePath ?? '', info })
   }
 
-  private renderCard(payload: InlineDiffPayload, mountHost: HTMLElement): HTMLElement {
+  private renderCard(payload: InlineDiffPayload, mountHost: HTMLElement, info: DiffTargetInfo): HTMLElement {
     /* v8 ignore next -- fetchDiff always populates filePath */
     const filePath = payload.filePath ?? ''
     const statusAttr = payload.ok === false
@@ -482,6 +578,11 @@ export class InlineDiffController {
     card.setAttribute('data-diff-status', statusAttr)
     card.setAttribute('translate', 'no')
     if (payload.source) card.dataset.diffSource = payload.source
+    const cumulative = payload.mode === 'git-diff' && payload.cumulativeDiff === true
+    if (cumulative) card.dataset.agDiffCumulative = '1'
+    if (typeof payload.totalLines === 'number' && Number.isFinite(payload.totalLines)) {
+      card.dataset.diffTotalLines = String(payload.totalLines)
+    }
 
     const header = this.doc.createElement('div')
     header.className = 'ag-cs-inline-diff-header'
@@ -561,21 +662,44 @@ export class InlineDiffController {
       const notice = this.doc.createElement('div')
       notice.className = 'ag-cs-inline-diff-notice'
       notice.setAttribute('role', 'status')
+      if (cumulative) notice.dataset.agDiffCumulative = '1'
+      const errorCode = this.resolveStatusErrorCode(payload)
+      if (errorCode) notice.setAttribute('data-error-code', errorCode)
       notice.textContent = noticeText
       body.appendChild(notice)
     }
 
     const lines = payload.lines ?? []
     let currentLinesBox: HTMLDivElement | null = null
+    let currentHunkFocused = false
+    let hunkIndex = 0
+    const focusHunk = pickFocusHunk(payload, info)
 
-    const createHunkBox = (headerText: string): HTMLDivElement => {
+    const createHunkBox = (headerText: string, index: number): HTMLDivElement => {
       const hunkWrap = this.doc.createElement('div')
       hunkWrap.className = 'ag-cs-inline-diff-hunk'
+      const focused = focusHunk >= 0 && index === focusHunk
+      currentHunkFocused = focused
+      if (focused) {
+        hunkWrap.dataset.agDiffFocus = '1'
+        hunkWrap.classList.add('ag-cs-inline-diff-hunk-focused')
+      }
 
       const hunkHeader = this.doc.createElement('button')
       hunkHeader.type = 'button'
       hunkHeader.className = 'ag-cs-inline-diff-hunk-header'
-      hunkHeader.textContent = headerText
+      const hunkLabel = this.doc.createElement('span')
+      hunkLabel.className = 'ag-cs-inline-diff-hunk-label'
+      hunkLabel.textContent = headerText
+      hunkHeader.appendChild(hunkLabel)
+      if (focused) {
+        hunkHeader.dataset.agDiffFocus = '1'
+        const badge = this.doc.createElement('span')
+        badge.className = 'ag-cs-inline-diff-focus-badge ag-cs-inline-diff-step-tag'
+        badge.dataset.agDiffFocusBadge = '1'
+        badge.textContent = focusHunkLabels[this.localeCode]
+        hunkHeader.appendChild(badge)
+      }
       hunkHeader.setAttribute('aria-expanded', 'true')
 
       const linesBox = this.doc.createElement('div')
@@ -590,14 +714,17 @@ export class InlineDiffController {
 
     for (const line of lines) {
       if (line.kind === 'hunk') {
-        currentLinesBox = createHunkBox(line.text)
+        currentLinesBox = createHunkBox(line.text, hunkIndex)
+        hunkIndex += 1
         continue
       }
       if (currentLinesBox === null) {
-        currentLinesBox = createHunkBox(filePath)
+        currentLinesBox = createHunkBox(filePath, hunkIndex)
+        hunkIndex += 1
       }
       const row = this.doc.createElement('div')
       row.className = `ag-cs-inline-diff-line ag-cs-inline-diff-${line.kind}`
+      if (currentHunkFocused) row.dataset.agDiffFocus = '1'
 
       const ln = this.doc.createElement('span')
       ln.className = 'ag-cs-inline-diff-ln'
@@ -637,14 +764,35 @@ export class InlineDiffController {
       const code = payload.error || payload.reason
       if (code === 'blocked_sensitive') return labels.protected
       if (code === 'busy' || code === 'timeout') return labels[code]
-      return payload.error ?? 'Diff unavailable'
+      const projected = projectHumanError(payload, this.localeCode)
+      const humanError = (payload as unknown as Record<string, unknown>).humanError
+      const hasStructuredPayload = (humanError !== undefined && humanError !== null)
+        || (!payload.error && projected.code !== 'unknown_error')
+      if (hasStructuredPayload && projected.message) return projected.message
+      const raw = payload.error ?? 'Diff unavailable'
+      return sanitizeHumanErrorText(raw, HUMAN_ERROR_LIMITS.why) || 'Diff unavailable'
     }
     const source = payload.source ?? (payload.mode === 'snapshot' ? 'snapshot' : payload.mode === 'new-file' ? 'untracked' : undefined)
     const notices: string[] = []
     if (source === 'untracked') notices.push(translatePrism(this.localeCode, 'diffUntrackedNotice'))
     else if (source) notices.push(labels[source])
+    if (payload.mode === 'git-diff' && payload.cumulativeDiff === true) {
+      notices.push(cumulativeNoticeLabels[this.localeCode]
+        .replaceAll('{a}', String(payload.additions ?? 0))
+        .replaceAll('{d}', String(payload.deletions ?? 0)))
+    }
     if (payload.truncated) notices.push(this.onOpenInSidebar ? translatePrism(this.localeCode, 'diffLargeNotice') : labels.limited)
     return notices.join(' · ') || null
+  }
+
+  private resolveStatusErrorCode(payload: InlineDiffPayload): string | null {
+    if (payload.ok !== false || payload.reason === 'no-changes') return null
+    const raw = payload.error || payload.reason || ''
+    if (/^(?:not_found|blocked(?:_[a-z0-9_-]+)?|outside_git_repo|invalid_uri|not_a_file|binary|read_failed|access_denied|busy)$/i.test(raw)) {
+      return raw
+    }
+    const projected = projectHumanError(payload, this.localeCode)
+    return projected.code === 'unknown_error' ? null : projected.code
   }
 
   private openCardContextMenu(

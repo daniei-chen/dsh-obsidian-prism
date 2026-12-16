@@ -446,4 +446,47 @@ describe('usage history progress and complete pagination', () => {
     expect(list).toHaveBeenCalledTimes(2)
     collector.destroy()
   })
+
+  it('keeps malformed token components unknown and exposes partial day coverage', () => {
+    const malformed: UsageHistoryEntry = { event: {
+      type: 'assistant/message', seq: 1, time: now,
+      data: {
+        turn: 1, step: 1,
+        usage: { inputTokens: -5, cacheReadTokens: 1.5, cacheWriteTokens: 4, outputTokens: Number.MAX_SAFE_INTEGER + 1 },
+        message: { source: { model: 'native' } },
+      },
+    } }
+    const rollup = extractUsageFromEvents('session', '', now, [malformed])
+    expect(rollup.days[homeDayKey(now)]).toMatchObject({
+      input: 0, cacheRead: 0, cacheWrite: 4, output: 0, total: 4, calls: 1, partial: 1,
+    })
+    expect(rollup.lastUsage).toMatchObject({ partial: 1 })
+    expect(aggregateUsageRollup([rollup])).toMatchObject({
+      tokens: 4, cacheHitRate: null, partialSessions: 1,
+    })
+  })
+
+  it('clears day partial coverage when a complete final sample replaces a partial chunk', () => {
+    const partialChunk: UsageHistoryEntry = { event: {
+      type: 'assistant/chunk', seq: 1, time: now,
+      data: { turn: 2, step: 3, chunk: { type: 'usage', usage: { inputTokens: 20, outputTokens: 0 } } },
+    } }
+    const completeFinal: UsageHistoryEntry = { event: {
+      type: 'assistant/message', seq: 2, time: now,
+      data: {
+        turn: 2, step: 3,
+        usage: { inputTokens: 20, cacheReadTokens: 0, cacheWriteTokens: 0, outputTokens: 5 },
+        message: { source: { model: 'deepseek-chat' } },
+      },
+    } }
+    const partial = extractUsageFromEvents('session', '', now, [partialChunk])
+    expect(Object.values(partial.days)[0]?.partial).toBe(1)
+    const settled = extractUsageFromEvents('session', '', now, [completeFinal], false, '', partial)
+    const day = Object.values(settled.days)[0]!
+    expect(day).toMatchObject({ input: 20, output: 5, total: 25, calls: 1 })
+    expect(day.partial).toBeUndefined()
+    expect(aggregateUsageRollup([settled])).toMatchObject({
+      tokens: 25, cacheHitRate: 0, partialSessions: 0,
+    })
+  })
 })

@@ -89,6 +89,7 @@ function mockRes(): {
   done: Promise<void>
   status: () => number
   headers: () => Record<string, string | number | string[]>
+  bytes: () => Buffer
   text: () => string
   json: () => Record<string, unknown>
 } {
@@ -136,6 +137,7 @@ function mockRes(): {
     done,
     status: () => code,
     headers: () => hdrs,
+    bytes: () => Buffer.concat(chunks),
     text: () => Buffer.concat(chunks).toString('utf8'),
     json: () => JSON.parse(Buffer.concat(chunks).toString('utf8')) as Record<string, unknown>,
   }
@@ -352,6 +354,199 @@ describe('M3C host deep coverage: wallpaper & suggester services', () => {
     expect(r404.status()).toBe(404)
 
     expect((await wp.handleAction('unknown')).ok).toBe(false)
+  })
+
+  it('enforces strict single byte ranges and media response headers', async () => {
+    const d = makeTmp('prism-wp-media-http-')
+    const mediaPath = path.join(d, 'range.png')
+    const body = Buffer.from([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+      0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+      16, 17, 18, 19, 20, 21, 22, 23,
+    ])
+    fs.writeFileSync(mediaPath, body)
+    const wp = new WallpaperService({ configPath: path.join(d, 'wp.json') })
+    expect((await wp.handleAction('set-config', { mediaPath, enabled: true })).ok).toBe(true)
+
+    const request = async (method: string, headers: Record<string, string> = {}) => {
+      const response = mockRes()
+      wp.handleMediaRequest(mockReq({ method, headers }), response.res)
+      await response.done
+      return response
+    }
+
+    const full = await request('GET')
+    expect(full.status()).toBe(200)
+    expect(full.bytes().equals(body)).toBe(true)
+    expect(full.headers()).toMatchObject({
+      'Content-Type': 'image/png',
+      'Content-Length': body.length,
+      'Accept-Ranges': 'bytes',
+      'Cache-Control': 'private, max-age=0, must-revalidate',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+      'Referrer-Policy': 'no-referrer',
+      'X-Content-Type-Options': 'nosniff',
+    })
+    expect(full.headers()).not.toHaveProperty('ETag')
+
+    const range = await request('GET', { range: 'bytes=0-3' })
+    expect(range.status()).toBe(206)
+    expect(range.bytes().equals(body.subarray(0, 4))).toBe(true)
+    expect(range.headers()).toMatchObject({
+      'Content-Range': `bytes 0-3/${String(body.length)}`,
+      'Content-Length': 4,
+      'Accept-Ranges': 'bytes',
+      'Cache-Control': 'private, max-age=0, must-revalidate',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+    })
+
+    const suffix = await request('GET', { range: 'bytes=-4' })
+    expect(suffix.status()).toBe(206)
+    expect(suffix.bytes().equals(body.subarray(body.length - 4))).toBe(true)
+    expect(suffix.headers()['Content-Range']).toBe(`bytes ${String(body.length - 4)}-${String(body.length - 1)}/${String(body.length)}`)
+
+    const openEnded = await request('GET', { range: 'bytes=5-' })
+    expect(openEnded.status()).toBe(206)
+    expect(openEnded.bytes().equals(body.subarray(5))).toBe(true)
+
+    const uppercase = await request('GET', { range: 'BYTES=0-1' })
+    expect(uppercase.status()).toBe(206)
+    expect(uppercase.bytes().equals(body.subarray(0, 2))).toBe(true)
+
+    const clamped = await request('GET', { range: 'bytes=30-999' })
+    expect(clamped.status()).toBe(206)
+    expect(clamped.headers()['Content-Range']).toBe(`bytes 30-${String(body.length - 1)}/${String(body.length)}`)
+    expect(clamped.bytes().equals(body.subarray(30))).toBe(true)
+
+    const headRange = await request('HEAD', { range: 'bytes=0-3' })
+    expect(headRange.status()).toBe(206)
+    expect(headRange.headers()['Content-Length']).toBe(4)
+    expect(headRange.bytes().length).toBe(0)
+
+    for (const invalid of [
+      'bytes=0-1, 4-5',
+      'bytes=-',
+      'bytes=-0',
+      'bytes=5-2',
+      `bytes=${String(body.length)}-`,
+      'items=0-1',
+    ]) {
+      const bad = await request('GET', { range: invalid })
+      expect(bad.status(), invalid).toBe(416)
+      expect(bad.headers()['Content-Range'], invalid).toBe(`bytes */${String(body.length)}`)
+      expect(bad.headers()['Content-Length'], invalid).toBe(0)
+      expect(bad.headers()['Content-Security-Policy'], invalid).toBe("default-src 'none'; sandbox")
+      expect(bad.bytes().length, invalid).toBe(0)
+    }
+
+    const activeNotModified = await request('GET', { 'if-none-match': '*' })
+    expect(activeNotModified.status()).toBe(200)
+    expect(activeNotModified.headers()).not.toHaveProperty('ETag')
+
+    const methodNotAllowed = await request('POST')
+    expect(methodNotAllowed.status()).toBe(405)
+    expect(methodNotAllowed.headers()).toMatchObject({
+      Allow: 'GET, HEAD',
+      'Accept-Ranges': 'bytes',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+    })
+  })
+
+  it('serves verified Workshop previews with strong ETag revalidation and preview-only caching', async () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-wp-preview-'))
+    dirs.push(d)
+    const configPath = path.join(d, 'wallpaper.json')
+    const workshop = path.join(d, 'steamapps', 'workshop', 'content', '431960')
+    const itemDir = path.join(workshop, '1234')
+    fs.mkdirSync(itemDir, { recursive: true })
+    fs.writeFileSync(path.join(itemDir, 'project.json'), JSON.stringify({ type: 'scene', preview: 'preview.png' }))
+    const previewPath = path.join(itemDir, 'preview.png')
+    const pngHeader = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+    const firstBytes = Buffer.from([...pngHeader, 1, 2, 3, 4, 5, 6, 7, 8])
+    fs.writeFileSync(previewPath, firstBytes)
+    const firstTime = new Date(1_700_000_000_000)
+    fs.utimesSync(previewPath, firstTime, firstTime)
+
+    const service = new WallpaperService({ configPath })
+    const authorized = await service.handleAction('authorize-steam', { path: workshop })
+    expect(authorized.ok).toBe(true)
+    const catalog = await service.handleAction('scan-steam', { root: authorized.steamRoot })
+    expect(catalog).toMatchObject({ ok: true })
+    const version = catalog.version as number
+
+    const requestPreview = async (method: string, headers: Record<string, string> = {}) => {
+      const response = mockRes()
+      service.handleSteamPreviewRequest(mockReq({ method, headers }), response.res, '1234', version)
+      await response.done
+      return response
+    }
+
+    const firstStat = fs.statSync(previewPath)
+    const firstEtag = `"${firstStat.size.toString(16)}-${Math.floor(firstStat.mtimeMs).toString(16)}"`
+    const first = await requestPreview('GET')
+    expect(first.status()).toBe(200)
+    expect(first.bytes().equals(firstBytes)).toBe(true)
+    expect(first.headers()).toMatchObject({
+      'Content-Type': 'image/png',
+      'Accept-Ranges': 'bytes',
+      'Cache-Control': 'private, max-age=300',
+      ETag: firstEtag,
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+      'Referrer-Policy': 'no-referrer',
+      'X-Content-Type-Options': 'nosniff',
+    })
+
+    const cached = await requestPreview('GET', { 'if-none-match': firstEtag })
+    expect(cached.status()).toBe(304)
+    expect(cached.bytes().length).toBe(0)
+    expect(cached.headers()).toMatchObject({
+      ETag: firstEtag,
+      'Cache-Control': 'private, max-age=300',
+      'Accept-Ranges': 'bytes',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+    })
+
+    const weakCached = await requestPreview('HEAD', { 'if-none-match': `W/${firstEtag}` })
+    expect(weakCached.status()).toBe(304)
+    expect(weakCached.bytes().length).toBe(0)
+
+    const listCached = await requestPreview('GET', { 'if-none-match': `"other", ${firstEtag}` })
+    expect(listCached.status()).toBe(304)
+
+    const mismatch = await requestPreview('GET', { 'if-none-match': '"other"' })
+    expect(mismatch.status()).toBe(200)
+    expect(mismatch.bytes().equals(firstBytes)).toBe(true)
+
+    const ranged = await requestPreview('GET', { range: 'bytes=0-3' })
+    expect(ranged.status()).toBe(206)
+    expect(ranged.bytes().equals(firstBytes.subarray(0, 4))).toBe(true)
+    expect(ranged.headers()['ETag']).toBe(firstEtag)
+
+    const multiRange = await requestPreview('GET', { range: 'bytes=0-1, 4-5' })
+    expect(multiRange.status()).toBe(416)
+    expect(multiRange.headers()['Content-Range']).toBe(`bytes */${String(firstBytes.length)}`)
+
+    const notAllowed = await requestPreview('POST')
+    expect(notAllowed.status()).toBe(405)
+    expect(notAllowed.headers()).toMatchObject({
+      Allow: 'GET, HEAD',
+      'Accept-Ranges': 'bytes',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+    })
+
+    const secondBytes = Buffer.from([...pngHeader, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0])
+    fs.writeFileSync(previewPath, secondBytes)
+    const secondTime = new Date(1_700_000_005_000)
+    fs.utimesSync(previewPath, secondTime, secondTime)
+    const secondStat = fs.statSync(previewPath)
+    const secondEtag = `"${secondStat.size.toString(16)}-${Math.floor(secondStat.mtimeMs).toString(16)}"`
+    expect(secondEtag).not.toBe(firstEtag)
+
+    const changed = await requestPreview('GET', { 'if-none-match': firstEtag })
+    expect(changed.status()).toBe(200)
+    expect(changed.bytes().equals(secondBytes)).toBe(true)
+    expect(changed.headers()['ETag']).toBe(secondEtag)
+    expect(changed.headers()['Cache-Control']).toBe('private, max-age=300')
   })
 
   it('covers PromptSuggesterService config, fetch-models, suggest, cancel, and multi-lang detection', async () => {

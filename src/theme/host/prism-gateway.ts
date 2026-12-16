@@ -293,9 +293,20 @@ export class PrismHostGateway {
           return
         }
         const rawUri = typeof body.value.uri === 'string' ? body.value.uri : ''
-        const rawHints = typeof body.value.hints === 'object' && body.value.hints !== null
-          ? (body.value.hints as { additions?: number; deletions?: number })
-          : null
+        let rawHints: ReadSafeInlineDiffOptions['hints'] = null
+        const candidateHints = body.value.hints
+        if (typeof candidateHints === 'object' && candidateHints !== null && !Array.isArray(candidateHints)) {
+          const record = candidateHints as Record<string, unknown>
+          const hints: NonNullable<ReadSafeInlineDiffOptions['hints']> = {}
+          if (typeof record.additions === 'number' && Number.isSafeInteger(record.additions) && record.additions >= 0) {
+            hints.additions = record.additions
+          }
+          if (typeof record.deletions === 'number' && Number.isSafeInteger(record.deletions) && record.deletions >= 0) {
+            hints.deletions = record.deletions
+          }
+          if (record.isCreated === true) hints.isCreated = true
+          rawHints = hints
+        }
         const diffRes = await readSafeInlineDiff(rawUri, {
           ...this.inlineDiffOpts,
           hints: rawHints,

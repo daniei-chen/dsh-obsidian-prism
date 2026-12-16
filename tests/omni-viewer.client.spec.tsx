@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OmniController } from '../src/theme/client/runtime/omni-client.ts'
 import { OmniSidePane } from '../src/theme/client/ui/OmniSidePane.tsx'
@@ -65,6 +65,395 @@ describe('OmniController & OmniSidePane', () => {
     ctrl.configure({ enabled: false })
     expect(document.querySelectorAll('.ag-omni-autolink').length).toBe(0)
     expect(msg.textContent).toBe('See https://deepseek.com/docs and /workspace/src/app.ts')
+  })
+
+  it('normalizes local file URIs before external-open RPC while leaving remote file hosts to host rejection', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => (
+      new Response(JSON.stringify({ ok: true }), { status: 200 })
+    ))
+    const anchor = document.createElement('a')
+    anchor.textContent = 'file target'
+    const msg = document.createElement('div')
+    msg.setAttribute('data-message-id', 'm-file-external')
+    msg.appendChild(anchor)
+    document.body.appendChild(msg)
+    ctrl = new OmniController({
+      enabled: true,
+      linkTarget: 'external',
+      localeCode: 'en',
+      getWorkspaceRoot: () => '/workspace',
+    })
+
+    const clickExternal = async (href: string): Promise<{ action: string; target: string }> => {
+      anchor.setAttribute('href', href)
+      anchor.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+      await Promise.resolve()
+      const init = fetchSpy.mock.calls.at(-1)?.[1] as RequestInit | undefined
+      return JSON.parse(String(init?.body)) as { action: string; target: string }
+    }
+
+    expect(await clickExternal('file:///workspace/docs/guide.ts')).toEqual({
+      action: 'openExternal',
+      target: '/workspace/docs/guide.ts',
+    })
+    expect(await clickExternal('file:///workspace/my%20guide.ts')).toEqual({
+      action: 'openExternal',
+      target: '/workspace/my guide.ts',
+    })
+    expect(await clickExternal('file:///C:/work/page.ts')).toEqual({
+      action: 'openExternal',
+      target: 'C:\\work\\page.ts',
+    })
+    expect(await clickExternal('file://server/share/file.ts')).toEqual({
+      action: 'openExternal',
+      target: 'file://server/share/file.ts',
+    })
+  })
+
+  it('measures menu bounds, roves and activates menu items by keyboard, restores focus, and dismisses on viewport changes', () => {
+    const originalWidth = window.innerWidth
+    const originalHeight = window.innerHeight
+    const rect = (width: number, height: number): DOMRect => ({
+      x: 0, y: 0, width, height, top: 0, left: 0, right: width, bottom: height,
+      toJSON: () => ({}),
+    })
+    const trigger = document.createElement('button')
+    trigger.textContent = 'Trigger'
+    const msg = document.createElement('div')
+    msg.setAttribute('data-message-id', 'm-menu')
+    msg.textContent = 'See https://deepseek.com/docs'
+    document.body.append(trigger, msg)
+
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 640 })
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 480 })
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('ag-omni-menu') ? rect(260, 180) : rect(0, 0)
+    })
+    const opened = vi.fn()
+    ctrl = new OmniController({
+      enabled: true,
+      linkTarget: 'builtin',
+      localeCode: 'en',
+      getWorkspaceRoot: () => '/workspace',
+      onOpenPane: opened,
+    })
+    trigger.focus()
+
+    const openMenu = (): HTMLElement => {
+      const target = msg.querySelector<HTMLElement>('.ag-omni-autolink') ?? msg
+      target.dispatchEvent(new MouseEvent('contextmenu', {
+        bubbles: true, cancelable: true, clientX: 620, clientY: 460,
+      }))
+      return document.querySelector<HTMLElement>('.ag-omni-menu')!
+    }
+    const press = (key: string): KeyboardEvent => {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+      const target = document.activeElement ?? document
+      target.dispatchEvent(event)
+      return event
+    }
+
+    try {
+      let menu = openMenu()
+      expect(menu.style.left).toBe('372px')
+      expect(menu.style.top).toBe('292px')
+      const items = [...menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')]
+      expect(items).toHaveLength(4)
+      expect(items.every(item => item.getAttribute('role') === 'menuitem')).toBe(true)
+      expect(items[0]!.getAttribute('data-active')).toBe('1')
+      expect(items[0]!.tabIndex).toBe(0)
+      expect(items.slice(1).every(item => item.tabIndex === -1)).toBe(true)
+      expect(document.activeElement).toBe(items[0])
+
+      press('ArrowDown')
+      expect(document.activeElement).toBe(items[1])
+      expect(items[1]!.getAttribute('data-active')).toBe('1')
+      press('End')
+      expect(document.activeElement).toBe(items[3])
+      press('ArrowDown')
+      expect(document.activeElement).toBe(items[0])
+      press('ArrowUp')
+      expect(document.activeElement).toBe(items[3])
+      press('Home')
+      expect(document.activeElement).toBe(items[0])
+      press('ArrowDown')
+      press('Enter')
+      expect(document.querySelector('.ag-omni-menu')).toBeNull()
+      expect(opened).toHaveBeenLastCalledWith(expect.objectContaining({ target: 'https://deepseek.com/docs' }))
+      expect(document.activeElement).toBe(trigger)
+
+      openMenu()
+      press('ArrowDown')
+      press(' ')
+      expect(opened).toHaveBeenCalledTimes(2)
+      expect(document.activeElement).toBe(trigger)
+
+      openMenu()
+      const escape = press('Escape')
+      expect(escape.defaultPrevented).toBe(true)
+      expect(document.querySelector('.ag-omni-menu')).toBeNull()
+      expect(document.activeElement).toBe(trigger)
+
+      for (const type of ['scroll', 'blur', 'resize'] as const) {
+        menu = openMenu()
+        window.dispatchEvent(new Event(type))
+        expect(menu.isConnected).toBe(false)
+        expect(document.querySelector('.ag-omni-menu')).toBeNull()
+      }
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth })
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalHeight })
+    }
+  })
+
+  it('closes only the open menu on the first Escape and closes the focused pane on the second', () => {
+    const msg = document.createElement('div')
+    msg.setAttribute('data-message-id', 'm-escape-order')
+    msg.textContent = 'Open https://one.example and https://two.example'
+    document.body.appendChild(msg)
+    render(<OmniSidePane enabled localeCode="en" />)
+    ctrl = new OmniController({
+      enabled: true,
+      linkTarget: 'builtin',
+      localeCode: 'en',
+      getWorkspaceRoot: () => undefined,
+    })
+    const links = [...document.querySelectorAll<HTMLElement>('.ag-omni-autolink')]
+    links[0]!.focus()
+    act(() => { links[0]!.click() })
+    const close = screen.getByTestId('prism-omni-close')
+    expect(document.activeElement).toBe(close)
+
+    act(() => {
+      links[1]!.dispatchEvent(new MouseEvent('contextmenu', {
+        bubbles: true, cancelable: true, clientX: 10, clientY: 10,
+      }))
+    })
+    const menu = document.querySelector<HTMLElement>('.ag-omni-menu')!
+    expect(document.activeElement).toBe(menu.querySelector('[role="menuitem"]'))
+
+    const firstEscape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    act(() => { document.activeElement!.dispatchEvent(firstEscape) })
+    expect(firstEscape.defaultPrevented).toBe(true)
+    expect(document.querySelector('.ag-omni-menu')).toBeNull()
+    expect(screen.getByTestId('prism-omni-side-pane')).toBeTruthy()
+    expect(document.activeElement).toBe(close)
+
+    const secondEscape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    act(() => { document.activeElement!.dispatchEvent(secondEscape) })
+    expect(screen.queryByTestId('prism-omni-side-pane')).toBeNull()
+    expect(document.activeElement).toBe(links[0])
+  })
+
+  it('preserves native HTTP(S) anchor context menus and ignores handled or modified link events', () => {
+    const opened = vi.fn()
+    document.body.innerHTML = `
+      <div data-message-id="m-native-menu">
+        <a href="https://example.test/native">Native link</a>
+        <div class="ag-prism-thought-overlay">
+          <a href="https://example.test/thought">Thought link</a>
+        </div>
+        <span class="ag-omni-autolink" data-omni-target="https://example.test/bare">https://example.test/bare</span>
+      </div>
+    `
+    const nativeAnchor = document.querySelector<HTMLAnchorElement>('a[href="https://example.test/native"]')!
+    const thoughtAnchor = document.querySelector<HTMLAnchorElement>('a[href="https://example.test/thought"]')!
+    const bare = document.querySelector<HTMLElement>('.ag-omni-autolink')!
+
+    ctrl = new OmniController({
+      enabled: true, linkTarget: 'builtin', localeCode: 'en',
+      getWorkspaceRoot: () => undefined, onOpenPane: opened,
+    })
+
+    const nativeMenu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 12, clientY: 18 })
+    nativeAnchor.dispatchEvent(nativeMenu)
+    expect(nativeMenu.defaultPrevented).toBe(false)
+    expect(document.querySelector('.ag-omni-menu')).toBeNull()
+
+    const thoughtMenu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 12, clientY: 18 })
+    thoughtAnchor.dispatchEvent(thoughtMenu)
+    expect(thoughtMenu.defaultPrevented).toBe(true)
+    expect(document.querySelector('.ag-omni-menu')).not.toBeNull()
+
+    // Right-clicking a native anchor dismisses an existing Omni menu and leaves the event to the browser.
+    const dismissNative = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 12, clientY: 18 })
+    nativeAnchor.dispatchEvent(dismissNative)
+    expect(dismissNative.defaultPrevented).toBe(false)
+    expect(document.querySelector('.ag-omni-menu')).toBeNull()
+
+    // Another handler claiming contextmenu prevents Omni from opening.
+    const handledMenu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 12, clientY: 18 })
+    handledMenu.preventDefault()
+    thoughtAnchor.dispatchEvent(handledMenu)
+    expect(document.querySelector('.ag-omni-menu')).toBeNull()
+
+    const handledClick = new MouseEvent('click', { bubbles: true, cancelable: true })
+    handledClick.preventDefault()
+    bare.dispatchEvent(handledClick)
+    bare.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 1 }))
+    bare.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true }))
+    bare.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, altKey: true }))
+    expect(opened).not.toHaveBeenCalled()
+
+    bare.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    expect(opened).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ target: 'https://example.test/bare' }))
+  })
+
+  it('hardens menu keyboard handling, restores focus on Tab, and retires stale menu actions', () => {
+    const trigger = document.createElement('button')
+    trigger.textContent = 'Trigger'
+    const msg = document.createElement('div')
+    msg.setAttribute('data-message-id', 'm-keys')
+    msg.textContent = 'See https://deepseek.com/docs'
+    document.body.append(trigger, msg)
+    const opened = vi.fn()
+    ctrl = new OmniController({
+      enabled: true, linkTarget: 'builtin', localeCode: 'en',
+      getWorkspaceRoot: () => '/workspace', onOpenPane: opened,
+    })
+    trigger.focus()
+    const target = msg.querySelector<HTMLElement>('.ag-omni-autolink')!
+    const openMenu = (): HTMLElement => {
+      target.dispatchEvent(new MouseEvent('contextmenu', {
+        bubbles: true, cancelable: true, clientX: 20, clientY: 20,
+      }))
+      return document.querySelector<HTMLElement>('.ag-omni-menu')!
+    }
+
+    let menu = openMenu()
+    let items = [...menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')]
+    const ime = new KeyboardEvent('keydown', {
+      key: 'ArrowDown', bubbles: true, cancelable: true, isComposing: true,
+    })
+    items[0]!.dispatchEvent(ime)
+    expect(ime.defaultPrevented).toBe(false)
+    expect(document.activeElement).toBe(items[0])
+
+    const ctrlDown = new KeyboardEvent('keydown', {
+      key: 'ArrowDown', ctrlKey: true, bubbles: true, cancelable: true,
+    })
+    items[0]!.dispatchEvent(ctrlDown)
+    expect(ctrlDown.defaultPrevented).toBe(false)
+    expect(document.activeElement).toBe(items[0])
+
+    const handledEscape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    handledEscape.preventDefault()
+    items[0]!.dispatchEvent(handledEscape)
+    expect(document.querySelector('.ag-omni-menu')).not.toBeNull()
+
+    // A stale row must not run after the menu was dismissed; Tab restores the opener without blocking native tabbing.
+    const staleItem = items[1]!
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    items[0]!.dispatchEvent(tab)
+    expect(tab.defaultPrevented).toBe(false)
+    expect(document.querySelector('.ag-omni-menu')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+    staleItem.click()
+    expect(opened).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(trigger)
+
+    menu = openMenu()
+    items = [...menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')]
+    const shiftTab = new KeyboardEvent('keydown', {
+      key: 'Tab', shiftKey: true, bubbles: true, cancelable: true,
+    })
+    items[0]!.dispatchEvent(shiftTab)
+    expect(shiftTab.defaultPrevented).toBe(false)
+    expect(document.querySelector('.ag-omni-menu')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+
+    menu = openMenu()
+    items = [...menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')]
+    items[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    expect(opened).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ target: 'https://deepseek.com/docs' }))
+    expect(document.activeElement).toBe(trigger)
+  })
+
+  it('dismisses on visibilitychange, coordinates with foreign plugin menus, and cleans listeners across disable and re-enable', async () => {
+    const trigger = document.createElement('button')
+    const msg = document.createElement('div')
+    msg.setAttribute('data-message-id', 'm-coord')
+    const target = document.createElement('span')
+    target.className = 'ag-omni-autolink'
+    target.setAttribute('data-omni-target', 'https://deepseek.com/docs')
+    target.textContent = 'https://deepseek.com/docs'
+    msg.appendChild(target)
+    document.body.append(trigger, msg)
+    const opened = vi.fn()
+    ctrl = new OmniController({
+      enabled: true, linkTarget: 'builtin', localeCode: 'en',
+      getWorkspaceRoot: () => '/workspace', onOpenPane: opened,
+    })
+    trigger.focus()
+    const openMenu = (): HTMLElement => {
+      target.dispatchEvent(new MouseEvent('contextmenu', {
+        bubbles: true, cancelable: true, clientX: 20, clientY: 20,
+      }))
+      return document.querySelector<HTMLElement>('.ag-omni-menu')!
+    }
+    const emitted: unknown[] = []
+    const onCtxOpen = (event: Event): void => { emitted.push((event as CustomEvent<unknown>).detail) }
+    window.addEventListener('ag-prism:ctx-open', onCtxOpen)
+    try {
+      let menu = openMenu()
+      expect(emitted).toContainEqual({ source: 'omni' })
+
+      window.dispatchEvent(new CustomEvent('ag-prism:ctx-open', { detail: { source: 'omni' } }))
+      expect(menu.isConnected).toBe(true)
+      window.dispatchEvent(new CustomEvent('ag-prism:ctx-open', { detail: { source: 'btw' } }))
+      expect(menu.isConnected).toBe(false)
+      expect(document.querySelector('.ag-omni-menu')).toBeNull()
+
+      // Native menus remain browser-owned and never close the plugin menu.
+      menu = openMenu()
+      const nativeMenu = document.createElement('div')
+      nativeMenu.setAttribute('role', 'menu')
+      document.body.appendChild(nativeMenu)
+      await Promise.resolve()
+      expect(menu.isConnected).toBe(true)
+      nativeMenu.remove()
+
+      // A programmatically inserted plugin menu closes Omni even inside a wrapper portal.
+      const portal = document.createElement('div')
+      const foreign = document.createElement('div')
+      foreign.className = 'ag-cs-diff-ctx-menu'
+      portal.appendChild(foreign)
+      document.body.appendChild(portal)
+      await vi.waitFor(() => { expect(document.querySelector('.ag-omni-menu')).toBeNull() })
+      portal.remove()
+
+      menu = openMenu()
+      document.dispatchEvent(new Event('visibilitychange'))
+      expect(menu.isConnected).toBe(false)
+
+      menu = openMenu()
+      ctrl.configure({ enabled: false })
+      expect(menu.isConnected).toBe(false)
+      const whileDisabled = new MouseEvent('contextmenu', {
+        bubbles: true, cancelable: true, clientX: 20, clientY: 20,
+      })
+      target.dispatchEvent(whileDisabled)
+      expect(whileDisabled.defaultPrevented).toBe(false)
+      expect(document.querySelector('.ag-omni-menu')).toBeNull()
+
+      ctrl.configure({ enabled: true })
+      menu = openMenu()
+      expect(menu.isConnected).toBe(true)
+      const docRemove = vi.spyOn(document, 'removeEventListener')
+      const winRemove = vi.spyOn(window, 'removeEventListener')
+      ctrl.destroy()
+      expect(menu.isConnected).toBe(false)
+      expect(docRemove.mock.calls.some(([type]) => type === 'visibilitychange')).toBe(true)
+      expect(winRemove.mock.calls.some(([type]) => type === 'ag-prism:ctx-open')).toBe(true)
+      const afterDestroy = new MouseEvent('contextmenu', {
+        bubbles: true, cancelable: true, clientX: 20, clientY: 20,
+      })
+      target.dispatchEvent(afterDestroy)
+      expect(afterDestroy.defaultPrevented).toBe(false)
+      expect(document.querySelector('.ag-omni-menu')).toBeNull()
+    } finally {
+      window.removeEventListener('ag-prism:ctx-open', onCtxOpen)
+    }
   })
 
   it('renders HTML sandbox iframe strictly WITHOUT allow-same-origin and supports markdown/csv/mermaid previews', async () => {
@@ -195,6 +584,181 @@ describe('OmniController & OmniSidePane', () => {
     Reflect.deleteProperty(window, 'CSS')
     Reflect.deleteProperty(window, 'Highlight')
     Reflect.deleteProperty(document, 'caretPositionFromPoint')
+  })
+
+  it('validates highlighted clicks against live Range rects and refreshes hover geometry after scroll and content changes', async () => {
+    const registry = new Map<string, unknown>()
+    Object.defineProperty(window, 'CSS', { configurable: true, value: { highlights: registry } })
+    Object.defineProperty(window, 'Highlight', { configurable: true, value: Set })
+    const originalGetClientRects = Object.getOwnPropertyDescriptor(Range.prototype, 'getClientRects')
+    const originalRaf = Object.getOwnPropertyDescriptor(window, 'requestAnimationFrame')
+    const originalCancelRaf = Object.getOwnPropertyDescriptor(window, 'cancelAnimationFrame')
+    const frames = new Map<number, FrameRequestCallback>()
+    let nextFrame = 0
+    Object.defineProperty(window, 'requestAnimationFrame', {
+      configurable: true,
+      value: (callback: FrameRequestCallback): number => {
+        const id = ++nextFrame
+        frames.set(id, callback)
+        return id
+      },
+    })
+    Object.defineProperty(window, 'cancelAnimationFrame', {
+      configurable: true,
+      value: (id: number): void => { frames.delete(id) },
+    })
+
+    const rect = (left: number, right: number, top: number, bottom: number): DOMRect => ({
+      x: left,
+      y: top,
+      width: right - left,
+      height: bottom - top,
+      left,
+      right,
+      top,
+      bottom,
+      toJSON: () => ({}),
+    })
+    let clientRects: DOMRect[] = [rect(10, 40, 10, 30), rect(10, 70, 30, 50)]
+    let rangeCalls = 0
+    Object.defineProperty(Range.prototype, 'getClientRects', {
+      configurable: true,
+      value: () => {
+        rangeCalls++
+        return clientRects as unknown as DOMRectList
+      },
+    })
+
+    const msg = document.createElement('div')
+    msg.setAttribute('data-message-id', 'm-range-rects')
+    const text = document.createTextNode('Open /workspace/src/main.ts please')
+    msg.appendChild(text)
+    document.body.appendChild(msg)
+    Object.defineProperty(document, 'caretPositionFromPoint', {
+      configurable: true,
+      value: () => {
+        const start = text.data.indexOf('/workspace/src/')
+        return { offsetNode: text, offset: start >= 0 ? start + 3 : 0 }
+      },
+    })
+
+    const opened: string[] = []
+    const flushFrame = (): void => {
+      const pending = [...frames.values()]
+      frames.clear()
+      pending.forEach(callback => callback(16))
+    }
+    const move = (clientX: number, clientY: number): void => {
+      msg.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX, clientY }))
+    }
+
+    try {
+      ctrl = new OmniController({
+        enabled: true,
+        linkTarget: 'builtin',
+        localeCode: 'en',
+        getWorkspaceRoot: () => '/workspace',
+        onOpenPane: detail => { opened.push(detail.target) },
+      })
+
+      const miss = new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 60, clientY: 20 })
+      msg.dispatchEvent(miss)
+      expect(miss.defaultPrevented).toBe(false)
+      expect(opened).toEqual([])
+
+      const selection = window.getSelection()!
+      const selectedRange = document.createRange()
+      selectedRange.selectNodeContents(msg)
+      selection.removeAllRanges()
+      selection.addRange(selectedRange)
+      const selectedClick = new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 60, clientY: 40 })
+      msg.dispatchEvent(selectedClick)
+      expect(selectedClick.defaultPrevented).toBe(false)
+      expect(opened).toEqual([])
+      selection.removeAllRanges()
+
+      const wrappedHit = new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 60, clientY: 40 })
+      msg.dispatchEvent(wrappedHit)
+      expect(wrappedHit.defaultPrevented).toBe(true)
+      expect(opened).toEqual(['/workspace/src/main.ts'])
+
+      const edgeHit = new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 72, clientY: 40 })
+      msg.dispatchEvent(edgeHit)
+      expect(opened).toHaveLength(2)
+
+      const missedMenu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 60, clientY: 20 })
+      msg.dispatchEvent(missedMenu)
+      expect(missedMenu.defaultPrevented).toBe(false)
+      expect(document.querySelector('.ag-omni-menu')).toBeNull()
+      const hitMenu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 60, clientY: 40 })
+      msg.dispatchEvent(hitMenu)
+      expect(hitMenu.defaultPrevented).toBe(true)
+      expect(document.querySelector('.ag-omni-menu')).not.toBeNull()
+      document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+
+      move(20, 20)
+      move(21, 20)
+      move(30, 20)
+      expect(frames.size).toBe(1)
+      expect(msg.hasAttribute('data-ag-omni-hover-token')).toBe(false)
+      flushFrame()
+      expect(msg.getAttribute('data-ag-omni-hover-token')).toBe('1')
+      expect(msg.style.cursor).toBe('pointer')
+      expect(rangeCalls).toBeGreaterThan(0)
+
+      clientRects = [rect(100, 150, 10, 30)]
+      move(110, 20)
+      expect(frames.size).toBe(1)
+      window.dispatchEvent(new Event('scroll'))
+      expect(frames.size).toBe(0)
+      expect(msg.hasAttribute('data-ag-omni-hover-token')).toBe(false)
+      expect(msg.style.cursor).toBe('')
+
+      move(20, 20)
+      flushFrame()
+      expect(msg.hasAttribute('data-ag-omni-hover-token')).toBe(false)
+      move(110, 20)
+      flushFrame()
+      expect(msg.getAttribute('data-ag-omni-hover-token')).toBe('1')
+
+      const callsBeforeMutation = rangeCalls
+      text.data = 'Open /workspace/src/other.ts please'
+      await new Promise(resolve => setTimeout(resolve, 100))
+      expect(msg.hasAttribute('data-ag-omni-hover-token')).toBe(false)
+      clientRects = [rect(10, 80, 10, 30)]
+      move(110, 20)
+      flushFrame()
+      expect(msg.hasAttribute('data-ag-omni-hover-token')).toBe(false)
+      expect(rangeCalls).toBeGreaterThan(callsBeforeMutation)
+      move(20, 20)
+      flushFrame()
+      expect(msg.getAttribute('data-ag-omni-hover-token')).toBe('1')
+
+      const updated = new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 20, clientY: 20 })
+      msg.dispatchEvent(updated)
+      expect(opened.at(-1)).toBe('/workspace/src/other.ts')
+    } finally {
+      ctrl?.destroy()
+      ctrl = null
+      if (originalGetClientRects) {
+        Object.defineProperty(Range.prototype, 'getClientRects', originalGetClientRects)
+      } else {
+        Reflect.deleteProperty(Range.prototype, 'getClientRects')
+      }
+      if (originalRaf) {
+        Object.defineProperty(window, 'requestAnimationFrame', originalRaf)
+      } else {
+        Reflect.deleteProperty(window, 'requestAnimationFrame')
+      }
+      if (originalCancelRaf) {
+        Object.defineProperty(window, 'cancelAnimationFrame', originalCancelRaf)
+      } else {
+        Reflect.deleteProperty(window, 'cancelAnimationFrame')
+      }
+      Reflect.deleteProperty(document, 'caretPositionFromPoint')
+      Reflect.deleteProperty(window, 'CSS')
+      Reflect.deleteProperty(window, 'Highlight')
+    }
   })
 
   it('covers OmniController menu actions, caretRangeFromPoint, external mode inversion, and OmniSidePane remaining modes', async () => {

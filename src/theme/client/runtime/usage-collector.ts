@@ -29,16 +29,41 @@ import {
   type UsageStepSample,
 } from './usage-core.ts'
 
+function isSafeNonNegativeInteger(v: unknown): v is number {
+  return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0
+}
+
 function sanitizeNum(v: unknown): number {
-  const n = typeof v === 'number' || typeof v === 'string' ? Number(v) : 0
-  return Number.isFinite(n) && n > 0 ? n : 0
+  return isSafeNonNegativeInteger(v) ? v : 0
+}
+
+/** Strict token count matching the native projection contract; malformed values stay unknown. */
+function safeTokenCount(value: unknown): number | null {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null
+}
+
+/** Checked safe-integer sum; overflow or any unknown component stays unavailable. */
+function checkedTokenSum(values: readonly number[]): number | null {
+  let total = 0
+  for (const value of values) {
+    total += value
+    if (!Number.isSafeInteger(total) || total < 0) return null
+  }
+  return total
 }
 
 function cachedMissingCacheInput(bucket: Record<string, unknown>): number {
   // Older rollups cannot distinguish an omitted count from an explicit zero.
-  return bucket.missingCacheInput === undefined
-    ? sanitizeNum(bucket.input) + sanitizeNum(bucket.cacheRead) + sanitizeNum(bucket.cacheWrite)
-    : sanitizeNum(bucket.missingCacheInput)
+  if (bucket.missingCacheInput !== undefined) return sanitizeNum(bucket.missingCacheInput)
+  let total = 0
+  for (const value of [bucket.input, bucket.cacheRead, bucket.cacheWrite]) {
+    const next = total + sanitizeNum(value)
+    // Saturation keeps overflow an explicit incomplete-cache bound instead of
+    // emitting an unsafe value or silently turning corruption into a known zero.
+    if (!Number.isSafeInteger(next)) return Number.MAX_SAFE_INTEGER
+    total = next
+  }
+  return total
 }
 
 /** `localStorage` persistence key for cached per-session rollups. */
@@ -55,6 +80,9 @@ export interface QuotaSnapshotProvider {
   fetchSnapshot: (signal?: AbortSignal) => Promise<UsageQuotaSnapshot | null>
 }
 
+/** Freshness of the published usage snapshot, independent of browser persistence. */
+export type UsageFreshness = 'initial' | 'live' | 'stale' | 'offline'
+
 /** JSON-compatible usage state published through the renderer's framework hooks. */
 export interface UsageCollectorSnapshot {
   records: SessionDailyModelRollup[]
@@ -62,15 +90,41 @@ export interface UsageCollectorSnapshot {
   loading: boolean
   quotaLoading: boolean
   quotaSnapshot: UsageQuotaSnapshot | null
+  /** Quota freshness; retained snapshots become stale after refresh failures. */
+  quotaFreshness?: UsageFreshness | undefined
+  /** Last quota fetch failure, kept separate from the retained quota snapshot. */
+  quotaError?: string | null | undefined
   lastUpdatedAt: number
+  /** Native usage freshness; omitted by legacy snapshot producers. */
+  freshness?: UsageFreshness | undefined
+  /** Last usage collection failure, kept separate from retained records. */
+  error?: string | null | undefined
+  /** Browser cache read/write failure; never changes usage freshness. */
+  persistenceError?: string | null | undefined
+}
+
+interface UsageCacheStore {
+  readFull(): Promise<string | null>
+  save(records: Iterable<readonly [string, SessionDailyModelRollup]>): void
+  close(): void
 }
 
 interface UsageCollectorDeps {
   getConnection: () => ConnectionHandle | undefined
   getSessions: () => ISessions | undefined
   getWorkspaces: () => IWorkspaces | undefined
+  /** Explicit public Harness scope boundary when the host provides one. */
+  getScopeKey?: (() => string | undefined) | undefined
   quotaProvider?: QuotaSnapshotProvider | null | undefined
   storage?: Pick<Storage, 'getItem' | 'setItem'> | undefined
+  /** Deterministic browser-cache seam; defaults to the private tiered cache. */
+  cache?: UsageCacheStore | undefined
+}
+
+function failureMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message.trim() !== '') return error.message
+  if (typeof error === 'string' && error.trim() !== '') return error
+  return fallback
 }
 
 /** Collects and caches real session token/model usage for the Home Studio Dashboard. */
@@ -84,8 +138,18 @@ export class UsageCollector {
   private loading = false
   private quotaLoading = false
   private quotaSnapshot: UsageQuotaSnapshot | null = null
+  private quotaFreshness: UsageFreshness = 'initial'
+  private quotaError: string | null = null
   private quotaProvider: QuotaSnapshotProvider | null
+  private quotaEpoch = 0
+  private quotaPromise: Promise<void> | null = null
+  private quotaFailureCount = 0
+  private quotaRetryAt = 0
   private lastUpdatedAt = 0
+  private freshness: UsageFreshness = 'initial'
+  private error: string | null = null
+  private persistenceError: string | null = null
+  private scopeKey: string | undefined
   private inflightAbort: AbortController | null = null
   private quotaAbort: AbortController | null = null
   private unsubSessions: (() => void) | null = null
@@ -98,7 +162,7 @@ export class UsageCollector {
   private cachedSnapshot: UsageCollectorSnapshot
 
   private readonly storage: Pick<Storage, 'getItem' | 'setItem'> | undefined
-  private readonly homeStorage: HomeStudioStorage
+  private readonly homeStorage: UsageCacheStore
   private cacheHydrated = false
 
   /**
@@ -112,8 +176,9 @@ export class UsageCollector {
       /* v8 ignore next -- SSR localStorage guard */
       try { this.storage = typeof localStorage === 'undefined' ? undefined : localStorage } catch { this.storage = undefined }
     }
-    this.homeStorage = new HomeStudioStorage(this.storage, USAGE_CACHE_STORAGE_KEY)
+    this.homeStorage = deps.cache ?? new HomeStudioStorage(this.storage, USAGE_CACHE_STORAGE_KEY)
     this.loadFromCache()
+    this.scopeKey = deps.getScopeKey?.()
     this.syncActiveWorkspace()
     this.cachedSnapshot = this.buildSnapshot()
   }
@@ -145,7 +210,12 @@ export class UsageCollector {
       loading: this.loading,
       quotaLoading: this.quotaLoading,
       quotaSnapshot: this.quotaSnapshot,
+      quotaFreshness: this.quotaFreshness,
+      quotaError: this.quotaError,
       lastUpdatedAt: this.lastUpdatedAt,
+      freshness: this.freshness,
+      error: this.error,
+      persistenceError: this.persistenceError,
     }
   }
 
@@ -190,8 +260,8 @@ export class UsageCollector {
     this.attached = false
     this.inflightAbort?.abort()
     this.inflightAbort = null
-    this.quotaAbort?.abort()
-    this.quotaAbort = null
+    this.fenceQuota(false)
+    if (this.quotaSnapshot !== null) this.quotaFreshness = 'stale'
     this.refreshPromise = null
     this.refreshAgain = false
     this.unsubSessions?.()
@@ -212,6 +282,8 @@ export class UsageCollector {
     this.refreshPromise = null
     this.refreshAgain = false
     this.loading = false
+    this.freshness = this.records.size > 0 || this.lastUpdatedAt > 0 ? 'stale' : 'initial'
+    this.error = null
     this.emit()
     if (this.enabled && this.attached) void this.refresh()
   }
@@ -223,49 +295,135 @@ export class UsageCollector {
   setQuotaProvider(provider: QuotaSnapshotProvider | null): void {
     if (this.destroyed || this.quotaProvider === provider) return
     this.quotaProvider = provider
-    this.quotaAbort?.abort()
-    this.quotaAbort = null
-    this.quotaLoading = false
-    this.quotaSnapshot = null
+    this.fenceQuota(true)
     this.emit()
   }
 
-  /** Refresh live quota snapshot via optional provider (if configured). */
-  async refreshQuotas(): Promise<void> {
-    this.quotaAbort?.abort()
-    this.quotaAbort = null
+  /**
+   * Refresh live quota snapshot via optional provider (if configured).
+   * Manual refreshes force immediately; existing snapshots and errors survive failures.
+   * @param force - When `false`, respects failure backoff from a prior provider error.
+   */
+  refreshQuotas(force = true): Promise<void> {
     if (this.destroyed || !this.enabled || this.quotaProvider === null) {
-      this.quotaSnapshot = null
       this.quotaLoading = false
-      this.emit()
-      return
+      this.quotaAbort?.abort()
+      this.quotaAbort = null
+      this.quotaPromise = null
+      this.quotaEpoch += 1
+      this.quotaFailureCount = 0
+      this.quotaRetryAt = 0
+      if (this.quotaProvider === null && !this.destroyed) {
+        this.quotaSnapshot = null
+        this.quotaFreshness = 'initial'
+        this.quotaError = null
+      } else if (this.quotaSnapshot !== null) {
+        this.quotaFreshness = 'stale'
+      }
+      if (!this.destroyed) this.emit()
+      return Promise.resolve()
     }
+    const currentScope = this.deps.getScopeKey?.()
+    if (currentScope !== this.scopeKey) this.applyScopeChange(currentScope)
+    if (this.quotaPromise !== null) return this.quotaPromise
+    if (!force && this.quotaRetryAt > Date.now()) return Promise.resolve()
+
     const quotaAbort = new AbortController()
+    const epoch = ++this.quotaEpoch
+    const provider = this.quotaProvider
+    const scopeAtRequest = this.scopeKey
     this.quotaAbort = quotaAbort
     const isQuotaStopped = (): boolean =>
-      this.destroyed || quotaAbort.signal.aborted || this.quotaAbort !== quotaAbort
+      this.destroyed
+      || !this.enabled
+      || quotaAbort.signal.aborted
+      || this.quotaAbort !== quotaAbort
+      || this.quotaEpoch !== epoch
+      || this.quotaProvider !== provider
+    const isSameScope = (): boolean =>
+      this.scopeKey === scopeAtRequest && this.deps.getScopeKey?.() === scopeAtRequest
     this.quotaLoading = true
     this.emit()
-    try {
-      const snap = await this.quotaProvider.fetchSnapshot(quotaAbort.signal)
-      if (!isQuotaStopped()) {
-        this.quotaSnapshot = snap
+
+    let promise: Promise<void>
+    promise = (async () => {
+      try {
+        const snap = await provider.fetchSnapshot(quotaAbort.signal)
+        if (!isQuotaStopped() && isSameScope()) {
+          this.quotaSnapshot = snap
+          this.quotaFreshness = 'live'
+          this.quotaError = null
+          this.quotaFailureCount = 0
+          this.quotaRetryAt = 0
+        }
+      } catch (error) {
+        if (!isQuotaStopped() && isSameScope()) {
+          // Keep the last usable snapshot and its updatedAt across transient failures.
+          this.quotaFreshness = this.quotaSnapshot !== null ? 'stale' : 'offline'
+          this.quotaError = failureMessage(error, 'Quota collection failed')
+          this.quotaFailureCount = Math.min(this.quotaFailureCount + 1, 5)
+          this.quotaRetryAt = Date.now() + Math.min(60_000, 5_000 * (2 ** (this.quotaFailureCount - 1)))
+        }
+      } finally {
+        const sameScope = isSameScope()
+        if (!this.destroyed && this.quotaAbort === quotaAbort && this.quotaEpoch === epoch) {
+          this.quotaAbort = null
+          this.quotaLoading = false
+          if (!sameScope) {
+            // The scope changed while this request was pending and no collector pass fenced it yet.
+            this.quotaEpoch += 1
+            this.quotaSnapshot = null
+            this.quotaFreshness = 'initial'
+            this.quotaError = null
+            this.quotaFailureCount = 0
+            this.quotaRetryAt = 0
+          }
+          this.emit()
+        }
       }
-    } catch {
-      if (!isQuotaStopped()) {
-        this.quotaSnapshot = null
-      }
-    } finally {
-      if (!this.isDisposed() && this.quotaAbort === quotaAbort) {
-        this.quotaAbort = null
-        this.quotaLoading = false
-        this.emit()
-      }
+    })()
+    this.quotaPromise = promise
+    const clearPending = (): void => {
+      if (this.quotaPromise === promise) this.quotaPromise = null
     }
+    void promise.then(clearPending, clearPending)
+    return promise
   }
 
   private isDisposed(): boolean {
     return this.destroyed
+  }
+
+  private fenceQuota(clearSnapshot: boolean): void {
+    this.quotaEpoch += 1
+    this.quotaAbort?.abort()
+    this.quotaAbort = null
+    this.quotaPromise = null
+    this.quotaLoading = false
+    this.quotaFailureCount = 0
+    this.quotaRetryAt = 0
+    if (clearSnapshot) {
+      this.quotaSnapshot = null
+      this.quotaFreshness = 'initial'
+      this.quotaError = null
+    }
+  }
+
+  private applyScopeChange(scopeKey: string | undefined): void {
+    this.scopeKey = scopeKey
+    this.inflightAbort?.abort()
+    this.inflightAbort = null
+    this.fenceQuota(true)
+    this.refreshPromise = null
+    this.refreshAgain = false
+    this.records.clear()
+    this.verifiedSessions.clear()
+    this.historyAttempts.clear()
+    this.loading = false
+    this.lastUpdatedAt = 0
+    this.freshness = 'initial'
+    this.error = null
+    this.emit()
   }
 
   /**
@@ -274,6 +432,8 @@ export class UsageCollector {
    */
   async refresh(force = false): Promise<void> {
     if (this.destroyed || !this.enabled) return
+    const scopeKey = this.deps.getScopeKey?.()
+    if (scopeKey !== this.scopeKey) this.applyScopeChange(scopeKey)
     if (this.refreshPromise !== null && !force) {
       return this.refreshPromise
     }
@@ -283,25 +443,40 @@ export class UsageCollector {
       this.inflightAbort?.abort()
       const abort = new AbortController()
       const isStopped = (): boolean => this.destroyed || abort.signal.aborted
+      const runScopeKey = this.deps.getScopeKey?.()
+      const isSameScope = (): boolean => this.deps.getScopeKey?.() === runScopeKey
+      const isCurrent = (): boolean => !isStopped() && isSameScope()
       this.inflightAbort = abort
       this.loading = true
       this.emit()
 
       try {
         if (!this.cacheHydrated) {
-          const full = await this.homeStorage.readFull()
-          if (isStopped()) return
-          if (full !== null) this.loadFromCache(full)
-          this.cacheHydrated = true
-          this.emit()
+          try {
+            const full = await this.homeStorage.readFull()
+            if (!isCurrent()) return
+            if (full !== null) this.loadFromCache(full)
+            this.cacheHydrated = true
+            this.emit()
+          } catch (error) {
+            if (!isCurrent()) return
+            this.cacheHydrated = true
+            this.persistenceError = failureMessage(error, 'Usage cache could not be read')
+            this.emit()
+          }
         }
         const conn = this.deps.getConnection()
-        if (conn === undefined || typeof conn.api.sessions.list !== 'function') return
+        if (!isCurrent()) return
+        if (conn === undefined || typeof conn.api.sessions.list !== 'function') {
+          throw new Error('Usage connection unavailable')
+        }
         const listRes = await conn.api.sessions.list({}, abort.signal)
         /* v8 ignore next -- aborted/destroyed guard */
-        if (isStopped()) return
+        if (!isCurrent()) return
         const rawResp = listRes as { result?: { ok?: boolean; value?: { items?: UsageSessionSummary[] } } } | undefined
-        if (rawResp?.result?.ok !== true || !Array.isArray(rawResp.result.value?.items)) return
+        if (rawResp?.result?.ok !== true || !Array.isArray(rawResp.result.value?.items)) {
+          throw new Error('Usage list unavailable')
+        }
         const items = rawResp.result.value.items
 
         const nowMs = Date.now()
@@ -318,9 +493,8 @@ export class UsageCollector {
           if (cached === undefined || (cached.historySeq === undefined && !cached.hasModelDetail)) {
             const usage = item.projections?.values?.tokenUsage
             const fields = [usage?.uncachedInputTokens, usage?.outputTokens, usage?.cacheReadTokens, usage?.cacheWriteTokens]
-            const known = fields.filter((value): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0)
-            const sum = known.reduce((total, value) => total + value, 0)
-            const tokens = known.length > 0 && Number.isFinite(sum) ? sum : null
+            const known = fields.map(safeTokenCount).filter((value): value is number => value !== null)
+            const tokens = known.length > 0 ? checkedTokenSum(known) : null
             const complete = tokens !== null && known.length === fields.length && usage?.cacheReadIncomplete !== true
             if (seed !== null && (cached === undefined || complete)) this.records.set(item.sessionId, seed)
             // Only a fully reported zero can retire a prior baseline.
@@ -351,7 +525,7 @@ export class UsageCollector {
 
         let cursor = 0
         const worker = async (): Promise<void> => {
-          while (cursor < queue.length && !isStopped()) {
+          while (cursor < queue.length && isCurrent()) {
             const summary = queue[cursor]
             cursor += 1
             /* v8 ignore next -- loop bounds guarantee summary exists */
@@ -359,7 +533,7 @@ export class UsageCollector {
             this.historyAttempts.set(summary.sessionId, ++this.historyAttempt)
             try {
               const rollup = await this.readSessionUsage(conn, summary, abort.signal)
-              if (!isStopped() && rollup !== undefined) {
+              if (isCurrent() && rollup !== undefined) {
                 this.records.set(summary.sessionId, rollup)
                 this.verifiedSessions.add(summary.sessionId)
               }
@@ -374,15 +548,36 @@ export class UsageCollector {
           await Promise.all(Array.from({ length: workerCount }, () => worker()))
         }
         /* v8 ignore next -- aborted/destroyed guard */
-        if (isStopped()) return
+        if (!isCurrent()) return
 
         this.lastUpdatedAt = Date.now()
-        this.saveToCache()
-      } catch {
-        // Offline / disconnected RPC leaves cached or empty honest state intact.
+        this.freshness = 'live'
+        this.error = null
+        try {
+          this.saveToCache()
+          this.persistenceError = null
+        } catch (error) {
+          this.persistenceError = failureMessage(error, 'Usage cache could not be saved')
+        }
+      } catch (error) {
+        // Keep the last usable snapshot and report why revalidation did not complete.
+        if (!isStopped() && isSameScope()) {
+          this.freshness = 'offline'
+          this.error = failureMessage(error, 'Usage collection failed')
+        }
       } finally {
         if (!this.isDisposed() && this.inflightAbort === abort) {
           this.inflightAbort = null
+          const currentScope = this.deps.getScopeKey?.()
+          if (currentScope !== runScopeKey) {
+            this.scopeKey = currentScope
+            this.records.clear()
+            this.verifiedSessions.clear()
+            this.historyAttempts.clear()
+            this.lastUpdatedAt = 0
+            this.freshness = 'initial'
+            this.error = null
+          }
           this.loading = false
           this.emit()
         }
@@ -492,14 +687,23 @@ export class UsageCollector {
   }
 
   private loadFromCache(full?: string): void {
-    if (this.storage === undefined) return
     try {
-      const raw = full ?? this.storage.getItem(USAGE_CACHE_STORAGE_KEY)
+      let raw: string | null
+      if (full !== undefined) raw = full
+      else {
+        if (this.storage === undefined) return
+        raw = this.storage.getItem(USAGE_CACHE_STORAGE_KEY)
+      }
       if (raw === null || raw === '') return
       const parsed: unknown = JSON.parse(raw)
       if (!isPlainObject(parsed)) return
+      let restored = false
       for (const [id, rec] of Object.entries(parsed)) {
+        if (id === '') continue
         if (!isPlainObject(rec) || !isPlainObject(rec.days)) continue
+        // A cache entry may omit its legacy identity, but a declared one must
+        // match its map key so corrupt data cannot be re-keyed under another Session.
+        if (rec.sessionId !== undefined && rec.sessionId !== id) continue
         const cleanDays: Record<string, UsageDayBucket> = Object.create(null)
         for (const [dk, rawDay] of Object.entries(rec.days)) {
           if (!isPlainObject(rawDay)) continue
@@ -522,6 +726,7 @@ export class UsageCollector {
               }
             }
           }
+          const partial = sanitizeNum(rawDay.partial)
           cleanDays[dk] = {
             calls: sanitizeNum(rawDay.calls),
             input: sanitizeNum(rawDay.input),
@@ -529,17 +734,19 @@ export class UsageCollector {
             cacheRead: sanitizeNum(rawDay.cacheRead),
             cacheWrite: sanitizeNum(rawDay.cacheWrite),
             missingCacheInput: cachedMissingCacheInput(rawDay),
+            ...partial > 0 ? { partial } : {},
             total: sanitizeNum(rawDay.total),
             hours,
             models,
           }
         }
-        const sessionId = typeof rec.sessionId === 'string' && rec.sessionId !== '' ? rec.sessionId : id
+        const sessionId = id
         const tail = rec.lastUsage
         const validTail = isPlainObject(tail) && typeof tail.model === 'string'
-          && typeof tail.time === 'number' && Number.isFinite(tail.time) && tail.time > 0
+          && isSafeNonNegativeInteger(tail.time) && tail.time > 0
           && [tail.turn, tail.step].every(value => value === null || (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0))
-          && [tail.input, tail.output, tail.cacheRead, tail.cacheWrite, tail.missingCacheInput].every(value => typeof value === 'number' && Number.isFinite(value) && value >= 0)
+          && [tail.input, tail.output, tail.cacheRead, tail.cacheWrite, tail.missingCacheInput].every(isSafeNonNegativeInteger)
+          && (tail.partial === undefined || isSafeNonNegativeInteger(tail.partial))
         const complete = rec.historyVersion === 3 && (tail === undefined || validTail)
         this.records.set(sessionId, {
           sessionId,
@@ -550,7 +757,7 @@ export class UsageCollector {
           calls: sanitizeNum(rec.calls),
           hasModelDetail: rec.hasModelDetail === true,
           ...isPlainObject(rec.usageObservation) && (rec.usageObservation.tokens === null
-            || typeof rec.usageObservation.tokens === 'number' && Number.isFinite(rec.usageObservation.tokens) && rec.usageObservation.tokens >= 0)
+            || isSafeNonNegativeInteger(rec.usageObservation.tokens))
             ? { usageObservation: { tokens: rec.usageObservation.tokens as number | null,
               complete: rec.usageObservation.tokens !== null && rec.usageObservation.complete === true } } : {},
           ...complete && typeof rec.historySeq === 'number' && Number.isSafeInteger(rec.historySeq) && rec.historySeq >= -1
@@ -559,19 +766,16 @@ export class UsageCollector {
               ...validTail ? { lastUsage: tail as unknown as UsageStepSample } : {} } : {},
           days: cleanDays,
         })
+        restored = true
       }
+      if (restored && this.freshness === 'initial') this.freshness = 'stale'
     } catch {
       // Ignore corrupt cache entries.
     }
   }
 
   private saveToCache(): void {
-    if (this.storage === undefined) return
-    try {
-      this.homeStorage.save(this.records)
-    } catch {
-      // Ignore storage quota restrictions.
-    }
+    this.homeStorage.save(this.records)
   }
 
   private emit(): void {

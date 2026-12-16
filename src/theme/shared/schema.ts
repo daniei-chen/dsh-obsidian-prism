@@ -998,18 +998,29 @@ export interface ExportedThoughtProfile {
   model: string
   /** Optional auxiliary API wire protocol. */
   protocol?: 'openai-compat' | 'gemini' | 'anthropic' | undefined
-  /** Optional custom polishing system prompt (truncated to 4000 chars). */
-  customPrompt?: string | undefined
 }
+
+/** Translation polishing preset stored globally (legacy `tech` normalizes to `technical`). */
+export type ExportedThoughtStylePreset = 'technical' | 'concise' | 'custom'
 
 /** Optional exported thought-translator configuration block. */
 export interface ExportedThoughtConfig {
+  /** Global thought translation style preset. */
+  stylePreset?: ExportedThoughtStylePreset | undefined
+  /** Optional global custom polishing system prompt (truncated to 4000 chars). */
+  customPrompt?: string | undefined
   /** Sanitized endpoint profiles (API keys stripped). */
   profiles?: ExportedThoughtProfile[] | undefined
   /** Active profile name. */
   activeProfile?: string | undefined
   /** Active profile position, disambiguating profiles with the same display name. */
   activeProfileIndex?: number | undefined
+}
+
+function normalizeThoughtStylePreset(value: unknown): ExportedThoughtStylePreset | undefined {
+  if (value === 'tech' || value === 'technical') return 'technical'
+  if (value === 'concise' || value === 'custom') return value
+  return undefined
 }
 
 /** Sanitized JSON export envelope for Prism configuration backups. */
@@ -1052,16 +1063,18 @@ export function buildSanitizedConfigExport(
       model: redactSecrets(p.model).slice(0, 120),
       ...(p.protocol === 'gemini' || p.protocol === 'anthropic' || p.protocol === 'openai-compat'
         ? { protocol: p.protocol } : {}),
-      ...(p.customPrompt !== undefined
-        ? { customPrompt: redactSecrets(p.customPrompt).slice(0, 4000) }
-        : {}),
     }))
     payload.thought = {
+      stylePreset: normalizeThoughtStylePreset(options.thought.stylePreset) ?? 'technical',
+      customPrompt: typeof options.thought.customPrompt === 'string'
+        ? redactSecrets(options.thought.customPrompt).slice(0, 4000)
+        : '',
       profiles,
       ...(options.thought.activeProfile !== undefined
         ? { activeProfile: redactSecrets(options.thought.activeProfile).slice(0, 120) }
         : {}),
-      ...(Number.isInteger(options.thought.activeProfileIndex)
+      ...(profiles.length > 0
+        && Number.isInteger(options.thought.activeProfileIndex)
         && options.thought.activeProfileIndex !== undefined
         && options.thought.activeProfileIndex >= 0
         && options.thought.activeProfileIndex < profiles.length
@@ -1189,38 +1202,44 @@ export function validateImportedConfigJson(jsonText: string): ConfigImportResult
   }
 
   let thought: ExportedThoughtConfig | undefined
-  if (isPlainRecord(parsed.thought) && Array.isArray(parsed.thought.profiles)) {
+  if (isPlainRecord(parsed.thought)) {
+    const rawProfiles = Array.isArray(parsed.thought.profiles) ? parsed.thought.profiles : undefined
     const validProfiles: ExportedThoughtProfile[] = []
-    for (const entry of parsed.thought.profiles.slice(0, 16)) {
+    for (const entry of (rawProfiles ?? []).slice(0, 16)) {
       if (!isPlainRecord(entry)) continue
       const baseUrl = typeof entry.baseUrl === 'string' ? entry.baseUrl.trim() : ''
       if (!/^https?:\/\//i.test(baseUrl)) continue
       const name = typeof entry.name === 'string' ? redactSecrets(entry.name).slice(0, 120) : 'Profile'
       const model = typeof entry.model === 'string' ? redactSecrets(entry.model).slice(0, 120) : ''
-      const customPrompt = typeof entry.customPrompt === 'string'
-        ? redactSecrets(entry.customPrompt).slice(0, 4000)
-        : undefined
       validProfiles.push({
         name,
-        baseUrl: redactSecrets(baseUrl),
+        baseUrl: redactSecrets(baseUrl).slice(0, 500),
         model,
         ...(entry.protocol === 'gemini' || entry.protocol === 'anthropic' || entry.protocol === 'openai-compat'
           ? { protocol: entry.protocol } : {}),
-        ...(customPrompt !== undefined ? { customPrompt } : {}),
       })
     }
-    if (validProfiles.length > 0) {
+    const stylePreset = normalizeThoughtStylePreset(parsed.thought.stylePreset)
+    const customPrompt = typeof parsed.thought.customPrompt === 'string'
+      ? redactSecrets(parsed.thought.customPrompt).slice(0, 4000)
+      : undefined
+    if (validProfiles.length > 0 || stylePreset !== undefined || customPrompt !== undefined) {
+      const allProfilesValid = rawProfiles !== undefined && validProfiles.length === rawProfiles.length
       thought = {
-        profiles: validProfiles,
-        ...(typeof parsed.thought.activeProfile === 'string'
+        ...(stylePreset !== undefined ? { stylePreset } : {}),
+        ...(customPrompt !== undefined ? { customPrompt } : {}),
+        ...(rawProfiles !== undefined ? { profiles: validProfiles } : {}),
+        ...(validProfiles.length > 0 && typeof parsed.thought.activeProfile === 'string'
           ? { activeProfile: redactSecrets(parsed.thought.activeProfile).slice(0, 120) }
           : {}),
-        ...(typeof parsed.thought.activeProfileIndex === 'number'
+        ...(validProfiles.length > 0
+          && allProfilesValid
+          && rawProfiles !== undefined
+          && typeof parsed.thought.activeProfileIndex === 'number'
           && Number.isInteger(parsed.thought.activeProfileIndex)
           && parsed.thought.activeProfileIndex >= 0
-          && parsed.thought.activeProfileIndex < parsed.thought.profiles.length
+          && parsed.thought.activeProfileIndex < rawProfiles.length
           // Filtering an invalid entry must not select a different profile by position.
-          && validProfiles.length === parsed.thought.profiles.length
           ? { activeProfileIndex: parsed.thought.activeProfileIndex }
           : {}),
       }

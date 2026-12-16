@@ -8,13 +8,15 @@
 .prism-organization button, .prism-org-modes button { cursor: pointer; }
 .prism-org-modes button[aria-pressed="true"], .prism-org-session[aria-current="page"] { background: var(--dsw-alias-bg-l1); box-shadow: 0 1px 4px #0000000a; }
 .prism-org-modes button:hover, .prism-organization button:hover { background: var(--dsw-alias-bg-l2); }
-.prism-org-tools, .prism-org-group-head, .prism-org-project-head, .prism-org-assignment { display: flex; align-items: center; gap: 3px; }
+.prism-org-tools, .prism-org-group-head, .prism-org-project-head, .prism-org-assignment, .prism-org-archive-head { display: flex; align-items: center; gap: 3px; }
 .prism-org-tools { flex-wrap: wrap; color: var(--dsw-alias-label-secondary); margin: 6px 0 12px; }
-.prism-org-tools span, .prism-org-group-head > button:first-child, .prism-org-project-head > button:first-child { flex: 1; text-align: start; }
+.prism-org-tools span, .prism-org-group-head > button:first-child, .prism-org-project-head > button:first-child, .prism-org-archive-head > button:first-child { flex: 1; text-align: start; }
 .prism-org-group { margin: 8px 0; }
 .prism-org-group-head { font-weight: 600; }
 .prism-org-project { margin-left: 8px; padding: 4px 0; }
 .prism-org-project-head > button:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prism-org-time-heading { margin: 7px 6px 2px; font-size: 10.5px; font-weight: 600; color: var(--dsw-alias-label-tertiary); user-select: none; }
+.prism-org-project > .prism-org-time-heading { margin-top: 4px; }
 .prism-org-session-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .prism-org-session { display: flex; flex: 1; width: 100%; align-items: center; text-align: start; gap: 6px; min-height: 29px; min-width: 0; }
 .prism-org-session > span:first-child { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -47,6 +49,13 @@
 }
 .prism-org-session small { margin-inline-start: auto; flex: none; color: var(--dsw-alias-label-tertiary); font-variant-numeric: tabular-nums; }
 .prism-org-empty, .prism-organization .prism-org-more { font-size: 11px; margin: 3px 6px; color: var(--dsw-alias-label-secondary); }
+.prism-org-archive-dock { margin: 10px 0 4px; padding-top: 6px; border-top: 1px solid var(--dsw-alias-border-l2); }
+.prism-org-archive-head { font-weight: 600; }
+.prism-org-archive-head > button { display: flex; align-items: center; min-width: 0; }
+.prism-org-archive-head > button > span:first-child { flex: 1; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prism-org-archive-head .prism-org-count { flex: none; margin-inline-start: 4px; color: var(--dsw-alias-label-tertiary); font-weight: 400; font-variant-numeric: tabular-nums; }
+.prism-org-archive-list { padding-block: 2px; }
+.prism-org-archive-list .prism-org-session { color: var(--dsw-alias-label-secondary); }
 
 .prism-org-session > svg, .prism-org-unread { flex: none; }
 .prism-org-unread { width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-brand-primary, #4775e6); }
@@ -60,16 +69,17 @@ html[data-prism-motion-occluded="1"] .prism-org-running { animation-play-state: 
   position: sticky; inset-block-start: 0; z-index: 1;
   background: var(--ag-cs-sidebar-surface, var(--dsw-specific-sidebar-fill, var(--dsw-alias-bg-base)));
 }
-:is(.prism-org-group-head, .prism-org-project-head) > button[aria-expanded]::before {
+:is(.prism-org-group-head, .prism-org-project-head, .prism-org-archive-head) > button[aria-expanded]::before {
   content: ''; display: inline-block; width: 5px; height: 5px; margin-inline: 1px 8px;
   border-inline-end: 1.4px solid currentColor; border-block-end: 1.4px solid currentColor;
   transform: translateY(-2px) rotate(-45deg); opacity: .65;
 }
-:is(.prism-org-group-head, .prism-org-project-head) > button[aria-expanded="true"]::before {
+:is(.prism-org-group-head, .prism-org-project-head, .prism-org-archive-head) > button[aria-expanded="true"]::before {
   transform: translateY(-3px) rotate(45deg);
 }
 @media (prefers-reduced-motion: no-preference) {
-  :is(.prism-org-group-head, .prism-org-project-head) > button[aria-expanded]::before { transition: transform .16s ease; }
+  :is(.prism-org-group-head, .prism-org-project-head, .prism-org-archive-head) > button[aria-expanded]::before { transition: transform .16s ease; }
 }
 html[data-ag-cs-sidebar-compact="on"] .prism-org-session { min-height: 24px; padding-block: 2px; }
 html[data-ag-cs-sidebar-compact="on"] .prism-org-project { padding-block: 1px; }
+html[data-ag-cs-sidebar-compact="on"] .prism-org-time-heading { margin-block: 4px 1px; }

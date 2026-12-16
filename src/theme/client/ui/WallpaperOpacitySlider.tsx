@@ -25,6 +25,7 @@ interface Props {
   preview?: ((value: number) => (() => void) | undefined) | undefined
   commit: (value: number, revision: PrismServiceRevisionBaseline) => Promise<void>
   locked?: boolean | undefined
+  onGestureChange?: ((active: boolean) => void) | undefined
 }
 
 const ranges = {
@@ -39,13 +40,21 @@ export function WallpaperOpacitySlider(props: Props) {
   return <WallpaperVisualSlider {...props} field="opacity" />
 }
 
-export function WallpaperVisualSlider({ field, value, title, className, capture, preview, commit, automatic, locked }: Props & {
+export function WallpaperVisualSlider({ field, value, title, className, capture, preview, commit, automatic, locked, onGestureChange }: Props & {
   field: WallpaperVisualField
   automatic?: string | undefined
 }) {
   const gesture = useRef<Gesture | null>(null)
   const lockedRef = useRef(Boolean(locked))
   lockedRef.current = Boolean(locked)
+  const onGestureChangeRef = useRef(onGestureChange)
+  onGestureChangeRef.current = onGestureChange
+  const gestureNotified = useRef(false)
+  const notifyGesture = (active: boolean) => {
+    if (gestureNotified.current === active) return
+    gestureNotified.current = active
+    onGestureChangeRef.current?.(active)
+  }
   // Native range input/change events carry no pointer ID. Remember the interrupted
   // pointer so a later move can be ignored even after focus or keyboard recovery.
   const ignoredPointer = useRef<{ id: number; block: 'all' | 'input' | 'none' }>()
@@ -60,6 +69,7 @@ export function WallpaperVisualSlider({ field, value, title, className, capture,
     setDraft(undefined)
     drag.restore?.()
     ignoredPointer.current = undefined
+    notifyGesture(false)
   }
   const finish = (kind?: Gesture['kind'], pointerId?: number, cancelled = false) => {
     const drag = gesture.current
@@ -67,6 +77,7 @@ export function WallpaperVisualSlider({ field, value, title, className, capture,
       || (pointerId !== undefined && pointerId !== drag.id)) return
     gesture.current = null
     setDraft(undefined)
+    notifyGesture(false)
     if (cancelled || lockedRef.current || drag.start === drag.value) drag.restore?.()
     else void commit(drag.value, drag.revision).finally(drag.restore)
   }
@@ -77,6 +88,7 @@ export function WallpaperVisualSlider({ field, value, title, className, capture,
     gesture.current?.restore?.()
     gesture.current = null
     ignoredPointer.current = undefined
+    notifyGesture(false)
   }, [])
   return <label className={className}>
     {title}: {formatted}
@@ -169,6 +181,7 @@ export function WallpaperVisualSlider({ field, value, title, className, capture,
         drag.value = next
         setDraft(next)
         drag.restore = preview?.(next)
+        notifyGesture(true)
       }} />
   </label>
 }
