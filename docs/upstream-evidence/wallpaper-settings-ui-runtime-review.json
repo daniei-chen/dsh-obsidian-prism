@@ -47,12 +47,15 @@
         {
           "startLine": 24,
           "endLine": 32,
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettings.module.css",
-            "src/theme/client/ui/WallpaperGallery.tsx"
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperSelectionSummary.tsx",
+            "src/theme/client/ui/wallpaper-card-copy.ts",
+            "tests/wallpaper-selection-summary.client.spec.tsx"
           ],
-          "mapping": "The compact summary styles a 38 by 24 gradient, an ellipsized name, subtitle and actions. WallpaperGallery.tsx L234-235 and L305-331 and PrismSettings.module.css L883-954 provide a grid of selectable cards with individual thumbnails. PrismSettings.module.css L822-838 places file actions beside the path. The single current-artwork strip is absent.",
+          "mapping": "WallpaperSelectionSummary.tsx and PrismSettings.module.css now render the beta.10 compact 38x24 swatch, ellipsized saved artwork name, localized selection label, confirmed power state and persistent Pick/Clear actions. The swatch remains the upstream default gradient; it does not claim a live thumbnail or current palette sample.",
           "sha256": "5a9ef8e5407738efa5924047de25f7f6a5d6de6d7becfc2fb2add1e0290df7c4"
         },
         {
@@ -69,12 +72,15 @@
         {
           "startLine": 41,
           "endLine": 49,
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettings.module.css",
-            "src/theme/client/ui/PrismSettingsSection.tsx"
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperSelectionSummary.tsx",
+            "src/theme/client/ui/wallpaper-card-copy.ts",
+            "tests/wallpaper-selection-summary.client.spec.tsx"
           ],
-          "mapping": "The fold toggle controls display of the compatibility panel. Upstream also specifies a light path field and a forced-colors Highlight focus ring. PrismSettingsSection.tsx L4561-4599 and PrismSettings.module.css L666-675 and L822-838 keep a wrapping path row visible. The native card lacks the data-open panel and its dedicated focus rules.",
+          "mapping": "Native details/summary implements the compatibility fold with keyboard activation and no writes or unmount. Forced-colors focus uses Highlight. Path, fit and four visual ranges remain in the disclosure. The user-requested 80% coverage policy replaces upstream pause-on-blur.",
           "sha256": "a80eb3ebb5e1be3c9abb5ac1c384c7c40e7e0df0e49b6ecd42c617bf34c1a7f1"
         },
         {
@@ -95,9 +101,12 @@
           "status": "partial",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
-            "src/theme/host/wallpaper-service.ts"
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/client/ui/WallpaperSelectionSummary.tsx",
+            "src/theme/client/ui/wallpaper-card-copy.ts",
+            "tests/wallpaper-selection-summary.client.spec.tsx"
           ],
-          "mapping": "ERRS maps file, picker, bridge, stream and Blob failures to localized messages. wallpaper-service.ts L986-999 and L1266-1274 return validation errors. PrismSettingsSection.tsx L1860-1873 distinguishes revision conflicts and otherwise reports the supplied error or operationError. L4686-4695 lacks the per-code translation table.",
+          "mapping": "wallpaper-card-copy.ts retains beta.10 file validation errors for unsupported extension, sensitive path, symlink, UNC/device, missing/unreadable/empty file, invalid magic and size. PrismSettingsSection.tsx maps returned codes through the current locale, then keeps sanitized native diagnostics for unrecognized failures. Blob/daemon/manual-entry-specific status remains different.",
           "sha256": "8797794cbfa436131f4cb190780cdc5399b864c07465272072f066f3c5535051"
         },
         {
@@ -203,12 +212,15 @@
         {
           "startLine": 114,
           "endLine": 116,
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
-            "src/theme/client/ui/WallpaperGallery.tsx"
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperSelectionSummary.tsx",
+            "src/theme/client/ui/wallpaper-card-copy.ts",
+            "tests/wallpaper-selection-summary.client.spec.tsx"
           ],
-          "mapping": "The title, description, power switch, summary thumbnail and Pick and Clear buttons share the compact header. PrismSettingsSection.tsx L4488-4499, L4541-4559 and L4583-4599 separate the gallery, power and file actions. WallpaperGallery.tsx L305-331 presents artwork choices in place of the header thumbnail.",
+          "mapping": "Native saved-selection summary shows a localized built-in title, Steam artwork identity or local basename. Pick/Clear remain visible beside the summary. Full private paths stay in the manual field. Native power switch remains separate and saved theme preferences stay under Harness ownership.",
           "sha256": "707b7e50f3f9bea1897f2e150257c3928f6e3db86cece66fd71f94f72fff93a1"
         },
         {
@@ -225,11 +237,14 @@
         {
           "startLine": 126,
           "endLine": 129,
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
-            "src/theme/client/ui/PrismSettingsSection.tsx"
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperSelectionSummary.tsx",
+            "src/theme/client/ui/wallpaper-card-copy.ts",
+            "tests/wallpaper-selection-summary.client.spec.tsx"
           ],
-          "mapping": "The fold button precedes a text field with autocomplete and spellcheck off, Apply and a slider container. PrismSettingsSection.tsx L4561-4582 and L4606-4608 render a controlled path, Apply and an always available grid. There is no compatibility fold or explicit suppression of autocomplete and spellcheck on this field.",
+          "mapping": "The native Path & Quick Tune disclosure precedes the editable path, Apply button and four ranges. Enter applies one dirty-field mutation; IME, keycode229 and repeat events do not submit. Disclosure toggles preserve DOM and drafts without writes.",
           "sha256": "e47f48a5be510d5551ed0210a628a18a7fe4f8a614e9d809195378d17447d3b5"
         },
         {
@@ -247,11 +262,14 @@
         {
           "startLine": 137,
           "endLine": 139,
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
-            "src/theme/client/ui/PrismSettingsSection.tsx"
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperSelectionSummary.tsx",
+            "src/theme/client/ui/wallpaper-card-copy.ts",
+            "tests/wallpaper-selection-summary.client.spec.tsx"
           ],
-          "mapping": "The hidden compatibility panel includes Cover and Contain buttons and an initially enabled pause-on-blur switch. PrismSettingsSection.tsx L4665-4680 uses a fit select and reset. L4600-4605 explains visibility policy without offering a blur switch.",
+          "mapping": "Path, four sliders, cover/contain selector and explicit reset actions live in a native disclosure. Blur and normal focus loss deliberately keep motion running; the existing shared 80% coverage policy is retained as requested.",
           "sha256": "c341f6fba70240241e3844435e9f74a7860b2e97de0cf8219fd728a995dd7e8a"
         },
         {
@@ -312,12 +330,15 @@
         {
           "startLine": 168,
           "endLine": 181,
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/WallpaperGallery.tsx",
-            "src/theme/client/ui/PrismSettingsSection.tsx"
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperSelectionSummary.tsx",
+            "src/theme/client/ui/wallpaper-card-copy.ts",
+            "tests/wallpaper-selection-summary.client.spec.tsx"
           ],
-          "mapping": "Upstream chooses a localized world, Steam number, local basename, explicit no-source text or a path fallback in that order. WallpaperGallery.tsx L305-331 and L344-358 label built-ins, recent media and Workshop entries separately. PrismSettingsSection.tsx L4561-4574 shows the editable path. The card has no single name field with this fallback order.",
+          "mapping": "WallpaperSelectionSummary.tsx derives names from a separately tracked confirmed Host selection. Draft source/path changes do not relabel the saved artwork. A read rejected by the revision owner cannot replace this summary. Native builtin names use retained beta.10 translations; explicit none shows noSource.",
           "sha256": "d1cad2f8a0667f1d78cf1490d269401aeedb5a014b150af794419d652a12caa1"
         },
         {
@@ -464,11 +485,14 @@
         {
           "startLine": 261,
           "endLine": 262,
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
-            "src/theme/client/ui/PrismSettingsSection.tsx"
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperSelectionSummary.tsx",
+            "src/theme/client/ui/wallpaper-card-copy.ts",
+            "tests/wallpaper-selection-summary.client.spec.tsx"
           ],
-          "mapping": "The click listener switches the compatibility panel and its arrow between open and closed. PrismSettingsSection.tsx L4561-4608 keeps the path and fine tuning in the workbench without a fold control.",
+          "mapping": "A native details/summary controls open state and keyboard focus instead of a custom data-open click controller. Toggling neither submits an operation nor tears down the manual path or sliders.",
           "sha256": "83899563142888c2ca69d33e3f18e816245bb0fb3649a475480f58d5f5859893"
         },
         {
@@ -535,13 +559,16 @@
         {
           "startLine": 287,
           "endLine": 288,
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
             "src/theme/host/wallpaper-service.ts",
-            "tests/settings-concurrency.client.spec.tsx"
+            "tests/settings-concurrency.client.spec.tsx",
+            "src/theme/client/ui/WallpaperSelectionSummary.tsx",
+            "src/theme/client/ui/wallpaper-card-copy.ts",
+            "tests/wallpaper-selection-summary.client.spec.tsx"
           ],
-          "mapping": "Upstream Apply trims the input and enables or disables according to whether it is empty. Enter triggers that button. PrismSettingsSection.tsx L1902-1915 submits dirty, nonpending fields and derives enabled for a changed path. wallpaper-service.ts L986-999 trims and validates it. The input at PrismSettingsSection.tsx L4561-4582 lacks the Enter handler. settings-concurrency.client.spec.tsx L1019 checks the path-only write.",
+          "mapping": "Apply sends dirty nonpending fields through the native revision/mutation lane. Enter applies unless composing, keycode229 or repeated. Success uses nine-language copy. Validation errors retain the editable draft and the saved artwork summary. Empty path disables wallpaper through the existing Host normalization.",
           "sha256": "e6d60d314e5437956ad5c39780023e0eee53ff8e832e07692c86ea176648faca"
         },
         {
@@ -559,14 +586,17 @@
         {
           "startLine": 295,
           "endLine": 296,
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
             "src/theme/client/ui/WallpaperOpacitySlider.tsx",
             "src/client.tsx",
-            "tests/settings-concurrency.client.spec.tsx"
+            "tests/settings-concurrency.client.spec.tsx",
+            "src/theme/client/ui/WallpaperSelectionSummary.tsx",
+            "src/theme/client/ui/wallpaper-card-copy.ts",
+            "tests/wallpaper-selection-summary.client.spec.tsx"
           ],
-          "mapping": "On input every upstream range updates its value label and previews a visual variable. WallpaperOpacitySlider.tsx L123-137 maintains an opacity draft and calls the preview hook. client.tsx L215-225 and L245-247 scope that preview to the enabled artwork. PrismSettingsSection.tsx L4619-4664 sends blur, dim and conversation overlay edits directly to mutateWallpaper. settings-concurrency.client.spec.tsx L1077 checks the opacity preview sequence.",
+          "mapping": "All four WallpaperVisualSlider controls preview locally while pointer/keyboard gestures run and commit one field on release. Cancellation and peer revision conflicts retain the existing native protection.",
           "sha256": "622895dd863f39a38ee136245e013ea8d90d1864c6d25e390d2f0b179104f171"
         },
         {
@@ -586,14 +616,17 @@
         {
           "startLine": 306,
           "endLine": 309,
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
             "src/theme/client/ui/WallpaperOpacitySlider.tsx",
             "src/theme/host/wallpaper-service.ts",
-            "tests/wallpaper-recipes.spec.ts"
+            "tests/wallpaper-recipes.spec.ts",
+            "src/theme/client/ui/WallpaperSelectionSummary.tsx",
+            "src/theme/client/ui/wallpaper-card-copy.ts",
+            "tests/wallpaper-selection-summary.client.spec.tsx"
           ],
-          "mapping": "The four bindings format opacity, dim and conversation overlay as percentages and blur as an integer. WallpaperOpacitySlider.tsx L49-51 and PrismSettingsSection.tsx L4619-4664 show decimals for opacity and dim, pixels for blur and Auto or a percentage for overlay. Only opacity defers gesture writes. wallpaper-service.ts L1084-1112 separates recipe edits, per-artwork framing and global overlay. wallpaper-recipes.spec.ts L264 checks this separation.",
+          "mapping": "Opacity, dim and conversation overlay use percentage labels; blur uses pixels. The four native controls separate local preview from single release-time persistence and preserve automatic conversation overlay reset.",
           "sha256": "1f9a1a98af56c8ddf2576e1336d359084b050e228c1e1be4530405fbf6d185a4"
         },
         {
@@ -690,21 +723,23 @@
     "tests/wallpaper-optics.client.spec.tsx",
     "tests/wallpaper-picker-lifetime.client.spec.ts",
     "tests/wallpaper-recipes.spec.ts",
-    "tests/wallpaper-studio.client.spec.ts"
+    "tests/wallpaper-studio.client.spec.ts",
+    "tests/wallpaper-selection-summary.client.spec.tsx",
+    "tests/native-wallpaper.mjs"
   ],
   "limits": [
     "Only vendor/wallpaper/wallpaper-settings-ui.js contributes coverage. Its SHA-256 covers the raw Git blob 28b32f0f6faf3228bbd988ce23f037bf65110776 at the pinned commit. Each segment hashes the inclusive source lines joined with LF without an added terminal LF.",
     "Native line numbers refer to the v0.0.34 working files at review time. Validation paths identify test sources inspected for relevant assertions. They do not establish installed behavior or coverage of the upstream dependencies.",
-    "The native gallery and workbench omit the compact summary, compatibility fold and dedicated localized status and error messages. The path field lacks Enter-to-apply and the Linux manual-entry focus fallback. Ordered operations do not impose the upstream shared busy lock.",
-    "Only opacity separates live preview from release-time saving. Mood changes do not force power on or target the dark slot. Recipe storage, world aliases and the visibility policy are native decisions. The settings card has no pause-on-blur switch."
+    "The native card now includes compact saved-selection summary, keyboard disclosure, Enter-to-apply and nine-language file validation messages. Shared picker busy locking, manual-entry signaling and permanent runtime-status/HUD hint parity remain different.",
+    "All four visual ranges preview before release-time saving. Mood activation and dark-slot targeting differ intentionally from native shared theme ownership; pause-on-blur remains replaced by the user-requested coverage policy."
   ],
   "installedValidation": {
-    "status": "not-run",
-    "scope": "Static comparison of the pinned settings UI with the native implementation and test sources. No installed Host or browser session was run.",
+    "status": "scoped",
+    "evidence": "docs/upstream-evidence/native-v0.0.37.json",
+    "scope": "v0.0.37 archive passed 48 wallpaper checks, including the confirmed saved-artwork summary, keyboard disclosure with no writes and 390px layout. Four other UI suites passed on the same 18 JS files.",
     "remaining": [
-      "Check picker cancellation, manual entry, Apply and Clear with pending edits and late replies. Verify localized error and recovery feedback when the Host language changes.",
-      "Check opacity preview and cancellation, other slider writes, mood and fit persistence, and recipe restoration when switching artwork or reopening settings.",
-      "Verify HUD handoff, panel cleanup and playback during focus loss, occlusion and minimization."
+      "Live sampled summary swatch, persistent runtime status, picker busy/manual fallback, mood activation and full upstream settings parity remain different.",
+      "Automated mutation-lane tests cover unsaved draft and validation rejection; the installed summary case does not reproduce every failure response."
     ]
   }
 }

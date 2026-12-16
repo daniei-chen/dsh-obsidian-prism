@@ -65,6 +65,8 @@ import { WallpaperVisualSlider } from './WallpaperOpacitySlider.tsx'
 import { WALLPAPER_RESET_PRESET_LABEL } from '../../shared/wallpaper-reset-copy.ts'
 import { wallpaperOpticalPresetPatch } from '../../shared/wallpaper-optical-presets.ts'
 import { WallpaperOpticsControls } from './WallpaperOpticsControls.tsx'
+import { WallpaperSelectionSummary, type WallpaperSelection } from './WallpaperSelectionSummary.tsx'
+import { WALLPAPER_CARD_COPY, wallpaperCardError } from './wallpaper-card-copy.ts'
 import { WallpaperGallery, type WallpaperGalleryBuiltinId, type WallpaperGalleryLibrary } from './WallpaperGallery.tsx'
 import { readWallpaperWorkshopFilter, type WallpaperWorkshopFilter } from '../../shared/wallpaper-workshop.ts'
 import { isOfficialSnowSeason } from '../runtime/antigravity-seasonal.js'
@@ -700,6 +702,8 @@ export function PrismSettingsSection({
   const [wallpaperRuntimeActive, setWallpaperRuntimeActive] = useState(false)
   const motionHints = motionOverrideHints(settings, locale, effectiveMotion, batterySaving, wallpaperRuntimeActive)
   const [wallpaperConfigUnreadable, setWallpaperConfigUnreadable] = useState(false)
+  const [wallpaperSelection, setWallpaperSelection] = useState<WallpaperSelection>()
+  const wallpaperQuickTuneRef = useRef<HTMLDetailsElement>(null)
   const [wallpaperPath, setWallpaperPath] = useState('')
   const [wallpaperOpacity, setWallpaperOpacity] = useState(0.28)
   const [wallpaperBlur, setWallpaperBlur] = useState(4)
@@ -1770,7 +1774,8 @@ export function PrismSettingsSection({
     }
   }
 
-  const applyWallpaperRpcState = (res: WallpaperRpcState, snapshot?: BetaSnapshot): void => {
+  const applyWallpaperRpcState = (res: WallpaperRpcState, snapshot?: BetaSnapshot, selectionIsFresh = true): void => {
+    if (selectionIsFresh) setWallpaperSelection(previous => ({ ...previous, ...res }))
     setWallpaperConfigUnreadable(res.configLoadError === 'config-unreadable')
     const confirmed = { ...operations.current.confirmedWallpaper }
     for (const key of [...WALLPAPER_OPTICS_KEYS, 'enabled', 'mediaPath', 'path', 'mediaType', 'opacity', 'blurPx', 'dimOverlay', 'convOverlay', 'fit', 'pauseOnBlur', 'steamFilter', 'activeRecentId'] as const) {
@@ -2029,7 +2034,7 @@ export function PrismSettingsSection({
           if (isCurrent(ticket, 'beta')) setBetaConflict('wallpaper')
           return
         }
-        reportBetaFailure(ticket, new Error(res.error ?? t('operationError')))
+        reportBetaFailure(ticket, new Error(wallpaperCardError(locale, res.code) ?? res.error ?? t('operationError')))
         return
       }
       if (res.ok !== true) throw new Error(res.error ?? t('operationError'))
@@ -2086,7 +2091,7 @@ export function PrismSettingsSection({
       if (field.dirty && !field.pending) Object.assign(patch, { [key]: values[key] })
     }
     if (patch.mediaPath !== undefined) patch.enabled = patch.mediaPath.trim() !== ''
-    if (Object.keys(patch).length > 0) mutateWallpaper('set-config', patch, 'Wallpaper applied')
+    if (Object.keys(patch).length > 0) mutateWallpaper('set-config', patch, WALLPAPER_CARD_COPY[locale].applied)
   }
 
   useEffect(() => {
@@ -2137,8 +2142,8 @@ export function PrismSettingsSection({
       }).then((res) => {
         if (signal.aborted || cancelled || !owner.active) return
         if (res.ok === false) throw new Error('Wallpaper settings unavailable')
-        revisions.acceptRead('wallpaper', wallpaperRead, res.revision)
-        applyWallpaperRpcState(res, wallpaperSnapshot)
+        const selectionIsFresh = revisions.acceptRead('wallpaper', wallpaperRead, res.revision)
+        applyWallpaperRpcState(res, wallpaperSnapshot, selectionIsFresh)
       }).catch(() => { if (!signal.aborted && canHydrate('wallpaper') && canHydrate('beta')) setBetaWbStatus(t('operationError')) })
     }
 
@@ -4735,6 +4740,25 @@ export function PrismSettingsSection({
               {openWallpaperHud && <button type="button" className={css.actionBtn} data-prism-wallpaper-hud-open="" onClick={() => {
                 void openWallpaperHud().then(() => close?.()).catch(() => setBetaWbStatus({ error: t('operationError') }))
               }}>{t('wallpaperHudOpen')}</button>}
+              <WallpaperSelectionSummary locale={locale} selection={wallpaperSelection}
+                actions={<>
+                <button
+                  type="button"
+                  className={css.actionBtn}
+                  onClick={() => { mutateWallpaper('pick-media') }}
+                >
+                  {t('wallpaperPickBtn')}
+                </button>
+                <button
+                  type="button"
+                  className={css.actionBtn}
+                  onClick={() => {
+                    mutateWallpaper('clear-media')
+                  }}
+                >
+                  {t('wallpaperClearBtn')}
+                </button>
+                </>} />
               <WallpaperGallery
                 locale={locale as PrismLocaleCode}
                 library={wallpaperLibrary}
@@ -4803,6 +4827,8 @@ export function PrismSettingsSection({
                   ))}
                 </div>
               </div>
+              <details ref={wallpaperQuickTuneRef} className={css.wallpaperQuickTune} data-prism-wallpaper-quick-tune="">
+                <summary>{WALLPAPER_CARD_COPY[locale].moreFold}</summary>
               <div className={css.wbRangeRow}>
                 <input
                   type="text"
@@ -4829,22 +4855,6 @@ export function PrismSettingsSection({
                   onClick={applyWallpaperDraft}
                 >
                   {t('wallpaperApplyBtn')}
-                </button>
-                <button
-                  type="button"
-                  className={css.actionBtn}
-                  onClick={() => { mutateWallpaper('pick-media') }}
-                >
-                  {t('wallpaperPickBtn')}
-                </button>
-                <button
-                  type="button"
-                  className={css.actionBtn}
-                  onClick={() => {
-                    mutateWallpaper('clear-media')
-                  }}
-                >
-                  {t('wallpaperClearBtn')}
                 </button>
               </div>
               <div className={css.row} data-prism-motion-policy="coverage-80">
@@ -4893,6 +4903,7 @@ export function PrismSettingsSection({
                 data-prism-wallpaper-reset-preset="" onClick={() => mutateWallpaper('reset-media-preset', { expectedMediaKey: wallpaperMediaKey })}>
                 {WALLPAPER_RESET_PRESET_LABEL[locale]}
               </button>
+              </details>
               {betaWbStatus && (
                 <div className={css.wbStatus} role="status" data-prism-beta-status="">
                   {typeof betaWbStatus === 'string' ? betaWbStatus : (

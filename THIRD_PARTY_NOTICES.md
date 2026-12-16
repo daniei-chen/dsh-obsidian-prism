@@ -324,3 +324,6 @@ for local slider preview and single-commit release behavior, plus
 src/runtime/settings-ext-beta4.js for settings relevance and recovery
 presentation. Native Harness retains settings snapshots, permissions,
 language sources and write ownership.
+
+
+Post-v0.0.36 wallpaper settings adaptation: compact confirmed-selection summary, native Path & Quick Tune disclosure and nine-language validation labels are adapted from RMvdesi/obsidian-prism 1.0.9-beta.10 vendor/wallpaper/wallpaper-settings-ui.js and settings-ui-i18n.js at 6a8919dd41ee5db907692d79cbf7094f18787456 (GPL-3.0-only). The Harness adapter preserves unsaved path drafts, uses confirmed native revisions for the summary, and retains native settings ownership.

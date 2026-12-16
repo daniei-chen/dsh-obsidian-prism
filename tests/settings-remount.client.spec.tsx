@@ -79,6 +79,8 @@ function plugin(withRevisions = false) {
     await act(async () => { request.response.resolve(new Response(JSON.stringify(body))) })
   }
   const hydrated = () => waitFor(() => {
+    const fold = document.querySelector<HTMLDetailsElement>('[data-prism-wallpaper-quick-tune]')
+    if (fold) fold.open = true
     expect(pathInput().value).toBe(host.wallpaper.mediaPath)
     expect(screen.getByLabelText<HTMLInputElement>(t('suggesterTtlTitle')).value).toBe(String(host.suggester.ttlMinutes))
   })

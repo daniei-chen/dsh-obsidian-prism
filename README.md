@@ -74,13 +74,13 @@ A pale sidebar, a white conversation surface, and a composer that stays at the b
 
 ## Get started
 
-1. Download the **.tgz** asset from the [latest release](https://github.com/daniei-chen/dsh-obsidian-prism/releases/latest). [Direct download for v0.0.36](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.36/dsh-obsidian-prism-0.0.36.tgz).
+1. Download the **.tgz** asset from the [latest release](https://github.com/daniei-chen/dsh-obsidian-prism/releases/latest). [Direct download for v0.0.37](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.37/dsh-obsidian-prism-0.0.37.tgz).
 2. Open **Harness → Plugins → Add Plugin**, select the archive or paste its download URL, then enable **Prism Theme**.
 3. Open **Settings → Prism Theme** to choose your appearance, companions and optional features.
 
 Install the **archive directly**, without extracting it. Future updates are available in plugin details and at the top of Prism settings. Automatic installation is optional and off by default; Harness reports when a refresh or restart is needed.
 
-[Installation & recovery](docs/installation.md) · [Checksums](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.36/SHA256SUMS.txt) · [Release history](https://github.com/daniei-chen/dsh-obsidian-prism/releases)
+[Installation & recovery](docs/installation.md) · [Checksums](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.37/SHA256SUMS.txt) · [Release history](https://github.com/daniei-chen/dsh-obsidian-prism/releases)
 
 <details>
 <summary><strong>Compatibility and adaptation scope</strong></summary>

@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, readdir, realpath, rename, writeFile, unlink } from 'node:fs/promises'
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { chromium } from 'playwright'
 import { deflateSync } from 'node:zlib'
 import { revealDemonstrationChats } from './fixtures/native-navigation.mjs'
@@ -82,6 +82,46 @@ async function settings() {
   await dialog.getByRole('button', { name: 'Prism 主题', exact: true }).click()
   await dialog.locator('[data-prism-tab="beta"]').click()
   await dialog.locator('[data-prism-wallpaper-gallery]').waitFor()
+  const quickTune = dialog.locator('[data-prism-wallpaper-quick-tune]')
+  if (await quickTune.count() && !evidence.selectionSummary) {
+    const writes = []
+    const record = request => {
+      if (!request.url().endsWith('/prism-api/wallpaper/rpc')) return
+      const action = request.postDataJSON()?.action
+      if (action && !action.startsWith('get-')) writes.push(action)
+    }
+    page.on('request', record)
+    const previousViewport = page.viewportSize()
+    try {
+      assert.equal(await quickTune.evaluate(node => node.open), false)
+      const name = dialog.locator('[data-prism-wallpaper-summary-name]')
+      await name.waitFor()
+      const selection = await rpc('get-config')
+      if (selection.mediaPath && selection.source !== 'builtin' && !selection.steamSceneId && !selection.steamArtworkId) {
+        await page.waitForFunction(expected => document.querySelector('[data-prism-wallpaper-summary-name]')?.textContent === expected, basename(selection.mediaPath))
+      }
+      const fold = quickTune.locator('summary')
+      await fold.focus()
+      await page.keyboard.press('Enter')
+      assert.equal(await quickTune.evaluate(node => node.open), true)
+      await page.keyboard.press('Space')
+      assert.equal(await quickTune.evaluate(node => node.open), false)
+      await page.setViewportSize({ width:390, height:844 })
+      const summary = dialog.locator('[data-prism-wallpaper-summary]')
+      await summary.scrollIntoViewIfNeeded()
+      const bounds = await summary.boundingBox()
+      assert.ok(bounds && bounds.x >= -1 && bounds.x + bounds.width <= 391)
+      assert.equal(writes.length, 0)
+      evidence.selectionSummary = { confirmedName:await name.textContent(), collapsedByDefault:true,
+        trustedKeyboardToggle:true, writesOnToggle:0, narrowBounds:{ width:bounds.width, left:bounds.x } }
+      await page.screenshot({path:join(output,'wallpaper-summary-390.png')})
+      checks.push('saved artwork summary and localized Quick Tune are collapsed by default, support trusted keyboard toggles without writes, and fit 390px')
+    } finally {
+      page.off('request', record)
+      if (previousViewport) await page.setViewportSize(previousViewport)
+    }
+  }
+  if (await quickTune.count() && !await quickTune.evaluate(node => node.open)) await quickTune.locator('summary').click()
   return dialog
 }
 

@@ -73,7 +73,11 @@ function mountSettings(manualHydration = false, withImport = false, telemetryMod
 
 function thoughtTab(): void { fireEvent.click(screen.getByRole('tab', { name: t('tabThought') })) }
 function configTab(): void { fireEvent.click(screen.getByRole('tab', { name: t('tabConfig') })) }
-function betaTab(): void { fireEvent.click(screen.getByRole('tab', { name: t('tabBeta') })) }
+function betaTab(): void {
+  fireEvent.click(screen.getByRole('tab', { name: t('tabBeta') }))
+  const fold = document.querySelector<HTMLDetailsElement>('[data-prism-wallpaper-quick-tune]')
+  if (fold) fold.open = true
+}
 function input(name: string): HTMLInputElement { return screen.getByPlaceholderText(name) }
 function keyInput(): HTMLInputElement { return screen.getByPlaceholderText(/^API Key/) }
 function wallpaperPath(): HTMLInputElement { return input(t('wallpaperPathTitle')) }
@@ -1739,5 +1743,44 @@ describe('Prism telemetry module controls', () => {
     expect(fixture.props.setField).toHaveBeenLastCalledWith('telemetryModule', 'off')
     configTab()
     expect(screen.getByText(t('configLifecycleHint'))).toBeTruthy()
+  })
+})
+describe('beta.10 saved wallpaper summary and Quick Tune', () => {
+  it('keeps Quick Tune collapsed without writes, preserves drafts across toggles and changes saved selection only after confirmation', async () => {
+    const fixture = mountSettings()
+    fireEvent.click(screen.getByRole('tab', { name:t('tabBeta') }))
+    const fold = document.querySelector<HTMLDetailsElement>('[data-prism-wallpaper-quick-tune]')!
+    expect(fold.open).toBe(false)
+    await waitFor(() => expect(document.querySelector('[data-prism-wallpaper-summary-name]')!.textContent).toBe('saved.png'))
+    expect(fixture.mutations()).toHaveLength(0)
+    fireEvent.click(fold.querySelector('summary')!)
+    fold.open = true
+    fireEvent.change(wallpaperPath(), {target:{value:'D:/unsaved-mountain.png'}})
+    expect(document.querySelector('[data-prism-wallpaper-summary-name]')!.textContent).toBe('saved.png')
+    fold.open = false
+    fireEvent(fold, new Event('toggle'))
+    fold.open = true
+    fireEvent(fold, new Event('toggle'))
+    expect(wallpaperPath().value).toBe('D:/unsaved-mountain.png')
+    expect(fixture.mutations()).toHaveLength(0)
+    fireEvent.keyDown(wallpaperPath(), {key:'Enter'})
+    await waitFor(() => expect(fixture.mutations()).toHaveLength(1))
+    expect(document.querySelector('[data-prism-wallpaper-summary-name]')!.textContent).toBe('saved.png')
+    await settle(fixture.mutations()[0]!, {...savedWallpaper, enabled:true, mediaPath:'D:/unsaved-mountain.png'})
+    expect(document.querySelector('[data-prism-wallpaper-summary-name]')!.textContent).toBe('unsaved-mountain.png')
+    expect(document.querySelector('[data-prism-wallpaper-summary-state]')!.textContent).toBe('On')
+  })
+
+  it('keeps the saved artwork and path draft after validation failure and presents the localized cause', async () => {
+    const fixture=mountSettings()
+    await hydrateBeta()
+    fireEvent.change(wallpaperPath(), {target:{value:'D:/wrong-header.png'}})
+    fireEvent.keyDown(wallpaperPath(), {key:'Enter'})
+    await waitFor(() => expect(fixture.mutations()).toHaveLength(1))
+    await settle(fixture.mutations()[0]!, {ok:false, code:'invalid-magic-bytes', error:'invalid-magic-bytes'})
+    expect(document.querySelector('[data-prism-wallpaper-summary-name]')!.textContent).toBe('saved.png')
+    expect(wallpaperPath().value).toBe('D:/wrong-header.png')
+    expect(screen.getByRole('status').textContent).toContain('File header does not match extension.')
+    expect(screen.getByRole('status').textContent).not.toContain('invalid-magic-bytes')
   })
 })

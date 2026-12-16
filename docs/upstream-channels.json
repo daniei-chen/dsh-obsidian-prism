@@ -20,9 +20,9 @@
   },
   "native": {
     "target": "DeepSeek Harness 0.3.0-rc.2",
-    "publishedBase": "v0.0.35",
-    "publishedCommit": "cd44718bbe38f7f2573affcaad23a3eed9e68e7f",
-    "observation": "Validated v0.0.36 build: 4,207 tests in 270 files; 138 distinct installed functional checks and four Add Plugin/cold-start checks on isolated Harness 0.3.0-rc.2. Wallpaper 47; sidebar/browser 18; workbench code 4; settings search 8; custom CSS 10; typography 16; update 5; mascot core animation 4; Host services 26. Full winter/Tavern/Codex and native translation-cache acceptance are outside this evidence."
+    "publishedBase": "v0.0.36",
+    "publishedCommit": "40bd7d4aa7cefb8376b2dc47602a627b2ee64379",
+    "observation": "Validated v0.0.37: 4,219 tests in 271 files; 117 installed functional checks and four Add Plugin/cold-start checks on isolated Harness 0.3.0-rc.2. Wallpaper 48, sidebar/browser 18, update 5, settings search 8, horizon 12 and Host services 26. Full upstream adaptation remains in progress."
   },
   "scope": {
     "includes": "Exactly static-spec + registry addon channels, declared files, builder-discovered lazy assets and selected backing services. Requirements are bounded behavior judgments, not channel-complete badges.",
@@ -2069,6 +2069,15 @@
       ],
       "scope": "The v0.0.36 archive matched all 18 installed JavaScript files and passed 138 scoped functional checks plus four Add Plugin/cold-start installation checks over 30 files. Includes 47 wallpaper, 18 sidebar/browser, 4 workbench code, 8 settings search, 10 custom CSS, 16 typography, 5 update, 4 mascot core animation and 26 Host checks.",
       "limit": "Mascot acceptance covers four core motion checks; full winter, Tavern fallback, Codex and roster acceptance were not included. Native translation-cache runner did not complete due settings navigation; Host transport behavior passed automated tests. Profiles were isolated and session prompts blocked. Complete upstream parity is not claimed."
+    },
+    "native-v0.0.37": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-v0.0.37.json",
+        "docs/upstream-evidence/release-v0.0.37.json"
+      ],
+      "scope": "Validated v0.0.37: 4,219 tests in 271 files; 117 installed functional checks and four Add Plugin/cold-start checks on isolated Harness 0.3.0-rc.2. Wallpaper 48, sidebar/browser 18, update 5, settings search 8, horizon 12 and Host services 26. Full upstream adaptation remains in progress.",
+      "limit": "Synthetic profiles only. Update entry used controlled-empty-catalog after TLS failure; manual GitHub check HTTP 200. No full-source parity, physical occlusion, real WE capture or full mascot native acceptance claim."
     }
   },
   "channels": [
@@ -2497,7 +2506,9 @@
           "nativeFiles": [
             "src/theme/client/runtime/wallpaper-controller.ts",
             "src/theme/host/wallpaper-service.ts",
-            "src/theme/client/ui/PrismSettingsSection.tsx"
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/WallpaperSelectionSummary.tsx",
+            "src/theme/client/ui/wallpaper-card-copy.ts"
           ],
           "evidence": [
             "wallpaper-specs",
@@ -2514,7 +2525,8 @@
             "wallpaper-actions-helper-runtime-review",
             "dock-components-runtime-review",
             "dock-layout-runtime-review",
-            "native-v0.0.35"
+            "native-v0.0.35",
+            "native-v0.0.37"
           ],
           "limitation": "Installed tests verify exact PNG Blob bytes, metadata-only HEAD, automatic image recovery, video playback after a transient response and a bounded video failure fallback. The saved artwork remains selected. The separate live scene transport requires its own source."
         },
@@ -4206,7 +4218,9 @@
             "src/theme/client/ui/WallpaperGallery.tsx",
             "src/theme/client/runtime/wallpaper-thumbnail-pool.ts",
             "src/theme/client/ui/PrismSettingsSection.tsx",
-            "src/theme/client/ui/WallpaperOpacitySlider.tsx"
+            "src/theme/client/ui/WallpaperOpacitySlider.tsx",
+            "src/theme/client/ui/WallpaperSelectionSummary.tsx",
+            "src/theme/client/ui/wallpaper-card-copy.ts"
           ],
           "evidence": [
             "wallpaper-gallery-hud-specs",
@@ -4214,7 +4228,8 @@
             "native-v0.0.34",
             "wallpaper-settings-ui-runtime-review",
             "wallpaper-actions-helper-runtime-review",
-            "dock-components-runtime-review"
+            "dock-components-runtime-review",
+            "native-v0.0.37"
           ],
           "limitation": "The gallery shows three procedural builtins, up to 24 local recents and an optional authorized local Workshop catalog. Native acceptance covers search, favorites, 20-second Undo, thumbnail loading and Workshop video and scene cover imports. Live scene playback and remote galleries require a separate host service."
         },

@@ -1,5 +1,7 @@
 # Verification record
 
+**v0.0.37.** The final archive passed 4,219 tests in 271 files, 117 scoped installed functional checks and four native Add Plugin/cold-start checks. Groups: wallpaper 48, sidebar/browser 18, update 5, settings search 8, horizon 12 and Host services 26. All 18 JS files and all 30 installation files matched the archive. [Native scope](upstream-evidence/native-v0.0.37.json) · [Archive receipt](upstream-evidence/release-v0.0.37.json). SHA-256: 58d3b4fd22c865e6400c4954067d68e287f8ea7a6794cf5af1303f043f311894. The entry update catalog fell back after TLS failure; the trusted manual GitHub check returned HTTP 200.
+
 **Validated v0.0.36 build.** [Installed evidence](upstream-evidence/native-v0.0.36.json) and [archive receipt](upstream-evidence/release-v0.0.36.json). The pinned full check passed 4,207 tests in 270 files, type checking, build and package verification. On isolated Harness 0.3.0-rc.2, 138 distinct functional checks and four Add Plugin/cold-start checks passed. All 18 archived JavaScript files matched the tested installation; installation checks compared all 30 archive files.
 
 - Wallpaper 47; sidebar/browser 18; workbench code 4; settings search 8; custom CSS 10; typography 16; update 5; mascot core motion 4; Host services 26.

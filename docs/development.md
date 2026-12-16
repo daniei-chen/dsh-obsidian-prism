@@ -1,5 +1,7 @@
 # Plugin development
 
+**v0.0.37 retest.** Use tests/wallpaper-selection-summary.client.spec.tsx and tests/settings-concurrency.client.spec.tsx for localized naming, draft persistence and rejection. In a disposable installed profile, node tests/native-wallpaper.mjs now exercises trusted keyboard disclosure and 390px summary bounds before opening Quick Tune for existing controls. Final pinned check: 271 files / 4,219 tests. [Installed scope](upstream-evidence/native-v0.0.37.json).
+
 The v0.0.36 pinned check passed 4,207 tests. Current-build isolated acceptance covers wallpaper, sidebar/browser, workbench folding, settings search, custom CSS, typography, update checking, four core mascot motion checks and 26 Host checks. Full winter/Tavern/Codex native acceptance and native translation-cache acceptance remain open; see [the scope record](upstream-evidence/native-v0.0.36.json). Use disposable `.artifacts` profiles, hidden Hosts and local synthetic services; block session prompts.
 
 The current settings-readiness regression uses an isolated Host profile. It delays the first `POST /api/settings/describe`, checks that no Prism controls or writes appear before a confirmed snapshot, then restores the Host response. A response-only fixture separately proves that `enabled: false` is shown as disabled without mutation. Run `pnpm run test:native:settings-readiness:isolated` with `PRISM_BROWSER_TEST_HOME` and `PRISM_BROWSER_OUTPUT` inside `.artifacts`.
