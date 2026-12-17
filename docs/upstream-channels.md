@@ -1,6 +1,6 @@
 # beta.10 上游通道覆盖审计
 
-**v0.0.41 已验证构建。** [安装证据](upstream-evidence/native-v0.0.41.json)记录固定夹具 272 个测试文件、4,236 项测试通过；Harness 0.3.0-rc.3 隔离安装态通过 54 项不重复功能检查：两种原生链接目标合计 7 项侧栏/浏览器、更新与 Inspector 5 项、遥测 16 项、Host 服务 26 项，另有添加插件/冷启动 4 项。18 个安装 JavaScript 和全部 30 个归档文件均匹配。更新检查使用 rc.3 的 scoped `listBundles`，两个 GitHub 目录请求均返回 HTTP 200 且无写入；遥测使用真实原生样本并验证 WebGL 瓶体、减少动态、后备与恢复。冲突重复身份由聚焦测试覆盖，没有伪造原生冲突事件。README 与审计中的完整迁移目标仍保持 `completeParity:false`。
+**v0.0.41，已发布。** [发布页](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.41)。 [安装证据](upstream-evidence/native-v0.0.41.json)记录固定夹具 272 个测试文件、4,236 项测试通过；Harness 0.3.0-rc.3 隔离安装态通过 54 项不重复功能检查：两种原生链接目标合计 7 项侧栏/浏览器、更新与 Inspector 5 项、遥测 16 项、Host 服务 26 项，另有添加插件/冷启动 4 项。18 个安装 JavaScript 和全部 30 个归档文件均匹配。更新检查使用 rc.3 的 scoped `listBundles`，两个 GitHub 目录请求均返回 HTTP 200 且无写入；遥测使用真实原生样本并验证 WebGL 瓶体、减少动态、后备与恢复。冲突重复身份由聚焦测试覆盖，没有伪造原生冲突事件。README 与审计中的完整迁移目标仍保持 `completeParity:false`。
 
 **v0.0.40，已发布。** [安装证据](upstream-evidence/native-v0.0.40.json)记录固定夹具 272 个测试文件、4,234 项测试通过；Harness 0.3.0-rc.2 隔离安装态通过 37 项功能检查：壁纸设置/运行时色板 5 项、侧栏/浏览器 6 项、Host 服务 26 项，另有添加插件/冷启动 4 项。18 个 JS 和 30 个归档文件均匹配。壁纸摘要色板使用安全运行时颜色并保留稳定渐变回退；受控 503 用于验证本地化恢复状态，不表示真实服务失败。README 已整理为双语产品首页。完整上游迁移仍在继续，`completeParity:false`。
 

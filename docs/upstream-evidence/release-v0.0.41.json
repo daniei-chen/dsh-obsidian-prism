@@ -141,5 +141,28 @@
   "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
   "nativeEvidence": "docs/upstream-evidence/native-v0.0.41.json",
   "releaseNotes": "docs/releases/v0.0.41.md",
-  "published": false
+  "published": true,
+  "publicRelease": {
+    "url": "https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.41",
+    "tag": "v0.0.41",
+    "commit": "bd473e57426cf80a13d49b12b6b77b3d7bae14f7",
+    "publishedAt": "2026-12-17T07:42:08Z",
+    "latest": true,
+    "verifiedAssets": [
+      {
+        "name": "dsh-obsidian-prism-0.0.41.tgz",
+        "bytes": 2757986,
+        "sha256": "d332790f84da935eb18065d328871e3d5f6f0985e3e41b1018079b9b49fcab50"
+      },
+      {
+        "name": "SHA256SUMS.txt",
+        "bytes": 96,
+        "sha256": "6c0a26cf8e8ee557ae62ebd8d415fb2d5fd06d73168eedce3384b4f1af09c0ab"
+      }
+    ],
+    "previousRelease": {
+      "tag": "v0.0.40",
+      "assetsUnchanged": true
+    }
+  }
 }

@@ -1,6 +1,6 @@
 # 上游适配与设置验收
 
-**v0.0.41，已验证构建。** 当前集成目标为 DeepSeek Harness **0.3.0-rc.3**。固定 beta.10 夹具下 **272 个测试文件、4,236 项测试**通过，类型检查、构建和包校验通过。rc.3 隔离安装态通过 54 项不重复功能检查：两种原生链接目标合计 7 项侧栏/浏览器、更新与 Inspector 5 项、遥测 16 项、Host 服务 26 项，另有添加插件/冷启动 4 项；18 个安装 JavaScript 和全部 30 个归档文件均匹配。Pulse 速率统计改用稳定的原生 assistant `message.id`：完全相同的重复结算只计一次；同一身份出现 token、耗时或模型签名冲突时，不再显示可能误导的速率并标记为 `duplicate-scope`；缺少身份时不会按文本、标题或轮次猜测合并。见[安装证据](upstream-evidence/native-v0.0.41.json)和[归档收据](upstream-evidence/release-v0.0.41.json)。继续保持 `completeParity:false`。
+**v0.0.41，已发布。** [发布页](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.41)。 当前集成目标为 DeepSeek Harness **0.3.0-rc.3**。固定 beta.10 夹具下 **272 个测试文件、4,236 项测试**通过，类型检查、构建和包校验通过。rc.3 隔离安装态通过 54 项不重复功能检查：两种原生链接目标合计 7 项侧栏/浏览器、更新与 Inspector 5 项、遥测 16 项、Host 服务 26 项，另有添加插件/冷启动 4 项；18 个安装 JavaScript 和全部 30 个归档文件均匹配。Pulse 速率统计改用稳定的原生 assistant `message.id`：完全相同的重复结算只计一次；同一身份出现 token、耗时或模型签名冲突时，不再显示可能误导的速率并标记为 `duplicate-scope`；缺少身份时不会按文本、标题或轮次猜测合并。见[安装证据](upstream-evidence/native-v0.0.41.json)和[归档收据](upstream-evidence/release-v0.0.41.json)。继续保持 `completeParity:false`。
 
 **v0.0.40，已发布。** 壁纸设置摘要现在会在获得安全运行时颜色时跟随当前渲染色板；拿不到有效颜色时继续使用稳定渐变。客户端从渲染器的 glow 变量读取有界颜色，并支持 Prism 回退变量；URL 形态、规则注入和换行值会在进入内联样式前被拒绝。固定上游夹具下 **272 个测试文件、4,234 项测试**全部通过，类型检查、构建和包校验通过。Harness 0.3.0-rc.2 隔离安装态通过壁纸设置/色板 5 项、侧栏/浏览器 6 项和 Host 服务 26 项，另有添加插件/冷启动 4 项；18 个安装 JavaScript 和全部 30 个归档文件均匹配。中英文 README 已改为产品首页结构，不再逐版本堆叠更新记录。见[安装证据](upstream-evidence/native-v0.0.40.json)和[归档收据](upstream-evidence/release-v0.0.40.json)。继续保持 `completeParity:false`。
 

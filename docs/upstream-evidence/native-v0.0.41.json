@@ -289,5 +289,13 @@
     "Duplicate identity with conflicting rate signatures is covered by focused unit tests; the installed telemetry suite verifies the surrounding native UI, WebGL vial recovery and rate source but does not fabricate conflicting native settlement events.",
     "Host services were checked on cold restart; the 26 service checks are not repeated as UI checks.",
     "Harness continues to own conversations, models, permissions, sidebar and browser. The upstream inventory includes tools and documentation; audit counts are not a functional completion ratio. completeParity remains false."
-  ]
+  ],
+  "published": true,
+  "publicRelease": {
+    "url": "https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.41",
+    "tag": "v0.0.41",
+    "commit": "bd473e57426cf80a13d49b12b6b77b3d7bae14f7",
+    "publishedAt": "2026-12-17T07:42:08Z",
+    "latest": true
+  }
 }
