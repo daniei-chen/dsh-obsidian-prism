@@ -28,3 +28,19 @@ it('requires an explicit boolean owner state and never infers readiness from a t
     enabled:true, mediaReady:false, renderMode:'idle', lastError:'', mediaKind:'image', mediaFallback:'',
   })
 })
+
+it('exposes only safe sampled surface colors and ignores CSS injection-shaped values', () => {
+  const root = document.createElement('div')
+  root.id = 'ag-prism-wallpaper-root'
+  root.setAttribute('data-prism-wallpaper-render-mode', 'builtin')
+  const builtin = document.createElement('div')
+  builtin.setAttribute('data-prism-wallpaper-builtin', '')
+  root.append(builtin)
+  document.body.append(root)
+  document.documentElement.setAttribute('data-ag-prism-wallpaper', 'on')
+  document.documentElement.style.setProperty('--ag-wp-glow-0', '#123456')
+  document.documentElement.style.setProperty('--ag-wp-glow-3', 'rgb(10, 20, 30)')
+  expect(readWallpaperRuntimeStatus(document)).toMatchObject({swatchStart:'#123456', swatchEnd:'rgb(10, 20, 30)'})
+  document.documentElement.style.setProperty('--ag-wp-glow-0', 'url(javascript:bad)')
+  expect(readWallpaperRuntimeStatus(document)).toMatchObject({swatchStart:'rgb(10, 20, 30)', swatchEnd:'rgb(10, 20, 30)'})
+})

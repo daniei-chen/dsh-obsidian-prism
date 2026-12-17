@@ -13,29 +13,29 @@ English | [中文](installation.zh.md)
 | Native controls | Current-provider models, reasoning levels, project access modes, and the original file, terminal, and browser tools. |
 | Clear statistics | Separate speed, cache, and context cards using recorded session values. Missing capacity is stated explicitly. |
 
-## Install v0.0.39
+## Install v0.0.40
 
 The floating Host CPU capture launcher is hidden in both enabled and disabled Prism appearance modes. Other Harness menus and the Inspector panel remain native.
 
 Enable composer restyling and conversation lighting to see the glow through the input card. Turning off restyling restores the native surface. Wallpaper mode keeps its own material settings.
 
-If the previous settings panel stays unavailable or appears disabled before loading, install `dsh-obsidian-prism-0.0.39.tgz` through native Plugins → Add Plugin. It waits for a confirmed Host snapshot and does not overwrite saved preferences with temporary defaults. Keep your profile and conversations.
+If the previous settings panel stays unavailable or appears disabled before loading, install `dsh-obsidian-prism-0.0.40.tgz` through native Plugins → Add Plugin. It waits for a confirmed Host snapshot and does not overwrite saved preferences with temporary defaults. Keep your profile and conversations.
 
-Use the [release page](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.39) for the package and checksums.
+Use the [release page](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.40) for the package and checksums.
 
 If an older Prism version reports `pluginManager/listBundles expected 1 argument(s), got 0`, install the package below once through Harness **Add Plugin**. The corrected updater is inside the new package.
 
 In **Plugins → Add Plugin**, select the complete `.tgz` or paste the URL below, then enable **Prism Theme**. The integration target is Harness `0.3.0-rc.2`. Retain existing configuration and sessions; Harness reports whether activation requires a restart.
 
 ```text
-https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.39/dsh-obsidian-prism-0.0.39.tgz
+https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.40/dsh-obsidian-prism-0.0.40.tgz
 ```
 
 ```powershell
-dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.39.tgz"
+dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.40.tgz"
 ```
 
-Use the `web` profile for web. [Release notes and integration scope](releases/v0.0.39.md#integration-status) · [SHA-256](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.39/SHA256SUMS.txt)
+Use the `web` profile for web. [Release notes and integration scope](releases/v0.0.40.md#integration-status) · [SHA-256](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.40/SHA256SUMS.txt)
 
 Sidebar FLIP handles per-element translation only for a wide, single conversation with stable content width and a closed resource panel. Other layout remains native. `completeParity:false`; the source migration continues.
 

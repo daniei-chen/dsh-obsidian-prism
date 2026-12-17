@@ -743,15 +743,14 @@
   "limits": [
     "Only vendor/wallpaper/wallpaper-settings-ui.js contributes coverage. Its SHA-256 covers the raw Git blob 28b32f0f6faf3228bbd988ce23f037bf65110776 at the pinned commit. Each segment hashes the inclusive source lines joined with LF without an added terminal LF.",
     "Native line references preserve the pinned beta.10 source mapping and were originally checked in v0.0.34 working files. Current installed behavior is scoped separately below; it does not establish every upstream dependency or parity.",
-    "The native card includes the saved-selection summary, keyboard disclosure, Enter-to-apply, nine-language validation and runtime readiness/error/recovery states. Picker operations share a revision-aware busy lock. Manual-entry signaling and a live sampled summary swatch remain different.",
+    "The native card includes the saved-selection summary, keyboard disclosure, Enter-to-apply, nine-language validation and runtime readiness/error/recovery states. Picker operations share a revision-aware busy lock. Manual-entry signaling remains different; safe live swatch sampling is exercised by the current installed evidence.",
     "All four visual ranges preview before release-time saving. Mood activation and dark-slot targeting differ intentionally from native shared theme ownership; pause-on-blur remains replaced by the user-requested coverage policy."
   ],
   "installedValidation": {
     "status": "scoped",
-    "evidence": "docs/upstream-evidence/native-v0.0.38.json",
-    "scope": "Harness 0.3.0-rc.2: 48 complete wallpaper checks plus a focused four-check run whose two video/image runtime-status assertions overlap the full suite. The video fallback and Host Blob image recovery were checked in Chinese without changing saved selection. Add Plugin and cold restart verified all 30 archive files; all 18 wallpaper JS files matched.",
+    "evidence": "docs/upstream-evidence/native-v0.0.40.json",
+    "scope": "Harness 0.3.0-rc.2: five installed wallpaper settings/runtime checks covered BOM migration, compact summary, live swatch, localized video fallback and safe Host Blob image recovery. The live swatch received controlled safe colors rgb(16, 32, 48) to rgb(224, 236, 248); four HTTP 503 console entries were deliberate recovery fixtures. Add Plugin and cold restart matched all 30 archive files; all 18 installed JavaScript files matched.",
     "remaining": [
-      "The summary swatch retains the upstream gradient rather than sampling live artwork colors.",
       "Manual chooser-required handoff and native theme mood activation intentionally differ; native theme ownership remains with Harness.",
       "Full beta.10 wallpaper settings/dependency parity remains unproven."
     ]

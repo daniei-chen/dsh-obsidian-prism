@@ -552,6 +552,19 @@ wallpaperRun: try {
   }
   const dialog = await settings()
   if (runtimeStatusOnly) {
+    await page.evaluate(() => {
+      window.dispatchEvent(new CustomEvent('dsh:prism:wallpaper-runtime-status', { detail: {
+        enabled: true, renderMode: 'image', lastError: '', mediaFallback: '', mediaKind: 'image', mediaReady: true,
+        swatchStart: 'rgb(16, 32, 48)', swatchEnd: 'rgb(224, 236, 248)',
+      } }))
+    })
+    const liveSwatch = dialog.locator('[data-prism-wallpaper-swatch-live="true"]')
+    await liveSwatch.waitFor()
+    const liveSwatchStyle = await liveSwatch.evaluate(node => getComputedStyle(node).backgroundImage)
+    assert.match(liveSwatchStyle, /rgb\(16, 32, 48\)/)
+    assert.match(liveSwatchStyle, /rgb\(224, 236, 248\)/)
+    evidence.selectionSummary = { ...(evidence.selectionSummary ?? {}), liveSwatch: true, swatchStart: 'rgb(16, 32, 48)', swatchEnd: 'rgb(224, 236, 248)' }
+    checks.push('installed wallpaper settings card follows the live runtime palette in its selection swatch')
     const videoPath = join(mediaDirectory, 'Runtime status video.webm')
     const imagePath = join(mediaDirectory, 'Runtime status image.png')
     const statusImage = await page.evaluate(() => {

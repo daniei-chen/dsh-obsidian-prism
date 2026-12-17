@@ -57,3 +57,18 @@ it('displays only a local basename and gives confirmed Workshop identity precede
   expect(screen.getByText('Steam #42')).toBeTruthy()
   expect(view.container.textContent).not.toContain('preview.png')
 })
+
+it('uses the current sampled palette for the summary swatch and retains the gradient fallback', () => {
+  const selection = { source:'builtin', builtinId:'obsidian-caustics', enabled:true }
+  const view = render(<WallpaperSelectionSummary locale="en" selection={selection} actions={null} />)
+  const swatch = view.container.querySelector('[data-prism-wallpaper-swatch-live]')
+  expect(swatch).toBeNull()
+  view.rerender(<WallpaperSelectionSummary locale="en" selection={selection} runtime={{
+    enabled:true, renderMode:'builtin', mediaKind:'image', mediaReady:true, lastError:'', mediaFallback:'',
+    swatchStart:'#102030', swatchEnd:'rgb(40, 50, 60)',
+  }} actions={null} />)
+  const live = view.container.querySelector('[data-prism-wallpaper-swatch-live]') as HTMLElement
+  expect(live).toBeTruthy()
+  expect(live.style.backgroundImage).toContain('linear-gradient')
+  expect(live.style.backgroundImage).toContain('rgb(16, 32, 48)')
+})

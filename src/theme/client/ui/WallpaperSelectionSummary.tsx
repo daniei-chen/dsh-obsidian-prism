@@ -43,9 +43,12 @@ export function WallpaperSelectionSummary({ locale, selection, actions, busy = f
     }[selection.builtinId ?? 'obsidian-caustics'] ?? copy.noSource)
     : selection.source === 'none' ? copy.noSource
     : artwork ? 'Steam #' + artwork : path ? path.trim().split(/[\\/]/).at(-1) || copy.noSource : copy.noSource
+  const swatchStyle = runtime?.swatchStart || runtime?.swatchEnd
+    ? { backgroundImage: `linear-gradient(135deg, ${runtime.swatchStart ?? runtime.swatchEnd}, ${runtime.swatchEnd ?? runtime.swatchStart})` }
+    : undefined
   return <div className={css.wallpaperSummary} data-prism-wallpaper-summary="" aria-busy={busy}>
     <div className={css.wallpaperSummaryInfo}>
-      <span className={css.wallpaperSummarySwatch} aria-hidden="true" />
+      <span className={css.wallpaperSummarySwatch} style={swatchStyle} data-prism-wallpaper-swatch-live={swatchStyle ? 'true' : undefined} aria-hidden="true" />
       <div className={css.wallpaperSummaryText} aria-live="polite" aria-atomic="true">
         <span className={css.rowHint}>{copy.selection}</span>
         <strong className={css.wallpaperSummaryName} data-prism-wallpaper-summary-name="">{name}</strong>

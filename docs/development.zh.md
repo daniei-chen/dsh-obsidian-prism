@@ -1,5 +1,7 @@
 # 插件开发
 
+**v0.0.40 复测。** 固定 beta.10 夹具下 272 个测试文件、4,234 项测试通过，类型检查、构建和包验证通过。Harness 0.3.0-rc.2 隔离安装态通过 37 项不重复功能检查：壁纸设置/运行时色板 5 项、侧栏/浏览器 6 项、Host 服务 26 项；另通过添加插件/冷启动 4 项。18 个安装 JavaScript 与全部 30 个归档文件均匹配。壁纸定向运行使用受控 runtime-status 事件验证安装态摘要色板；控制台中的 4 条 503 是刻意构造的恢复夹具。使用 `.artifacts` 下相互独立的配置运行 `node tests/native-wallpaper.mjs --runtime-status-only` 和 `node tests/native-browser-isolated.mjs`。上游整体迁移仍在继续，保持 `completeParity:false`。
+
 **v0.0.38 复测。** 固定 beta.10 夹具全量通过 272 个测试文件、4,231 项测试，类型、构建和包验证通过。原生隔离验收使用 Harness 0.3.0-rc.2：壁纸 48、侧栏/浏览器 18、Host 服务 26，共 92 项功能检查；添加插件和冷启动各 2 项。复跑壁纸可用 `node tests/native-wallpaper.mjs`，仅测中英文运行状态用 `--runtime-status-only`，透明度拖动用 `--opacity-drag`。本地视频/图片为合成夹具，实际 Host Blob 通路受验，不能据此宣称全量壁纸导演兼容。[证据](upstream-evidence/native-v0.0.38.json)。
 
 **v0.0.37 复测。** 用 wallpaper-selection-summary.client.spec.tsx 与 settings-concurrency.client.spec.tsx 验证语言、草稿和拒绝保存。隔离配置中的 node tests/native-wallpaper.mjs 会先验证真实键盘展开、零写入和 390px 摘要，再展开微调执行原有流程。固定上游全量 271 文件、4,219 项通过。[安装范围](upstream-evidence/native-v0.0.37.json)。

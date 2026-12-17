@@ -7,6 +7,32 @@ export interface WallpaperRuntimeStatus {
   mediaFallback: string
   mediaKind: 'image' | 'video'
   mediaReady: boolean
+  /** The first and last safe surface colors sampled by the live renderer. */
+  swatchStart?: string
+  swatchEnd?: string
+}
+
+const SAFE_SWATCH_COLOR = /^(?:#[0-9a-f]{3,8}|rgba?\([^{};\n]{1,96}\)|hsla?\([^{};\n]{1,96}\)|oklch\([^{};\n]{1,96}\))$/i
+
+function safeSwatchColor(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const color = value.trim()
+  return color.length <= 112 && SAFE_SWATCH_COLOR.test(color) ? color : undefined
+}
+
+function readSwatchColors(doc: Document): Pick<WallpaperRuntimeStatus, 'swatchStart' | 'swatchEnd'> {
+  const root = doc.documentElement
+  const style = doc.defaultView?.getComputedStyle?.(root)
+  const read = (...names: string[]): string | undefined => {
+    for (const name of names) {
+      const value = safeSwatchColor(style?.getPropertyValue(name) || root.style.getPropertyValue(name))
+      if (value) return value
+    }
+    return undefined
+  }
+  const swatchStart = read('--ag-wp-glow-0', '--ag-wp-prism-0')
+  const swatchEnd = read('--ag-wp-glow-3', '--ag-wp-prism-3', '--ag-wp-glow-1', '--ag-wp-prism-1')
+  return swatchStart || swatchEnd ? { swatchStart: swatchStart ?? swatchEnd, swatchEnd: swatchEnd ?? swatchStart } : {}
 }
 
 export function readWallpaperRuntimeStatus(doc: Document): WallpaperRuntimeStatus | undefined {
@@ -19,6 +45,7 @@ export function readWallpaperRuntimeStatus(doc: Document): WallpaperRuntimeStatu
     mediaFallback: root.getAttribute('data-prism-wallpaper-media-fallback') ?? '',
     mediaKind: root.getAttribute('data-prism-wallpaper-media-kind') === 'video' ? 'video' : 'image',
     mediaReady: runtimeMediaIsReady(root),
+    ...readSwatchColors(doc),
   }
 }
 
@@ -45,5 +72,7 @@ export function parseWallpaperRuntimeStatus(value: unknown): WallpaperRuntimeSta
     mediaFallback: typeof raw.mediaFallback === 'string' ? raw.mediaFallback : '',
     mediaKind: raw.mediaKind === 'video' ? 'video' : 'image',
     mediaReady: raw.mediaReady === true,
+    ...(safeSwatchColor(raw.swatchStart) ? { swatchStart: safeSwatchColor(raw.swatchStart) } : {}),
+    ...(safeSwatchColor(raw.swatchEnd) ? { swatchEnd: safeSwatchColor(raw.swatchEnd) } : {}),
   }
 }

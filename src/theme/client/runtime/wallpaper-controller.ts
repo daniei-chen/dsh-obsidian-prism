@@ -995,13 +995,16 @@ export class WallpaperController {
     const eventWindow = this.doc.defaultView
     const EventCtor = eventWindow?.CustomEvent
     if (!EventCtor) return
+    const runtimeStatus = this.rootEl ? readWallpaperRuntimeStatus(this.doc) : undefined
     const status: WallpaperRuntimeStatus = {
       enabled: this.enabled && this.doc.documentElement.getAttribute('data-ag-prism-wallpaper') === 'on',
       renderMode: this.renderMode,
       lastError: this.lastError,
       mediaFallback: this.rootEl?.getAttribute('data-prism-wallpaper-media-fallback') ?? '',
       mediaKind: this.mediaKind,
-      mediaReady: this.rootEl ? readWallpaperRuntimeStatus(this.doc)?.mediaReady === true : false,
+      mediaReady: runtimeStatus?.mediaReady === true,
+      swatchStart: runtimeStatus?.swatchStart,
+      swatchEnd: runtimeStatus?.swatchEnd,
     }
     const snapshot = JSON.stringify(status)
     if (snapshot === this.lastPublishedRuntimeStatus) return
