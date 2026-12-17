@@ -3,6 +3,8 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createFontPreview, CUSTOM_FONTS_STYLE_ID, queryLocalFontFamilies } from '../src/theme/client/runtime/font-customizer.ts'
 import { useCustomFontEditor, type CustomFontSaveStatus } from '../src/theme/client/ui/useCustomFontEditor.ts'
+import { CUSTOM_CSS_COPY, CUSTOM_FONT_SAVE_COPY } from '../src/theme/client/ui/custom-assets-copy.ts'
+import { FontSaveControl } from '../src/theme/client/ui/FontSaveControl.tsx'
 import { DEFAULT_PRISM_SETTINGS } from '../src/theme/shared/schema.ts'
 import { FONT_SETTINGS_COPY } from '../src/theme/shared/font-settings-copy.ts'
 
@@ -17,7 +19,9 @@ function mount(save = vi.fn(async (_value: string) => {}), field: 'chatFontCusto
     const reset = field === 'chatFontCustom' ? { 'data-prism-clear-chat-font': '' } : { 'data-prism-clear-code-font': '' }
     return <><input {...editor.input} /><button {...reset} onClick={editor.reset}>Reset</button>
       <button onClick={editor.commit}>Save</button>
+      <button onClick={editor.restore}>Restore</button>
       <output aria-label="Save status">{editor.status}</output>
+      <output aria-label="Dirty">{String(editor.isDirty)}</output>
       {editor.warning && <span role="alert">Filtered</span>}</>
   }
   const view = render(<Editor />)
@@ -78,6 +82,46 @@ describe('custom font edit lifetime', () => {
     await act(() => vi.advanceTimersByTimeAsync(500))
     expect(save).not.toHaveBeenCalled()
     expect(style()).not.toContain('Second')
+  })
+  it('keeps an invalid name out of persistence and recovers to a valid draft', async () => {
+    const { input, save, getByLabelText, getByRole, status } = mount()
+    fireEvent.change(input, { target: { value: ';;;' } })
+    expect(status()).toBe('invalid')
+    expect(getByLabelText('Dirty').textContent).toBe('true')
+    expect(getByRole('alert').textContent).toBe('Filtered')
+    expect(input.value).toBe(';;;')
+    await act(() => vi.advanceTimersByTimeAsync(500))
+    expect(save).not.toHaveBeenCalled()
+
+    fireEvent.blur(input)
+    expect(status()).toBe('invalid')
+    expect(input.value).toBe(';;;')
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: 'Maple Mono' } })
+    expect(status()).toBe('dirty')
+    expect(input.value).toBe('Maple Mono')
+    await act(() => vi.advanceTimersByTimeAsync(180))
+    expect(save).toHaveBeenCalledExactlyOnceWith('Maple Mono')
+    expect(status()).toBe('clean')
+  })
+  it('restores the previous draft, preview and retry state when reset persistence fails', async () => {
+    const { input, save, getByRole, status } = mount()
+    fireEvent.change(input, { target: { value: 'Maple Mono' } })
+    expect(status()).toBe('dirty')
+    fireEvent.blur(input, { relatedTarget: getByRole('button', { name: 'Reset' }) })
+    fireEvent.click(getByRole('button', { name: 'Reset' }))
+    expect(status()).toBe('saving')
+    expect(input.value).toBe('')
+
+    fireEvent.click(getByRole('button', { name: 'Restore' }))
+    expect(status()).toBe('failed')
+    expect(input.value).toBe('Maple Mono')
+    expect(style()).toContain('Maple Mono')
+    fireEvent.focus(input)
+    expect(status()).toBe('saving')
+    await act(async () => { await Promise.resolve(); await Promise.resolve() })
+    expect(save).toHaveBeenCalledExactlyOnceWith('Maple Mono')
+    expect(status()).toBe('clean')
   })
   it.each(['chatFontCustom', 'codeFontCustom'] as const)(
     'keeps a failed %s draft and retries it on the next focus or blur', async field => {
@@ -162,7 +206,7 @@ describe('custom font edit lifetime', () => {
     expect(saveMock).toHaveBeenCalledExactlyOnceWith('Late Save')
 
     fireEvent.click(getByRole('button', { name: 'Reset' }))
-    expect(status()).toBe('clean')
+    expect(status()).toBe('saving')
     expect(input.value).toBe('')
     expect(style()).not.toContain('Late Save')
     await act(async () => { pending.resolve(); await pending.promise })
@@ -228,4 +272,30 @@ it('distinguishes API availability, permission, empty metadata and errors with l
     expect(new Set([copy.unsupported, copy.empty, copy.denied, copy.error, copy.loading]).size).toBe(5)
     expect(copy.success(12)).toContain('12')
   }
+})
+
+it('ships complete nine-locale custom-assets copy and exposes font conflict recovery actions', () => {
+  const locales = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko', 'es', 'fr', 'de', 'tr']
+  expect(Object.keys(CUSTOM_FONT_SAVE_COPY).sort()).toEqual([...locales].sort())
+  expect(Object.keys(CUSTOM_CSS_COPY).sort()).toEqual([...locales].sort())
+  for (const copy of Object.values(CUSTOM_FONT_SAVE_COPY)) {
+    expect(new Set([copy.dirty, copy.saving, copy.failed, copy.invalid, copy.conflict,
+      copy.retry, copy.keep, copy.latest]).size).toBe(8)
+  }
+  for (const copy of Object.values(CUSTOM_CSS_COPY)) {
+    expect(new Set([copy.title, copy.description, copy.save, copy.reload, copy.saved, copy.loading,
+      copy.unsaved, copy.missing, copy.empty, copy.rejectedTooLarge, copy.rejectedSymlink,
+      copy.rejectedNonFile, copy.error, copy.conflictWhat, copy.conflictWhy, copy.conflictAction]).size).toBe(16)
+    expect(copy.active(2)).toContain('2')
+    expect(copy.blocked(3)).toContain('3')
+  }
+
+  const commit = vi.fn()
+  const discard = vi.fn()
+  const view = render(<FontSaveControl locale="de" status="conflict" commit={commit} discard={discard} />)
+  expect(view.getByRole('alert').textContent).toBe(CUSTOM_FONT_SAVE_COPY.de.conflict)
+  fireEvent.click(view.getByRole('button', { name: CUSTOM_FONT_SAVE_COPY.de.keep }))
+  fireEvent.click(view.getByRole('button', { name: CUSTOM_FONT_SAVE_COPY.de.latest }))
+  expect(commit).toHaveBeenCalledOnce()
+  expect(discard).toHaveBeenCalledOnce()
 })

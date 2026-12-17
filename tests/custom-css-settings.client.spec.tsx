@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { callPrismApi } from '../src/theme/client/runtime/prism-api.ts'
+import { CUSTOM_CSS_COPY } from '../src/theme/client/ui/custom-assets-copy.ts'
 import { CustomCssSettings } from '../src/theme/client/ui/CustomCssSettings.tsx'
 import {
   HUMAN_ERROR_COPY,
@@ -125,7 +126,7 @@ describe('CustomCssSettings human error integration', () => {
     const editor = source(view)
     await waitFor(() => expect(editor.disabled).toBe(false))
     fireEvent.change(editor, { target: { value: 'draft{}' } })
-    rpc.mockRejectedValueOnce(new Error('HTTP 409'))
+    rpc.mockRejectedValueOnce(new Error('HTTP 500'))
     fireEvent.click(control(view, '[data-prism-custom-css-save]'))
     const alert = await screen.findByRole('alert')
     expect(alert.getAttribute('data-error-code')).toBe('http_error')
@@ -152,6 +153,69 @@ describe('CustomCssSettings human error integration', () => {
     expect(confirm).toHaveBeenCalledTimes(2)
     await waitFor(() => expect(editor.value).toBe('remote{}'))
     expect(rpc).toHaveBeenCalledTimes(2)
+  })
+
+  it('tracks the saved snapshot and enables Save only for a meaningful draft change', async () => {
+    rpc.mockResolvedValueOnce(cssState({ css: 'a{}', revision: 'rev-1' }) as never)
+    const view = mount('en')
+    const editor = source(view)
+    await waitFor(() => expect(editor.disabled).toBe(false))
+    const fieldset = view.container.querySelector<HTMLElement>('[data-prism-custom-css-editor]')!
+    const save = control(view, '[data-prism-custom-css-save]')
+    expect(fieldset.getAttribute('data-prism-custom-css-dirty')).toBe('0')
+    expect(save.disabled).toBe(true)
+    expect(view.container.querySelector('[data-prism-custom-css-file-status]')?.getAttribute('data-prism-custom-css-file-status')).toBe('active')
+
+    fireEvent.change(editor, { target: { value: 'b{}' } })
+    expect(fieldset.getAttribute('data-prism-custom-css-dirty')).toBe('1')
+    expect(save.disabled).toBe(false)
+    expect(view.getByText(CUSTOM_CSS_COPY.en.unsaved)).toBeTruthy()
+
+    fireEvent.change(editor, { target: { value: 'a{}' } })
+    expect(fieldset.getAttribute('data-prism-custom-css-dirty')).toBe('0')
+    expect(save.disabled).toBe(true)
+    expect(view.container.querySelector('[data-prism-custom-css-draft-state]')).toBeNull()
+  })
+
+  it.each([
+    ['rejected-too-large', CUSTOM_CSS_COPY.en.rejectedTooLarge],
+    ['rejected-symlink', CUSTOM_CSS_COPY.en.rejectedSymlink],
+    ['rejected-non-file', CUSTOM_CSS_COPY.en.rejectedNonFile],
+    ['error', CUSTOM_CSS_COPY.en.error],
+  ])('locks editing and explains how to recover from a %s file state', async (status, message) => {
+    rpc.mockResolvedValueOnce(cssState({ status, css: '', revision: `rev-${status}` }) as never)
+    const view = mount('en')
+    const fileStatus = view.container.querySelector('[data-prism-custom-css-file-status]')!
+    await waitFor(() => expect(fileStatus.getAttribute('data-prism-custom-css-file-status')).toBe(status))
+    expect(fileStatus.textContent).toBe(message)
+    expect(source(view).disabled).toBe(true)
+    expect(control(view, '[data-prism-custom-css-save]').disabled).toBe(true)
+    expect(control(view, '[data-prism-custom-css-reload]').disabled).toBe(false)
+  })
+
+  it('recovers a stale save by reading the latest revision before retrying the retained draft', async () => {
+    rpc.mockResolvedValueOnce(cssState({ css: 'a{}', revision: 'rev-1' }) as never)
+    const view = mount('en')
+    const editor = source(view)
+    await waitFor(() => expect(editor.disabled).toBe(false))
+    fireEvent.change(editor, { target: { value: 'b{}' } })
+
+    rpc.mockRejectedValueOnce(new Error('HTTP 409'))
+    fireEvent.click(control(view, '[data-prism-custom-css-save]'))
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain(CUSTOM_CSS_COPY.en.conflictWhat)
+    expect(alert.textContent).toContain(CUSTOM_CSS_COPY.en.conflictWhy)
+    expect(editor.value).toBe('b{}')
+
+    rpc.mockResolvedValueOnce(cssState({ css: 'peer{}', revision: 'rev-2' }) as never)
+    rpc.mockResolvedValueOnce(cssState({ css: 'b{}', revision: 'rev-3' }) as never)
+    fireEvent.click(within(alert).getByRole('button', { name: humanErrorActionLabel('en', 'retry') }))
+    const status = await screen.findByRole('status')
+    expect(status.hasAttribute('data-prism-custom-css-status')).toBe(true)
+    expect(rpc.mock.calls[2]?.[1]).toMatchObject({ method: 'GET' })
+    expect(rpc.mock.calls[3]?.[1]?.body).toEqual({ css: 'b{}', revision: 'rev-2' })
+    expect(editor.value).toBe('b{}')
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('aborts the initial read and an in-flight save on unmount', async () => {

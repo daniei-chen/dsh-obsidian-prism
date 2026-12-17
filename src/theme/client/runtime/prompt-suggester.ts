@@ -16,6 +16,13 @@ import {
   findComposerInput,
   getPrismBootFlags,
 } from './prism-api.ts'
+import {
+  createSuggesterRequestId,
+  normalizeSuggesterRequestId,
+  normalizeSuggesterTtlMinutes,
+  readSuggesterRuntimeConfig,
+  SUGGESTER_TTL_LIMITS,
+} from '../../shared/suggester-contract.ts'
 
 /** Configuration options for {@link GhostSuggesterController}. */
 export interface GhostSuggesterConfig {
@@ -47,7 +54,6 @@ interface SuggestionContext {
 }
 
 const SETTLE_DELAY_MS = 750
-const DEFAULT_TTL_MINUTES = 15
 const MAX_SESSION_ENTRIES = 24
 
 const EXCLUDED_PANE_SELECTOR = [
@@ -85,7 +91,7 @@ const BLOCKING_UI_SELECTOR = [
 export class GhostSuggesterController {
   private enabled = false
   private localeCode: PrismLocaleCode = 'en'
-  private ttlMinutes = DEFAULT_TTL_MINUTES
+  private ttlMinutes: number = SUGGESTER_TTL_LIMITS.defaultMinutes
   private getSessionId: () => string | undefined
   private isStreaming: () => boolean
   private collectRecentTurns?: (() => Array<{ role: 'user' | 'assistant'; text: string }>) | undefined
@@ -100,7 +106,7 @@ export class GhostSuggesterController {
   private observation: PrismDomSubscription | null = null
   private overlayEl: HTMLDivElement | null = null
   private activeSuggestion: { context: SuggestionContext; text: string; expiresAt: number } | null = null
-  private request: { context: SuggestionContext; controller: AbortController } | null = null
+  private request: { context: SuggestionContext; controller: AbortController; requestId: string } | null = null
   private readonly ownedOverlays = new WeakSet<Node>()
   private bootRequest: AbortController | null = null
   private readonly sessionCache = new Map<string, SessionSuggestionEntry>()
@@ -122,11 +128,13 @@ export class GhostSuggesterController {
       if (!this.acceptSuggestion()) return
       ev.preventDefault()
       ev.stopPropagation()
+      ev.stopImmediatePropagation()
       return
     }
     if (ev.key === 'Escape') {
       ev.preventDefault()
       ev.stopPropagation()
+      ev.stopImmediatePropagation()
       this.dismissCurrent()
     }
   }
@@ -159,6 +167,16 @@ export class GhostSuggesterController {
     this.scheduleSettle()
   }
 
+  private readonly onVisibilityChange = (): void => {
+    if (!this.enabled) return
+    if (this.doc.hidden) {
+      this.cancelTimersAndRequests()
+      this.hideOverlay()
+      return
+    }
+    this.scheduleSettle()
+  }
+
   constructor(config: GhostSuggesterConfig) {
     this.doc = config.doc ?? document
     this.win = config.win ?? window
@@ -176,8 +194,7 @@ export class GhostSuggesterController {
   configure(config: Partial<GhostSuggesterConfig>): void {
     this.bootRequest?.abort()
     this.bootRequest = null
-    const ttlMinutes = typeof config.ttlMinutes === 'number' && Number.isFinite(config.ttlMinutes)
-      ? Math.max(1, Math.min(120, Math.round(config.ttlMinutes))) : this.ttlMinutes
+    const ttlMinutes = normalizeSuggesterTtlMinutes(config.ttlMinutes, this.ttlMinutes)
     // ConditionalController forwards the complete configuration on ordinary theme updates.
     // Keep dismissed turns and cached offers unless their actual inputs changed.
     if (this.enabled && (ttlMinutes !== this.ttlMinutes
@@ -208,16 +225,16 @@ export class GhostSuggesterController {
     const request = new AbortController()
     this.bootRequest = request
     try {
-      const state = await callPrismApi<{ enabled?: boolean; ttlMinutes?: number }>(
+      const state = await callPrismApi<unknown>(
         '/prism-api/suggester/rpc',
         { method: 'POST', body: { action: 'get-config' }, signal: request.signal, doc: this.doc },
       )
       if (request.signal.aborted || this.bootRequest !== request) return
-      if (typeof state.enabled === 'boolean') {
-        const update: Partial<GhostSuggesterConfig> = { enabled: state.enabled }
-        if (typeof state.ttlMinutes === 'number') {
-          update.ttlMinutes = state.ttlMinutes
-        }
+      const runtime = readSuggesterRuntimeConfig(state)
+      if (runtime.enabled !== undefined || runtime.ttlMinutes !== undefined) {
+        const update: Partial<GhostSuggesterConfig> = {}
+        if (runtime.enabled !== undefined) update.enabled = runtime.enabled
+        if (runtime.ttlMinutes !== undefined) update.ttlMinutes = runtime.ttlMinutes
         this.configure(update)
       }
     } catch {
@@ -237,6 +254,7 @@ export class GhostSuggesterController {
     this.doc.addEventListener('cut', this.onComposerBeforeEdit, true)
     this.doc.addEventListener('compositionstart', this.onCompositionStart, true)
     this.doc.addEventListener('compositionend', this.onCompositionEnd, true)
+    this.doc.addEventListener('visibilitychange', this.onVisibilityChange)
     this.observation = this.observeDom([
       { target: this.doc.body, options: {
         childList: true, subtree: true, characterData: true, attributes: true,
@@ -273,6 +291,7 @@ export class GhostSuggesterController {
     this.doc.removeEventListener('cut', this.onComposerBeforeEdit, true)
     this.doc.removeEventListener('compositionstart', this.onCompositionStart, true)
     this.doc.removeEventListener('compositionend', this.onCompositionEnd, true)
+    this.doc.removeEventListener('visibilitychange', this.onVisibilityChange)
     this.attached = false
   }
 
@@ -325,7 +344,7 @@ export class GhostSuggesterController {
 
   private scheduleSettle(): void {
     /* v8 ignore next -- only scheduled while enabled */
-    if (!this.enabled) return
+    if (!this.enabled || this.doc.hidden) return
     const context = this.readContext()
     if (this.request && !this.sameContext(this.request.context, context)) this.cancelRequest()
     if (this.activeSuggestion) {
@@ -480,21 +499,25 @@ export class GhostSuggesterController {
     }
 
     this.cancelRequest()
-    const request = { context, controller: new AbortController() }
+    const request = { context, controller: new AbortController(), requestId: createSuggesterRequestId() }
     this.request = request
     try {
-      const response = await callPrismApi<{ ok?: boolean; suggestion?: string }>('/prism-api/suggester/rpc', {
+      const response = await callPrismApi<{ ok?: boolean; suggestion?: string; requestId?: unknown }>('/prism-api/suggester/rpc', {
         method: 'POST',
         body: {
           action: 'suggest',
           sessionId,
           turns,
           locale: localeCode,
+          requestId: request.requestId,
+          automatic: true,
         },
         signal: request.controller.signal,
         doc: this.doc,
       })
       if (this.request !== request || request.controller.signal.aborted || !this.sameContext(context, this.readContext())) return
+      if (response.requestId !== undefined
+        && normalizeSuggesterRequestId(response.requestId) !== request.requestId) return
       const text = response.ok === false || typeof response.suggestion !== 'string' ? '' : response.suggestion.trim()
       if (!text) return
       const expiresAt = Date.now() + this.ttlMinutes * 60_000

@@ -21,6 +21,12 @@ and `src/daemon/prompt-enhancer-rpc.mjs` by RMvdesi and Obsidian Prism contribut
 GPL-3.0-only, beta.10 commit `6a8919dd41ee5db907692d79cbf7094f18787456`.
 The native plugin uses its own authenticated HTTP exchange and Harness settings.
 
+The optional host reverse-localization rules adapt
+`vendor/host-i18n/reverse-patterns.js` by RMvdesi and Obsidian Prism contributors,
+GPL-3.0-only, beta.10 commit
+`6a8919dd41ee5db907692d79cbf7094f18787456`. The Harness adapter limits rewriting
+to the plugin's optional host-localization mode and preserves a lossless rollback path.
+
 Prompt enhancement, output checks, request budgets, provider formats and bounded
 parameter retries adapt `vendor/prompt-enhancer/enhancer-service.mjs` and
 `enhancer-helpers.mjs`, RMvdesi and Obsidian Prism contributors, GPL-3.0-only,

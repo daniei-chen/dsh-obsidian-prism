@@ -11,6 +11,7 @@ import { ensureWallpaperStage } from './wallpaper-stage-dom.ts'
 import type { WallpaperImageCompanions } from './wallpaper-upstream/stage-bridge.cjs'
 import type { PrismObserveSize } from './dom-observation.ts'
 import { readPrismPerformanceCaps } from './performance-caps.ts'
+import { resolveWallpaperThemeProfile } from './wallpaper-theme-profile.ts'
 
 export class WallpaperOpticsController {
   private engine: ProceduralEngine | undefined
@@ -181,6 +182,8 @@ export class WallpaperOpticsController {
       maxDpr: caps.maxDpr, tintRgb: surfaceVisual?.activeRimRgb ?? selectedColor,
       paused: this.paused || masterActive, agent: this.agent ?? {} })
     this.living ??= new WallpaperLivingStage(this.doc, this.win, { ...this.options,
+      getThemeProfile: () => (this.curator?.profile as ReturnType<typeof resolveWallpaperThemeProfile> | undefined)
+        ?? resolveWallpaperThemeProfile(this.doc),
       onPointer: (x, y) => this.engine?.setPointer(x, y),
       onMasterImage: image => { this.masterImage = image; this.onResize() },
       onMasterPresentation: active => {

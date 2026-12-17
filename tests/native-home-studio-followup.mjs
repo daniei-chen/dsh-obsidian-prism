@@ -142,23 +142,23 @@ async function settings() {
     await account.click()
     const entry = page.getByRole('menuitem', { name: '设置', exact: true })
     await entry.waitFor({ state: 'visible' })
-    // Native keyboard activation does not wait for decorative menu motion to stop.
-    await entry.press('Enter')
+    await entry.click()
     await dialog.waitFor({ state: 'visible' })
   }
-  // Use the actual navigation button after a reload. Its hit target can move
-  // while the native dialog is populating the list of plugin sections.
-  const section = dialog.locator('[data-prism-settings-section]')
-  if (!await section.isVisible()) {
-    const prism = dialog.getByRole('button', { name: 'Prism 主题', exact: true })
+  // The native settings host can replace the whole Prism subtree while it
+  // hydrates. Resolve controls from the live document rather than retaining
+  // handles from the first section render.
+  if (!await page.locator('[data-prism-settings-section]').isVisible()) {
+    const prism = page.getByRole('dialog', { name: '设置', exact: true })
+      .getByRole('button', { name: 'Prism 主题', exact: true })
     await prism.waitFor({ state: 'visible' })
-    await prism.press('Enter')
+    await prism.click()
   }
-  await section.waitFor({ state: 'visible' })
-  const config = section.locator('[data-prism-tab="config"]')
-  if (await config.getAttribute('aria-selected') !== 'true') await config.press('Enter')
-  await section.locator('[data-prism-export]').waitFor({ state: 'visible' })
-  await section.locator('[data-prism-import-file]').waitFor({ state: 'attached' })
+  const config = page.locator('[data-prism-tab="config"]:visible').first()
+  await config.waitFor({ state: 'visible' })
+  if (await config.getAttribute('aria-selected') !== 'true') await config.click()
+  await page.locator('[data-prism-export]:visible').first().waitFor({ state: 'visible' })
+  await page.locator('[data-prism-import-file]').first().waitFor({ state: 'attached' })
   return dialog
 }
 async function closeSettings(dialog) {
@@ -467,6 +467,7 @@ try {
   })
   await page.goto(url.href, { waitUntil: 'domcontentloaded' })
   await page.locator('[data-sidebar-root]').waitFor()
+  await page.locator('style[data-plugin-css="@deepseek-ai/dsh-client-ui-prism/prism-core.css"]').waitFor({ state: 'attached', timeout: 30000 })
   initialRoute = page.url()
   originalExpansion = await page.evaluate(key => localStorage.getItem(key), EXPANDED)
   original = await exportSettings()

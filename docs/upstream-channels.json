@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "auditDate": "2026-12-17",
+  "auditDate": "2026-12-18",
   "completeParity": false,
   "upstream": {
     "version": "1.0.9-beta.10",
@@ -22,7 +22,7 @@
     "target": "DeepSeek Harness 0.3.0-rc.3",
     "publishedBase": "v0.0.42",
     "publishedCommit": "2bef73c3b9f7c0f6bfd5d8f8d38ecf6003d9b576",
-    "observation": "Published v0.0.42: 4,239 pinned-fixture tests in 272 files; 70 distinct installed functional checks and four Add Plugin/cold-start checks on isolated Harness 0.3.0-rc.3. Groups: native model trigger 2, rc.3 semantic tokens 3, update/Inspector 5, telemetry 16, sidebar/browser 18 and Host services 26. All 18 installed JavaScript files and all 30 archive files matched. Full upstream adaptation remains in progress."
+    "observation": "Source candidate v0.1.0: 4,310 pinned-fixture tests in 282 files; 192 distinct installed functional checks and four Add Plugin/cold-start checks on isolated Harness 0.3.0-rc.3. Groups: model trigger 2, rc.3 semantic tokens 3, update/Inspector 5, telemetry 16, sidebar/browser 24, settings search 8, code folding 4, Worker motion 14, typography 16, custom CSS 10, mascot queue 8, wallpaper 56 and Host services 26. All 18 installed JavaScript files and all 30 archive files matched. Full upstream adaptation remains in progress."
   },
   "scope": {
     "includes": "Exactly static-spec + registry addon channels, declared files, builder-discovered lazy assets and selected backing services. Requirements are bounded behavior judgments, not channel-complete badges.",
@@ -2123,6 +2123,23 @@
       ],
       "scope": "v0.0.42 archive: 4,239 pinned-fixture tests in 272 files; 70 distinct installed functional checks (native model trigger 2, rc.3 semantic tokens 3, update/Inspector 5, telemetry 16, sidebar/browser 18, Host services 26) and four Add Plugin/cold-start checks on isolated Harness 0.3.0-rc.3. All 18 installed JavaScript files and all 30 archive files matched.",
       "limit": "Isolated synthetic profiles only; real prompt submission was blocked. The model name was verified in the installed rc.3 composer at 1280px and its native menu remained usable. The optional Inspector module was not mounted; its packaged launcher contract and unrelated visibility were checked with a controlled native control. Full upstream parity is not claimed."
+    },
+    "host-i18n-reverse-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/host-i18n-reverse-runtime-review.json"
+      ],
+      "scope": "Complete continuous source review of the pinned beta.10 reverse Host-localization channel, including its 637-line pattern data, anchored substitutions, cross-node templates, model-panel allowlist and exact restore path.",
+      "limit": "Static source review is distinct from installed acceptance. The adapter applies only to protected native chrome and intentionally leaves conversation content, code, Prism UI and model names untouched."
+    },
+    "native-v0.1.0": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-v0.1.0.json",
+        "docs/upstream-evidence/release-v0.1.0.json"
+      ],
+      "scope": "v0.1.0 archive: 4,310 pinned-fixture tests in 282 files; 192 distinct installed functional checks and four Add Plugin/cold-start checks on isolated Harness 0.3.0-rc.3. All 18 installed JavaScript files and all 30 archive files matched.",
+      "limit": "Isolated synthetic profiles only; real prompt submission was blocked. Wallpaper media/update/model fixtures are controlled local inputs. The Home Studio native follow-up runner did not stabilize across the rc.3 settings remount and is not claimed as installed acceptance; focused automated tests passed. Full upstream parity is not claimed."
     }
   },
   "channels": [
@@ -2293,7 +2310,7 @@
         {
           "id": "zh-chrome",
           "status": "portable-implemented",
-          "behavior": "Reversible native chrome localization, content exclusions, external-localizer yield and conflict rollback.",
+          "behavior": "Reversible native chrome localization, full beta.10 reverse-English channel, content exclusions, external-localizer yield and conflict rollback.",
           "upstreamFiles": [
             "vendor/host-i18n/reverse-patterns.js",
             "vendor/host-i18n/host-i18n-runtime.js",
@@ -2301,12 +2318,15 @@
           ],
           "nativeFiles": [
             "src/theme/client/runtime/host-i18n.ts",
-            "src/native-copy.ts"
+            "src/native-copy.ts",
+            "src/theme/client/runtime/upstream-host-i18n-reverse.cjs"
           ],
           "evidence": [
-            "chrome-specs"
+            "chrome-specs",
+            "host-i18n-reverse-runtime-review",
+            "native-v0.1.0"
           ],
-          "limitation": "Native scoped dictionary/markers replace Antigravity selectors; no translated prose or whole-dictionary parity claim."
+          "limitation": "Native scoped dictionary/markers replace Antigravity selectors; the complete beta.10 reverse-English data and anchored patterns are ported, while chat prose, code, editors, Prism UI and model names remain excluded. This is not whole-application translation."
         },
         {
           "id": "turkish-chrome",
@@ -3437,7 +3457,8 @@
             "native-v0.0.27",
             "native-v0.0.28",
             "native-v0.0.41",
-            "native-v0.0.42"
+            "native-v0.0.42",
+            "native-v0.1.0"
           ],
           "limitation": "Native mapping for the six visual/projection modules plus beta.10 rate-quality behavior. A privacy-bounded adapter derives request timing, tool-only scope, started-retry scope, token consistency and exact model-profile identity from the public event window, including compact-stream timestamps after reload. Stable public assistant message.id values deduplicate identical settlements, while conflicting signatures yield duplicate-scope and withhold the misleading rate; missing identity is never merged by text, title or turn. The upstream five-sample MAD classifier runs only over samples still in that window; per-attempt usage reconciliation remains unavailable. Synthetic fixtures and isolated localhost-only native telemetry verify the mapped branches, not every upstream runtime/storage pathway."
         },
@@ -3462,7 +3483,8 @@
             "home-specs",
             "pulse-task-usage-unit-specs",
             "context-vial-runtime-review",
-            "native-v0.0.42"
+            "native-v0.0.42",
+            "native-v0.1.0"
           ],
           "limitation": "Harness remains the source of settled tokenUsage projections and child catalogs. The adapter recursively sums known descendants once, excludes ordinary forks by requiring origin=subagent, includes unopened/external catalog entries as unavailable coverage, and labels checked partial totals. Native quota stays unavailable unless supplied. No Antigravity trajectory storage/RPC/request IDs or installed fabricated child tree are claimed."
         }

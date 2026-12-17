@@ -122,6 +122,7 @@ const expectedRuntimeReviews = [
   'dock-components-runtime-review',
   'dock-layout-runtime-review',
   'dock-we-props-runtime-review',
+  'host-i18n-reverse-runtime-review',
 ]
 
 describe('exhaustive pinned upstream segment inventory', () => {

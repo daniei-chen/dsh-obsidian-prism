@@ -24,12 +24,21 @@ import {
   redactWithKeys,
   type ThoughtProxyService,
 } from './thought-proxy.ts'
+import {
+  normalizeSuggesterModelId,
+  normalizeSuggesterProfileId,
+  normalizeSuggesterRequestId,
+  normalizeSuggesterTtlMinutes,
+  sanitizeSuggesterConfig,
+  SUGGESTER_CONFIG_VERSION,
+  SUGGESTER_TTL_LIMITS,
+} from '../shared/suggester-contract.ts'
 
 /** Default persisted configuration for Ghost Prompt Suggester (`enabled: false`, 15m TTL). */
 export const DEFAULT_SUGGESTER_CONFIG = Object.freeze({
-  version: 1 as const,
+  version: SUGGESTER_CONFIG_VERSION,
   enabled: false,
-  ttlMinutes: 15,
+  ttlMinutes: SUGGESTER_TTL_LIMITS.defaultMinutes,
   activeProfileId: '',
   modelsByProfile: {},
 })
@@ -136,11 +145,13 @@ export function curateChatModelList(rawModels: readonly string[]): string[] {
   const seen = new Set<string>()
   for (const id of rawModels) {
     const trimmed = id.trim()
-    if (trimmed === '' || seen.has(trimmed) || NON_CHAT_MODEL_RE.test(trimmed)) continue
+    if (trimmed === '' || seen.has(trimmed)) continue
     seen.add(trimmed)
     unique.push(trimmed)
   }
-  return unique.sort((a, b) => {
+  const chatCapable = unique.filter(model => !NON_CHAT_MODEL_RE.test(model))
+  const pool = chatCapable.length > 0 ? chatCapable : unique
+  return pool.sort((a, b) => {
     const af = FAST_CHAT_MODEL_RE.test(a) ? 0 : 1
     const bf = FAST_CHAT_MODEL_RE.test(b) ? 0 : 1
     if (af !== bf) return af - bf
@@ -148,21 +159,29 @@ export function curateChatModelList(rawModels: readonly string[]): string[] {
   })
 }
 
+/** Options for compatibility-sensitive conversation sanitization. */
+export interface SanitizeConversationTurnOptions {
+  /** Merge adjacent roles in provider input while retaining the newest prose. */
+  coalesceAdjacent?: boolean
+}
+
 /**
  * Sanitize and bound recent conversation turns (max 6 turns, 2200 chars/turn,
- * 7200 total chars) while redacting any API keys or credentials.
+ * 7200 total chars) while redacting any API keys or credentials. The total
+ * budget keeps the newest context and may retain only the tail of the oldest
+ * admitted turn.
  * @param rawTurns - Raw conversation turns from client DOM/state.
  * @param secretKeys - Secret keys to redact from turn contents.
+ * @param options - Provider-path compatibility options.
  * @returns Bounded and redacted turn array.
  */
 export function sanitizeConversationTurns(
   rawTurns: readonly { role?: unknown; text?: unknown }[],
   secretKeys: readonly string[] = [],
+  options: SanitizeConversationTurnOptions = {},
 ): ConversationTurnInput[] {
-  const bounded = rawTurns.slice(-MAX_TURNS)
-  const out: ConversationTurnInput[] = []
-  let total = 0
-  for (const item of bounded) {
+  const cleaned: ConversationTurnInput[] = []
+  for (const item of rawTurns) {
     if (!item || (item.role !== 'user' && item.role !== 'assistant')) continue
     const role = item.role
     const rawText = typeof item.text === 'string' ? item.text
@@ -170,18 +189,38 @@ export function sanitizeConversationTurns(
       .replace(/<\/?(?:conversation_turn|conversation_context|thought_source|system_instruction)\b[^>]*>/gi, '')
       .replace(/^(?:Agent working|Running\s*[^\n]*)\s*$/gim, '').trim() : ''
     if (rawText === '') continue
-    const clean = redactWithKeys(rawText, secretKeys).slice(0, MAX_TURN_CHARS)
-    if (total + clean.length > MAX_TOTAL_CONTEXT_CHARS) {
-      const rem = MAX_TOTAL_CONTEXT_CHARS - total
-      if (rem >= 32) {
-        out.push({ role, text: clean.slice(0, rem) })
-      }
+    let clean = redactWithKeys(rawText, secretKeys)
+      .replace(/\n{3,}/g, '\n\n')
+      .trim()
+    if (clean === '') continue
+    if (role === 'assistant' && /^(?:Agent working|Thinking|Running\b)/i.test(clean) && clean.length < 140) continue
+    if (clean.length > MAX_TURN_CHARS) {
+      clean = role === 'assistant'
+        ? `${clean.slice(0, 700)}\n...\n${clean.slice(-1400)}`
+        : clean.slice(-MAX_TURN_CHARS)
+    }
+    const previous = cleaned.at(-1)
+    if (options.coalesceAdjacent && previous?.role === role) {
+      previous.text = `${previous.text}\n\n${clean}`.slice(-MAX_TURN_CHARS)
+    } else {
+      cleaned.push({ role, text: clean })
+    }
+  }
+
+  const recent = cleaned.slice(-MAX_TURNS)
+  let total = 0
+  const bounded: ConversationTurnInput[] = []
+  for (let index = recent.length - 1; index >= 0; index -= 1) {
+    const turn = recent[index]!
+    if (total + turn.text.length > MAX_TOTAL_CONTEXT_CHARS && bounded.length >= 2) {
+      const remaining = MAX_TOTAL_CONTEXT_CHARS - total
+      if (remaining > 200) bounded.unshift({ role: turn.role, text: turn.text.slice(-remaining) })
       break
     }
-    total += clean.length
-    out.push({ role, text: clean })
+    total += turn.text.length
+    bounded.unshift(turn)
   }
-  return out
+  return bounded
 }
 
 /**
@@ -304,31 +343,17 @@ export class PromptSuggesterService {
       if (!fs.existsSync(this.configPath)) {
         return { ...DEFAULT_SUGGESTER_CONFIG, modelsByProfile: {} }
       }
-      const raw = JSON.parse(fs.readFileSync(this.configPath, 'utf8')) as Partial<SuggesterConfig>
-      const rawModels = raw.modelsByProfile ?? {}
-      const modelsByProfile: Record<string, string> = {}
-      for (const [k, v] of Object.entries(rawModels)) {
-        if (typeof v === 'string' && v.trim() !== '') {
-          modelsByProfile[k] = v.trim().slice(0, 120)
-        }
-      }
-      const ttl = Number(raw.ttlMinutes)
-      return {
-        version: 1,
-        enabled: raw.enabled === true,
-        ttlMinutes: Number.isFinite(ttl) ? Math.max(1, Math.min(120, Math.round(ttl))) : 15,
-        activeProfileId: typeof raw.activeProfileId === 'string' ? raw.activeProfileId : '',
-        ...(raw.pausedNeedsProfile === true ? { pausedNeedsProfile: true } : {}),
-        modelsByProfile,
-      }
+      const raw: unknown = JSON.parse(fs.readFileSync(this.configPath, 'utf8'))
+      return sanitizeSuggesterConfig(raw)
     } catch {
       return { ...DEFAULT_SUGGESTER_CONFIG, modelsByProfile: {} }
     }
   }
 
   private saveConfig(next: SuggesterConfig, mutationId: string | undefined): void {
-    atomicWriteFileExclusiveSync(this.configPath, JSON.stringify(next, null, 2), 0o600)
-    this.config = next
+    const sanitized = sanitizeSuggesterConfig(next)
+    atomicWriteFileExclusiveSync(this.configPath, JSON.stringify(sanitized, null, 2), 0o600)
+    this.config = sanitized
     this.lastMutationId = mutationId
     this.cancelRequest()
     this.cache.clear()
@@ -336,8 +361,9 @@ export class PromptSuggesterService {
 
   /** Only an intentional follow binding may use the translation service's default. */
   private resolveBinding(override?: string) {
-    if (!override && this.config.pausedNeedsProfile) return undefined
-    const id = override || this.config.activeProfileId
+    const normalizedOverride = normalizeSuggesterProfileId(override)
+    if (!normalizedOverride && this.config.pausedNeedsProfile) return undefined
+    const id = normalizedOverride || this.config.activeProfileId
     if (id && (Object.hasOwn(Object.prototype, id) || id === 'prototype')) return undefined
     const profile = this.thoughtProxy.resolveProfile(id)
     return id && profile?.id !== id ? undefined : profile
@@ -453,26 +479,32 @@ export class PromptSuggesterService {
       next.enabled = payload.enabled
     }
     if (payload.ttlMinutes !== undefined) {
-      const ttl = Number(payload.ttlMinutes)
-      if (Number.isFinite(ttl)) {
-        next.ttlMinutes = Math.max(1, Math.min(120, Math.round(ttl)))
-      }
+      next.ttlMinutes = normalizeSuggesterTtlMinutes(
+        payload.ttlMinutes,
+        SUGGESTER_TTL_LIMITS.defaultMinutes,
+      )
     }
     if (Object.hasOwn(payload, 'activeProfileId')) {
-      if (typeof payload.activeProfileId !== 'string' || (payload.activeProfileId && !this.resolveBinding(payload.activeProfileId))) {
+      if (typeof payload.activeProfileId !== 'string') {
         return { ok: false, reason: 'profile-unavailable' }
       }
-      next.activeProfileId = payload.activeProfileId
+      const activeProfileId = normalizeSuggesterProfileId(payload.activeProfileId)
+      if (activeProfileId && !this.resolveBinding(activeProfileId)) {
+        return { ok: false, reason: 'profile-unavailable' }
+      }
+      next.activeProfileId = activeProfileId
       delete next.pausedNeedsProfile
     }
     if (Object.hasOwn(payload, 'model') || Object.hasOwn(payload, 'profileId')) {
-      if (typeof payload.profileId !== 'string' || !payload.profileId || !this.resolveBinding(payload.profileId)) {
+      if (typeof payload.profileId !== 'string') {
         return { ok: false, reason: 'profile-unavailable' }
       }
+      const profileId = normalizeSuggesterProfileId(payload.profileId)
+      if (!profileId || !this.resolveBinding(profileId)) return { ok: false, reason: 'profile-unavailable' }
       if (typeof payload.model !== 'string') return { ok: false, reason: 'invalid-model' }
-      const m = payload.model.trim().slice(0, 120)
-      if (m === '') Reflect.deleteProperty(next.modelsByProfile, payload.profileId)
-      else next.modelsByProfile[payload.profileId] = m
+      const model = normalizeSuggesterModelId(payload.model)
+      if (model === '') Reflect.deleteProperty(next.modelsByProfile, profileId)
+      else next.modelsByProfile[profileId] = model
     }
     this.saveConfig(next, readSettingsMutationId(payload))
     return this.getPublicState()
@@ -513,6 +545,7 @@ export class PromptSuggesterService {
       turns: [{ role: 'user', text: 'Briefly summarize the project status.' }],
       profileId: payload.profileId,
       model: payload.model,
+      requestId: payload.requestId,
       forceRefresh: true,
     }, signal)
     return result.ok === true
@@ -527,31 +560,41 @@ export class PromptSuggesterService {
    * @returns Suggestion response payload (`ok`, `suggestion`, `cached`) or error reason.
    */
   async suggest(payload: Record<string, unknown> = {}, signal?: AbortSignal): Promise<Record<string, unknown>> {
-    if (signal?.aborted) return { ok: false, cancelled: true, reason: 'cancelled' }
+    const requestId = normalizeSuggesterRequestId(payload.requestId)
+    const respond = (result: Record<string, unknown>): Record<string, unknown> => (
+      requestId === undefined ? result : { ...result, requestId }
+    )
+    if (signal?.aborted) return respond({ ok: false, cancelled: true, reason: 'cancelled' })
+    if (payload.automatic === true && !this.config.enabled) {
+      return respond({ ok: false, reason: 'disabled', error: 'Prompt suggester is disabled' })
+    }
     const secretKeys = this.thoughtProxy.getInternalProfiles().map(p => p.apiKey).filter(Boolean)
     const rawTurns = Array.isArray(payload.turns) ? (payload.turns as Array<{ role?: unknown; text?: unknown }>) : []
-    const turns = sanitizeConversationTurns(rawTurns, secretKeys)
+    const turns = sanitizeConversationTurns(rawTurns, secretKeys, { coalesceAdjacent: true })
     if (turns.length === 0) {
-      return { ok: false, reason: 'empty-context' }
+      return respond({ ok: false, reason: 'empty-context' })
     }
 
-    if (payload.profileId !== undefined && typeof payload.profileId !== 'string') return { ok: false, reason: 'profile-unavailable' }
-    const profileId = payload.profileId
+    if (payload.profileId !== undefined && typeof payload.profileId !== 'string') {
+      return respond({ ok: false, reason: 'profile-unavailable' })
+    }
+    const profileId = normalizeSuggesterProfileId(payload.profileId) || undefined
     const profile = this.resolveBinding(profileId)
     if (!profile && (profileId || this.config.activeProfileId || this.config.pausedNeedsProfile)) {
-      return { ok: false, reason: 'profile-unavailable' }
+      return respond({ ok: false, reason: 'profile-unavailable' })
     }
     if (profile === undefined || profile.baseUrl === '') {
-      return { ok: false, reason: 'no-profile', error: 'No AI endpoint profile configured' }
+      return respond({ ok: false, reason: 'no-profile', error: 'No AI endpoint profile configured' })
     }
-    const model = typeof payload.model === 'string' && payload.model.trim() !== ''
-      ? payload.model.trim()
+    const modelOverride = normalizeSuggesterModelId(payload.model)
+    const model = modelOverride !== ''
+      ? modelOverride
       : (this.config.modelsByProfile[profile.id] ?? profile.model)
     if (model === '') {
-      return { ok: false, reason: 'no-model', error: 'No suggester model configured' }
+      return respond({ ok: false, reason: 'no-model', error: 'No suggester model configured' })
     }
     if (profile.apiKey === '' && !isKeylessAllowedEndpoint(profile.baseUrl)) {
-      return { ok: false, reason: 'missing-api-key', error: 'API key required for remote endpoint' }
+      return respond({ ok: false, reason: 'missing-api-key', error: 'API key required for remote endpoint' })
     }
 
     const lang = detectConversationLang(turns, typeof payload.locale === 'string' ? payload.locale : 'en')
@@ -564,15 +607,14 @@ export class PromptSuggesterService {
         this.cache.delete(cacheKey)
         if (Date.now() - hit.storedAt < this.config.ttlMinutes * 60_000) {
           this.cache.set(cacheKey, hit)
-          return { ok: true, suggestion: hit.suggestion, engine: 'ai', model, lang, cached: true }
+          return respond({ ok: true, suggestion: hit.suggestion, engine: 'ai', model, lang, cached: true })
         }
       }
     }
 
-    const reqId = typeof payload.requestId === 'string' && payload.requestId !== '' ? payload.requestId : undefined
     const abortCtl = new AbortController()
     const operationSignal = signal === undefined ? abortCtl.signal : AbortSignal.any([signal, abortCtl.signal])
-    this.inflight.set(abortCtl, reqId)
+    this.inflight.set(abortCtl, requestId)
     const timeout = setTimeout(() => abortCtl.abort(), 15_000)
     timeout.unref?.()
     const profileIdentity = JSON.stringify(profile)
@@ -593,24 +635,24 @@ export class PromptSuggesterService {
 
       const response = await this.thoughtProxy.requestChat(profile.id, model, messages, {
         temperature: payload.forceRefresh === true ? 0.4 : 0.2,
-        maxTokens: 160,
+        maxTokens: 400,
       }, operationSignal)
       if (JSON.stringify(this.resolveBinding(profileId)) !== profileIdentity) abortCtl.abort()
       operationSignal.throwIfAborted()
       if (response.ok !== true) {
-        return {
+        return respond({
           ok: false,
           reason: 'upstream-error',
           error: redactWithKeys(typeof response.error === 'string' ? response.error.slice(0, 180) : 'Provider request failed', secretKeys),
-        }
+        })
       }
       const rawContent = extractProviderAssistantText(response.body, profile.protocol)
       if (/^\s*(?:NOTHING|NONE|NULL)\s*\.?\s*$/i.test(rawContent)) {
-        return { ok: false, reason: 'no-clear-step' }
+        return respond({ ok: false, reason: 'no-clear-step' })
       }
       const suggestion = parseSingleSuggestion(rawContent)
       if (suggestion === '') {
-        return { ok: false, reason: 'empty-suggestion', error: 'Model returned empty suggestion' }
+        return respond({ ok: false, reason: 'empty-suggestion', error: 'Model returned empty suggestion' })
       }
       this.cache.delete(cacheKey)
       if (this.cache.size >= MAX_CACHE_ENTRIES) {
@@ -619,16 +661,16 @@ export class PromptSuggesterService {
         if (oldest !== undefined) this.cache.delete(oldest)
       }
       this.cache.set(cacheKey, { suggestion, storedAt: Date.now() })
-      return { ok: true, suggestion, engine: 'ai', model, lang, cached: false }
+      return respond({ ok: true, suggestion, engine: 'ai', model, lang, cached: false })
     } catch (err) {
       if (operationSignal.aborted || (err instanceof Error && err.name === 'AbortError')) {
-        return { ok: false, cancelled: true, reason: 'cancelled' }
+        return respond({ ok: false, cancelled: true, reason: 'cancelled' })
       }
-      return {
+      return respond({
         ok: false,
         reason: 'upstream-error',
         error: redactWithKeys(err instanceof Error ? err.message : String(err), secretKeys).slice(0, 180),
-      }
+      })
     } finally {
       clearTimeout(timeout)
       this.inflight.delete(abortCtl)
@@ -641,8 +683,9 @@ export class PromptSuggesterService {
    * @returns Acknowledgement `{ ok: true }`.
    */
   cancelRequest(requestId?: string): { ok: true } {
+    const normalizedRequestId = normalizeSuggesterRequestId(requestId)
     for (const [ctl, id] of this.inflight) {
-      if (requestId === undefined || requestId === '' || id === requestId) {
+      if (normalizedRequestId === undefined || id === normalizedRequestId) {
         ctl.abort()
         this.inflight.delete(ctl)
       }

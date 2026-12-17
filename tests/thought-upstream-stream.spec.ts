@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -123,5 +123,43 @@ describe('beta.10 synchronous SSE delta scanner adapter', () => {
 
     await expect(job).resolves.toMatchObject({ ok: false, cancelled: true })
     expect(cancelled).toBe(true)
+  })
+
+  it('replays without rejected no-thinking parameters and remembers the provider capability', async () => {
+    const cancelRejected = vi.fn()
+    const signals: Array<AbortSignal | null | undefined> = []
+    const bodies: Array<Record<string, unknown>> = []
+    let call = 0
+    const fetchImpl: FetchLike = async (_input, init) => {
+      signals.push(init?.signal)
+      bodies.push(JSON.parse(String(init?.body)))
+      call += 1
+      if (call === 1) {
+        return new Response(new ReadableStream<Uint8Array>({
+          start(controller) { controller.enqueue(new TextEncoder().encode('unsupported enable_thinking')) },
+          cancel: cancelRejected,
+        }), { status: 400 })
+      }
+      return new Response(new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(sseFrame(`translation ${String(call)}`))
+          controller.close()
+        },
+      }), { headers: { 'content-type': 'text/event-stream' } })
+    }
+    const service = fixture(fetchImpl)
+    const request = { mode: 'ai' as const, model: 'qwen3:8b', text: 'source thought', noCache: true }
+
+    await expect(service.translate(request)).resolves.toMatchObject({ ok: true, translatedText: 'translation 2' })
+    await expect(service.translate(request)).resolves.toMatchObject({ ok: true, translatedText: 'translation 3' })
+
+    expect(bodies).toHaveLength(3)
+    expect(bodies[0]).toMatchObject({ enable_thinking: false, chat_template_kwargs: { enable_thinking: false } })
+    expect(bodies[1]).not.toHaveProperty('enable_thinking')
+    expect(bodies[1]).not.toHaveProperty('chat_template_kwargs')
+    expect(bodies[2]).not.toHaveProperty('enable_thinking')
+    expect(bodies[2]).not.toHaveProperty('chat_template_kwargs')
+    expect(signals[0]).toBe(signals[1])
+    expect(cancelRejected).toHaveBeenCalledOnce()
   })
 })

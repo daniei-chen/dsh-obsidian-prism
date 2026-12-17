@@ -4,11 +4,19 @@
  * with ZERO `allow-same-origin`. Pure React DOM rendering only.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type SyntheticEvent,
+} from 'react'
 import { translatePrism, type PrismLocaleCode } from '../../shared/i18n.ts'
 import type { PrismMotionLevel } from '../../shared/schema.ts'
 import { buildPrismApiUrl, callPrismApi } from '../runtime/prism-api.ts'
 import type { OmniOpenDetail } from '../runtime/omni-client.ts'
+import { splitOmniLineSuffix } from '../runtime/omni-target.ts'
 import { AnimatedIcon } from './AnimatedIcon.tsx'
 import { HumanErrorCard } from './HumanErrorCard.tsx'
 import css from './OmniSidePane.module.css'
@@ -39,6 +47,10 @@ interface OmniMetaResponse {
   textSlice?: string
   text?: string
   truncated?: boolean
+  nextOffset?: number | null
+  lineStart?: number | null
+  lineEnd?: number | null
+  col?: number | null
   error?: string
 }
 
@@ -59,8 +71,10 @@ export interface OmniTable {
   malformedCount?: number
 }
 
+const OMNI_TABLE_MAX_ROWS = 2_000
+
 /** RFC4180 parser retained from beta.10; it preserves quoted commas/newlines. */
-export function parseDelimitedTable(raw = '', delimiterHint = ''): OmniTable {
+export function parseDelimitedTable(raw = '', delimiterHint = '', maxRows = OMNI_TABLE_MAX_ROWS): OmniTable {
   const text = raw.replace(/^\uFEFF/, '')
   if (!text.trim()) return { headers: [], rows: [], delimiter: delimiterHint || ',' }
   const first = text.indexOf('\n'), sample = first >= 0 ? text.slice(0, first) : text.slice(0, 2048)
@@ -81,14 +95,18 @@ export function parseDelimitedTable(raw = '', delimiterHint = ''): OmniTable {
   while (all.at(-1)?.length === 1 && all.at(-1)?.[0] === '') all.pop()
   const width = Math.max(0, ...all.map(item => item.length)), firstRow = all[0] ?? []
   const headers = Array.from({ length: width }, (_, index) => firstRow[index]?.trim() || `Col ${index + 1}`)
-  return { headers, rows: all.slice(1, 201).map(item => headers.map((_, index) => item[index] ?? '')), delimiter }
+  return {
+    headers,
+    rows: all.slice(1, Math.max(0, maxRows) + 1).map(item => headers.map((_, index) => item[index] ?? '')),
+    delimiter,
+  }
 }
 
 /** JSONL/NDJSON table view with a stable union of fields and malformed rows retained. */
-export function parseJsonLinesTable(raw = ''): OmniTable {
+export function parseJsonLinesTable(raw = '', maxRows = OMNI_TABLE_MAX_ROWS): OmniTable {
   const keys: string[] = [], seen = new Set<string>(), rows: Record<string, unknown>[] = []
   let malformedCount = 0
-  for (const line of raw.replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean).slice(0, 200)) {
+  for (const line of raw.replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean).slice(0, Math.max(0, maxRows))) {
     try {
       const value: unknown = JSON.parse(line)
       const item = value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : { value }
@@ -99,8 +117,10 @@ export function parseJsonLinesTable(raw = ''): OmniTable {
   return { headers: keys, rows: rows.map(item => keys.map(key => { const value = item[key]; return value == null ? '' : typeof value === 'object' ? JSON.stringify(value) : String(value) })), malformedCount }
 }
 
-export function parseTable(raw: string, path: string): OmniTable {
-  return /\.(?:jsonl|ndjson)$/i.test(path) ? parseJsonLinesTable(raw) : parseDelimitedTable(raw, /\.(?:tsv|tab)$/i.test(path) ? '\t' : '')
+export function parseTable(raw: string, path: string, maxRows = OMNI_TABLE_MAX_ROWS): OmniTable {
+  return /\.(?:jsonl|ndjson)$/i.test(path)
+    ? parseJsonLinesTable(raw, maxRows)
+    : parseDelimitedTable(raw, /\.(?:tsv|tab)$/i.test(path) ? '\t' : '', maxRows)
 }
 
 const FALLBACK_EXTENSION_KINDS: Readonly<Record<string, OmniPreviewKind>> = {
@@ -185,6 +205,308 @@ function resolvePreviewTarget(target: string, workspaceRoot?: string): string {
   return `${root}${sep}${normalizedRel}`
 }
 
+function positiveLine(value: unknown): number | null {
+  const parsed = typeof value === 'number' ? value : Number(value)
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null
+}
+
+function formatMediaTime(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return '00:00'
+  const wholeMinutes = Math.floor(seconds / 60)
+  const wholeSeconds = Math.floor(seconds % 60)
+  return `${String(wholeMinutes).padStart(2, '0')}:${String(wholeSeconds).padStart(2, '0')}`
+}
+
+function withReloadToken(url: string, reloadKey: number): string {
+  if (reloadKey <= 0) return url
+  return `${url}${url.includes('?') ? '&' : '?'}_t=${String(reloadKey)}`
+}
+
+interface OmniLinePreviewProps {
+  text: string
+  lineStart: number | null
+  lineEnd: number | null
+  testId: string
+}
+
+/** Plain source view with an opt-in gutter and a scroll target for linked line ranges. */
+function OmniLinePreview({ text, lineStart, lineEnd, testId }: OmniLinePreviewProps) {
+  const activeLineRef = useRef<HTMLSpanElement>(null)
+  const lines = useMemo(() => text.split(/\r?\n/), [text])
+  const normalizedStart = lineStart !== null && lineStart > 0 ? lineStart : null
+  const normalizedEnd = normalizedStart !== null
+    ? Math.max(normalizedStart, lineEnd ?? normalizedStart)
+    : null
+  const activeStart = normalizedStart !== null && normalizedStart <= lines.length ? normalizedStart : null
+  const activeEnd = activeStart !== null ? Math.min(lines.length, normalizedEnd ?? activeStart) : null
+  const windowed = lines.length > 3_000
+  const firstLine = windowed
+    ? Math.max(1, (activeStart ?? 1) - 200)
+    : 1
+  const lastLine = windowed
+    ? Math.min(lines.length, Math.max(firstLine + 1_999, (activeEnd ?? firstLine) + 500))
+    : lines.length
+
+  useEffect(() => {
+    if (activeStart === null || typeof window.requestAnimationFrame !== 'function') return
+    const frame = window.requestAnimationFrame(() => {
+      activeLineRef.current?.scrollIntoView?.({ block: 'center' })
+    })
+    return () => { window.cancelAnimationFrame(frame) }
+  }, [activeStart, activeEnd, text])
+
+  if (normalizedStart === null) {
+    return <pre className={css.code} data-testid={testId}>{text}</pre>
+  }
+
+  return (
+    <div className={css.lineSource} data-testid={testId}>
+      {windowed && (
+        <div className={css.lineWindowNotice} role="note">
+          Showing lines {firstLine}-{lastLine} of {lines.length}
+        </div>
+      )}
+      <pre className={`${css.code} ${css.lineCode}`} aria-label="Source preview with line numbers">
+        {lines.slice(firstLine - 1, lastLine).map((line, offset) => {
+          const lineNumber = firstLine + offset
+          const active = activeStart !== null
+            && lineNumber >= activeStart
+            && lineNumber <= (activeEnd ?? activeStart)
+          return (
+            <span
+              key={lineNumber}
+              className={`${css.sourceLine}${active ? ` ${css.sourceLineActive}` : ''}`}
+              data-line-number={lineNumber}
+              data-line-active={active ? 'true' : undefined}
+              ref={active ? activeLineRef : undefined}
+            >
+              <span className={css.lineNumber} aria-hidden="true">{lineNumber}</span>
+              <span className={css.lineContent}>{line || '\u00a0'}</span>
+            </span>
+          )
+        })}
+      </pre>
+    </div>
+  )
+}
+
+interface OmniImagePreviewProps {
+  src: string
+  alt: string
+  imageTestId?: string
+}
+
+/** Focusable image surface with the practical zoom subset of the upstream pan-zoom stage. */
+function OmniImagePreview({ src, alt, imageTestId }: OmniImagePreviewProps) {
+  const [zoom, setZoom] = useState(1)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const setBoundedZoom = (next: number): void => {
+    setZoom(Math.max(0.25, Math.min(8, Math.round(next * 100) / 100)))
+  }
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
+    if (event.target !== event.currentTarget || event.ctrlKey || event.altKey || event.metaKey) return
+    if (event.key === '+' || event.key === '=') {
+      event.preventDefault()
+      setBoundedZoom(zoom * 1.25)
+    } else if (event.key === '-' || event.key === '_') {
+      event.preventDefault()
+      setBoundedZoom(zoom / 1.25)
+    } else if (event.key === '0') {
+      event.preventDefault()
+      setBoundedZoom(1)
+    }
+  }
+
+  return (
+    <div
+      className={css.interactivePreview}
+      data-testid="prism-omni-image-region"
+      role="region"
+      aria-label="Image preview"
+      aria-keyshortcuts="+ - 0"
+      tabIndex={0}
+      onKeyDown={onKeyDown}
+    >
+      <div className={css.previewToolbar}>
+        <button type="button" className={css.btn} aria-label="Zoom out" onClick={() => { setBoundedZoom(zoom / 1.25) }}>−</button>
+        <output className={css.readout} aria-live="polite">{`${String(Math.round(zoom * 100))}%`}</output>
+        <button type="button" className={css.btn} aria-label="Zoom in" onClick={() => { setBoundedZoom(zoom * 1.25) }}>+</button>
+        <button type="button" className={css.btn} aria-label="Reset zoom" onClick={() => { setBoundedZoom(1) }}>Reset</button>
+      </div>
+      {loadFailed
+        ? <div className={css.error} role="status">Image preview could not be loaded.</div>
+        : (
+          <div className={css.imageViewport}>
+            <img
+              className={css.zoomImage}
+              style={{
+                width: `${String(zoom * 100)}%`,
+                maxWidth: zoom > 1 ? 'none' : '100%',
+                maxHeight: zoom > 1 ? 'none' : '100%',
+              }}
+              src={src}
+              alt={alt}
+              data-testid={imageTestId}
+              draggable={false}
+              onError={() => { setLoadFailed(true) }}
+            />
+          </div>
+        )}
+    </div>
+  )
+}
+
+interface OmniMediaPreviewProps {
+  kind: 'video' | 'audio'
+  src: string
+  name: string
+}
+
+/** Keyboard-operable media deck with rate, loop, frame stepping and deterministic teardown. */
+function OmniMediaPreview({ kind, src, name }: OmniMediaPreviewProps) {
+  const mediaRef = useRef<HTMLMediaElement | null>(null)
+  const [rate, setRate] = useState(1)
+  const [loop, setLoop] = useState(false)
+  const [currentTime, setCurrentTime] = useState(0)
+  const [duration, setDuration] = useState(Number.NaN)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const isVideo = kind === 'video'
+
+  useEffect(() => {
+    const media = mediaRef.current
+    return () => {
+      if (!media) return
+      try {
+        if (!media.paused) media.pause()
+      } catch {
+        /* detached media elements can reject pause during teardown */
+      }
+      media.removeAttribute('src')
+      if (media.readyState !== 0) {
+        try { media.load() } catch { /* browser teardown remains best effort */ }
+      }
+    }
+  }, [src])
+
+  useEffect(() => {
+    if (mediaRef.current) mediaRef.current.playbackRate = rate
+  }, [rate, src])
+
+  const stepFrame = (direction: -1 | 1): void => {
+    const media = mediaRef.current
+    if (!media) return
+    try {
+      if (!media.paused) media.pause()
+    } catch {
+      /* optional media operation */
+    }
+    const max = Number.isFinite(media.duration) ? media.duration : Number.POSITIVE_INFINITY
+    media.currentTime = Math.max(0, Math.min(max, media.currentTime + direction / 30))
+    setCurrentTime(media.currentTime)
+  }
+
+  const togglePlayback = (): void => {
+    const media = mediaRef.current
+    if (!media) return
+    try {
+      if (media.paused) {
+        const started = media.play()
+        if (started && typeof started.catch === 'function') started.catch(() => undefined)
+      } else {
+        media.pause()
+      }
+    } catch {
+      /* media availability remains visible through the native controls */
+    }
+  }
+
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
+    if (event.target !== event.currentTarget) return
+    if (event.key === ' ') {
+      event.preventDefault()
+      togglePlayback()
+    } else if (event.key === 'ArrowLeft' && isVideo) {
+      event.preventDefault()
+      stepFrame(-1)
+    } else if (event.key === 'ArrowRight' && isVideo) {
+      event.preventDefault()
+      stepFrame(1)
+    } else if (event.key.toLowerCase() === 'l') {
+      event.preventDefault()
+      setLoop(value => !value)
+    }
+  }
+
+  const mediaProps = {
+    controls: true,
+    preload: 'metadata' as const,
+    src,
+    loop,
+    onLoadedMetadata: (event: SyntheticEvent<HTMLMediaElement>) => {
+      setDuration(event.currentTarget.duration)
+    },
+    onTimeUpdate: (event: SyntheticEvent<HTMLMediaElement>) => {
+      setCurrentTime(event.currentTarget.currentTime)
+    },
+    onError: () => { setLoadFailed(true) },
+    ref: (element: HTMLMediaElement | null) => { mediaRef.current = element },
+  }
+
+  return (
+    <div
+      className={css.interactivePreview}
+      data-testid="prism-omni-media-region"
+      role="region"
+      aria-label={`${isVideo ? 'Video' : 'Audio'} preview: ${name}`}
+      aria-keyshortcuts={isVideo ? 'Space ArrowLeft ArrowRight L' : 'Space L'}
+      tabIndex={0}
+      onKeyDown={onKeyDown}
+    >
+      {isVideo
+        ? <video className={css.mediaVideo} {...mediaProps} playsInline />
+        : <audio className={css.mediaAudio} {...mediaProps} />}
+      <div className={css.mediaDeck}>
+        {isVideo && (
+          <>
+            <button type="button" className={css.btn} data-testid="prism-omni-prev-frame" onClick={() => { stepFrame(-1) }}>
+              Prev frame
+            </button>
+            <button type="button" className={css.btn} data-testid="prism-omni-next-frame" onClick={() => { stepFrame(1) }}>
+              Next frame
+            </button>
+          </>
+        )}
+        <label className={css.compactLabel}>
+          <span>Rate</span>
+          <select
+            className={css.select}
+            data-testid="prism-omni-media-rate"
+            value={String(rate)}
+            onChange={(event) => { setRate(Number(event.target.value) || 1) }}
+          >
+            {[0.25, 0.5, 0.75, 1, 1.25, 1.5, 2].map(value => (
+              <option key={value} value={String(value)}>{value}x</option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          className={css.btn}
+          data-testid="prism-omni-media-loop"
+          aria-pressed={loop}
+          onClick={() => { setLoop(value => !value) }}
+        >
+          Loop
+        </button>
+        <span className={css.readout}>
+          {`${formatMediaTime(currentTime)} / ${Number.isFinite(duration) ? formatMediaTime(duration) : '--:--'}`}
+        </span>
+      </div>
+      {loadFailed && <div className={css.error} role="status">Media preview could not be loaded.</div>}
+    </div>
+  )
+}
+
 const FONT_WATERFALL_SIZES = [12, 16, 20, 28, 36, 48] as const
 
 export function OmniSidePane({ enabled, localeCode, motionLevel = 'ultra' }: OmniSidePaneProps) {
@@ -196,13 +518,21 @@ export function OmniSidePane({ enabled, localeCode, motionLevel = 'ultra' }: Omn
   const [fontSample, setFontSample] = useState('The quick brown fox jumps over the lazy dog 0123456789')
   const [fontLigatures, setFontLigatures] = useState(true)
   const [loading, setLoading] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [loadMoreFailure, setLoadMoreFailure] = useState(false)
   const [failure, setFailure] = useState<{ payload: unknown } | null>(null)
   const [retryKey, setRetryKey] = useState(0)
+  const [frameReloadKey, setFrameReloadKey] = useState(0)
+  const [tableQuery, setTableQuery] = useState('')
+  const [tableSort, setTableSort] = useState<{ column: number; direction: 1 | -1 } | null>(null)
+  const [tablePage, setTablePage] = useState(0)
   const openerRef = useRef<HTMLElement | null>(null)
   const paneOpenRef = useRef(false)
   const paneWasOpenRef = useRef(false)
   const paneRef = useRef<HTMLElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
+  const loadMoreAbortRef = useRef<AbortController | null>(null)
+  const markdownLineRef = useRef<HTMLParagraphElement | null>(null)
   const paneOpen = enabled && openDetail !== null
   const closePane = (): void => {
     paneOpenRef.current = false
@@ -232,6 +562,10 @@ export function OmniSidePane({ enabled, localeCode, motionLevel = 'ultra' }: Omn
       }
       setOpenDetail(detail)
       setRawMode(false)
+      setFrameReloadKey(0)
+      setTableQuery('')
+      setTableSort(null)
+      setTablePage(0)
     }
     window.addEventListener('dsh:prism:omni-open', onOpen)
     return () => { window.removeEventListener('dsh:prism:omni-open', onOpen) }
@@ -275,6 +609,7 @@ export function OmniSidePane({ enabled, localeCode, motionLevel = 'ultra' }: Omn
     setMeta(null)
     setSandboxUrl('')
     setLoading(false)
+    setFrameReloadKey(0)
 
     if (openDetail.kindOverride === 'mermaid' && openDetail.inlineText) {
       const blob = new Blob([openDetail.inlineText], { type: 'image/svg+xml;charset=utf-8' })
@@ -350,14 +685,52 @@ export function OmniSidePane({ enabled, localeCode, motionLevel = 'ultra' }: Omn
     }
   }, [openDetail, enabled, retryKey])
 
+  useEffect(() => {
+    loadMoreAbortRef.current?.abort()
+    loadMoreAbortRef.current = null
+    setLoadingMore(false)
+    setLoadMoreFailure(false)
+    return () => {
+      loadMoreAbortRef.current?.abort()
+      loadMoreAbortRef.current = null
+    }
+  }, [openDetail, enabled, retryKey])
+
   const table = useMemo(() => {
     if (!meta || normalizePreviewKind(meta, openDetail?.target ?? '') !== 'csv') return { headers: [], rows: [] }
     return parseTable(meta.text ?? '', meta.resolvedPath ?? meta.path ?? openDetail?.target ?? '')
   }, [meta, openDetail?.target])
 
-  if (!enabled || !openDetail) return null
+  const filteredTableRows = useMemo(() => {
+    const query = tableQuery.trim().toLocaleLowerCase()
+    const indexed = table.rows
+      .map((row, index) => ({ row, index }))
+      .filter(({ row }) => query === '' || row.some(cell => cell.toLocaleLowerCase().includes(query)))
+    if (tableSort !== null) {
+      const { column, direction } = tableSort
+      indexed.sort((left, right) => {
+        const a = left.row[column] ?? ''
+        const b = right.row[column] ?? ''
+        const numberA = Number(a)
+        const numberB = Number(b)
+        const result = a !== '' && b !== '' && Number.isFinite(numberA) && Number.isFinite(numberB)
+          ? numberA - numberB
+          : a.localeCompare(b)
+        return result * direction || left.index - right.index
+      })
+    }
+    return indexed
+  }, [table.rows, tableQuery, tableSort])
 
-  const resolvedPath = meta?.resolvedPath ?? meta?.path ?? openDetail.target
+  const tablePageSize = 200
+  const tablePageCount = Math.max(1, Math.ceil(filteredTableRows.length / tablePageSize))
+  const activeTablePage = Math.min(tablePage, tablePageCount - 1)
+  const visibleTableRows = filteredTableRows.slice(
+    activeTablePage * tablePageSize,
+    (activeTablePage + 1) * tablePageSize,
+  )
+
+  const resolvedPath = meta?.resolvedPath ?? meta?.path ?? openDetail?.target ?? ''
   const streamUrl = meta
     ? buildPrismApiUrl(
       `/prism-api/omni/stream?path=${encodeURIComponent(resolvedPath)}`,
@@ -365,9 +738,72 @@ export function OmniSidePane({ enabled, localeCode, motionLevel = 'ultra' }: Omn
     )
     : ''
 
-  const effectiveKind: OmniPreviewKind = meta ? normalizePreviewKind(meta, openDetail.target) : 'text'
+  const effectiveKind: OmniPreviewKind = meta ? normalizePreviewKind(meta, openDetail?.target ?? '') : 'text'
+  const targetPosition = openDetail !== null ? splitOmniLineSuffix(openDetail.target) : null
+  const effectiveLineStart = positiveLine(openDetail?.lineStart ?? meta?.lineStart ?? targetPosition?.lineStart)
+  const effectiveLineEnd = effectiveLineStart !== null
+    ? Math.max(effectiveLineStart, positiveLine(openDetail?.lineEnd ?? meta?.lineEnd) ?? effectiveLineStart)
+    : null
+  const effectiveColumn = positiveLine(openDetail?.column ?? meta?.col)
+  const rangeLabel = effectiveLineStart === null
+    ? ''
+    : effectiveLineEnd !== null && effectiveLineEnd > effectiveLineStart
+      ? `L${String(effectiveLineStart)}-L${String(effectiveLineEnd)}`
+      : `L${String(effectiveLineStart)}`
   const showRawToggle = effectiveKind === 'markdown' || effectiveKind === 'csv' || effectiveKind === 'json' || effectiveKind === 'html'
-  const title = openDetail.title ?? (effectiveKind === 'url' ? resolvedPath : resolvedPath.split(/[\\/]/).at(-1) || resolvedPath)
+  const showFrameReload = effectiveKind === 'pdf' || effectiveKind === 'html'
+  const frameSrc = effectiveKind === 'html'
+    ? withReloadToken(sandboxUrl, frameReloadKey)
+    : withReloadToken(streamUrl, frameReloadKey)
+  const title = openDetail?.title ?? (effectiveKind === 'url' ? resolvedPath : resolvedPath.split(/[\\/]/).at(-1) || resolvedPath)
+
+  useEffect(() => {
+    if (effectiveKind !== 'markdown' || effectiveLineStart === null || typeof window.requestAnimationFrame !== 'function') return
+    const frame = window.requestAnimationFrame(() => {
+      markdownLineRef.current?.scrollIntoView?.({ block: 'center' })
+    })
+    return () => { window.cancelAnimationFrame(frame) }
+  }, [effectiveKind, effectiveLineStart, effectiveLineEnd, meta?.text])
+
+  const loadNextSlice = async (): Promise<void> => {
+    const nextOffset = meta?.nextOffset
+    if (!openDetail || loadingMore || !meta?.truncated || typeof nextOffset !== 'number' || nextOffset <= 0) return
+    loadMoreAbortRef.current?.abort()
+    const operation = new AbortController()
+    loadMoreAbortRef.current = operation
+    setLoadingMore(true)
+    setLoadMoreFailure(false)
+    const requestTarget = resolvePreviewTarget(openDetail.target, openDetail.workspaceRoot)
+    try {
+      const next = await callPrismApi<OmniMetaResponse>(
+        `/prism-api/omni/meta?path=${encodeURIComponent(requestTarget)}&offset=${String(nextOffset)}`,
+        { method: 'GET', signal: operation.signal },
+      )
+      if (operation.signal.aborted) return
+      if (next.ok === false || typeof (next.textSlice ?? next.text) !== 'string') {
+        setLoadMoreFailure(true)
+        return
+      }
+      setMeta(current => {
+        if (!current) return current
+        const appended = `${current.text ?? ''}${next.textSlice ?? next.text ?? ''}`
+        return {
+          ...current,
+          text: appended,
+          textSlice: appended,
+          truncated: Boolean(next.truncated),
+          nextOffset: typeof next.nextOffset === 'number' ? next.nextOffset : null,
+        }
+      })
+    } catch {
+      if (!operation.signal.aborted) setLoadMoreFailure(true)
+    } finally {
+      if (!operation.signal.aborted) setLoadingMore(false)
+      if (loadMoreAbortRef.current === operation) loadMoreAbortRef.current = null
+    }
+  }
+
+  if (!enabled || !openDetail) return null
 
   return (
     <aside
@@ -389,6 +825,15 @@ export function OmniSidePane({ enabled, localeCode, motionLevel = 'ultra' }: Omn
           <span className={css.pathText} title={resolvedPath}>
             {title}
           </span>
+          {rangeLabel && (
+            <span
+              className={css.rangeBadge}
+              data-testid="prism-omni-line-range"
+              title={effectiveColumn === null ? rangeLabel : `Column ${String(effectiveColumn)}`}
+            >
+              {rangeLabel}
+            </span>
+          )}
         </div>
         <div className={css.actions}>
           {showRawToggle && (
@@ -404,6 +849,17 @@ export function OmniSidePane({ enabled, localeCode, motionLevel = 'ultra' }: Omn
                   ? translatePrism(localeCode, 'omniRenderedView')
                   : translatePrism(localeCode, 'omniRawSource')}
               </span>
+            </button>
+          )}
+          {showFrameReload && meta && (
+            <button
+              type="button"
+              className={css.btn}
+              data-testid="prism-omni-frame-reload"
+              disabled={effectiveKind === 'html' && sandboxUrl === ''}
+              onClick={() => { setFrameReloadKey(value => value + 1) }}
+            >
+              Reload
             </button>
           )}
           <button
@@ -457,58 +913,139 @@ export function OmniSidePane({ enabled, localeCode, motionLevel = 'ultra' }: Omn
         {!loading && !failure && meta && !rawMode && (
           <>
             {(effectiveKind === 'text' || effectiveKind === 'json') && (
-              <pre className={css.code} data-testid="prism-omni-text-pre">
-                {meta.text}
-              </pre>
+              <OmniLinePreview
+                text={meta.text ?? ''}
+                lineStart={effectiveLineStart}
+                lineEnd={effectiveLineEnd}
+                testId="prism-omni-text-pre"
+              />
             )}
 
             {effectiveKind === 'markdown' && (
               <div className={css.markdown} data-testid="prism-omni-markdown">
-                {(meta.text || '').split(/\r?\n/).map((line, idx) => (
-                  <p key={idx} className={line.startsWith('#') ? css.mdHeading : css.mdLine}>
-                    {line}
-                  </p>
-                ))}
+                {(meta.text || '').split(/\r?\n/).map((line, idx) => {
+                  const lineNumber = idx + 1
+                  const active = effectiveLineStart !== null
+                    && lineNumber >= effectiveLineStart
+                    && lineNumber <= (effectiveLineEnd ?? effectiveLineStart)
+                  return (
+                    <p
+                      key={idx}
+                      className={`${line.startsWith('#') ? css.mdHeading : css.mdLine}${active ? ` ${css.mdLineActive}` : ''}`}
+                      data-line-number={lineNumber}
+                      data-line-active={active ? 'true' : undefined}
+                      ref={active && lineNumber === effectiveLineStart ? markdownLineRef : undefined}
+                    >
+                      {line}
+                    </p>
+                  )
+                })}
               </div>
             )}
 
             {effectiveKind === 'csv' && (
-              <div className={css.tableWrap} data-testid="prism-omni-csv">
-                <table className={css.csvTable}>
-                  <tbody>
-                    {[table.headers, ...table.rows].map((row, rIdx) => (
-                      <tr key={rIdx}>
-                        {row.map((cell, cIdx) => (
-                          rIdx === 0
-                            ? <th key={cIdx}>{cell}</th>
-                            : <td key={cIdx}>{cell}</td>
-                        ))}
+              <div data-testid="prism-omni-csv">
+                <div className={css.tableTools}>
+                  <input
+                    type="search"
+                    className={css.tableSearch}
+                    data-testid="prism-omni-table-search"
+                    aria-label="Filter table rows"
+                    placeholder="Filter rows..."
+                    value={tableQuery}
+                    onChange={(event) => {
+                      setTableQuery(event.target.value)
+                      setTablePage(0)
+                    }}
+                  />
+                  <span className={css.readout}>
+                    {`${String(filteredTableRows.length)} row${filteredTableRows.length === 1 ? '' : 's'}`}
+                  </span>
+                  <div className={css.pagination}>
+                    <button
+                      type="button"
+                      className={css.btn}
+                      aria-label="Previous table page"
+                      disabled={activeTablePage <= 0}
+                      onClick={() => { setTablePage(page => Math.max(0, page - 1)) }}
+                    >
+                      Prev
+                    </button>
+                    <span className={css.readout} data-testid="prism-omni-table-page">
+                      {`${String(activeTablePage + 1)} / ${String(tablePageCount)}`}
+                    </span>
+                    <button
+                      type="button"
+                      className={css.btn}
+                      aria-label="Next table page"
+                      disabled={activeTablePage >= tablePageCount - 1}
+                      onClick={() => { setTablePage(page => Math.min(tablePageCount - 1, page + 1)) }}
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+                <div className={css.tableWrap}>
+                  <table className={css.csvTable}>
+                    <thead>
+                      <tr>
+                        {table.headers.map((header, column) => {
+                          const direction = tableSort?.column === column ? tableSort.direction : 0
+                          return (
+                            <th
+                              key={column}
+                              aria-sort={direction === 1 ? 'ascending' : direction === -1 ? 'descending' : 'none'}
+                            >
+                              <button
+                                type="button"
+                                className={css.sortButton}
+                                onClick={() => {
+                                  setTablePage(0)
+                                  setTableSort(current => {
+                                    if (!current || current.column !== column) return { column, direction: 1 }
+                                    if (current.direction === 1) return { column, direction: -1 }
+                                    return null
+                                  })
+                                }}
+                              >
+                                {header}
+                                {direction === 1 ? ' ↑' : direction === -1 ? ' ↓' : ''}
+                              </button>
+                            </th>
+                          )
+                        })}
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {visibleTableRows.map(({ row, index }) => (
+                        <tr key={index}>
+                          {row.map((cell, column) => <td key={column}>{cell}</td>)}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
 
             {effectiveKind === 'image' && (
-              <img className={css.mediaImg} src={streamUrl} alt={resolvedPath} />
+              <OmniImagePreview src={streamUrl} alt={resolvedPath} imageTestId="prism-omni-image" />
             )}
 
             {effectiveKind === 'mermaid' && mermaidUrl && (
-              <img
-                className={css.mediaImg}
-                data-testid="prism-omni-mermaid-img"
+              <OmniImagePreview
                 src={mermaidUrl}
                 alt="Mermaid Diagram"
+                imageTestId="prism-omni-mermaid-img"
               />
             )}
 
             {effectiveKind === 'video' && (
-              <video className={css.mediaVideo} src={streamUrl} controls playsInline />
+              <OmniMediaPreview kind="video" src={streamUrl} name={resolvedPath} />
             )}
 
             {effectiveKind === 'audio' && (
-              <audio className={css.mediaAudio} src={streamUrl} controls />
+              <OmniMediaPreview kind="audio" src={streamUrl} name={resolvedPath} />
             )}
 
             {effectiveKind === 'pdf' && (
@@ -516,7 +1053,7 @@ export function OmniSidePane({ enabled, localeCode, motionLevel = 'ultra' }: Omn
                 className={css.frame}
                 data-testid="prism-omni-pdf-iframe"
                 title={resolvedPath}
-                src={streamUrl}
+                src={frameSrc}
               />
             )}
 
@@ -525,7 +1062,7 @@ export function OmniSidePane({ enabled, localeCode, motionLevel = 'ultra' }: Omn
                 className={css.frame}
                 data-testid="prism-omni-sandbox-iframe"
                 title={resolvedPath}
-                src={sandboxUrl}
+                src={frameSrc}
                 sandbox="allow-scripts allow-forms allow-modals"
                 referrerPolicy="no-referrer"
               />
@@ -590,6 +1127,21 @@ export function OmniSidePane({ enabled, localeCode, motionLevel = 'ultra' }: Omn
               </div>
             )}
           </>
+        )}
+        {!loading && !failure && meta?.truncated && typeof meta.nextOffset === 'number' && meta.nextOffset > 0 && (
+          <div className={css.loadMoreRow}>
+            <button
+              type="button"
+              className={css.btn}
+              data-testid="prism-omni-load-more"
+              disabled={loadingMore}
+              onClick={() => { void loadNextSlice() }}
+            >
+              {loadingMore ? 'Loading more...' : 'Load more'}
+            </button>
+            {loadingMore && <span className={css.status} role="status" aria-live="polite">Loading next slice...</span>}
+            {loadMoreFailure && <span className={css.error} role="status">Could not load the next slice.</span>}
+          </div>
         )}
       </div>
     </aside>

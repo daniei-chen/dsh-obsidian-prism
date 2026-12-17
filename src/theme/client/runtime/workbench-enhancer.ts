@@ -20,6 +20,12 @@ import { glideIndicator } from './motion-engine.ts'
 import { createPrismDomObserver, type PrismDomInterest, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
 import { isTranscriptTextChurn, isEditorTextChurn, mutationElement } from './mutation-scope.ts'
 import { MiddleAutoscrollController } from './middle-autoscroll.ts'
+import {
+  countCodeLines as countCodeTextLines,
+  countNativeCodeLines,
+  isRichCodePre,
+  resolveNativeCodeBlockParts,
+} from './workbench-code-fold.ts'
 
 /** Minimum number of lines in a code block before showing the manual Fold button. */
 export const MIN_CODE_FOLD_LINES = 48
@@ -283,10 +289,7 @@ const standaloneHistoricalFolders = new WeakMap<Document, HistoricalStepFolder>(
  * @returns Number of lines (>= 0).
  */
 export function countCodeLines(text: string): number {
-  if (text.length === 0) return 0
-  const trimmed = text.endsWith('\n') ? text.slice(0, -1) : text
-  if (trimmed.length === 0) return 0
-  return trimmed.split('\n').length
+  return countCodeTextLines(text)
 }
 
 /**
@@ -1153,7 +1156,7 @@ export class WorkbenchEnhancer {
   }
 
   private codeLineCount(pre: HTMLPreElement): number {
-    return pre.querySelectorAll('.code-line').length || countCodeLines(pre.textContent)
+    return countNativeCodeLines(pre)
   }
 
   private syncCodeBlocks(doc: Document, blocks: Iterable<HTMLElement> = doc.querySelectorAll<HTMLElement>('.md-code-block')): void {
@@ -1165,15 +1168,20 @@ export class WorkbenchEnhancer {
     }
     for (const block of blocks) {
       if (!this.isActiveReadingElement(block)
-        || block.closest('[contenteditable="true"],[data-composer-card],.xterm')
-        || this.codeIsStreamingTail(block)) {
+        || block.closest('[contenteditable="true"],[data-composer-card],.xterm')) {
         this.retireCodeBlock(block)
         continue
       }
-      const bannerWrap = block.firstElementChild as HTMLElement | null
-      const pre = block.querySelector<HTMLPreElement>('pre')
+      const parts = resolveNativeCodeBlockParts(block)
       /* v8 ignore next -- .md-code-block always wraps a <pre> */
-      if (pre === null) { this.retireCodeBlock(block); continue }
+      if (parts === null) { this.retireCodeBlock(block); continue }
+      const { banner: bannerWrap, pre, actionHost } = parts
+      if (this.codeIsStreamingTail(block)) {
+        this.retireCodeBlock(block)
+        this.setCodeAttribute(pre, 'data-ag-cs-rich-pre', isRichCodePre(pre) ? '1' : null)
+        continue
+      }
+      this.setCodeAttribute(pre, 'data-ag-cs-rich-pre', isRichCodePre(pre) ? '1' : null)
       const previous = this.codeEnhancements.get(block)
       if (previous && previous.pre !== pre) this.retireCodeBlock(block)
       if (bannerWrap !== null && bannerWrap !== pre) this.setCodeAttribute(bannerWrap, 'data-ag-cs-code-sticky', '1')
@@ -1187,8 +1195,7 @@ export class WorkbenchEnhancer {
         continue
       }
 
-      const actionHost = bannerWrap?.firstElementChild?.lastElementChild ?? null
-      if (actionHost === null || actionHost.querySelector('button:not(.ag-cs-code-fold-btn)') === null) {
+      if (actionHost === null) {
         if (existingBtn) {
           this.retireCodeBlock(block)
           if (bannerWrap !== null && bannerWrap !== pre) this.setCodeAttribute(bannerWrap, 'data-ag-cs-code-sticky', '1')
@@ -1212,6 +1219,7 @@ export class WorkbenchEnhancer {
       if (existingBtn !== null) {
         if (existingBtn.textContent !== btnText) existingBtn.textContent = btnText
         if (existingBtn.getAttribute('aria-expanded') !== String(!folded)) existingBtn.setAttribute('aria-expanded', String(!folded))
+        if (existingBtn.getAttribute('data-lines') !== String(lines)) existingBtn.setAttribute('data-lines', String(lines))
         if (existingBtn.parentElement !== actionHost) actionHost.appendChild(existingBtn)
         this.codeEnhancements.get(block)!.actionHost = actionHost
         this.codeEnhancements.get(block)!.header = bannerWrap
@@ -1225,6 +1233,7 @@ export class WorkbenchEnhancer {
       btn.setAttribute('data-ag-no-i18n', '')
       btn.textContent = btnText
       btn.setAttribute('aria-expanded', String(!folded))
+      btn.setAttribute('data-lines', String(lines))
       btn.addEventListener('click', (e) => {
         if (e.button !== 0 || this.destroyed || !this.settings.enabled || !btn.isConnected
           || this.codeEnhancements.get(block)?.button !== btn || !block.contains(pre)
@@ -1254,7 +1263,7 @@ export class WorkbenchEnhancer {
         btn.setAttribute('aria-expanded', String(isFolded))
       })
 
-      actionHost.appendChild(btn)
+      actionHost.prepend(btn)
       this.codeEnhancements.set(block, { pre, button: btn, actionHost, header: bannerWrap })
     }
   }

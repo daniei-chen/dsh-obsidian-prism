@@ -953,6 +953,9 @@ export class OmniHostController {
         mime,
         isBinary,
         previewKind,
+        lineStart: parsed.lineStart,
+        lineEnd: parsed.lineEnd,
+        col: parsed.col,
       }
       if (!isBinary) {
         payload.textSlice = sliceRes.buffer.toString('utf8')
@@ -1262,6 +1265,9 @@ export class OmniHostController {
           textSlice: text,
           truncated: res.truncated,
           nextOffset: res.nextOffset,
+          lineStart: parsed.lineStart,
+          lineEnd: parsed.lineEnd,
+          col: parsed.col,
         }
       } catch (err) {
         /* v8 ignore next 2 -- only HttpFileError/Error thrown by readSafeFileSlice */

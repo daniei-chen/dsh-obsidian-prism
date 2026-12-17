@@ -196,7 +196,9 @@ describe('Host coverage closure: path-guard, suggester, wallpaper', () => {
       { role: 'user', text: 'B'.repeat(590) },
       { role: 'user', text: 'too late for remaining 10 chars' },
     ])
-    expect(truncSmall).toHaveLength(4)
+    expect(truncSmall).toHaveLength(5)
+    expect(truncSmall[0]?.text.length).toBeGreaterThan(200)
+    expect(truncSmall[0]?.text.length).toBeLessThanOrEqual(2200)
 
     expect(parseSingleSuggestion('')).toBe('')
     expect(parseSingleSuggestion('`Run check`')).toBe('Run check')

@@ -175,9 +175,10 @@ describe('Prism Chat multi-select and batch move', () => {
     const bar = document.querySelector<HTMLElement>('[data-prism-chat-batch]')!
     expect(within(bar).getAllByRole('button').map(button => button.textContent)).toEqual([
       'Move conversation to project (2)',
+      'Archive (2)',
       'Cancel',
     ])
-    expect(bar.textContent).not.toMatch(/archive|delete/i)
+    expect(bar.textContent).not.toMatch(/delete/i)
     fireEvent.change(within(bar).getByRole('combobox', { name: 'Move conversation to project' }), { target: { value: 'p2' } })
     fireEvent.click(within(bar).getByRole('button', { name: 'Move conversation to project (2)' }))
     await waitFor(() => {
@@ -528,5 +529,75 @@ describe('Prism Chat policy reset', () => {
     expect(f.state().chatPolicy.pure.instructions).toBe('custom pure')
     expect(f.state().chatPolicy.pure.tools.webSearch).toBe(false)
     expect(f.state().sessionInstructions).toEqual(f.snapshots)
+  })
+})
+
+describe('Prism sidebar-studio Chat annotations and navigation', () => {
+  it('pins, renames, archives and restores a Chat without changing its frozen snapshot', async () => {
+    const f = fixture()
+    await screen.findByRole('button', { name: 'Alpha' })
+    fireEvent.click(screen.getByRole('button', { name: 'Pin chat · Alpha' }))
+    await waitFor(() => expect(f.state().chatMetadata.s1).toEqual({ pinned: true }))
+    expect(document.querySelector('[data-prism-org-session="s1"] [data-prism-org-pin]')).not.toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rename chat · Alpha' }))
+    const rename = document.querySelector<HTMLFormElement>('[data-prism-chat-rename="s1"]')!
+    fireEvent.change(within(rename).getByRole('textbox', { name: 'Rename chat' }), { target: { value: 'Renamed' } })
+    fireEvent.click(within(rename).getByRole('button', { name: 'Save' }))
+    await screen.findByRole('button', { name: /^Renamed/ })
+    expect(f.state().chatMetadata.s1).toEqual({ pinned: true, titleOverride: 'Renamed' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Archive chat · Renamed' }))
+    await waitFor(() => expect(f.state().chatMetadata.s1).toEqual({ archived: true, titleOverride: 'Renamed' }))
+    expect(screen.queryByRole('button', { name: /^Renamed/ })).toBeNull()
+    expect(document.querySelector('[data-prism-chat-archived-count]')?.textContent).toBe('2')
+    fireEvent.click(screen.getByRole('button', { name: /^Archived/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Restore from archive · Renamed' }))
+    await screen.findByRole('button', { name: /^Renamed/ })
+    expect(f.state().chatMetadata.s1).toEqual({ titleOverride: 'Renamed' })
+    expect(f.state().sessionInstructions).toEqual(f.snapshots)
+  })
+
+  it('batch-archives idle rows and reports skipped running rows without partial session writes', async () => {
+    const f = fixture()
+    await enterBatch()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Alpha' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Beta' }))
+    act(() => f.actions.sessionStatus.set(new Map([['s1', { running: true }]])))
+    fireEvent.click(screen.getByRole('button', { name: 'Archive (2)' }))
+    await waitFor(() => expect(f.state().chatMetadata.s2).toEqual({ archived: true }))
+    expect(f.state().chatMetadata.s1).toBeUndefined()
+    await waitFor(() => expect(document.querySelector('[data-prism-chat-notice]')?.textContent).toContain('skipped'))
+    expect(screen.getByRole('button', { name: /^Alpha/ })).toBeTruthy()
+    expect(f.state().sessionInstructions).toEqual(f.snapshots)
+  })
+
+  it('commits search only after IME composition and keeps Pure and Spark in separate sections', async () => {
+    fixture()
+    await screen.findByRole('button', { name: 'Alpha' })
+    expect(document.querySelector('[data-prism-chat-section="pure"]')?.textContent).toContain('Pure')
+    expect(document.querySelector('[data-prism-chat-section="spark"]')?.textContent).toContain('Spark')
+    const search = screen.getByRole('textbox', { name: 'Search conversations' })
+    fireEvent.compositionStart(search)
+    fireEvent.change(search, { target: { value: 'Beta' } })
+    expect(screen.getByRole('button', { name: 'Alpha' })).toBeTruthy()
+    expect((search as HTMLInputElement).value).toBe('Beta')
+    fireEvent.compositionEnd(search)
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Alpha' })).toBeNull())
+    expect(screen.getByRole('button', { name: 'Beta' })).toBeTruthy()
+  })
+
+  it('drags an admitted Chat onto another project through the existing move barrier', async () => {
+    const f = fixture()
+    const alpha = await screen.findByRole('button', { name: 'Alpha' })
+    const transfer = { effectAllowed: 'none', dropEffect: 'none', setData: vi.fn(), getData: vi.fn(() => '') }
+    fireEvent.dragStart(alpha, { dataTransfer: transfer })
+    expect(alpha.getAttribute('data-prism-chat-draggable')).toBe('1')
+    const target = document.querySelector<HTMLElement>('[data-prism-org-project="p2"]')!
+    fireEvent.dragOver(target, { dataTransfer: transfer })
+    fireEvent.drop(target, { dataTransfer: transfer })
+    await waitFor(() => expect(f.state().chatSessions.s1).toBe('p2'))
+    expect(f.state().sessionInstructions).toEqual(f.snapshots)
+    expect(f.organization.mutate).toHaveBeenCalledTimes(1)
   })
 })

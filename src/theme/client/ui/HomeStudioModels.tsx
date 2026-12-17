@@ -12,6 +12,8 @@ interface ModelsProps {
   days: readonly DailyModelPoint[]
   palette: Record<string, number>
   localeCode: PrismLocaleCode
+  expanded?: boolean
+  onExpandedChange?: (expanded: boolean) => void
 }
 
 const HEIGHT = 120
@@ -110,29 +112,39 @@ function ModelChart({ days, palette, localeCode }: Omit<ModelsProps, 'models'>) 
 }
 
 /** Chart and table share model IDs and colours even when the list is collapsed. */
-export function HomeStudioModels({ models, days, palette, localeCode }: ModelsProps) {
-  const [expanded, setExpanded] = useState(false)
+export function HomeStudioModels({ models, days, palette, localeCode, expanded: controlledExpanded, onExpandedChange }: ModelsProps) {
+  const [localExpanded, setLocalExpanded] = useState(false)
   const tableId = useId()
   const t = (key: PrismI18nKey) => translatePrism(localeCode, key)
   const total = models.reduce((sum, row) => sum + row.tokens, 0)
+  const expanded = controlledExpanded ?? localExpanded
   const visible = expanded ? models : models.slice(0, HOME_MODEL_ROWS)
+  const toggleExpanded = () => {
+    const next = !expanded
+    if (controlledExpanded === undefined) setLocalExpanded(next)
+    onExpandedChange?.(next)
+  }
   return <>
     {days.length > 0 && <ModelChart days={days} palette={palette} localeCode={localeCode} />}
-    <div className={css.modelTable} id={tableId} role="table" aria-label={t('homeTabModels')}>
-      <div className={css.modelRowHeader} role="row">
-        <span role="columnheader">{t('homeModelColName')}</span>
-        <span role="columnheader" className={css.numCell}>{t('homeModelColInput')}</span>
-        <span role="columnheader" className={css.numCell}>{t('homeModelColCache')}</span>
-        <span role="columnheader" className={css.numCell}>{t('homeModelColOutput')}</span>
-        <span role="columnheader" className={css.numCell}>{t('homeModelColTotal')}</span>
+    <div className={css.modelTable} id={tableId} role="table" aria-label={t('homeTabModels')}
+      aria-colcount={5} aria-rowcount={models.length + 1}>
+      <div role="rowgroup" className={css.modelRowGroup}>
+        <div className={css.modelRowHeader} role="row" aria-rowindex={1}>
+          <span role="columnheader">{t('homeModelColName')}</span>
+          <span role="columnheader" className={css.numCell}>{t('homeModelColInput')}</span>
+          <span role="columnheader" className={css.numCell}>{t('homeModelColCache')}</span>
+          <span role="columnheader" className={css.numCell}>{t('homeModelColOutput')}</span>
+          <span role="columnheader" className={css.numCell}>{t('homeModelColTotal')}</span>
+        </div>
       </div>
-      {visible.map(row => {
+      <div role="rowgroup" className={css.modelRowGroup}>
+      {visible.map((row, index) => {
         const input = row.input + row.cacheRead + row.cacheWrite
         const share = total > 0 ? `${(100 * row.tokens / total).toFixed(1)}%` : '—'
         const details = `${row.id} · ${t('homeKpiSessions')}: ${formatHomeCount(row.sessions)} · ${t('homeKpiCacheRate')}: ${formatCacheHitRate(row.cacheHitRate, '—')}`
-        return <div role="row" key={row.id} data-model-id={row.id} className={css.modelRow} title={details}>
-          <span role="rowheader" className={css.modelNameCell}>
-            <span className={css.modelSwatch} style={{ background: colour(palette, row.id) }} />
+        return <div role="row" key={row.id} data-model-id={row.id} className={css.modelRow} title={details} aria-rowindex={index + 2}>
+          <span role="rowheader" className={css.modelNameCell} aria-label={details}>
+            <span className={css.modelSwatch} aria-hidden="true" style={{ background: colour(palette, row.id) }} />
             <span className={css.modelNameText}>{row.id}</span>
           </span>
           <span role="cell" className={css.numCell} title={formatHomeCount(input)}>{formatCompactTokens(input)}</span>
@@ -143,9 +155,10 @@ export function HomeStudioModels({ models, days, palette, localeCode }: ModelsPr
           </span>
         </div>
       })}
+      </div>
     </div>
     {models.length > HOME_MODEL_ROWS && <button type="button" className={css.refreshBtn} aria-expanded={expanded}
-      aria-controls={tableId} onClick={() => setExpanded(value => !value)}>
+      aria-controls={tableId} onClick={toggleExpanded}>
       {expanded ? t('organizationShowLess') : `${t('organizationShowMore')} (${models.length - HOME_MODEL_ROWS})`}
     </button>}
   </>

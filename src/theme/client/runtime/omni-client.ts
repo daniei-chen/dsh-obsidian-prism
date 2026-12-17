@@ -9,6 +9,7 @@ import { translatePrism, type PrismLocaleCode } from '../../shared/i18n.ts'
 import type { PrismLinkTarget } from '../../shared/schema.ts'
 import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
 import { createOmniHighlightIndex, OMNI_EXCLUDED, OMNI_PROSE, omniTokens, type OmniHighlightIndex, type OmniToken } from './omni-highlight.ts'
+import { isOmniRelativeFileHref, resolveOmniOpenTarget, splitOmniLineSuffix } from './omni-target.ts'
 import { applyDraftToComposer, callPrismApi, isEditableTarget } from './prism-api.ts'
 
 const CONTEXT_MENU_OPEN_EVENT = 'ag-prism:ctx-open'
@@ -38,6 +39,9 @@ export interface OmniOpenDetail {
   kindOverride?: 'mermaid' | undefined
   inlineText?: string | undefined
   title?: string | undefined
+  lineStart?: number | undefined
+  lineEnd?: number | undefined
+  column?: number | undefined
 }
 
 /** Configuration options for {@link OmniController}. */
@@ -365,7 +369,7 @@ export class OmniController {
     this.doc.removeEventListener('contextmenu', this.onContextMenu, true)
     this.doc.removeEventListener('pointerdown', this.onDismissPointer, true)
     this.doc.removeEventListener('keydown', this.onKeyDown, true)
-    this.doc.removeEventListener('mousemove', this.onPointerMove, { passive: true })
+    this.doc.removeEventListener('mousemove', this.onPointerMove)
     this.doc.removeEventListener('visibilitychange', this.onDismissViewport)
     this.win.removeEventListener('scroll', this.onDismissViewport, true)
     this.win.removeEventListener('resize', this.onDismissViewport)
@@ -436,6 +440,10 @@ export class OmniController {
       span.setAttribute('role', 'link')
       span.tabIndex = 0
       span.textContent = hit.value
+      const position = splitOmniLineSuffix(hit.value)
+      if (position.lineStart !== null) span.setAttribute('data-omni-line-start', String(position.lineStart))
+      if (position.lineEnd !== null) span.setAttribute('data-omni-line-end', String(position.lineEnd))
+      if (position.column !== null) span.setAttribute('data-omni-line-column', String(position.column))
       this.wrappedSpans.push(span)
       frag.appendChild(span)
       cursor = hit.end
@@ -476,10 +484,13 @@ export class OmniController {
     const anchor = targetEl.closest<HTMLAnchorElement>('a[href]')
     if (anchor) {
       const href = anchor.getAttribute('href')
-      if (href && /^(https?:|file:|[a-z]:\\)/i.test(href)) {
+      if (href && /^(https?:|file:|[a-z]:[\\/])/i.test(href)) {
         return href
       }
-      if (href?.startsWith('/') && !href.startsWith('//') && anchor.closest(OMNI_PROSE)) return href
+      if (href && anchor.closest(OMNI_PROSE)
+        && (href.startsWith('/') && !href.startsWith('//') || isOmniRelativeFileHref(href))) {
+        return href
+      }
     }
 
     if (!allowHighlight) return null
@@ -648,17 +659,7 @@ export class OmniController {
     if (/^localhost:\d{1,5}(?:\/|$)/i.test(trimmed)) {
       return `http://${trimmed}`
     }
-    if (/^(?:https?:\/\/|file:\/\/|[a-z]:[\\/]|\/|\\\\)/i.test(trimmed)) {
-      return trimmed
-    }
-    const workspaceRoot = this.getWorkspaceRoot()
-    if (!workspaceRoot) return trimmed
-    const cleanRel = trimmed.replace(/^(?:\.[\\/])+/, '')
-    const root = workspaceRoot.replace(/[\\/]+$/, '')
-    const useBackslash = /^[A-Za-z]:[\\/]|\\/.test(root)
-    const sep = useBackslash ? '\\' : '/'
-    const normalizedRel = useBackslash ? cleanRel.replaceAll('/', '\\') : cleanRel.replaceAll('\\', '/')
-    return `${root}${sep}${normalizedRel}`
+    return resolveOmniOpenTarget(trimmed, this.getWorkspaceRoot()).target
   }
 
   private isWebsite(target: string): boolean {
@@ -666,14 +667,21 @@ export class OmniController {
   }
 
   private openBuiltin(target: string): void {
-    const resolvedTarget = this.resolveActivationTarget(target)
-    if (this.onOpenWeb && this.isWebsite(resolvedTarget)) {
-      this.onOpenWeb(resolvedTarget, 'builtin')
+    const activatedTarget = this.resolveActivationTarget(target)
+    const website = this.isWebsite(activatedTarget)
+    if (this.onOpenWeb && website) {
+      this.onOpenWeb(activatedTarget, 'builtin')
       return
     }
+    const resolved = website
+      ? { target: activatedTarget, lineStart: null, lineEnd: null, column: null }
+      : resolveOmniOpenTarget(target, this.getWorkspaceRoot())
     const detail: OmniOpenDetail = {
-      target: resolvedTarget,
+      target: resolved.target,
       workspaceRoot: this.getWorkspaceRoot(),
+      ...(resolved.lineStart !== null ? { lineStart: resolved.lineStart } : {}),
+      ...(resolved.lineEnd !== null ? { lineEnd: resolved.lineEnd } : {}),
+      ...(resolved.column !== null ? { column: resolved.column } : {}),
     }
     if (this.onOpenPane) {
       this.onOpenPane(detail)
@@ -683,12 +691,12 @@ export class OmniController {
   }
 
   private async openExternal(target: string): Promise<void> {
-    const resolvedTarget = this.resolveActivationTarget(target)
-    if (this.onOpenWeb && this.isWebsite(resolvedTarget)) {
-      this.onOpenWeb(resolvedTarget, 'external')
+    const activatedTarget = this.resolveActivationTarget(target)
+    if (this.onOpenWeb && this.isWebsite(activatedTarget)) {
+      this.onOpenWeb(activatedTarget, 'external')
       return
     }
-    const externalTarget = toExternalLocalPath(resolvedTarget)
+    const externalTarget = toExternalLocalPath(resolveOmniOpenTarget(activatedTarget).target)
     try {
       await callPrismApi('/prism-api/omni/rpc', {
         method: 'POST',

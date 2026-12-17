@@ -10,10 +10,11 @@ export const OMNI_EXCLUDED = [
   '.ag-omni-autolink', '.ag-omni-menu', '.ag-cs-ctx-menu',
 ].join(',')
 
+const LINE_SUFFIX = '(?:#L?\\d+(?:-(?:L)?\\d+)?|:\\d+(?::\\d+)?)?'
 const TOKEN = new RegExp(
   '(?:https?:\\/\\/[^\\s<>"\'`)\\]]+|file:\\/\\/\\/[^\\s<>"\'`)\\]]+|(?<![A-Za-z0-9_/.:-])localhost:\\d{1,5}(?:\\/[^\\s<>"\'`)\\]]*)?'
-  + '|(?:[A-Za-z]:[\\\\/]|\\/(?:Users|home|var|opt|etc|Volumes|mnt|workspace|packages|src|apps)\\/)[^\\s<>"\'`)\\]:,;]+(?::\\d+(?::\\d+)?)?'
-  + '|(?<![A-Za-z0-9_/.:\\\\-])(?:[A-Za-z0-9_.-]+[\\\\/])+[A-Za-z0-9_.-]+\\.[A-Za-z][A-Za-z0-9]{0,9}(?::\\d+(?::\\d+)?)?)',
+  + '|(?:[A-Za-z]:[\\\\/]|\\/(?:Users|home|var|opt|etc|Volumes|mnt|workspace|packages|src|apps)\\/)[^\\s<>"\'`)\\]:,;]+' + LINE_SUFFIX
+  + '|(?<![A-Za-z0-9_/.:\\\\-])(?:[A-Za-z0-9_.-]+[\\\\/])+[A-Za-z0-9_.-]+\\.[A-Za-z][A-Za-z0-9]{0,9}' + LINE_SUFFIX + ')',
   'g',
 )
 

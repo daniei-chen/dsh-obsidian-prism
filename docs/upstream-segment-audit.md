@@ -7,11 +7,11 @@ The [machine record](upstream-segment-audit.json) inventories all **750 tracked 
 | Tracked bytes | 38928443 |
 | Text / binary files | 741 / 9 |
 | Text lines | 542477 |
-| Files with every line explicitly reviewed | 143 |
+| Files with every line explicitly reviewed | 144 |
 | Files with partially reviewed lines | 11 |
-| Unreviewed files | 596 |
-| Imported reviewed segments | 4062 |
-| Reviewed / unreviewed text lines | 60533 / 481944 |
+| Unreviewed files | 595 |
+| Imported reviewed segments | 4066 |
+| Reviewed / unreviewed text lines | 61170 / 481307 |
 
 Schema 5 stores range SHA-256 values as unpadded base64url. State and source status use zero-based indices into [unreviewed, reviewed] and [adapted, adapted-with-differences, host-specific, retained, retained-with-owned-lifetime, partial, no-active-consumer, native-owned, reviewed] respectively. It stores ranges as tuples in this order: startLine, endLine, state, sha256, evidence, pointer, sourceStatus, sourcePointer, hashMode. Evidence uses zero-based indices into the evidence list; [file, segment] expands to /sourceFiles/{file}/segments/{segment}. Other pointers stay literal. Trailing absent fields are omitted. Use `parseAudit` to expand these or read schema 2, 3 and 4 records. Entirely unreviewed files retain their implicit full range. Partial reviews retain explicit gaps and all reviewed segments retain their evidence and hashes.
 
@@ -39,7 +39,7 @@ Text means strict valid UTF-8 with no ASCII control characters other than TAB, L
 
 Every nonempty text file is partitioned into inclusive, one-based, nonoverlapping segments covering lines 1 through `lines` exactly once. Gaps around explicit reviews become `unreviewed` segments. Reviewed segments carry a SHA-256 of the selected original lines joined with LF, without an added final LF by default. Seasonal-next evidence explicitly includes the original final LF where present; those imported ranges record `hashMode: source-bytes`. Conventions are selected from the explicit schema, never inferred by trying hashes. Their `evidence` ID and RFC 6901 `pointer` identify the exact existing segment. An optional `sourcePointer` identifies its separate whole-file identity. `sourceStatus`, when present, preserves the evidence's wording, including partial, native-owned and no-active-consumer; it is independent of review state. A missing source status stays absent.
 
-Only the 95 documents below may supply segments. Before import, every candidate's pinned commit, whole-file SHA-256, declared bytes where present, line count, ordered disjoint ranges, segment SHA-256 and mapping are checked. Declared native paths must exist. Seasonal source findings also qualify without inventing a per-range native mapping or status. This also validates candidates superseded by a finer review. Entries lacking explicit hashed segments, including narrative `reviewedSections`, grant no reviewed coverage. Supported exact layouts include root `segments`, `sourceFiles`, `artworkLifecycle`, `upstream.files[].segments` and the seasonal `enhancerSegments`/`supportingSegments` arrays. For duplicate source reviews, greater reviewed-line coverage takes priority, then finer partitions, then document order. Disjoint exact ranges from separate partial reviews are retained with their original hashes and provenance. Fully covered overlapping ranges are not counted twice; ambiguous partial overlap fails and requires explicit refinement. No clipped range or replacement hash is invented. Evidence document hashes bind the exact mapping and limitations used; they do not hash or certify the current native implementation. Evidence documents remain read-only; a worker's later edit invalidates `--check` until regeneration and validation succeed.
+Only the 96 documents below may supply segments. Before import, every candidate's pinned commit, whole-file SHA-256, declared bytes where present, line count, ordered disjoint ranges, segment SHA-256 and mapping are checked. Declared native paths must exist. Seasonal source findings also qualify without inventing a per-range native mapping or status. This also validates candidates superseded by a finer review. Entries lacking explicit hashed segments, including narrative `reviewedSections`, grant no reviewed coverage. Supported exact layouts include root `segments`, `sourceFiles`, `artworkLifecycle`, `upstream.files[].segments` and the seasonal `enhancerSegments`/`supportingSegments` arrays. For duplicate source reviews, greater reviewed-line coverage takes priority, then finer partitions, then document order. Disjoint exact ranges from separate partial reviews are retained with their original hashes and provenance. Fully covered overlapping ranges are not counted twice; ambiguous partial overlap fails and requires explicit refinement. No clipped range or replacement hash is invented. Evidence document hashes bind the exact mapping and limitations used; they do not hash or certify the current native implementation. Evidence documents remain read-only; a worker's later edit invalidates `--check` until regeneration and validation succeed.
 
 | Allowed existing evidence | Candidate source records | Evidence SHA-256 |
 | --- | ---: | --- |
@@ -132,6 +132,7 @@ Only the 95 documents below may supply segments. Before import, every candidate'
 | [dock-components-runtime-review](upstream-evidence/dock-components-runtime-review.json) | 1 | `385eff98d84365879e3bdbbe4967a652b5bdca2302996664f368d6cbe44383fe` |
 | [dock-layout-runtime-review](upstream-evidence/dock-layout-runtime-review.json) | 1 | `79755b472ac87dac240a159c7362b3015b19c2c84e651f19f05e4beb49b3e804` |
 | [dock-we-props-runtime-review](upstream-evidence/dock-we-props-runtime-review.json) | 1 | `de442d2926524aee80e437b14c1fe4f49ff29487d06ed0b8850971065892a080` |
+| [host-i18n-reverse-runtime-review](upstream-evidence/host-i18n-reverse-runtime-review.json) | 1 | `6f33ed89905b3899bea4f314f3f5b2b5e8ce9316200c84bc97bde13549aada6b` |
 | [workbench-code-runtime-review](upstream-evidence/workbench-code-runtime-review.json) | 1 | `8e947129bda9c70ef6ef16fb7aa9250f89f0cadbc8f54dce416c00aeb132a69d` |
 | [effort-runtime-review](upstream-evidence/effort-runtime-review.json) | 4 | `97ea07e90b08a66f46f784dcef25901a268bc4c0ef5be2224bce2732eb589620` |
 | [periodic-runtime-review](upstream-evidence/periodic-runtime-review.json) | 7 | `32f3cc0db274d733bc013cd6f63d03bca129da6c0157b352c2c50b9b8394bac7` |
@@ -202,6 +203,7 @@ The complete 750-path list and all unreviewed ranges are in the machine record. 
 | `vendor/effort-slider/model-sync-helper.js` | 721 | 29 | reviewed |
 | `vendor/effort-slider/slider-coexist.js` | 445 | 42 | reviewed |
 | `vendor/effort-slider/upstream-client.js` | 2201 | 168 | reviewed |
+| `vendor/host-i18n/reverse-patterns.js` | 637 | 4 | reviewed |
 | `vendor/inline-diff/inline-diff-client.js` | 643 | 32 | reviewed |
 | `vendor/periodic-picker/host-bridge.js` | 1711 | 3 | partially-reviewed |
 | `vendor/periodic-picker/keyboard-3d-gl.js` | 12519 | 7 | partially-reviewed |

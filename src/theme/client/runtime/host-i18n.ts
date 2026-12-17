@@ -14,6 +14,7 @@
 import type { PrismHostLocalization } from '../../shared/schema.ts'
 import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
 import { isTranscriptTextChurn, NATIVE_ASSISTANT_PROSE } from './mutation-scope.ts'
+import reversePatternsModule from './upstream-host-i18n-reverse.cjs'
 
 /** Ping-pong conflict observation window in milliseconds. */
 export const CONFLICT_WINDOW_MS = 3000
@@ -359,7 +360,45 @@ interface HostPattern {
   readonly modelPanelSafe?: boolean
 }
 
-type HostLocaleCode = 'zh' | 'tr'
+interface UpstreamReversePattern {
+  readonly regex: string
+  readonly replacement: string
+}
+
+interface UpstreamReverseCrossNodeRule {
+  readonly id: string
+  readonly kind: 'testid-span-prefix' | 'element-sandwich' | 'trailing-period-after-ascii'
+  readonly testid?: string
+  readonly matchTrimmed?: readonly string[] | string
+  readonly replacement?: string
+  readonly leadTrimmed?: readonly string[]
+  readonly tailTrimmed?: readonly string[]
+  readonly leadReplacement?: string
+  readonly tailReplacement?: string
+}
+
+const upstreamReverse = reversePatternsModule as unknown as {
+  readonly REVERSE_EXACT_OVERRIDES: Readonly<Record<string, string>>
+  readonly REVERSE_PATTERNS: readonly UpstreamReversePattern[]
+  readonly REVERSE_CROSS_NODE_RULES: readonly UpstreamReverseCrossNodeRule[]
+  readonly MODEL_PANEL_RULES: { readonly isSafeText: (text: string) => boolean }
+}
+
+/**
+ * Channel 4 reverse restoration data is copied verbatim from the pinned
+ * beta.10 `vendor/host-i18n/reverse-patterns.js`. Keeping the exported table
+ * in a CJS data module makes future upstream hash refreshes auditable while
+ * the Harness adapter owns DOM boundaries and rollback below.
+ */
+const HOST_EN_REVERSE_DICT = upstreamReverse.REVERSE_EXACT_OVERRIDES
+const HOST_EN_REVERSE_PATTERNS: readonly HostPattern[] = upstreamReverse.REVERSE_PATTERNS.map(pattern => ({
+  regex: new RegExp(pattern.regex),
+  replacement: pattern.replacement,
+}))
+const HOST_REVERSE_CROSS_NODE_RULES = upstreamReverse.REVERSE_CROSS_NODE_RULES
+const upstreamModelPanelSafeText = upstreamReverse.MODEL_PANEL_RULES.isSafeText
+
+type HostLocaleCode = 'zh' | 'tr' | 'en'
 type HostTranslationScope = 'general' | 'model-panel'
 
 const HOST_MONTH_ZH: Readonly<Record<string, string>> = {
@@ -905,22 +944,27 @@ export class HostI18nRuntime {
     if (this.destroyed || this.doc === undefined) return
     this.configuredMode = mode
     const localeDictionary = this.resolveHostDictionary(hostLocale)
-    const shouldActivate = mode === 'on' || (mode === 'auto' && localeDictionary !== undefined)
+    const reverseMode = mode === 'off'
+    const shouldActivate = reverseMode || mode === 'on' || (mode === 'auto' && localeDictionary !== undefined)
 
     if (!shouldActivate) {
       this.deactivate()
       return
     }
-    const nextDictionary = localeDictionary ?? HOST_ZH_DICT
-    const nextPatterns = localeDictionary === HOST_TR_DICT ? HOST_TR_PATTERNS : HOST_ZH_PATTERNS
-    const nextLocale: HostLocaleCode = localeDictionary === HOST_TR_DICT ? 'tr' : 'zh'
+    const nextDictionary = reverseMode ? HOST_EN_REVERSE_DICT : localeDictionary ?? HOST_ZH_DICT
+    const nextPatterns = reverseMode
+      ? HOST_EN_REVERSE_PATTERNS
+      : localeDictionary === HOST_TR_DICT ? HOST_TR_PATTERNS : HOST_ZH_PATTERNS
+    const nextLocale: HostLocaleCode = reverseMode ? 'en' : localeDictionary === HOST_TR_DICT ? 'tr' : 'zh'
     if (this.active && (this.activeDictionary !== nextDictionary || this.activePatterns !== nextPatterns)) {
       this.deactivate()
     }
     this.activeDictionary = nextDictionary
     this.activePatterns = nextPatterns
     this.activeLocale = nextLocale
-    if (this.hasExternalMarker()) {
+    // Reverse mode intentionally restores Chinese chrome regardless of which
+    // external localizer produced it. Forward modes yield to another owner.
+    if (!reverseMode && this.hasExternalMarker()) {
       this.yieldAndRollback('external-plugin-marker')
       return
     }
@@ -947,6 +991,7 @@ export class HostI18nRuntime {
     let count = 0
     this.selfMutating = true
     try {
+      if (this.activeLocale === 'en') count += this.translateReverseCrossNodeRules(container)
       const walker = this.doc.createTreeWalker(container, 5 /* SHOW_ELEMENT | SHOW_TEXT */, {
         acceptNode: node => {
           if (node.nodeType !== 1) return 1
@@ -979,6 +1024,93 @@ export class HostI18nRuntime {
     return count
   }
 
+  /**
+   * Restore the three declarative cross-TextNode templates exported by beta.10
+   * `REVERSE_CROSS_NODE_RULES`. Each mutation still uses the same per-node
+   * snapshot and conflict bookkeeping as ordinary reverse translation, so
+   * `destroy()` restores the exact Chinese source nodes.
+   */
+  private translateReverseCrossNodeRules(container: Element): number {
+    let changed = 0
+    const directText = (node: Node): Text | undefined => (
+      node.nodeType === 3 ? node as Text : undefined
+    )
+
+    for (const rule of HOST_REVERSE_CROSS_NODE_RULES) {
+      if (rule.kind === 'testid-span-prefix' && rule.testid && rule.matchTrimmed && rule.replacement) {
+        const matches = rule.matchTrimmed
+        const scopes = container.matches(`[data-testid="${rule.testid}"]`)
+          ? [container]
+          : [...container.querySelectorAll(`[data-testid="${rule.testid}"]`)]
+        for (const scope of scopes) {
+          if (!this.isTranslatableTarget(scope)) continue
+          for (const child of scope.childNodes) {
+            const nested = child.nodeType === 1 ? (child as Element).firstChild : null
+            const text = directText(child) ?? (nested ? directText(nested) : undefined)
+            const trimmed = text?.data.trim()
+            if (text && trimmed && matches.includes(trimmed) && this.writeTextValue(text, rule.replacement)) changed += 1
+          }
+        }
+        continue
+      }
+
+      if (rule.kind === 'element-sandwich' && rule.leadTrimmed && rule.tailTrimmed &&
+        rule.leadReplacement && rule.tailReplacement) {
+        const leads = rule.leadTrimmed
+        const tails = rule.tailTrimmed
+        const walker = this.doc?.createTreeWalker(container, 4 /* SHOW_TEXT */)
+        let node = walker?.nextNode() ?? null
+        while (node !== null) {
+          const text = node as Text
+          const parent = text.parentElement
+          if (parent && this.isTranslatableTarget(parent) && leads.includes(text.data.trim())) {
+            let sawElement = false
+            let tail: Text | undefined
+            for (const sibling of parent.childNodes) {
+              if (sibling === text) continue
+              if (sibling.nodeType === 1) {
+                if (sawElement || parent.firstChild === text || sibling.previousSibling === text) sawElement = true
+              } else {
+                const candidate = directText(sibling)
+                if (candidate && tails.includes(candidate.data.trim())) {
+                  tail = candidate
+                  break
+                }
+              }
+            }
+            if (sawElement && tail) {
+              if (this.writeTextValue(text, rule.leadReplacement.trimEnd())) changed += 1
+              if (this.writeTextValue(tail, rule.tailReplacement)) changed += 1
+            }
+          }
+          node = walker?.nextNode() ?? null
+        }
+        continue
+      }
+
+      if (rule.kind === 'trailing-period-after-ascii' && rule.replacement) {
+        const walker = this.doc?.createTreeWalker(container, 4 /* SHOW_TEXT */)
+        let node = walker?.nextNode() ?? null
+        while (node !== null) {
+          const text = node as Text
+          const previous = text.previousSibling
+          const before = previous?.textContent?.trimEnd() ?? ''
+          if (
+            text.data.trim() === '。'
+            && /[A-Za-z0-9]$/.test(before)
+            && text.parentElement
+            && this.isTranslatableTarget(text.parentElement)
+            && this.writeTextValue(text, rule.replacement)
+          ) {
+            changed += 1
+          }
+          node = walker?.nextNode() ?? null
+        }
+      }
+    }
+    return changed
+  }
+
   /** Restore every translated text node & attribute from `WeakMap` snapshots and stop observing. */
   deactivate(): void {
     this.active = false
@@ -1004,7 +1136,7 @@ export class HostI18nRuntime {
     this.delayTimer1 = setTimeout(() => {
       this.delayTimer1 = null
       if (!this.active) return
-      if (this.hasExternalMarker()) {
+      if (this.activeLocale !== 'en' && this.hasExternalMarker()) {
         this.yieldAndRollback('delayed-external-450ms')
         return
       }
@@ -1020,7 +1152,7 @@ export class HostI18nRuntime {
       this.delayTimer2 = null
       /* v8 ignore next -- second delayed check runs when 450ms did not yield */
       if (!this.active) return
-      if (this.hasExternalMarker()) {
+      if (this.activeLocale !== 'en' && this.hasExternalMarker()) {
         this.yieldAndRollback('delayed-external-1150ms')
         return
       }
@@ -1077,6 +1209,7 @@ export class HostI18nRuntime {
           if (parent !== null && this.isTranslatableTarget(parent) && !this.exemptNodes.has(tn)) {
             this.selfMutating = true
             try {
+              if (this.activeLocale === 'en') this.translateReverseCrossNodeRules(parent)
               this.translateTextNode(tn)
             } finally {
               this.selfMutating = false
@@ -1118,6 +1251,7 @@ export class HostI18nRuntime {
               if (added.nodeType === 3 && parent !== null && this.isTranslatableTarget(parent) && !this.exemptNodes.has(tn)) {
                 this.selfMutating = true
                 try {
+                  if (this.activeLocale === 'en') this.translateReverseCrossNodeRules(parent)
                   this.translateTextNode(tn)
                 } finally {
                   this.selfMutating = false
@@ -1229,7 +1363,8 @@ export class HostI18nRuntime {
     if (punctuated !== undefined) return punctuated
     const hotkey = this.lookupHotkeySuffix(trimmed)
     if (hotkey !== undefined) return hotkey
-    if (!/\d/.test(trimmed) || !EN_ALPHA_RE.test(trimmed)) {
+    const patternHaystack = this.activeLocale === 'en' ? ZH_CHAR_RE.test(trimmed) : EN_ALPHA_RE.test(trimmed)
+    if (!/\d/.test(trimmed) || !patternHaystack) {
       return undefined
     }
     for (const pattern of this.activePatterns) {
@@ -1246,6 +1381,19 @@ export class HostI18nRuntime {
    */
   private lookupModelPanelTranslation(trimmed: string): string | undefined {
     if (trimmed.length > MODEL_PANEL_MAX_LENGTH) return undefined
+    if (this.activeLocale === 'en') {
+      if (!upstreamModelPanelSafeText(trimmed)) return undefined
+      if (Object.hasOwn(HOST_EN_REVERSE_DICT, trimmed)) {
+        const exact = HOST_EN_REVERSE_DICT[trimmed]
+        return exact === trimmed ? undefined : exact
+      }
+      if (!/\d/.test(trimmed) || !ZH_CHAR_RE.test(trimmed)) return undefined
+      for (const pattern of HOST_EN_REVERSE_PATTERNS) {
+        const translated = applyHostPattern(trimmed, pattern)
+        if (translated !== undefined) return translated
+      }
+      return undefined
+    }
     const dictionary = this.activeLocale === 'tr'
       ? HOST_MODEL_PANEL_TR_DICT
       : HOST_MODEL_PANEL_ZH_DICT
@@ -1330,6 +1478,16 @@ export class HostI18nRuntime {
       return false
     }
 
+    return this.writeTextValue(node, translated)
+  }
+
+  private writeTextValue(node: Text, translated: string): boolean {
+    const raw = node.data
+    const trimmed = raw.trim()
+    if (trimmed.length === 0 || translated === trimmed) return false
+    const parent = node.parentElement
+    const scope: HostTranslationScope = parent === null ? 'general' : this.translationScopeFor(parent)
+    const applied = this.appliedTextValues.get(node)
     if (!this.textSnapshots.has(node) || raw !== applied) {
       this.textSnapshots.set(node, raw)
       this.trackedTextNodes.add(node)

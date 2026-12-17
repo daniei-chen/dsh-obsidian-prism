@@ -14,6 +14,7 @@ import type { PrismMotionLevel } from '../../shared/schema.ts'
 import { AnimatedIcon } from './AnimatedIcon.tsx'
 import { HomeStudioHeatmap } from './HomeStudioHeatmap.tsx'
 import { HomeStudioModels } from './HomeStudioModels.tsx'
+import { nextRovingChoice } from './home-studio/choice-navigation.ts'
 import { formatCacheHitRate } from '../runtime/cache-rate-format.ts'
 import { sanitizeHumanErrorText } from '../../shared/human-error.ts'
 import {
@@ -180,16 +181,18 @@ const RANGE_KEY_MAP: Readonly<Record<HomeRangeId, PrismI18nKey>> = {
 }
 
 function navigateChoices(event: KeyboardEvent<HTMLDivElement>) {
-  if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
   const choices = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button:enabled'))
-  const index = choices.findIndex(choice => choice === event.target)
-  if (index < 0) return
-  let next: number
-  if (event.key === 'Home') next = 0
-  else if (event.key === 'End') next = choices.length - 1
-  else if (event.key === 'ArrowRight') next = (index + 1) % choices.length
-  else if (event.key === 'ArrowLeft') next = (index + choices.length - 1) % choices.length
-  else return
+  const current = choices.findIndex(choice => choice === event.target)
+  const next = nextRovingChoice({
+    key: event.key,
+    altKey: event.altKey,
+    ctrlKey: event.ctrlKey,
+    metaKey: event.metaKey,
+    shiftKey: event.shiftKey,
+    isComposing: event.nativeEvent.isComposing,
+    defaultPrevented: event.defaultPrevented,
+  }, current, choices.length)
+  if (next === null) return
   event.preventDefault()
   choices[next].focus()
   choices[next].click()
@@ -203,6 +206,9 @@ function navigateChoices(event: KeyboardEvent<HTMLDivElement>) {
 export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLevel = 'ultra', onClose }: HomeStudioPanelProps) {
   const tabsId = useId()
   const panel = useRef<HTMLElement>(null)
+  const expandButton = useRef<HTMLButtonElement>(null)
+  const [tab, setTab] = useState<StudioTab>('overview')
+  const [modelsExpanded, setModelsExpanded] = useState(false)
   const quotaRefresh = useQuotaRefresh(refreshQuotas, snapshot)
   const [expanded, setExpanded] = useState(() => {
     try { return homeExpand.readExpandedPref(window.localStorage) } catch { return false }
@@ -219,7 +225,6 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
       try {
         expandedTarget.current = homeExpand.readExpandedPref(win.localStorage)
         setExpanded(expandedTarget.current)
-        node?.querySelector('[data-ag-hs-expand]')?.setAttribute('aria-expanded', String(expandedTarget.current))
       } catch { /* private storage */ }
     }
     win.addEventListener('storage', syncPreference)
@@ -251,7 +256,6 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
     } else homeExpand.animatePanelToggle(node, next, commit, node.ownerDocument, node.ownerDocument.defaultView)
   }
   const tabRefs = useRef<Record<StudioTab, HTMLButtonElement | null>>({ overview: null, models: null, quotas: null })
-  const [tab, setTab] = useState<StudioTab>('overview')
   const [selectedScope, setScope] = useState<'all' | 'current'>('all')
   const allButton = useRef<HTMLButtonElement>(null)
   const currentFocused = useRef(false)
@@ -351,7 +355,7 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
       </div>
 
       <div className={css.head}>
-        <div className={css.tabs} role="tablist" aria-label={t('homeStudioLabel')} onKeyDown={navigateChoices}>
+        <div className={css.tabs} role="tablist" aria-label={t('homeStudioLabel')} aria-orientation="horizontal" onKeyDown={navigateChoices}>
           {STUDIO_TABS.map(([id, labelKey, iconName]) => (
             <button
               key={id}
@@ -376,7 +380,7 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
         </div>
 
         <div className={css.controls}>
-          <button type="button" className={css.closeBtn} data-prism-home-expand="" data-ag-hs-expand=""
+          <button ref={expandButton} type="button" className={css.closeBtn} data-prism-home-expand="" data-ag-hs-expand=""
             aria-expanded={expanded} aria-controls={`${tabsId}-body`} title={t(expanded ? 'homeCollapseView' : 'homeExpandView')}
             aria-label={t(expanded ? 'homeCollapseView' : 'homeExpandView')} onClick={toggleExpanded}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
@@ -390,6 +394,7 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
               className={clsx(css.pillBtn, scope === 'all' && css.pillBtnActive)}
               data-prism-home-scope="all"
               aria-pressed={scope === 'all'}
+              tabIndex={scope === 'all' ? 0 : -1}
               onClick={() => { setScope('all') }}
             >
               {t('homeScopeAll')}
@@ -399,6 +404,7 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
               className={clsx(css.pillBtn, scope === 'current' && css.pillBtnActive)}
               data-prism-home-scope="current"
               aria-pressed={scope === 'current'}
+              tabIndex={scope === 'current' ? 0 : -1}
               disabled={!hasActiveCwd}
               aria-describedby={hasActiveCwd ? undefined : `${tabsId}-scope-note`}
               onFocus={() => { currentFocused.current = true }}
@@ -418,6 +424,7 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
                   className={clsx(css.pillBtn, activeRange === rId && css.pillBtnActive)}
                   data-prism-home-range={rId}
                   aria-pressed={activeRange === rId}
+                  tabIndex={activeRange === rId ? 0 : -1}
                   onClick={() => {
                     if (tab === 'models') setModelsRange(rId)
                     else setOverviewRange(rId)
@@ -540,7 +547,8 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
                     <span className={css.emptySub}>{t('homeEmptyUsageHint')}</span>
                   </div>
                 ) : (
-                  <HomeStudioModels models={aggregated.models} days={aggregated.modelDays} palette={modelPalette} localeCode={localeCode} />
+                  <HomeStudioModels models={aggregated.models} days={aggregated.modelDays} palette={modelPalette} localeCode={localeCode}
+                    expanded={modelsExpanded} onExpandedChange={setModelsExpanded} />
                 )
               )}
 
@@ -556,7 +564,15 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
           )}
         </div>
       ))}
-      {expanded && tab === 'overview' && <div role="region" className={clsx(css.expandedSide, 'ag-cs-hs-side')} data-prism-home-quota-side="" aria-label={t('homeTabQuotas')}>
+      {expanded && tab === 'overview' && <div role="region" className={clsx(css.expandedSide, 'ag-cs-hs-side')} data-prism-home-quota-side=""
+        aria-label={t('homeTabQuotas')} onKeyDown={event => {
+          if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing
+            || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+          event.preventDefault()
+          event.stopPropagation()
+          toggleExpanded()
+          expandButton.current?.focus()
+        }}>
         <div className={css.heatHeader}><strong>{t('homeTabQuotas')}</strong></div>
         <HomeStudioQuotas
           snapshot={snapshot}

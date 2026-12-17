@@ -235,6 +235,56 @@ describe('private upstream Hop transition ownership', () => {
     expect(rig.getHopBridge().getTransitionState().active).toBe(false)
   })
 
+  it('gates cross-editor focus, settles the eventual card, and cancels a replaced pending target', () => {
+    const { controller, rig, first, second, third } = liveController()
+    const stage = first.querySelector<HTMLElement>('[data-mascot-stage]')!
+    const actors = [...stage.querySelectorAll('[data-mascot-id]')]
+    const secondEditor = document.createElement('textarea')
+    const thirdEditor = document.createElement('textarea')
+    second.append(secondEditor)
+    third.append(thirdEditor)
+
+    // A secondary split-pane body is not a focus-transfer target.
+    const body = document.createElement('p')
+    second.closest('main')!.append(body)
+    body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    vi.advanceTimersByTime(0)
+    expect(stage.parentElement).toBe(first)
+    expect(rig.getHopBridge().getTransitionState().active).toBe(false)
+
+    // Native replacement during the coalesced task drops the obsolete target.
+    secondEditor.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    expect(stage.parentElement).toBe(first)
+    second.closest('main')!.remove()
+    vi.advanceTimersByTime(0)
+    expect(stage.parentElement).toBe(first)
+    expect(rig.getHopBridge().getTransitionState().active).toBe(false)
+
+    // Repeated pointer/focus decisions in one task run one hop to the last card.
+    thirdEditor.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    thirdEditor.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+    expect(stage.parentElement).toBe(first)
+    expect(stage.getAttribute('data-ag-mascot-hop')).toBeNull()
+    vi.advanceTimersByTime(0)
+    expect(stage.parentElement).toBe(first)
+    expect(stage.getAttribute('data-ag-mascot-hop')).toBe('dive-out')
+    vi.advanceTimersByTime(400)
+    expect(stage.parentElement).toBe(third)
+    expect(stage.getAttribute('data-ag-mascot-hop')).toBe('pop-in')
+    vi.advanceTimersByTime(800)
+    expect([...stage.querySelectorAll('[data-mascot-id]')]).toEqual(actors)
+
+    // A denied secondary-pane body click leaves the accepted anchor in place.
+    document.body.append(second.closest('main')!)
+    body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    controller.syncStageState()
+    expect(stage.parentElement).toBe(third)
+
+    controller.destroy()
+    vi.advanceTimersByTime(0)
+    expect(stage.hasAttribute('data-prism-mascot-hop-overlay')).toBe(false)
+  })
+
   it('refreshes the saved source position on scroll without re-running the full stage sync', () => {
     const { controller, rig, first, second, route } = liveController()
     const stage = first.querySelector<HTMLElement>('[data-mascot-stage]')!

@@ -45,7 +45,7 @@ it('rejects a poll that ignores cancellation and schedules only one next read', 
   expect(status()).toBeNull()
 })
 
-it.each(['missing', 'empty', 'rejected-symlink', 'error'])('removes stale rules when a poll reports %s', async inactive => {
+it.each(['missing', 'empty', 'rejected-symlink', 'rejected-too-large', 'rejected-non-file', 'error'])('removes stale rules when a poll reports %s', async inactive => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(state('Initial')).mockResolvedValueOnce(state('Inactive', inactive)))
   controller.configure(true, 2500)
   await vi.advanceTimersByTimeAsync(0)
@@ -57,4 +57,20 @@ it.each(['missing', 'empty', 'rejected-symlink', 'error'])('removes stale rules 
   expect(document.documentElement.hasAttribute('data-prism-css-chat')).toBe(false)
   controller.configure(false, 2500)
   expect(status()).toBeNull()
+})
+
+it.each([
+  null,
+  { ok: false, revision: 'Bad', status: 'active', css: ':root{}' },
+  { ok: true, revision: 'Bad', status: 'unknown', css: ':root{}' },
+  { ok: true, revision: 3, status: 'active', css: ':root{}' },
+])('removes stale rules and reports an error for an invalid response %j', async invalid => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(state('Initial'))
+    .mockResolvedValueOnce(Response.json(invalid)))
+  controller.configure(true, 2500)
+  await vi.advanceTimersByTimeAsync(0)
+  expect(sheet()).not.toBeNull()
+  await vi.advanceTimersByTimeAsync(2500)
+  expect(sheet()).toBeNull()
+  expect(status()).toBe('error')
 })

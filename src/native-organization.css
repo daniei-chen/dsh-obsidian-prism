@@ -61,9 +61,22 @@
 .prism-org-unread { width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-brand-primary, #4775e6); }
 .prism-organization .prism-org-session-more { flex: none; color: var(--dsw-alias-label-secondary); padding: 4px; }
 @media (hover: hover) {
-  .prism-org-session-row:not(:hover):not(:focus-within) .prism-org-session-more { opacity: 0; }
+  .prism-org-session-row:not(:hover):not(:focus-within) .prism-org-session-actions { opacity: 0; }
 }
 html[data-prism-motion-occluded="1"] .prism-org-running { animation-play-state: paused; }
+.prism-org-session-actions { display: flex; align-items: center; flex: none; gap: 1px; }
+.prism-org-session-actions button { display: grid; place-items: center; padding: 3px; color: var(--dsw-alias-label-secondary); }
+.prism-org-session[data-prism-chat-draggable="1"] { cursor: grab; }
+.prism-org-session[data-prism-chat-draggable="1"]:active { cursor: grabbing; }
+.prism-org-chat-section { margin-block: 10px; }
+.prism-org-chat-section-head { display: flex; align-items: center; gap: 6px; padding: 5px 6px; border-block-end: 1px solid var(--dsw-alias-border-l2); color: var(--dsw-alias-label-secondary); }
+.prism-org-chat-section-head strong { flex: 1; font-size: 11px; letter-spacing: .03em; text-transform: uppercase; }
+.prism-org-chat-section-head[data-prism-chat-pure-root] { cursor: default; }
+.prism-org-chat-section-head[data-prism-chat-pure-root]:has(+ .prism-org-pin-drop), .prism-org-pin-drop[data-drop-active="1"], .prism-org-group-head[data-drop-active="1"], .prism-org-project[data-drop-active="1"] { background: color-mix(in srgb, var(--ag-cs-accent, #7475b9) 12%, transparent); }
+.prism-org-pin-drop { display: flex; align-items: center; justify-content: center; min-height: 30px; margin: 5px 2px; border: 1px dashed var(--ag-cs-accent, #7475b9); border-radius: 6px; color: var(--dsw-alias-label-secondary); font-size: 11px; }
+.prism-org-badge { display: inline-grid; place-items: center; min-width: 16px; height: 16px; margin-inline-start: 5px; padding-inline: 4px; border-radius: 999px; background: var(--dsw-alias-brand-primary, #4775e6); color: #fff; font-size: 10px; line-height: 1; }
+.prism-org-badge[data-prism-background-status="blocked"] { background: #b7791f; }
+.prism-org-group-head .prism-org-count { flex: none; color: var(--dsw-alias-label-tertiary); font-weight: 400; font-variant-numeric: tabular-nums; }
 
 .prism-org-group-head {
   position: sticky; inset-block-start: 0; z-index: 1;

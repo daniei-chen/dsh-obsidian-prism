@@ -1597,6 +1597,37 @@ describe('ui-prism non-invasive host UI zh-CN localization', () => {
     }
   })
 
+  it('restores external Chinese chrome to English in off mode, including reverse patterns and cross-node templates', () => {
+    const root = document.createElement('section')
+    root.innerHTML = [
+      '<button id="reverse-settings">设置</button>',
+      '<span id="reverse-duration">已思考 1 分 2 秒</span>',
+      '<div data-testid="plan-command-fyi-alert"><span>输入 </span><code>/plan</code></div>',
+      '<p id="reverse-sandwich">在此项目中工作时，也包含 <a>Docs</a>。</p>',
+      '<p id="reverse-period">Open <code>File</code>。</p>',
+    ].join('')
+    document.body.appendChild(root)
+
+    const rt = new HostI18nRuntime(document)
+    lifetimeFixtures.push(rt)
+    rt.configure('off', 'en')
+
+    expect(document.querySelector('#reverse-settings')?.textContent).toBe('Settings')
+    expect(document.querySelector('#reverse-duration')?.textContent).toBe('Thought for 1m 2s')
+    expect(document.querySelector('[data-testid="plan-command-fyi-alert"] span')?.textContent).toBe('Type ')
+    expect(document.querySelector('#reverse-sandwich')?.firstChild?.textContent).toBe('Also includes ')
+    expect(document.querySelector('#reverse-sandwich')?.lastChild?.textContent).toBe(' when working in this project.')
+    expect(document.querySelector('#reverse-period')?.lastChild?.textContent).toBe('.')
+
+    rt.destroy()
+    expect(document.querySelector('#reverse-settings')?.textContent).toBe('设置')
+    expect(document.querySelector('#reverse-duration')?.textContent).toBe('已思考 1 分 2 秒')
+    expect(document.querySelector('[data-testid="plan-command-fyi-alert"] span')?.textContent).toBe('输入 ')
+    expect(document.querySelector('#reverse-sandwich')?.firstChild?.textContent).toBe('在此项目中工作时，也包含 ')
+    expect(document.querySelector('#reverse-sandwich')?.lastChild?.textContent).toBe('。')
+    expect(document.querySelector('#reverse-period')?.lastChild?.textContent).toBe('。')
+  })
+
   it('handles attribute conflicts, off mode, and ignored subtrees', async () => {
     const btn = document.createElement('button')
     btn.textContent = 'Close'
@@ -1626,7 +1657,7 @@ describe('ui-prism non-invasive host UI zh-CN localization', () => {
     expect(rt.translateSubtree(pre)).toBe(0)
 
     rt.configure('off', 'en')
-    expect(rt.isActive()).toBe(false)
+    expect(rt.isActive()).toBe(true)
     expect(btn.getAttribute('aria-label')).toBe('Close')
     rt.destroy()
   })

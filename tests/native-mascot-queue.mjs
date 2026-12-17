@@ -67,16 +67,20 @@ async function config() {
     await page.getByRole('button', { name: '账号菜单', exact: true }).click()
     await page.getByRole('menuitem', { name: '设置', exact: true }).click()
   }
-  await dialog.getByRole('button', { name: 'Prism 主题', exact: true }).click()
-  await dialog.locator('[data-prism-tab="config"]').click()
+  const dialogButton = page.getByRole('dialog', { name: '设置', exact: true }).getByRole('button', { name: 'Prism 主题', exact: true })
+  if (await dialogButton.isVisible()) await dialogButton.click()
+  const configTab = page.locator('[data-prism-tab="config"]:visible').first()
+  await configTab.waitFor({ state: 'visible' })
+  if (await configTab.getAttribute('aria-selected') !== 'true') await configTab.click()
+  await page.locator('[data-prism-export]:visible').first().waitFor({ state: 'visible' })
   return dialog
 }
 async function importSettings(settings) {
   const dialog = await config()
   await dialog.locator('textarea').fill(JSON.stringify({ settings }))
   await dialog.locator('[data-prism-import]').click()
-  await page.waitForFunction(() => document.querySelector('[data-prism-config-status]')?.textContent === '配置已安全校验并导入')
-  await dialog.getByRole('button', { name: '关闭', exact: true }).first().click()
+  await page.waitForFunction(() => document.querySelector('[data-prism-config-status]')?.textContent === '配置已安全校验并导入' || !document.querySelector('[role="dialog"]'))
+  if (await dialog.isVisible()) await dialog.getByRole('button', { name: '关闭', exact: true }).first().click()
 }
 
 async function waitForRoofMotion(direction, start = 0) {
@@ -191,8 +195,11 @@ try {
       if (phase && phases.at(-1) !== phase) phases.push(phase)
     })
     observer.observe(stage, { attributes: true, attributeFilter: ['data-ag-mascot-hop'] })
+    // CSS animation events bubble from the actor canvases (and their mini/prop
+    // children) to the stage. Record the animation names from the real event
+    // stream rather than depending on one internal canvas class name.
     stage.addEventListener('animationstart', event => {
-      if (event.target.matches('.ag-v2-mascot-canvas')) window.__prismQueueGeometry.animations.push(event.animationName)
+      if (typeof event.animationName === 'string') window.__prismQueueGeometry.animations.push(event.animationName)
     })
   })
   await editor.fill(second)

@@ -4,13 +4,21 @@
 import { useEffect, useRef, useState, type InputHTMLAttributes } from 'react'
 import { MAX_CUSTOM_FONT_LENGTH, sanitizeCustomFontInput } from '../../shared/fonts.ts'
 import type { FontField } from '../runtime/font-customizer.ts'
+import type { CustomFontSaveState } from './custom-assets-copy.ts'
 
 export type PreviewFont = (field: FontField, value: string) => () => void
-export type CustomFontSaveStatus = 'clean' | 'dirty' | 'saving' | 'failed'
+export type CustomFontSaveStatus = CustomFontSaveState
 
 interface FontWrite {
   revision: number
   value: string
+}
+
+interface ResetSnapshot {
+  draft: string
+  value: string
+  confirmed: string
+  status: CustomFontSaveStatus
 }
 
 /** Keep the uncommitted string editable, including trailing commas and IME input. */
@@ -19,10 +27,11 @@ export function useCustomFontEditor(field: FontField, saved: string, active: boo
   const [draft, setDraft] = useState(saved)
   const [warning, setWarning] = useState(false)
   const [status, setStatus] = useState<CustomFontSaveStatus>('clean')
-  const state = useRef({ focused: false, composing: false, dirty: false, ready: false, resetting: false, value: saved,
+  const state = useRef({ focused: false, composing: false, dirty: false, ready: false, resetting: false, invalid: false, value: saved,
     timer: undefined as ReturnType<typeof setTimeout> | undefined,
     release: undefined as (() => void) | undefined, inFlight: undefined as FontWrite | undefined,
-    revision: 0, confirmed: saved, observedSaved: saved, saved, active, save, mounted: true })
+    revision: 0, confirmed: saved, observedSaved: saved, resetSnapshot: undefined as ResetSnapshot | undefined,
+    saved, active, save, mounted: true })
   const edit = state.current
   edit.saved = saved
   edit.active = active
@@ -41,6 +50,7 @@ export function useCustomFontEditor(field: FontField, saved: string, active: boo
     edit.revision++
     edit.ready = false
     edit.resetting = false
+    edit.invalid = false
     edit.dirty = edit.composing = false
     releasePreview()
   }
@@ -66,6 +76,14 @@ export function useCustomFontEditor(field: FontField, saved: string, active: boo
       // Record what this serialized write persisted, but only mark the current
       // draft clean when its value still matches the acknowledged write.
       edit.confirmed = request.value
+      if (edit.resetting) {
+        updateStatus('saving')
+        return
+      }
+      if (edit.invalid) {
+        updateStatus('invalid')
+        return
+      }
       if (request.value === edit.value) {
         edit.dirty = false
         edit.ready = false
@@ -81,6 +99,14 @@ export function useCustomFontEditor(field: FontField, saved: string, active: boo
     }, () => {
       if (edit.inFlight !== request) return
       edit.inFlight = undefined
+      if (edit.resetting) {
+        updateStatus('saving')
+        return
+      }
+      if (edit.invalid) {
+        updateStatus('invalid')
+        return
+      }
       if (request.revision === edit.revision || request.value === edit.value) {
         edit.dirty = true
         updateStatus('failed')
@@ -119,7 +145,23 @@ export function useCustomFontEditor(field: FontField, saved: string, active: boo
     edit.resetting = false
     const clean = sanitizeCustomFontInput(raw)
     setWarning(clean.hadRejected)
-    if (edit.value === clean.normalized) {
+    const invalidEmpty = raw.trim().length > 0 && clean.families.length === 0
+    if (invalidEmpty) {
+      edit.invalid = true
+      clearTimer()
+      edit.ready = false
+      edit.value = clean.normalized
+      edit.revision++
+      edit.dirty = false
+      const previous = edit.release
+      edit.release = preview?.(field, clean.normalized)
+      previous?.()
+      setStatus('invalid')
+      return
+    }
+    const wasInvalid = edit.invalid
+    edit.invalid = false
+    if (!wasInvalid && edit.value === clean.normalized) {
       schedule()
       return
     }
@@ -143,6 +185,17 @@ export function useCustomFontEditor(field: FontField, saved: string, active: boo
     setStatus('dirty')
     schedule()
   }
+  function settleDraft(raw: string) {
+    const clean = sanitizeCustomFontInput(raw)
+    if (raw.trim().length > 0 && clean.families.length === 0) {
+      edit.invalid = true
+      setWarning(true)
+      updateStatus('invalid')
+      return
+    }
+    edit.invalid = false
+    setDraft(clean.normalized)
+  }
 
   useEffect(() => {
     edit.mounted = true
@@ -164,13 +217,14 @@ export function useCustomFontEditor(field: FontField, saved: string, active: boo
       edit.confirmed = saved
       if (edit.resetting && saved === '') {
         edit.resetting = false
+        edit.resetSnapshot = undefined
         edit.value = saved
         if (!edit.focused) setDraft(saved)
         setStatus('clean')
       } else if (!edit.resetting && !edit.dirty && !edit.inFlight) {
         edit.value = saved
         if (!edit.focused) setDraft(saved)
-        setStatus('clean')
+        setStatus(edit.invalid ? 'invalid' : 'clean')
       } else if (!edit.resetting && !edit.inFlight && edit.dirty && edit.value === saved) {
         edit.dirty = false
         edit.ready = false
@@ -181,6 +235,7 @@ export function useCustomFontEditor(field: FontField, saved: string, active: boo
     }
     if (!active) {
       cancel()
+      edit.resetSnapshot = undefined
       edit.focused = false
       edit.value = saved
       edit.confirmed = saved
@@ -218,7 +273,7 @@ export function useCustomFontEditor(field: FontField, saved: string, active: boo
         change(event.currentTarget.value)
       }
       flush()
-      setDraft(sanitizeCustomFontInput(event.currentTarget.value).normalized)
+      settleDraft(event.currentTarget.value)
     },
     onKeyDown: event => {
       const native = event.nativeEvent
@@ -227,28 +282,57 @@ export function useCustomFontEditor(field: FontField, saved: string, active: boo
         event.preventDefault()
         event.stopPropagation()
         flush()
-        setDraft(sanitizeCustomFontInput(event.currentTarget.value).normalized)
+        settleDraft(event.currentTarget.value)
         return
       }
       if (event.key !== 'Enter') return
       flush()
-      setDraft(sanitizeCustomFontInput(event.currentTarget.value).normalized)
+      settleDraft(event.currentTarget.value)
     },
   }
-  return { input, draft, warning, status, commit: flush,
+  return { input, draft, warning, status, isDirty: status !== 'clean', commit: flush,
     reset() {
+      edit.resetSnapshot = { draft, value: edit.value, confirmed: edit.confirmed, status }
       cancel()
       edit.resetting = true
       edit.value = ''
       setDraft('')
       setWarning(false)
-      setStatus('clean')
+      setStatus('saving')
     },
     restore() {
       if (!edit.mounted || edit.focused || edit.dirty || edit.inFlight?.revision === edit.revision) return
+      const snapshot = edit.resetSnapshot
+      edit.resetSnapshot = undefined
       edit.resetting = false
-      edit.value = edit.saved
-      setDraft(edit.saved)
-      setStatus('clean')
+      if (snapshot) {
+        const invalid = snapshot.status === 'invalid'
+          || (snapshot.draft.trim().length > 0 && sanitizeCustomFontInput(snapshot.draft).families.length === 0)
+        edit.value = snapshot.value
+        edit.confirmed = snapshot.confirmed
+        edit.observedSaved = edit.saved
+        edit.invalid = invalid
+        edit.dirty = !invalid && snapshot.value !== snapshot.confirmed
+        edit.ready = edit.dirty
+        const previous = edit.release
+        edit.release = edit.dirty || invalid ? preview?.(field, snapshot.value) : undefined
+        previous?.()
+        setDraft(snapshot.draft)
+        setWarning(sanitizeCustomFontInput(snapshot.draft).hadRejected)
+        setStatus(invalid ? 'invalid' : 'failed')
+      } else {
+        edit.value = edit.saved
+        edit.confirmed = edit.saved
+        edit.observedSaved = edit.saved
+        edit.invalid = false
+        edit.dirty = false
+        edit.ready = false
+        const previous = edit.release
+        edit.release = undefined
+        previous?.()
+        setDraft(edit.saved)
+        setWarning(false)
+        setStatus('failed')
+      }
     } }
 }

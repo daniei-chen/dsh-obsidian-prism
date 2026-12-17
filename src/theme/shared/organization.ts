@@ -1,5 +1,6 @@
 /** Native state equivalent of Prism project partitions and its separate Chat workspace. */
 import { defaultChatTools, normalizeChatTools, type PrismChatTools } from './chat-tools.ts'
+import { editPrismChatMetadata, normalizePrismChatMetadata, type PrismChatMetadataRecord } from './sidebar-studio-chat.ts'
 export interface PrismPartition { id: string; name: string; collapsed: boolean }
 export type PrismChatMode = 'pure' | 'spark'
 export const PRISM_CHAT_INSTRUCTION_LIMIT = 8000
@@ -37,6 +38,8 @@ export interface PrismOrganization {
   folders: PrismPartition[]
   chatProjects: PrismChatProject[]
   chatSessions: Record<string, string>
+  /** Sparse Prism Chat annotations. Native session identity and catalog state stay with Harness. */
+  chatMetadata: PrismChatMetadataRecord
   selectedChatProject: string
   chatPolicy: Record<PrismChatMode, PrismChatPolicy>
   /** Independent of project membership: deleting a group must not rewrite an existing session. */
@@ -308,6 +311,7 @@ export function normalizePrismOrganization(value: unknown): PrismOrganization {
     }
   }
   return { version: 1, mode: raw.mode === 'chat' ? 'chat' : 'code', partitions, folders, chatProjects, expandedProjects, chatPolicy, sessionInstructions,
+    chatMetadata: normalizePrismChatMetadata(raw.chatMetadata),
     projectToPartition: mapping(raw.projectToPartition, new Set(partitions.map(item => item.id)), 500),
     chatSessions: mapping(raw.chatSessions, ids, 2000), selectedChatProject: ids.has(safe(raw.selectedChatProject)) ? safe(raw.selectedChatProject) : '',
   }
@@ -328,6 +332,79 @@ export function removePrismGroup(state: PrismOrganization, kind: 'partition' | '
     if (next.selectedChatProject === id) next.selectedChatProject = ''
   }
   return next
+}
+
+export type PrismChatContainerKind = 'folder' | 'chatProject'
+export type PrismChatContainerChildAction = 'move-to-root' | 'archive'
+
+export interface PrismChatContainerRemovalPlan {
+  ok: boolean
+  state: PrismOrganization
+  affectedSessionIds: string[]
+  archivedSessionIds: string[]
+  fault?: { sessionId: string; reason: 'not-found' | 'running' | 'unverified' }
+}
+
+/**
+ * Upstream folder deletion and Spark unlink child policies. A folder can be
+ * removed without touching session identity; its projects return to the Pure
+ * root, or every session below it is archived. Removing a Spark project moves
+ * its children to the Pure root (unbind), and requires the same verified-idle
+ * barrier as an upstream Spark unlink.
+ */
+export function planPrismChatContainerRemoval(
+  state: PrismOrganization,
+  kind: PrismChatContainerKind,
+  id: string,
+  childAction: PrismChatContainerChildAction,
+  activity: (sessionId: string) => PrismChatMoveActivity,
+): PrismChatContainerRemovalPlan {
+  const base = normalizePrismOrganization(state)
+  const containerId = safe(id, 80)
+  const failed = (sessionId: string, reason: NonNullable<PrismChatContainerRemovalPlan['fault']>['reason']): PrismChatContainerRemovalPlan =>
+    ({ ok: false, state: base, affectedSessionIds: [], archivedSessionIds: [], fault: { sessionId, reason } })
+  const project = kind === 'chatProject' ? base.chatProjects.find(item => item.id === containerId) : undefined
+  const exists = kind === 'folder' ? base.folders.some(item => item.id === containerId) : project !== undefined
+  if (!containerId || !exists) {
+    return failed('', 'not-found')
+  }
+  const projectIds = new Set(kind === 'folder'
+    ? base.chatProjects.filter(item => item.folder === containerId).map(item => item.id)
+    : [containerId])
+  const affectedSessionIds = Object.entries(base.chatSessions)
+    .filter(([, projectId]) => projectIds.has(projectId))
+    .map(([sessionId]) => sessionId)
+
+  // Upstream unlink-spark-project refuses the whole operation when any child
+  // cannot be verified idle. Pure project ungrouping remains a same-space move.
+  if (kind === 'chatProject' && project?.kind === 'spark') {
+    for (const sessionId of affectedSessionIds) {
+      const evidence = activity(sessionId)
+      if (!evidence.verified) return failed(sessionId, 'unverified')
+      if (evidence.running) return failed(sessionId, 'running')
+    }
+  }
+
+  const next = normalizePrismOrganization(base)
+  if (kind === 'folder') {
+    next.folders = next.folders.filter(item => item.id !== containerId)
+    next.chatProjects = next.chatProjects.map(item => item.folder === containerId ? { ...item, folder: '' } : item)
+  } else {
+    next.chatProjects = next.chatProjects.filter(item => item.id !== containerId)
+    if (next.selectedChatProject === containerId) next.selectedChatProject = ''
+    for (const sessionId of affectedSessionIds) delete next.chatSessions[sessionId]
+  }
+  const archivedSessionIds: string[] = []
+  if (childAction === 'archive') {
+    let metadata = next.chatMetadata
+    for (const sessionId of affectedSessionIds) {
+      const edit = editPrismChatMetadata(metadata, { kind: 'archive', id: sessionId, archived: true })
+      if (edit.changed) metadata = edit.metadata
+      archivedSessionIds.push(sessionId)
+    }
+    next.chatMetadata = metadata
+  }
+  return { ok: true, state: next, affectedSessionIds, archivedSessionIds }
 }
 
 /** Move an existing native Chat session between Prism Chat projects without rewriting its frozen policy. */

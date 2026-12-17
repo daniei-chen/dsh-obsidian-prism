@@ -12,6 +12,7 @@ import {
 } from '../../shared/human-error.ts'
 import { createAnimatedIconSvg } from './animated-icons.ts'
 import { diffLabels } from './inline-diff-labels.ts'
+import { createInlineDiffWindow } from './inline-diff-presentation.ts'
 import diffStyle from '../styles/inline-diff.css?inline'
 import { callPrismApi } from './prism-api.ts'
 
@@ -670,12 +671,13 @@ export class InlineDiffController {
     }
 
     const lines = payload.lines ?? []
-    let currentLinesBox: HTMLDivElement | null = null
-    let currentHunkFocused = false
-    let hunkIndex = 0
-    const focusHunk = pickFocusHunk(payload, info)
+    const content = this.doc.createElement('div')
+    content.className = 'ag-cs-inline-diff-content'
+    body.appendChild(content)
+    let expanded = false
 
     const createHunkBox = (headerText: string, index: number): HTMLDivElement => {
+      let currentHunkFocused = false
       const hunkWrap = this.doc.createElement('div')
       hunkWrap.className = 'ag-cs-inline-diff-hunk'
       const focused = focusHunk >= 0 && index === focusHunk
@@ -708,43 +710,67 @@ export class InlineDiffController {
         setFolded(hunkWrap, !linesBox.hidden)
       })
       hunkWrap.append(hunkHeader, linesBox)
-      body.appendChild(hunkWrap)
+      content.appendChild(hunkWrap)
       return linesBox
     }
 
-    for (const line of lines) {
-      if (line.kind === 'hunk') {
-        currentLinesBox = createHunkBox(line.text, hunkIndex)
-        hunkIndex += 1
-        continue
-      }
-      if (currentLinesBox === null) {
-        currentLinesBox = createHunkBox(filePath, hunkIndex)
-        hunkIndex += 1
-      }
-      const row = this.doc.createElement('div')
-      row.className = `ag-cs-inline-diff-line ag-cs-inline-diff-${line.kind}`
-      if (currentHunkFocused) row.dataset.agDiffFocus = '1'
+    const focusHunk = pickFocusHunk(payload, info)
+    const renderLines = (): void => {
+      const view = createInlineDiffWindow(lines, expanded, payload.totalLines)
+      content.replaceChildren()
+      content.dataset.diffPreview = expanded ? 'all' : 'bounded'
+      let currentLinesBox: HTMLDivElement | null = null
+      let hunkIndex = 0
 
-      const ln = this.doc.createElement('span')
-      ln.className = 'ag-cs-inline-diff-ln'
-      ln.textContent = line.ln
-      row.appendChild(ln)
+      for (const line of view.lines) {
+        if (line.kind === 'hunk') {
+          currentLinesBox = createHunkBox(line.text, hunkIndex)
+          hunkIndex += 1
+          continue
+        }
+        if (currentLinesBox === null) {
+          currentLinesBox = createHunkBox(filePath, hunkIndex)
+          hunkIndex += 1
+        }
+        const row = this.doc.createElement('div')
+        row.className = `ag-cs-inline-diff-line ag-cs-inline-diff-${line.kind}`
+        if (hunkIndex - 1 === focusHunk) row.dataset.agDiffFocus = '1'
 
-      const code = this.doc.createElement('span')
-      code.className = 'ag-cs-inline-diff-code'
-      code.textContent = `${line.sign}${line.text}`
-      row.appendChild(code)
-      if (line.clipped) {
-        const tag = this.doc.createElement('span')
-        tag.className = 'ag-cs-inline-diff-wrap-tag'
-        tag.textContent = diffLabels[this.localeCode].clipped
-        row.appendChild(tag)
+        const ln = this.doc.createElement('span')
+        ln.className = 'ag-cs-inline-diff-ln'
+        ln.textContent = line.ln
+        row.appendChild(ln)
+
+        const code = this.doc.createElement('span')
+        code.className = 'ag-cs-inline-diff-code'
+        code.textContent = `${line.sign}${line.text}`
+        row.appendChild(code)
+        if (line.clipped) {
+          const tag = this.doc.createElement('span')
+          tag.className = 'ag-cs-inline-diff-wrap-tag'
+          tag.textContent = diffLabels[this.localeCode].clipped
+          row.appendChild(tag)
+        }
+
+        currentLinesBox.appendChild(row)
       }
 
-      currentLinesBox.appendChild(row)
+      if (view.canShowMore) {
+        const more = this.doc.createElement('button')
+        more.type = 'button'
+        more.className = 'ag-cs-inline-diff-btn ag-cs-inline-diff-more-btn'
+        more.dataset.prismDiffShowAll = ''
+        more.textContent = diffLabels[this.localeCode].moreLines
+          .replaceAll('{n}', String(view.hiddenDelivered))
+        more.addEventListener('click', () => {
+          expanded = true
+          renderLines()
+        })
+        content.appendChild(more)
+      }
     }
 
+    renderLines()
     card.appendChild(body)
     card.addEventListener('contextmenu', (ev) => {
       if (!card.isConnected || ev.defaultPrevented || ev.shiftKey || this.win.getSelection()?.toString().trim()) return

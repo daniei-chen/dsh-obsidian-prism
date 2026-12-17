@@ -15,7 +15,11 @@ const ROOF_OFFSET = '--ag-cs-mascot-roof-offset'
 const CLEARANCE_ATTR = 'data-ag-cs-mascot-clearance'
 const MODEL_ATTRS = ['data-model-id', 'data-provider-id', 'data-effort-id', 'title', 'aria-busy']
 const ANCHOR_GRACE_MS = 1_000
+const FOCUS_SYNC_DELAY_MS = 0
 const OVERLAY_STYLE = ['position', 'left', 'right', 'top', 'bottom', 'width', 'height', 'box-sizing'] as const
+const COMPOSER_CARD_SELECTOR = '[data-composer-card]'
+const INACTIVE_COMPOSER_SELECTOR = '[hidden], [inert], [aria-hidden="true"], [data-sidebar-chat]'
+const COMPOSER_SCOPE_SELECTOR = '[data-conversation-content], [data-tiling-pane], [data-side-panel-body], [data-side-panel-focus-scope="true"]'
 const TYPE_TAIL_LENGTH = 4
 const TYPE_COALESCE_MS = 60
 const TYPE_MIN_TRAILING_MS = 16
@@ -53,6 +57,12 @@ interface AcceptedComposerInput {
 }
 
 interface TypingContext {
+  card: HTMLElement
+  sessionId: string | undefined
+  route: string | undefined
+}
+
+interface FocusTarget {
   card: HTMLElement
   sessionId: string | undefined
   route: string | undefined
@@ -181,6 +191,8 @@ export class DeepyMascotController {
   private anchorExpiry: ReturnType<typeof setTimeout> | undefined
   private overlayStyle: Array<{ name: string; value: string; priority: string }> | null = null
   private overlayExpiry: ReturnType<typeof setTimeout> | undefined
+  private focusTarget: FocusTarget | null = null
+  private stageSyncTimer: ReturnType<typeof setTimeout> | undefined
   private typingContext: TypingContext | null = null
   private typeTimer: ReturnType<typeof setTimeout> | undefined
   private pendingTypeTail = ''
@@ -212,6 +224,70 @@ export class DeepyMascotController {
 
   private readonly onVisibilityOrAttr = (): void => {
     if (!this.destroyed) this.syncStageState()
+  }
+
+  private readonly onComposerPointerDown = (event: Event): void => {
+    this.trackComposerFocus(event)
+  }
+
+  private readonly onComposerFocusIn = (event: Event): void => {
+    this.trackComposerFocus(event)
+  }
+
+  private focusCards(): HTMLElement[] {
+    if (this.doc === undefined) return []
+    return [...this.doc.querySelectorAll<HTMLElement>(COMPOSER_CARD_SELECTOR)]
+      .filter(card => !card.closest(INACTIVE_COMPOSER_SELECTOR))
+  }
+
+  private focusCardForTarget(target: Element): HTMLElement | null {
+    const direct = target.closest<HTMLElement>(COMPOSER_CARD_SELECTOR)
+    if (direct !== null) return direct
+    const scope = target.closest<HTMLElement>(COMPOSER_SCOPE_SELECTOR)
+    return scope?.querySelector<HTMLElement>(COMPOSER_CARD_SELECTOR) ?? null
+  }
+
+  /**
+   * Apply the pinned beta.10 cross-pane decision before changing the native
+   * composer anchor. Route/template replacement is coalesced into one task so
+   * the eventual card, not a transient pointer target, owns the hop.
+   */
+  private trackComposerFocus(event: Event): void {
+    const ElementCtor = this.doc?.defaultView?.Element
+    const target = event.target
+    if (this.destroyed || this.doc === undefined || !ElementCtor || !(target instanceof ElementCtor)
+      || !this.config.enabled || this.upstreamRig === null || this.stageEl?.contains(target)) return
+    const card = this.focusCardForTarget(target)
+    if (card === null) return
+    const cards = this.focusCards()
+    if (!cards.includes(card) && card.isConnected) cards.push(card)
+    const hop = this.hop as typeof this.hop & {
+      shouldTransferMascotFocus?: (context: {
+        target: Element
+        targetCard: HTMLElement
+        currentCard: HTMLElement | null
+        cards: HTMLElement[]
+        doc: Document
+      }) => { allow?: boolean } | null | undefined
+    }
+    const decision = hop.shouldTransferMascotFocus?.({
+      target, targetCard: card, currentCard: this.mountedCard, cards, doc: this.doc,
+    })
+    if (decision?.allow === false) {
+      // This is the upstream "do not update actPane" branch. The current
+      // anchor remains authoritative until a later accepted composer event.
+      return
+    }
+    this.focusTarget = { card, sessionId: this.composerSessionId(card), route: this.getActiveSessionId?.() }
+    this.scheduleStageSync()
+  }
+
+  private scheduleStageSync(): void {
+    if (this.destroyed || this.stageSyncTimer !== undefined) return
+    this.stageSyncTimer = setTimeout(() => {
+      this.stageSyncTimer = undefined
+      if (!this.destroyed) this.syncStageState()
+    }, FOCUS_SYNC_DELAY_MS)
   }
 
   private readonly onGeometryChange = (): void => {
@@ -536,6 +612,8 @@ export class DeepyMascotController {
     this.attached = true
     this.doc.addEventListener('visibilitychange', this.onVisibilityOrAttr)
     this.doc.addEventListener('input', this.onComposerInput, true)
+    this.doc.addEventListener('pointerdown', this.onComposerPointerDown, true)
+    this.doc.addEventListener('focusin', this.onComposerFocusIn, true)
     this.doc.addEventListener('compositionstart', this.onComposerCompositionStart, true)
     this.doc.addEventListener('compositionend', this.onComposerCompositionEnd, true)
     this.doc.defaultView?.addEventListener('resize', this.onGeometryChange)
@@ -543,7 +621,10 @@ export class DeepyMascotController {
 
     const sessions = this.getSessions?.()
     if (sessions !== undefined && typeof sessions.currentProvideInfo.subscribe === 'function') {
-      this.sessionUnsub = sessions.currentProvideInfo.subscribe(() => { this.syncStageState() })
+      this.sessionUnsub = sessions.currentProvideInfo.subscribe(() => {
+        this.focusTarget = null
+        this.syncStageState()
+      })
     }
 
     if (this.observeDom !== undefined || typeof MutationObserver !== 'undefined') {
@@ -628,7 +709,13 @@ export class DeepyMascotController {
       // The shipped sidebar chat is a subagent tab. beta.10 keeps those
       // composers outside the primary stage's focus transfer.
       .filter(card => !card.closest('[hidden], [aria-hidden="true"], [data-sidebar-chat]')) : []
-    const card = (route === undefined ? undefined : cards.find(candidate =>
+    const focusedCard = this.focusTarget
+      && this.focusTarget.card.isConnected
+      && cards.includes(this.focusTarget.card)
+      && (this.focusTarget.route === undefined || route === undefined || this.focusTarget.route === route)
+      ? this.focusTarget.card : null
+    if (this.focusTarget !== null && focusedCard === null) this.focusTarget = null
+    const card = focusedCard ?? (route === undefined ? undefined : cards.find(candidate =>
       candidate.closest('[data-conversation-content]')?.getAttribute('data-conversation-session') === route)) ?? cards[0] ?? null
 
     if (!active) {
@@ -686,6 +773,8 @@ export class DeepyMascotController {
     this.sessionUnsub = null
     this.doc?.removeEventListener('visibilitychange', this.onVisibilityOrAttr)
     this.doc?.removeEventListener('input', this.onComposerInput, true)
+    this.doc?.removeEventListener('pointerdown', this.onComposerPointerDown, true)
+    this.doc?.removeEventListener('focusin', this.onComposerFocusIn, true)
     this.doc?.removeEventListener('compositionstart', this.onComposerCompositionStart, true)
     this.doc?.removeEventListener('compositionend', this.onComposerCompositionEnd, true)
     this.doc?.defaultView?.removeEventListener('resize', this.onGeometryChange)
@@ -899,6 +988,9 @@ export class DeepyMascotController {
   }
 
   private unmountStage(): void {
+    clearTimeout(this.stageSyncTimer)
+    this.stageSyncTimer = undefined
+    this.focusTarget = null
     this.syncTypingContext(null)
     clearTimeout(this.winterCalendar)
     this.winterCalendar = undefined

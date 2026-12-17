@@ -1630,6 +1630,7 @@ export class ThoughtProxyService {
     toolSummary: new TranslationCache(1500, 320_000),
     title: new TranslationCache(1000, 240_000),
   }
+  private readonly rejectedNoThinkingKeys = new Set<string>()
   private cacheEpoch = 0
   private activeCount = 0
   private readonly waitQueue: Array<() => void> = []
@@ -2833,14 +2834,28 @@ export class ThoughtProxyService {
       model,
       stream: true,
       messages,
-      ...buildNoThinkingParams(model, baseUrl),
     }
-    const res = await this.requestOutbound(`${baseUrl}/chat/completions`, {
+    const noThinking = buildNoThinkingParams(model, baseUrl)
+    const rejectionKey = `${baseUrl}|${model}`
+    const tryNoThinking = noThinking !== null && !this.rejectedNoThinkingKeys.has(rejectionKey)
+    const send = (includeNoThinking: boolean): Promise<Response> => this.requestOutbound(`${baseUrl}/chat/completions`, {
       method: 'POST',
       headers,
-      body: JSON.stringify(bodyObj),
+      body: JSON.stringify({
+        ...bodyObj,
+        ...(includeNoThinking && noThinking !== null ? noThinking : {}),
+      }),
       signal: requestSignal,
     }, proxyOverride)
+    let res = await send(tryNoThinking)
+    if (!res.ok && tryNoThinking && (res.status === 400 || res.status === 422)) {
+      try { await res.body?.cancel() } catch { /* The rejected body is no longer needed. */ }
+      res = await send(false)
+      if (res.ok) {
+        if (this.rejectedNoThinkingKeys.size >= 64) this.rejectedNoThinkingKeys.clear()
+        this.rejectedNoThinkingKeys.add(rejectionKey)
+      }
+    }
     if (!res.ok) {
       const snippet = await readResponseTextBounded(res, 4096, requestSignal)
       throw new Error(`HTTP ${String(res.status)}: ${snippet.slice(0, 160)}`)

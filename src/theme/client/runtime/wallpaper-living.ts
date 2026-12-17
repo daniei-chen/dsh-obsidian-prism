@@ -8,6 +8,7 @@ import { measureLayoutMetrics } from './wallpaper-upstream/optics-layout.cjs'
 import { ensureWallpaperStage } from './wallpaper-stage-dom.ts'
 import { type WallpaperOptics, WALLPAPER_OPTICS_DEFAULTS } from '../../shared/wallpaper-optics.ts'
 import type { ArtworkDna } from './wallpaper-upstream/optics-dna.cjs'
+import { resolveWallpaperThemeProfile, type WallpaperThemeProfile } from './wallpaper-theme-profile.ts'
 import daylightBeauty from './wallpaper-upstream/masters/daylight-blinds.avif?inline'
 import daylightDepth from './wallpaper-upstream/masters/daylight-blinds-depth.png?inline'
 
@@ -25,6 +26,7 @@ export interface WallpaperLivingOptions {
   onMasterImage?: (image: HTMLImageElement) => void
   onMasterPresentation?: (active: boolean) => void
   onPointer?: (x: number, y: number) => void
+  getThemeProfile?: () => WallpaperThemeProfile
 }
 
 /** No renderer or document listeners are allocated before a wallpaper actually mounts. */
@@ -58,9 +60,8 @@ export class WallpaperLivingStage {
       element.setAttribute('translate', 'no'); element.setAttribute('data-prism-ignore', '1'); return element
     }, isDestroyed: () => this.state.destroyed, isEnabled: () => Boolean(this.root),
       isBrowserHoleActive: () => this.hole(), getActiveSlot: () => this.slot(),
-      getLayoutMetrics: () => this.metrics(), getThemeProfile: () => ({
-        isLight: doc.documentElement.getAttribute('data-ag-cs-theme') === 'light', accentRgb: [91, 137, 214],
-      }) }
+      getLayoutMetrics: () => this.metrics(),
+      getThemeProfile: () => options.getThemeProfile?.() ?? resolveWallpaperThemeProfile(doc) }
     this.living = createLivingStageController({ ...shared,
       shouldPauseDynamic: () => this.paused, isStreaming: options.isStreaming, isPerfBusy: options.isPerfBusy,
       getRootEl: () => this.root, getMediaEl: () => this.liveMedia?.canvas ?? this.media ?? this.masterImage,

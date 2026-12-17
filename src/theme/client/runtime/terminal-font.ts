@@ -13,28 +13,39 @@ const GLYPH_STACK_CSS = `html[data-ag-cs-style] [data-sidebar-terminal] .xterm-r
 /** Feed from the existing settings and theme/change sync. Harness owns font application and fit. */
 export class TerminalFontGlyphStyle {
   private style?: HTMLStyleElement
+  private family = ''
   private destroyed = false
 
   constructor(private readonly doc: Document) {}
 
-  configure(enabled: boolean, terminalFamily: string | undefined): void {
-    if (this.destroyed) return
+  get active(): boolean {
+    return Boolean(this.style?.isConnected && this.family)
+  }
+
+  configure(enabled: boolean, terminalFamily: string | undefined): boolean {
+    if (this.destroyed) return false
     if (!enabled || !terminalFamily?.trim()) {
       this.style?.remove()
       this.style = undefined
-      return
+      this.family = ''
+      return false
     }
+    this.family = terminalFamily.trim()
     if (!this.style) {
       this.style = this.doc.createElement('style')
       this.style.setAttribute('data-prism-terminal-font', '')
-      this.style.textContent = GLYPH_STACK_CSS
     }
-    if (this.style.parentNode !== this.doc.head) this.doc.head.append(this.style)
+    if (this.style.textContent !== GLYPH_STACK_CSS) this.style.textContent = GLYPH_STACK_CSS
+    const host = this.doc.head ?? this.doc.documentElement
+    if (!host) return false
+    if (this.style.parentNode !== host) host.append(this.style)
+    return true
   }
 
   destroy(): void {
     this.destroyed = true
     this.style?.remove()
     this.style = undefined
+    this.family = ''
   }
 }

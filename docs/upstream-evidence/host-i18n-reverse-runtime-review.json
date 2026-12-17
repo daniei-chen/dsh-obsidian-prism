@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-native-reverse-localization-implementation",
+  "reviewDate": "2026-12-17",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "repository": "https://github.com/RMvdesi/obsidian-prism",
+    "author": "RMvdesi",
+    "version": "1.0.9-beta.10",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "identityVerification": "The working fixture was compared byte-for-byte with the pinned Git commit before review. All 637 lines are assigned to one continuous segment."
+  },
+  "hashConvention": "Whole-file bytes and sha256 use the exact fixture Buffer. Inclusive one-based segment hashes use UTF-8 lines joined with LF without a final LF.",
+  "scope": "All 637 pinned reverse-pattern lines are copied as a dedicated CommonJS data module. The native HostI18nRuntime owns chrome boundaries, mutation observation, conflict handling, reverse matching and exact rollback. This is not a claim that the unrelated Antigravity Swarm OOPIF surface is portable.",
+  "sourceFiles": [
+    {
+      "file": "vendor/host-i18n/reverse-patterns.js",
+      "sha256": "d8db0228d33eda30ca17473a7bc94bd6770611a508ad5b112fda9993a4298f5b",
+      "bytes": 35452,
+      "lines": 637,
+      "segments": [
+        {
+          "id": "reverse-exact-overrides",
+          "startLine": 1,
+          "endLine": 55,
+          "behavior": "Defines the compact exact Chinese-to-English chrome overrides and the UMD export wrapper.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-host-i18n-reverse.cjs",
+            "src/theme/client/runtime/host-i18n.ts"
+          ],
+          "mapping": "The complete table is imported from the copied pinned data module. Native applies it only inside protected chrome targets; prose, editors, transcripts, code and Prism-owned surfaces remain excluded.",
+          "tests": [
+            "tests/host-i18n.client.spec.ts"
+          ],
+          "sha256": "61a1596c75b38fb0dbaeacddd6abb0adee3b7fb907994b7e06a5d17feb142a17"
+        },
+        {
+          "id": "anchored-reverse-patterns",
+          "startLine": 56,
+          "endLine": 524,
+          "behavior": "Defines every anchored duration, status, count, file, relative-time, date and pagination restoration pattern.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-host-i18n-reverse.cjs",
+            "src/theme/client/runtime/host-i18n.ts"
+          ],
+          "mapping": "Every upstream pattern is materialized into RegExp form in the native runtime. Native continues to require a Chinese-bearing, digit-bearing whole chrome unit and uses the existing translation and rollback snapshots. The adapter does not execute the upstream UMD global binding.",
+          "tests": [
+            "tests/host-i18n.client.spec.ts"
+          ],
+          "sha256": "85e53454199303140583884c027cba7dd31f658e1a9decf24034c74db852d102"
+        },
+        {
+          "id": "cross-text-node-rules",
+          "startLine": 525,
+          "endLine": 555,
+          "behavior": "Defines the plan-command prefix, also-includes sandwich and trailing Chinese period restoration rules.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-host-i18n-reverse.cjs",
+            "src/theme/client/runtime/host-i18n.ts"
+          ],
+          "mapping": "Native resolves the same three rule kinds against direct chrome nodes and stores per-text-node originals, so destroy restores the exact Chinese text. Dynamic text and child mutations re-run the rules through the shared DOM owner.",
+          "tests": [
+            "tests/host-i18n.client.spec.ts"
+          ],
+          "sha256": "b039c3a61da6ab1aa39c59e5d2e12ec1f8fa496bf6b87b052c3b5b039f47d690"
+        },
+        {
+          "id": "model-panel-safe-allowlist",
+          "startLine": 556,
+          "endLine": 637,
+          "behavior": "Defines the bounded model-panel exact allowlist and non-backtracking safe regular expression.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-host-i18n-reverse.cjs",
+            "src/theme/client/runtime/host-i18n.ts"
+          ],
+          "mapping": "Native imports the upstream isSafeText predicate for reverse model-panel chrome. Model names, effort values and generic actions remain outside the scoped allowlist; the existing native model-panel dictionaries remain the forward-mode owner.",
+          "tests": [
+            "tests/host-i18n.client.spec.ts"
+          ],
+          "sha256": "a2de488221c7ac2d2eeb82508c32d1e322f18cd6e78ad46cd3d98ef03c61dfc0"
+        }
+      ]
+    }
+  ],
+  "limitations": "Focused DOM and source tests only. The adapter intentionally does not create the Antigravity Swarm board or copy its OOPIF runtime, and no installed Harness reverse-localization acceptance is claimed by this source review.",
+  "evidence": [
+    "tests/host-i18n.client.spec.ts",
+    "tests/i18n-upstream-parity.spec.ts",
+    "tests/upstream-beta10-translation.client.spec.ts"
+  ],
+  "attribution": {
+    "license": "GPL-3.0-only",
+    "notices": [
+      "NOTICE",
+      "THIRD_PARTY_NOTICES.md"
+    ],
+    "change": "2026-12-17: pinned reverse restoration data adapted behind native chrome boundaries and reversible snapshots."
+  }
+}

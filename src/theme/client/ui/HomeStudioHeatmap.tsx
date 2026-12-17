@@ -33,6 +33,8 @@ export function HomeStudioHeatmap({ cells, localeCode }: { cells: readonly Heatm
   const tabDate = cells.find(cell => cell.date === focusedDate)?.date ?? cells.at(-1)?.date
   const active = anchor && cells.find(cell => cell.date === anchor.dataset.date)
   const label = translatePrism(localeCode, 'homeHeatmapTitle')
+  const now = new Date()
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 
   useLayoutEffect(() => {
     const node = tip.current
@@ -90,7 +92,10 @@ export function HomeStudioHeatmap({ cells, localeCode }: { cells: readonly Heatm
         const hide = () => { if (active === cell) setAnchor(null) }
         return <button key={cell.date} type="button" className={css.heatCell}
           data-level={cell.level} data-date={cell.date} tabIndex={cell.date === tabDate ? 0 : -1}
-          aria-label={`${cell.date}: ${formatHomeCount(cell.tokens)}`} aria-describedby={active === cell ? tipId : undefined}
+          aria-current={cell.date === today ? 'date' : undefined}
+          aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End Escape"
+          aria-label={`${cell.date}: ${formatHomeCount(cell.tokens)}`}
+          aria-describedby={active === cell ? tipId : undefined}
           onPointerEnter={event => setAnchor(event.currentTarget)} onPointerLeave={hide}
           onMouseEnter={event => setAnchor(event.currentTarget)} onMouseLeave={hide}
           onFocus={event => { setFocusedDate(cell.date); setAnchor(event.currentTarget) }} onBlur={hide}

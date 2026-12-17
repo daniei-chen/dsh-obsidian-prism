@@ -51,6 +51,17 @@
   text-overflow: ellipsis;
 }
 
+.rangeBadge {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent);
+  color: var(--dsw-alias-label-primary-bluish);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -82,6 +93,11 @@
   outline-offset: -2px;
 }
 
+.btn:disabled {
+  cursor: default;
+  opacity: 0.48;
+}
+
 @media (max-height: 360px) {
   .pane { inset-block: 56px 8px; }
 }
@@ -102,6 +118,51 @@
   word-break: break-word;
 }
 
+.lineSource {
+  min-width: 0;
+}
+
+.lineWindowNotice {
+  margin-bottom: 8px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent);
+  font-size: 11px;
+  opacity: 0.78;
+}
+
+.lineCode {
+  display: block;
+  overflow: visible;
+}
+
+.sourceLine {
+  display: flex;
+  min-width: max-content;
+  border-radius: 3px;
+}
+
+.sourceLineActive {
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 16%, transparent);
+  box-shadow: inset 2px 0 0 var(--dsw-alias-brand-primary);
+}
+
+.lineNumber {
+  flex: 0 0 4.25rem;
+  padding-inline: 6px 10px;
+  color: color-mix(in srgb, var(--dsw-alias-label-primary) 42%, transparent);
+  text-align: end;
+  user-select: none;
+}
+
+.lineContent {
+  flex: 1;
+  min-width: 0;
+  padding-inline-end: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .markdown {
   font-size: 13px;
   line-height: 1.6;
@@ -114,6 +175,56 @@
 
 .mdLine {
   margin: 2px 0;
+}
+
+.mdLineActive {
+  margin-inline: -6px;
+  padding-inline: 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, transparent);
+  box-shadow: inset 2px 0 0 var(--dsw-alias-brand-primary);
+}
+
+.tableTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.tableSearch {
+  flex: 1 1 12rem;
+  min-width: 0;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+}
+
+.pagination {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sortButton {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sortButton:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
 }
 
 .tableWrap {
@@ -149,6 +260,86 @@
 
 .mediaAudio {
   width: 100%;
+}
+
+.interactivePreview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  border-radius: 8px;
+}
+
+.interactivePreview:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 4px;
+}
+
+.previewToolbar,
+.mediaDeck {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.readout {
+  min-width: 4.5rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  text-align: center;
+  opacity: 0.8;
+}
+
+.imageViewport {
+  min-height: 12rem;
+  max-height: min(62vh, 36rem);
+  overflow: auto;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 8px;
+  background:
+    linear-gradient(45deg, color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent) 25%, transparent 25%),
+    linear-gradient(-45deg, color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent) 75%),
+    linear-gradient(-45deg, transparent 75%, color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent) 75%);
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  background-size: 16px 16px;
+}
+
+.zoomImage {
+  display: block;
+  min-width: 25%;
+  height: auto;
+  margin: auto;
+  border-radius: 6px;
+}
+
+.compactLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  opacity: 0.9;
+}
+
+.select {
+  min-height: 28px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-specific-menu);
+  color: inherit;
+  font: inherit;
+}
+
+.loadMoreRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--dsw-alias-border-l1);
 }
 
 .frame {

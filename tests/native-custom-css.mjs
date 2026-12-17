@@ -20,8 +20,16 @@ async function settings(tab) {
     await page.getByRole('button', { name: '账号菜单', exact: true }).click()
     await page.getByRole('menuitem', { name: '设置', exact: true }).click()
   }
-  await dialog.getByRole('button', { name: 'Prism 主题', exact: true }).click()
-  await dialog.locator(`[data-prism-tab="${tab}"]`).click()
+  await dialog.waitFor({ state: 'visible' })
+  if (!await page.locator('[data-prism-settings-section]').isVisible()) {
+    const prism = dialog.getByRole('button', { name: 'Prism 主题', exact: true })
+    await prism.waitFor({ state: 'visible' })
+    await prism.click()
+  }
+  await page.locator('[data-prism-settings-section]').waitFor({ state: 'visible' })
+  const tabButton = page.locator(`[data-prism-tab="${tab}"]:visible`).first()
+  await tabButton.waitFor({ state: 'visible' })
+  if (await tabButton.getAttribute('aria-selected') !== 'true') await tabButton.click()
 }
 async function close() { await dialog.getByRole('button', { name: '关闭', exact: true }).first().click() }
 async function readCss() {
@@ -31,14 +39,16 @@ async function importConfig(payload) {
   await settings('config')
   await dialog.locator('textarea').fill(JSON.stringify(payload))
   await dialog.locator('[data-prism-import]').click()
-  await page.waitForFunction(() => document.querySelector('[data-prism-config-status]')?.textContent === '配置已安全校验并导入')
+  await page.waitForFunction(() => document.querySelector('[data-prism-config-status]')?.textContent === '配置已安全校验并导入' || !document.querySelector('[role="dialog"]'))
 }
 async function edit(text) {
   await settings('workspace')
   const source = dialog.locator('[data-prism-custom-css-source]')
   await source.waitFor({ state: 'visible' })
   await page.waitForFunction(() => !document.querySelector('[data-prism-custom-css-source]').disabled)
+  const before = await source.inputValue()
   await source.fill(text)
+  if (before === text) return
   const receipt = page.waitForResponse(response => response.url().endsWith('/prism-api/custom-css') && response.request().method() === 'POST')
   await dialog.locator('[data-prism-custom-css-save]').click()
   assert.equal((await receipt).status(), 200)

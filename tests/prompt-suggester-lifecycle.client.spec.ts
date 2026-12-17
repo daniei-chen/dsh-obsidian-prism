@@ -41,11 +41,27 @@ describe('ghost suggestion observation and request ownership', () => {
   }
 
   function pendingTransport() {
-    const calls: Array<{ sessionId: string; signal: AbortSignal; response: ReturnType<typeof deferred<Response>> }> = []
+    const calls: Array<{
+      sessionId: string
+      requestId?: string
+      automatic?: boolean
+      signal: AbortSignal
+      response: ReturnType<typeof deferred<Response>>
+    }> = []
     vi.spyOn(globalThis, 'fetch').mockImplementation((_url, init) => {
-      const body = JSON.parse(typeof init?.body === 'string' ? init.body : '{}') as { sessionId: string }
+      const body = JSON.parse(typeof init?.body === 'string' ? init.body : '{}') as {
+        sessionId: string
+        requestId?: string
+        automatic?: boolean
+      }
       const response = deferred<Response>()
-      calls.push({ sessionId: body.sessionId, signal: init!.signal!, response })
+      calls.push({
+        sessionId: body.sessionId,
+        requestId: body.requestId,
+        automatic: body.automatic,
+        signal: init!.signal!,
+        response,
+      })
       return response.promise
     })
     return calls
@@ -212,6 +228,85 @@ describe('ghost suggestion observation and request ownership', () => {
     calls[2]!.response.resolve(result('Recovered'))
     await vi.advanceTimersByTimeAsync(0)
     expect(overlay()?.textContent).toContain('Recovered')
+  })
+
+  it('correlates automatic requests and rejects a mismatched request echo', async () => {
+    const calls = pendingTransport()
+    start()
+    await vi.advanceTimersByTimeAsync(750)
+    expect(calls).toHaveLength(1)
+    expect(calls[0]).toMatchObject({ sessionId: 'A', automatic: true })
+    expect(calls[0]!.requestId).toMatch(/^sg_[a-z0-9]+_[a-z0-9]+$/)
+
+    calls[0]!.response.resolve(new Response(JSON.stringify({
+      ok: true,
+      suggestion: 'Wrong correlation',
+      requestId: 'sg_other_request',
+    }), { status: 200 }))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(overlay()).toBeNull()
+
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await vi.advanceTimersByTimeAsync(750)
+    expect(calls).toHaveLength(2)
+    expect(calls[1]!.requestId).not.toBe(calls[0]!.requestId)
+    calls[1]!.response.resolve(new Response(JSON.stringify({
+      ok: true,
+      suggestion: 'Current correlation',
+      requestId: calls[1]!.requestId,
+    }), { status: 200 }))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(overlay()?.textContent).toContain('Current correlation')
+  })
+
+  it('cancels work while the document is hidden and settles again when visible', async () => {
+    let hidden = false
+    const hiddenSpy = vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden)
+    try {
+      const calls = pendingTransport()
+      start()
+      await vi.advanceTimersByTimeAsync(749)
+      hidden = true
+      document.dispatchEvent(new Event('visibilitychange'))
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(calls).toHaveLength(0)
+      expect(vi.getTimerCount()).toBe(0)
+
+      hidden = false
+      document.dispatchEvent(new Event('visibilitychange'))
+      await vi.advanceTimersByTimeAsync(750)
+      expect(calls).toHaveLength(1)
+      hidden = true
+      document.dispatchEvent(new Event('visibilitychange'))
+      expect(calls[0]!.signal.aborted).toBe(true)
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      hiddenSpy.mockRestore()
+    }
+  })
+
+  it('consumes accepted Tab and Escape events through immediate propagation', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(result('Verify immediate propagation'))
+    start()
+    await vi.advanceTimersByTimeAsync(750)
+    input.focus()
+
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    const stopTab = vi.spyOn(tab, 'stopImmediatePropagation')
+    input.dispatchEvent(tab)
+    expect(tab.defaultPrevented).toBe(true)
+    expect(stopTab).toHaveBeenCalledOnce()
+    expect(input.value).toBe('Verify immediate propagation')
+
+    input.value = ''
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await vi.advanceTimersByTimeAsync(750)
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    const stopEscape = vi.spyOn(escape, 'stopImmediatePropagation')
+    input.dispatchEvent(escape)
+    expect(escape.defaultPrevented).toBe(true)
+    expect(stopEscape).toHaveBeenCalledOnce()
+    expect(overlay()).toBeNull()
   })
 
   it('cancels for streaming, restarts after native state changes, and leaves no work after disable/re-enable/destroy', async () => {

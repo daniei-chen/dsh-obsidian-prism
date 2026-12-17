@@ -93,6 +93,7 @@ export const RUNTIME_REVIEW_DOCUMENTS = [
   'dock-components-runtime-review',
   'dock-layout-runtime-review',
   'dock-we-props-runtime-review',
+  'host-i18n-reverse-runtime-review',
 ]
 // This is an explicit evidence allowlist, independent of channel/requirement status.
 export const REVIEW_DOCUMENTS = [

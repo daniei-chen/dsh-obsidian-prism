@@ -1,7 +1,12 @@
 /** Optional three-level project navigation and independent Chat organization over native sessions. */
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
-import { activePartitionParents, comparePartitionRows, comparePrismChatRows, createPrismChatSelection, defaultPrismChatPolicy, editPrismChatSelection, editPrismPartition, groupPrismChatRows, PARTITION_SESSION_LIMIT, partitionMembership, partitionPage, partitionRelativeTime, type PartitionChange, planPrismChatMoves, prismChatMoveActivityLookup, normalizePrismOrganization, removePrismGroup, snapshotChatInstructions, PRISM_CHAT_INSTRUCTION_LIMIT, type PrismChatMode, type PrismChatPolicy, type PrismChatSelection, type PrismChatTimeGroup, type PrismOrganization } from './theme/shared/organization.ts'
+import { activePartitionParents, comparePartitionRows, comparePrismChatRows, createPrismChatSelection, defaultPrismChatPolicy, editPrismChatSelection, editPrismPartition, groupPrismChatRows, PARTITION_SESSION_LIMIT, partitionMembership, partitionPage, partitionRelativeTime, type PartitionChange, planPrismChatContainerRemoval, planPrismChatMoves, prismChatMoveActivityLookup, normalizePrismOrganization, snapshotChatInstructions, PRISM_CHAT_INSTRUCTION_LIMIT, type PrismChatContainerChildAction, type PrismChatMode, type PrismChatPolicy, type PrismChatSelection, type PrismChatTimeGroup, type PrismOrganization } from './theme/shared/organization.ts'
+import {
+  editPrismChatMetadata, planPrismChatBatchArchive, projectPrismChatAnnotations, sanitizePrismChatTitle,
+  selectPrismBackgroundBadge, type PrismChatMetadataChange,
+} from './theme/shared/sidebar-studio-chat.ts'
+import { formatPrismStudioCopy, prismSidebarStudioCopy } from './theme/shared/sidebar-studio-copy.ts'
 import { MCP_SERVER_NAME, type PrismChatToolCatalog } from './theme/shared/chat-tools.ts'
 import { callPrismApi } from './theme/client/runtime/prism-api.ts'
 import { translatePrism, type PrismI18nKey } from './theme/shared/i18n.ts'
@@ -46,7 +51,10 @@ export function createNativeOrganizationStore(settings: NativePrismSettings) {
 const CREATE_PARTITION_OPTION = 'new:'.padEnd(81, '-')
 const emptyStatus = () => undefined
 const noStatusSubscription = () => () => {}
-type OrganizationRow = { id: string; title?: string; updatedAt: number; pinned: boolean; unread: boolean; running: boolean }
+type OrganizationRow = {
+  id: string; title?: string; updatedAt: number; pinned: boolean; unread: boolean; running: boolean
+  kind: PrismChatMode; nativePinned: boolean; nativeArchived: boolean; prismArchived: boolean
+}
 
 /** Upstream sidebar-studio time-group and archived labels for all nine Prism locales. */
 const CHAT_SECTION_LABELS: Readonly<Record<string, Readonly<Record<PrismChatTimeGroup | 'archived', string>>>> = {
@@ -113,15 +121,23 @@ export function NativeOrganization(props) {
   const workspaces = useSyncExternalStore(actions.workspaces.subscribe, actions.workspaces.getSnapshot)
   const sessions = useSyncExternalStore(actions.sessions.subscribe, actions.sessions.getSnapshot)
   const current = useSyncExternalStore(actions.current.subscribe, actions.current.getSnapshot)?.key
+  const studioCopy = prismSidebarStudioCopy(locale)
   const [mount, setMount] = useState<HTMLElement | null>(null)
   const [query, setQuery] = useState('')
+  const [committedQuery, setCommittedQuery] = useState('')
+  const composingSearch = useRef(false)
   const [selection, setSelection] = useState<PrismChatSelection>(createPrismChatSelection)
   const [batchProjectId, setBatchProjectId] = useState('')
   const [archivedOpen, setArchivedOpen] = useState(false)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const busyRef = useRef(false)
   const [editor, setEditor] = useState<{ kind: 'partition' | 'folder' | 'chatProject'; id?: string; workspace?: string } | null>(null)
+  const [removal, setRemoval] = useState<{ kind: 'folder' | 'chatProject'; id: string; name: string; count: number } | null>(null)
+  const [renameTarget, setRenameTarget] = useState<{ id: string; title: string } | null>(null)
+  const [draggingId, setDraggingId] = useState<string | null>(null)
+  const draggingRef = useRef<string | null>(null)
   const [revealed, setRevealed] = useState<ReadonlySet<string>>(() => new Set())
   const [name, setName] = useState('')
   const [destination, setDestination] = useState('')
@@ -136,16 +152,22 @@ export function NativeOrganization(props) {
   useEffect(() => { live.current = true; return () => { live.current = false } }, [])
   const chat = studio && state.mode === 'chat'
   const active = enabled && (partitions || chat)
-  const search = query.trim().toLowerCase()
+  const search = committedQuery.trim().toLowerCase()
   const statusSource = active ? actions.sessionStatus : undefined
   const statuses = useSyncExternalStore(statusSource?.subscribe ?? noStatusSubscription, statusSource?.getSnapshot ?? emptyStatus)
   const editorInput = useRef<HTMLInputElement>(null)
+  const renameInput = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (!editor || !editorInput.current) return
     editorInput.current.focus()
     if (editor.id) editorInput.current.select()
   }, [editor])
   useEffect(() => { if (error) editorInput.current?.focus() }, [error])
+  useEffect(() => {
+    if (!renameTarget || !renameInput.current) return
+    renameInput.current.focus()
+    renameInput.current.select()
+  }, [renameTarget])
   const [clock, setClock] = useState(Date.now)
   useEffect(() => {
     if (!active) return
@@ -168,7 +190,9 @@ export function NativeOrganization(props) {
     return next
   })
   useEffect(() => {
-    setEditor(null); setError(''); setQuery(''); setFoldedMatches(new Set()); setRevealed(new Set())
+    setEditor(null); setRemoval(null); setRenameTarget(null); setError(''); setNotice('')
+    setQuery(''); setCommittedQuery(''); setFoldedMatches(new Set()); setRevealed(new Set())
+    setDraggingId(null); draggingRef.current = null
     setSelection(current => editPrismChatSelection(current, { kind: 'exit' }))
     setBatchProjectId('')
     setArchivedOpen(false)
@@ -184,7 +208,7 @@ export function NativeOrganization(props) {
   }, [policyMode, enabled, chat, catalogRevision])
   const perform = async (operation: () => Promise<unknown>) => {
     if (busyRef.current) return
-    busyRef.current = true; setBusy(true); setError('')
+    busyRef.current = true; setBusy(true); setError(''); setNotice('')
     try { await operation() } catch (error) { if (live.current) setError(error instanceof Error ? error.message : String(error)) }
     finally { busyRef.current = false; if (live.current) setBusy(false) }
   }
@@ -206,6 +230,81 @@ export function NativeOrganization(props) {
       return plan.state
     })
   }
+  const editChatMetadata = (sessionId: string, change: PrismChatMetadataChange) => {
+    mutate(next => {
+      const result = editPrismChatMetadata(next.chatMetadata, change)
+      if (result.fault) throw new Error(t(result.fault === 'invalid-title' ? 'organizationInvalidName' : 'organizationStale'))
+      if (!result.changed) return next
+      next.chatMetadata = result.metadata
+      return next
+    })
+  }
+  const beginChatDrag = (event, sessionId: string) => {
+    draggingRef.current = sessionId
+    setDraggingId(sessionId)
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = 'move'
+      try { event.dataTransfer.setData('text/x-prism-chat-session', sessionId) } catch { /* Clipboard API may be unavailable. */ }
+    }
+  }
+  const endChatDrag = () => {
+    draggingRef.current = null
+    setDraggingId(null)
+  }
+  const draggedSession = (event: { dataTransfer?: DataTransfer | null }): string => {
+    const current = draggingRef.current
+    if (current) return current
+    try { return event.dataTransfer?.getData('text/x-prism-chat-session') ?? '' } catch { return '' }
+  }
+  const chatDropProps = (projectId: string) => ({
+    onDragOver: event => {
+      if (!draggingRef.current) return
+      event.preventDefault()
+      event.stopPropagation()
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
+    },
+    onDrop: event => {
+      const sessionId = draggedSession(event)
+      if (!sessionId) return
+      event.preventDefault()
+      event.stopPropagation()
+      endChatDrag()
+      moveChatSession(sessionId, projectId)
+    },
+  })
+  const pinDropProps = {
+    onDragOver: event => {
+      if (!draggingRef.current) return
+      event.preventDefault()
+      event.stopPropagation()
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
+    },
+    onDrop: event => {
+      const sessionId = draggedSession(event)
+      if (!sessionId) return
+      event.preventDefault()
+      event.stopPropagation()
+      endChatDrag()
+      editChatMetadata(sessionId, { kind: 'pin', id: sessionId, pinned: true })
+    },
+  }
+  const folderDropProps = (folderId: string) => ({
+    onDragOver: event => {
+      if (!draggingRef.current) return
+      event.preventDefault()
+      event.stopPropagation()
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
+    },
+    onDrop: event => {
+      const sessionId = draggedSession(event)
+      if (!sessionId) return
+      event.preventDefault(); event.stopPropagation(); endChatDrag()
+      const projects = state.chatProjects.filter(item => item.kind === 'pure' && item.folder === folderId)
+      if (projects.some(item => item.id === state.chatSessions[sessionId])) return
+      if (projects.length === 1) moveChatSession(sessionId, projects[0]!.id)
+      else setNotice(studioCopy.chooseProjectInFolder)
+    },
+  })
   useEffect(() => {
     if (!active) return
     const doc = document
@@ -228,6 +327,7 @@ export function NativeOrganization(props) {
   }
   const chooseEditor = (kind, item?, workspace?: string) => {
     setError('')
+    setRemoval(null)
     setEditor({ kind, id: item?.id, workspace }); setName(item?.name ?? ''); setDestination(item?.workspace ?? workspaces.items[0]?.workspaceId ?? '')
     setKind(item?.kind ?? 'pure')
   }
@@ -280,6 +380,28 @@ export function NativeOrganization(props) {
     if (live.current) actions.open(id)
   }
   const pendingChats = Object.entries(state.sessionInstructions).filter(([, snapshot]) => snapshot.permissions && !snapshot.permissions.initialized)
+  const backgroundBadge = useMemo(() => {
+    if (!studio) return null
+    const untitled = translatePrism(locale, 'organizationUntitled')
+    const tasks = sessions.ids.flatMap(id => {
+      const row = sessions.byId[id]
+      if (!row || row.parentId || row.blank) return []
+      const liveStatus = statuses?.get(id) as { running?: boolean; status?: string } | undefined
+      const blocked = liveStatus?.status === 'blocked'
+      const running = blocked || (liveStatus?.running ?? row.running) === true
+      if (!blocked && !running) return []
+      const annotations = projectPrismChatAnnotations({ title: row.title, pinned: false, archived: false }, state.chatMetadata[id])
+      return [{
+        id,
+        title: annotations.title || untitled,
+        status: blocked ? 'blocked' as const : 'running' as const,
+        statusStartedAt: row.updatedAt,
+        mode: Object.hasOwn(state.chatSessions, id) || Object.hasOwn(state.sessionInstructions, id) ? 'chat' as const : 'code' as const,
+        hidden: false,
+      }]
+    })
+    return selectPrismBackgroundBadge(chat ? 'chat' : 'code', tasks)
+  }, [chat, locale, sessions, state.chatMetadata, state.chatSessions, state.sessionInstructions, statuses, studio])
   // An admitted Chat is useful before its first prompt; native blank Code drafts stay hidden.
   const membership = useMemo(() => partitionMembership(active && !chat ? workspaces.items : []), [active, chat, workspaces.items])
   const { buckets, loose, archivedRows } = useMemo(() => {
@@ -294,20 +416,35 @@ export function NativeOrganization(props) {
       const row = sessions.byId[id]
       const assigned = state.chatSessions[id]
       if (!row || row.parentId || row.blank && !assigned || state.sessionInstructions[id]?.permissions?.initialized === false) continue
-      if (archived.has(id)) {
+      const metadata = state.chatMetadata[id]
+      const projected = chat
+        ? projectPrismChatAnnotations({ title: row.title, pinned: pins.has(id), archived: archived.has(id) }, metadata)
+        : { title: row.title ?? '', pinned: pins.has(id), archived: archived.has(id), ...(metadata?.titleOverride ? { titleOverride: metadata.titleOverride } : {}) }
+      const title = projected.title
+      if (projected.archived) {
         // Archived rows stay visible in Chat only, remain read-only, and never join active eligibility.
         if (!chat || (!assigned && !state.sessionInstructions[id])) continue
-        if (search && !(row.title || untitled).toLowerCase().includes(search)) continue
+        if (search && !(title || untitled).toLowerCase().includes(search)) continue
         const status = statuses?.get(id)
-        archivedRows.push({ id, title: row.title, updatedAt: row.updatedAt, pinned: false, unread: status?.completionUnread === true,
-          running: (status?.running ?? row.running) || childActivity.has(id) })
+        const currentProject = assigned ? state.chatProjects.find(item => item.id === assigned) : undefined
+        archivedRows.push({
+          id, title, updatedAt: row.updatedAt, pinned: false, unread: status?.completionUnread === true,
+          running: (status?.running ?? row.running) || childActivity.has(id),
+          kind: currentProject?.kind ?? state.sessionInstructions[id]?.mode ?? 'pure',
+          nativePinned: pins.has(id), nativeArchived: archived.has(id), prismArchived: metadata?.archived === true,
+        })
         continue
       }
       if (chat ? !assigned && !state.sessionInstructions[id] : studio && assigned) continue
-      if (search && !(row.title || untitled).toLowerCase().includes(search)) continue
+      if (search && !(title || untitled).toLowerCase().includes(search)) continue
       const status = statuses?.get(id)
-      const item = { id, title: row.title, updatedAt: row.updatedAt, pinned: pins.has(id), unread: status?.completionUnread === true,
-        running: (status?.running ?? row.running) || childActivity.has(id) }
+      const currentProject = assigned ? state.chatProjects.find(item => item.id === assigned) : undefined
+      const item = {
+        id, title, updatedAt: row.updatedAt, pinned: projected.pinned, unread: status?.completionUnread === true,
+        running: (status?.running ?? row.running) || childActivity.has(id),
+        kind: currentProject?.kind ?? state.sessionInstructions[id]?.mode ?? 'pure',
+        nativePinned: pins.has(id), nativeArchived: false, prismArchived: false,
+      }
       const destinations = chat ? (assigned ? [assigned] : undefined) : membership.get(id)
       if (!destinations) loose.push(item)
       else for (const dest of destinations) {
@@ -365,25 +502,89 @@ export function NativeOrganization(props) {
       if (live.current) exitBatch()
     })
   }
+  const archiveSelectedChats = () => {
+    if (!selection.active || selection.selected.size === 0 || busyRef.current) return
+    const selected = [...selection.selected.entries()]
+    void perform(async () => {
+      let archived = 0
+      let skipped = 0
+      await organization.mutate(next => {
+        const ids = selected.filter(([id, placement]) => Object.hasOwn(next.sessionInstructions, id)
+          && (next.chatSessions[id] ?? '') === placement).map(([id]) => id)
+        const activity = moveActivity()
+        const plan = planPrismChatBatchArchive(next.chatMetadata, ids, id => {
+          const evidence = activity(id)
+          const liveStatus = statuses?.get(id) as { running?: boolean; status?: string } | undefined
+          return {
+            assigned: Object.hasOwn(next.sessionInstructions, id),
+            archived: next.chatMetadata[id]?.archived === true,
+            running: evidence.running || liveStatus?.status === 'running' || liveStatus?.status === 'blocked',
+            blocked: liveStatus?.status === 'blocked',
+            verified: evidence.verified,
+          }
+        })
+        if (!plan.ok) throw new Error(t('organizationStale'))
+        archived = plan.archivedIds.length
+        skipped = plan.skippedIds.length
+        if (!plan.archivedIds.length) return next
+        next.chatMetadata = plan.metadata
+        return next
+      })
+      if (live.current) {
+        exitBatch()
+        setNotice(skipped > 0
+          ? formatPrismStudioCopy(studioCopy.batchArchSkip, archived, skipped)
+          : formatPrismStudioCopy(studioCopy.batchArchDone, archived))
+      }
+    })
+  }
   const renderSession = (row: OrganizationRow, movable = false, archived = false) => {
     const title = row.title || t('organizationUntitled')
     const selecting = chat && selection.active
     const selectable = selecting && !archived && visibleChatEligibility.has(row.id)
     const selected = selectable && selection.selected.has(row.id)
+    const admitted = Object.hasOwn(state.sessionInstructions, row.id)
     const openMenu = event => {
       event.preventDefault()
       event.stopPropagation()
       if (selecting) return
       actions.menu({ kind: 'session', value: { sessionId: row.id, displayTitle: title } }, event)
     }
-    const more = !selecting && <button type="button" className="prism-org-session-more" aria-haspopup="menu" title={t('organizationMore')}
-      aria-label={t('organizationMore') + ' · ' + title} onClick={openMenu}>···</button>
+    const prismActions = chat && !selecting && admitted && <div className="prism-org-session-actions" role="group" aria-label={studioCopy.moreActions + ' · ' + title}>
+      {!row.nativePinned && !archived && <button type="button" data-prism-chat-action="pin"
+        title={row.pinned ? studioCopy.unpinChat : studioCopy.pinChat}
+        aria-label={(row.pinned ? studioCopy.unpinChat : studioCopy.pinChat) + ' · ' + title}
+        onClick={() => editChatMetadata(row.id, { kind: 'pin', id: row.id, pinned: !row.pinned })}>
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeLinejoin="round" aria-hidden="true"><path d="M5 2h6l-1 5 2.5 2.5h-9L6 7zM8 9.5V15" /></svg>
+      </button>}
+      <button type="button" data-prism-chat-action="rename" title={studioCopy.renameChat}
+        aria-label={studioCopy.renameChat + ' · ' + title} onClick={() => setRenameTarget({ id: row.id, title: row.title ?? '' })}>
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 13h2.5L13 5.5 10.5 3 3 10.5zM9.5 4l2.5 2.5" /></svg>
+      </button>
+      {!row.nativeArchived && <button type="button" data-prism-chat-action={archived ? 'restore' : 'archive'}
+        title={archived ? studioCopy.restoreChat : studioCopy.archiveChat}
+        aria-label={(archived ? studioCopy.restoreChat : studioCopy.archiveChat) + ' · ' + title}
+        onClick={() => editChatMetadata(row.id, { kind: 'archive', id: row.id, archived: !archived })}>
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeLinejoin="round" aria-hidden="true">
+          {archived
+            ? <><path d="M3 6h10v7H3zM2 3h12v3H2z" /><path d="M6.5 9l1.5-1.5L9.5 9" /></>
+            : <><path d="M3 6h10v7H3zM2 3h12v3H2z" /><path d="M6 9h4" /></>}
+        </svg>
+      </button>}
+      <button type="button" className="prism-org-session-more" aria-haspopup="menu" title={t('organizationMore')}
+        aria-label={t('organizationMore') + ' · ' + title} onClick={openMenu}>···</button>
+    </div>
     const session = <button type="button" className="prism-org-session" data-prism-org-session={row.id}
       data-prism-chat-archived={archived ? '1' : undefined}
+      data-prism-chat-native-archived={row.nativeArchived ? '1' : undefined}
+      data-prism-chat-draggable={chat && movable && admitted && !archived && !selecting ? '1' : undefined}
       role={selectable ? 'checkbox' : undefined} aria-checked={selectable ? selected : undefined}
       aria-disabled={selecting && !selectable ? true : undefined}
       aria-current={!selecting && current === row.id ? 'page' : undefined}
       data-prism-chat-selected={selectable ? selected ? '1' : '0' : undefined}
+      draggable={chat && movable && admitted && !archived && !selecting}
+      onDragStart={event => { if (chat && movable && admitted && !archived && !selecting) beginChatDrag(event, row.id) }}
+      onDragEnd={() => { if (draggingRef.current === row.id) endChatDrag() }}
       title={title} onClick={() => {
         if (!selecting) return actions.open(row.id)
         if (!selectable) return
@@ -398,14 +599,13 @@ export function NativeOrganization(props) {
       {row.unread && <span role="img" className="prism-org-unread" aria-label={t('organizationUnread')} />}
       {!chat && !row.running && row.updatedAt > 0 && <small>{partitionRelativeTime(row.updatedAt, t('organizationNow'), clock)}</small>}{row.running && <span className="prism-org-running" aria-label={t('organizationRunning')} />}
     </button>
-    if (!movable) return <div key={row.id} className="prism-org-session-row" data-prism-chat-archived-row={archived ? row.id : undefined}>{session}{more}</div>
+    if (!movable) return <div key={row.id} className="prism-org-session-row" data-prism-chat-archived-row={archived ? row.id : undefined}>{session}{prismActions}</div>
     const assigned = state.chatSessions[row.id] ?? ''
-    const admitted = Object.hasOwn(state.sessionInstructions, row.id)
     const currentProject = assigned ? state.chatProjects.find(item => item.id === assigned) : undefined
     const currentKind = currentProject?.kind ?? state.sessionInstructions[row.id]?.mode ?? 'pure'
     const blockingMove = row.running && currentKind !== 'pure'
     return <div key={row.id} className="prism-org-session-row" data-prism-chat-session-placement={row.id}>
-      {session}{more}
+      {session}{prismActions}
       {!selecting && admitted && <select aria-label={`${t('organizationMoveSession')} · ${title}`} disabled={busy || blockingMove} value={assigned}
         onChange={event => moveChatSession(row.id, event.target.value)}>
         <option value="" disabled={row.running && assigned !== '' && currentKind !== 'pure'}>{t('organizationUngrouped')}</option>
@@ -431,7 +631,9 @@ export function NativeOrganization(props) {
       event.preventDefault()
       actions.menu({ kind: 'workspace', value: { workspaceId: id, path: project.path, displayTitle: project.title } }, event)
     }
-    return <section key={id} className="prism-org-project" data-prism-org-project={id}>
+    return <section key={id} className="prism-org-project" data-prism-org-project={id}
+      data-prism-chat-project-kind={isChat ? project.kind : undefined}
+      {...(isChat ? chatDropProps(project.id) : {})}>
       <div className="prism-org-project-head">
         <button type="button" aria-expanded={expanded} onContextMenu={isChat ? undefined : projectMenu} onClick={() => search ? toggleResult('project:' + id) : mutate(next => { next.expandedProjects[id] = !(next.expandedProjects[id] !== false) })}>
           <span>{isChat ? project.name : project.title || project.path.split(/[\\/]/).pop()}</span>
@@ -470,26 +672,53 @@ export function NativeOrganization(props) {
     </section>
   }
   const renderGroup = (group, index = 0) => {
-    const projects = chat ? state.chatProjects.filter(item => item.folder === (group?.id ?? ''))
-      : workspaces.items.filter(item => (state.projectToPartition[item.workspaceId] ?? '') === (group?.id ?? ''))
+    const projects = workspaces.items.filter(item => (state.projectToPartition[item.workspaceId] ?? '') === (group?.id ?? ''))
     const open = !group || (search ? !foldedMatches.has('group:' + group.id) : !group.collapsed)
-    const matches = search ? projects.map(project => renderProject(project, chat)).filter(Boolean) : null
+    const matches = search ? projects.map(project => renderProject(project, false)).filter(Boolean) : null
     if (matches && !matches.length) return null
-    return <section key={group ? 'group:' + group.id : 'ungrouped'} className="prism-org-group" data-prism-partition={!chat ? group?.id : undefined}>
+    return <section key={group ? 'group:' + group.id : 'ungrouped'} className="prism-org-group" data-prism-partition={group?.id}>
       {group && <div className="prism-org-group-head"><button type="button" aria-expanded={open} onClick={() => search ? toggleResult('group:' + group.id) : mutate(next => {
-        const item = next[chat ? 'folders' : 'partitions'].find(item => item.id === group.id); if (item) item.collapsed = !item.collapsed
+        const item = next.partitions.find(item => item.id === group.id); if (item) item.collapsed = !item.collapsed
       })}>{group.name}</button>
-        {!chat && state.partitions.length > 1 && ([-1, 1] as const).map(delta => {
+        {state.partitions.length > 1 && ([-1, 1] as const).map(delta => {
           const label = t(delta === -1 ? 'organizationMoveUp' : 'organizationMoveDown')
           return <button key={delta} type="button" className="prism-org-order" title={label} aria-label={label + ' · ' + group.name}
             disabled={busy || index + delta < 0 || index + delta >= state.partitions.length}
             onClick={() => mutate(next => applyPartition(next, { kind: 'move', id: group.id, delta }))}>{delta === -1 ? '↑' : '↓'}</button>
         })}
-        <button type="button" aria-label={`${t('organizationEdit')} · ${group.name}`} onClick={() => chooseEditor(chat ? 'folder' : 'partition', group)}>···</button></div>}
-      {!chat && group && !group.collapsed && !projects.length && <p className="prism-org-empty">{t('organizationEmptyProjects')}</p>}
-      {open && (matches ?? projects.map(project => renderProject(project, chat)))}
+        <button type="button" aria-label={`${t('organizationEdit')} · ${group.name}`} onClick={() => chooseEditor('partition', group)}>···</button></div>}
+      {group && !group.collapsed && !projects.length && <p className="prism-org-empty">{t('organizationEmptyProjects')}</p>}
+      {open && (matches ?? projects.map(project => renderProject(project, false)))}
     </section>
   }
+  const folderSessionCount = (folderId: string) => {
+    const projectIds = new Set(state.chatProjects.filter(item => item.folder === folderId).map(item => item.id))
+    return Object.values(state.chatSessions).filter(projectId => projectIds.has(projectId)).length
+  }
+  const renderChatFolder = (folder: typeof state.folders[number]) => {
+    const projects = state.chatProjects.filter(item => item.kind === 'pure' && item.folder === folder.id)
+    const matches = search ? projects.map(project => renderProject(project, true)).filter(Boolean) : null
+    if (matches && !matches.length) return null
+    const open = search ? !foldedMatches.has('folder:' + folder.id) : !folder.collapsed
+    return <section key={'folder:' + folder.id} className="prism-org-group" data-prism-chat-folder={folder.id}>
+      <div className="prism-org-group-head" data-prism-chat-folder-drop={folder.id} {...folderDropProps(folder.id)}>
+        <button type="button" aria-expanded={open} onClick={() => search ? toggleResult('folder:' + folder.id) : mutate(next => {
+          const item = next.folders.find(item => item.id === folder.id); if (item) item.collapsed = !item.collapsed
+        })}>{folder.name}</button>
+        <span className="prism-org-count">{folderSessionCount(folder.id)}</span>
+        <button type="button" aria-label={`${t('organizationEdit')} · ${folder.name}`} onClick={() => chooseEditor('folder', folder)}>···</button>
+      </div>
+      {open && (matches ?? projects.map(project => renderProject(project, true)))}
+    </section>
+  }
+  const pureLoose = loose.filter(row => row.kind === 'pure')
+  const sparkLoose = loose.filter(row => row.kind === 'spark')
+  const rootPureProjects = state.chatProjects.filter(item => item.kind === 'pure' && !item.folder)
+  const sparkProjects = state.chatProjects.filter(item => item.kind === 'spark')
+  const pureSessionCount = Object.values(state.chatSessions).filter(projectId => state.chatProjects.find(item => item.id === projectId)?.kind === 'pure').length
+    + pureLoose.length
+  const sparkSessionCount = Object.values(state.chatSessions).filter(projectId => state.chatProjects.find(item => item.id === projectId)?.kind === 'spark').length
+    + sparkLoose.length
   const onOrganizationKeyDown = event => {
     if (!selection.active || event.key !== 'Escape' || event.nativeEvent.isComposing || event.keyCode === 229
       || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || busy) return
@@ -509,11 +738,30 @@ export function NativeOrganization(props) {
       else chooseEditor('chatProject')
     }}>{children}</div>
     {enabled && studio && <div className="prism-org-modes" role="group" aria-busy={busy} aria-label={t('organizationMode')}>
-      {(['code', 'chat'] as const).map(mode => <button key={mode} type="button" disabled={busy} aria-pressed={(chat ? 'chat' : 'code') === mode}
-        data-prism-org-mode={mode} onClick={() => mutate(next => { next.mode = mode })}>{mode === 'chat' ? 'Chat' : 'Code'}</button>)}
+      {(['code', 'chat'] as const).map(mode => {
+        const badge = backgroundBadge?.targetMode === mode ? backgroundBadge : null
+        return <button key={mode} type="button" disabled={busy} aria-pressed={(chat ? 'chat' : 'code') === mode}
+          data-prism-org-mode={mode} title={badge?.primary.title}
+          onClick={() => mutate(next => { next.mode = mode })}>{mode === 'chat' ? 'Chat' : 'Code'}
+          {badge && <span className="prism-org-badge" data-prism-background-badge={mode}
+            data-prism-background-status={badge.status} aria-label={`${badge.count} ${badge.status}`}>{badge.count}</span>}
+        </button>
+      })}
     </div>}
     {active && mount && createPortal(<div className="prism-organization" aria-busy={busy} onKeyDown={onOrganizationKeyDown}>
-      <label className="prism-org-search"><input aria-label={t('organizationSearch')} placeholder={t('organizationSearch')} value={query} onChange={event => { setQuery(event.target.value); setFoldedMatches(new Set()) }} /></label>
+      <label className="prism-org-search"><input aria-label={t('organizationSearch')} placeholder={t('organizationSearch')} value={query}
+        onCompositionStart={() => { composingSearch.current = true }}
+        onCompositionEnd={event => {
+          composingSearch.current = false
+          setCommittedQuery(event.currentTarget.value)
+          setFoldedMatches(new Set())
+        }}
+        onChange={event => {
+          const value = event.target.value
+          setQuery(value)
+          if (!composingSearch.current) setCommittedQuery(value)
+          if (!composingSearch.current) setFoldedMatches(new Set())
+        }} /></label>
       <div className="prism-org-tools"><span>{chat ? t('organizationChatSpace') : t('organizationPartitions')}</span>
         <button type="button" onClick={() => chooseEditor(chat ? 'folder' : 'partition')}>{t('organizationAddGroup')}</button>
         {chat && <button type="button" onClick={() => chooseEditor('chatProject')}>{t('organizationAddProject')}</button>}
@@ -532,6 +780,8 @@ export function NativeOrganization(props) {
         <button type="submit" data-prism-chat-batch-apply="" disabled={busy || selection.selected.size === 0}>
           {t('organizationMoveSession') + ' (' + selection.selected.size + ')'}
         </button>
+        <button type="button" data-prism-chat-batch-archive="" disabled={busy || selection.selected.size === 0}
+          onClick={archiveSelectedChats}>{studioCopy.batchArchive + ' (' + selection.selected.size + ')'}</button>
         <button type="button" data-prism-chat-batch-exit="" disabled={busy} onClick={exitBatch}>{t('organizationCancel')}</button>
       </form>}
       {chat && <div className="prism-org-policies" role="group" aria-label={t('organizationInstructions')}>
@@ -595,14 +845,37 @@ export function NativeOrganization(props) {
         </div>
       </form>}
       {error && !editor && <p role="alert">{error}</p>}
+      {notice && <p role="status" data-prism-chat-notice="">{notice}</p>}
       {chat && pendingChats.length > 0 && <div data-prism-chat-initialization role="status">
         <p>{t('organizationPermissionPending')}</p>
         {pendingChats.map(([id]) => <button key={id} type="button" disabled={busy} data-prism-chat-permission-retry={id}
           onClick={() => { void perform(async () => { await actions.confirm(id); await admitChat(id) }) }}>{t('organizationPermissionRetry')}</button>)}
       </div>}
-      {(chat ? state.folders : state.partitions).map(renderGroup)}{renderGroup(null)}
-      {chat ? loose.length > 0 && <section key="prism-org-chat-loose" className="prism-org-chat-loose" data-prism-chat-loose="">{renderChatRows(loose)}</section>
-        : loose.map(row => renderSession(row, false))}
+      {chat ? <>
+        <section className="prism-org-chat-section" data-prism-chat-section="pure">
+          <div className="prism-org-chat-section-head" data-prism-chat-pure-root="" onClick={event => {
+            if (event.target === event.currentTarget && draggingRef.current) endChatDrag()
+          }} {...chatDropProps('')}>
+            <strong>{studioCopy.pureRoot}</strong><span className="prism-org-count">{pureSessionCount}</span>
+          </div>
+          {draggingId && <div className="prism-org-pin-drop" role="button" tabIndex={-1} data-prism-chat-pin-drop="" {...pinDropProps}>
+            <span>{studioCopy.dropToPin}</span>
+          </div>}
+          {pureLoose.length > 0 && <div className="prism-org-chat-loose" data-prism-chat-loose="">{renderChatRows(pureLoose)}</div>}
+          {rootPureProjects.map(project => renderProject(project, true))}
+          {state.folders.map(renderChatFolder)}
+          {search && !pureLoose.length && !rootPureProjects.some(project => (buckets.get(project.id) ?? []).length) && !state.folders.some(folder => state.chatProjects.some(project => project.folder === folder.id && (buckets.get(project.id) ?? []).length)) && <p className="prism-org-empty">{t('organizationEmptySessions')}</p>}
+        </section>
+        <section className="prism-org-chat-section" data-prism-chat-section="spark">
+          <div className="prism-org-chat-section-head"><strong>Spark</strong><span className="prism-org-count">{sparkSessionCount}</span></div>
+          {sparkLoose.length > 0 && <div className="prism-org-chat-loose">{renderChatRows(sparkLoose)}</div>}
+          {sparkProjects.map(project => renderProject(project, true))}
+          {!sparkProjects.length && !sparkLoose.length && <p className="prism-org-empty">{t('organizationChatEmpty')}</p>}
+        </section>
+      </> : <>
+        {state.partitions.map(renderGroup)}{renderGroup(null)}
+        {loose.map(row => renderSession(row, false))}
+      </>}
       {chat && state.chatProjects.length === 0 && <p>{t('organizationChatEmpty')}</p>}
       {chat && (archivedRows.length > 0 || archivedOpen) && <section key="prism-org-archived" className="prism-org-archive-dock" data-prism-chat-archived-dock="">
         <div className="prism-org-archive-head">
@@ -633,7 +906,74 @@ export function NativeOrganization(props) {
         </>}
         {error && <p role="alert">{error}</p>}
         <div><button type="submit" disabled={busy || !name.trim()}>{t('organizationSave')}</button><button type="button" disabled={busy} onClick={() => { setEditor(null); setError('') }}>{t('organizationCancel')}</button>
-          {editor.id && <button type="button" disabled={busy} onClick={() => { void perform(async () => { await organization.mutate(next => removePrismGroup(next, editor.kind, editor.id!)); if (live.current) setEditor(null) }) }}>{t('organizationRemove')}</button>}
+          {editor.id && <button type="button" disabled={busy} onClick={() => {
+            if (editor.kind === 'partition') {
+              void perform(async () => {
+                await organization.mutate(next => {
+                  next.partitions = next.partitions.filter(item => item.id !== editor.id)
+                  for (const [key, value] of Object.entries(next.projectToPartition)) if (value === editor.id) delete next.projectToPartition[key]
+                })
+                if (live.current) setEditor(null)
+              })
+              return
+            }
+            const count = editor.kind === 'folder' ? folderSessionCount(editor.id)
+              : Object.values(state.chatSessions).filter(projectId => projectId === editor.id).length
+            setRemoval({ kind: editor.kind, id: editor.id, name: name.trim(), count })
+          }}>{t('organizationRemove')}</button>}
+        </div>
+      </form>}
+      {renameTarget && <form className="prism-org-editor" data-prism-chat-rename={renameTarget.id}
+        aria-label={studioCopy.renameChat} onKeyDown={event => {
+          if (event.key !== 'Escape' || event.nativeEvent.isComposing || busy) return
+          event.preventDefault(); event.stopPropagation(); setRenameTarget(null); setError('')
+        }} onSubmit={event => {
+          event.preventDefault()
+          const title = sanitizePrismChatTitle(renameTarget.title)
+          if (!title) { setError(t('organizationInvalidName')); return }
+          void perform(async () => {
+            await organization.mutate(next => {
+              const result = editPrismChatMetadata(next.chatMetadata, { kind: 'rename', id: renameTarget.id, title })
+              if (result.fault) throw new Error(t(result.fault === 'invalid-title' ? 'organizationInvalidName' : 'organizationStale'))
+              next.chatMetadata = result.metadata
+            })
+            if (live.current) setRenameTarget(null)
+          })
+        }}>
+        <strong>{studioCopy.renameChat}</strong>
+        <input ref={renameInput} maxLength={120} aria-label={studioCopy.renameChat} value={renameTarget.title}
+          onChange={event => { setRenameTarget({ ...renameTarget, title: event.target.value }); setError('') }} />
+        {error && <p role="alert">{error}</p>}
+        <div><button type="submit" disabled={busy}>{studioCopy.save}</button>
+          <button type="button" disabled={busy} onClick={() => { setRenameTarget(null); setError('') }}>{studioCopy.cancel}</button></div>
+      </form>}
+      {removal && <form className="prism-org-editor" data-prism-chat-removal={removal.kind} aria-label={`${t('organizationRemove')} · ${removal.name}`}>
+        <strong>{t('organizationRemove')} · {removal.name}</strong>
+        <p>{removal.count}</p>
+        <div>
+          <button type="button" data-prism-chat-removal-action="move-to-root" disabled={busy} onClick={() => {
+            const action: PrismChatContainerChildAction = 'move-to-root'
+            void perform(async () => {
+              await organization.mutate(next => {
+                const plan = planPrismChatContainerRemoval(next, removal.kind, removal.id, action, moveActivity())
+                if (!plan.ok) throw new Error(plan.fault?.reason === 'not-found' ? t('organizationStale') : moveError(plan.fault!))
+                return plan.state
+              })
+              if (live.current) { setRemoval(null); setEditor(null) }
+            })
+          }}>{formatPrismStudioCopy(removal.kind === 'folder' ? studioCopy.delFolderOnly : studioCopy.delWsUnbind, removal.count)}</button>
+          <button type="button" data-prism-chat-removal-action="archive" disabled={busy} onClick={() => {
+            const action: PrismChatContainerChildAction = 'archive'
+            void perform(async () => {
+              await organization.mutate(next => {
+                const plan = planPrismChatContainerRemoval(next, removal.kind, removal.id, action, moveActivity())
+                if (!plan.ok) throw new Error(plan.fault?.reason === 'not-found' ? t('organizationStale') : moveError(plan.fault!))
+                return plan.state
+              })
+              if (live.current) { setRemoval(null); setEditor(null) }
+            })
+          }}>{formatPrismStudioCopy(removal.kind === 'folder' ? studioCopy.delFolderArchAll : studioCopy.delWsArchAll, removal.count)}</button>
+          <button type="button" disabled={busy} onClick={() => setRemoval(null)}>{studioCopy.cancel}</button>
         </div>
       </form>}
     </div>, mount)}

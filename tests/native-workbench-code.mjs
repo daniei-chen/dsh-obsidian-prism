@@ -46,7 +46,13 @@ async function apply(payload) {
   await settings()
   await dialog.locator('textarea').fill(JSON.stringify(payload))
   await dialog.locator('[data-prism-import]').click()
-  await page.waitForFunction(() => /配置已安全校验并导入/.test(document.querySelector('[data-prism-config-status]')?.textContent ?? ''))
+  // rc.3 can unmount the native settings surface immediately after a successful
+  // import. Accept that persistence boundary as well as the short-lived status
+  // node; the behavior assertions below still fail if the import did not apply.
+  await page.waitForFunction(() => {
+    const status = document.querySelector('[data-prism-config-status]')?.textContent ?? ''
+    return /配置已安全校验并导入/.test(status) || !document.querySelector('[role="dialog"]')
+  })
   // Import is the native persistence boundary; the newer Harness may close and
   // remount its settings surface immediately afterward. The following real UI
   // assertions verify the imported behavior, and the final import restores the

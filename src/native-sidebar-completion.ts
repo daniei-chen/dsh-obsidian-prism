@@ -4,17 +4,13 @@
 // (processTabBtwState / clearTabCausticAndReady / pruneStaleTabState) and
 // vtabs-theme.css. Harness sessionStatus supplies completionUnread; native tab
 // DOM, close, terminal and browser ownership stay with Harness.
-import { isReducedMotion } from './theme/client/runtime/reduced-motion-guard.ts'
-import { isPrismMotionSuspended, MOTION_VISIBILITY_EVENT } from './theme/shared/window-visibility.ts'
+import { SIDE_PANEL_VTABS_CAUSTIC_MS } from './theme/shared/side-panel-vtabs-constants.ts'
+import { observeSidePanelVtabsMotion, sidePanelVtabsMotionPolicy } from './theme/shared/side-panel-vtabs-motion.ts'
+import { nativeTabResourceFingerprint } from './theme/shared/side-panel-vtabs-resource.ts'
 import type { NativeSidebarTabRecord, NativeTabStatuses } from './theme/shared/native-sidebar.ts'
 
 /** beta.10 vtabs-constants.js: CAUSTIC_DURATION_MS. */
-export const COMPLETION_CAUSTIC_MS = 920
-
-const MOTION_ATTRIBUTES = [
-  'data-ag-cs-motion', 'data-ag-cs-perf-mode', 'data-ag-cs-battery-saving',
-  'data-prism-motion-occluded', 'data-ag-cs-ignore-rm',
-] as const
+export const COMPLETION_CAUSTIC_MS = SIDE_PANEL_VTABS_CAUSTIC_MS
 
 export interface NativeCompletionRow {
   readonly tab: Pick<NativeSidebarTabRecord, 'id' | 'kind' | 'contentId'>
@@ -57,14 +53,7 @@ export function isCompletionReady(
 
 /** Match NativeTabMotion's policy and beta.10's standard/ultra caustic gate. */
 export function completionMotionAllowed(doc: Document): boolean {
-  const root = doc.documentElement
-  const tier = root.getAttribute('data-ag-cs-motion')
-  if (tier !== 'standard' && tier !== 'ultra') return false
-  if (isPrismMotionSuspended(doc)) return false
-  if (root.getAttribute('data-ag-cs-perf-mode') === 'performance') return false
-  if (root.getAttribute('data-ag-cs-battery-saving') === '1') return false
-  const win = doc.defaultView
-  return win === null || !isReducedMotion(doc, win)
+  return sidePanelVtabsMotionPolicy(doc).allowed
 }
 
 interface TrackedTab {
@@ -88,7 +77,7 @@ export class NativeTabCompletion {
   private emitted = new Set<string>()
   private doc: Document | undefined
   private watchedDoc: Document | undefined
-  private observer: MutationObserver | undefined
+  private stopWatching: (() => void) | undefined
 
   constructor(private readonly onChange: (caustic: ReadonlySet<string>) => void) {}
 
@@ -113,7 +102,7 @@ export class NativeTabCompletion {
         this.tracked.delete(id)
         continue
       }
-      const identity = `${row.tab.kind}\u0000${row.tab.contentId}`
+      const identity = nativeTabResourceFingerprint(row.tab)
       const unread = statuses.get(childId)?.completionUnread === true
       const active = id === input.activeTabId
       let previous = this.tracked.get(id)
@@ -195,20 +184,12 @@ export class NativeTabCompletion {
   private syncWatchers(): void {
     const doc = this.timers.size > 0 ? this.doc : undefined
     if (this.watchedDoc === doc) return
-    if (this.watchedDoc !== undefined) {
-      this.watchedDoc.defaultView?.removeEventListener(MOTION_VISIBILITY_EVENT, this.suspend)
-      this.watchedDoc.removeEventListener('visibilitychange', this.suspend)
-      this.observer?.disconnect()
-      this.observer = undefined
-      this.watchedDoc = undefined
-    }
+    this.stopWatching?.()
+    this.stopWatching = undefined
+    this.watchedDoc = undefined
     if (doc === undefined) return
     this.watchedDoc = doc
-    doc.defaultView?.addEventListener(MOTION_VISIBILITY_EVENT, this.suspend)
-    doc.addEventListener('visibilitychange', this.suspend)
-    if (typeof MutationObserver === 'undefined') return
-    this.observer = new MutationObserver(this.suspend)
-    this.observer.observe(doc.documentElement, { attributes: true, attributeFilter: [...MOTION_ATTRIBUTES] })
+    this.stopWatching = observeSidePanelVtabsMotion(doc, this.suspend)
   }
 
   private flush(): void {

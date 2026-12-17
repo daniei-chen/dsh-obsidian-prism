@@ -211,6 +211,11 @@
   background: var(--dsw-alias-interactive-bg-hover);
 }
 
+.closeBtn[aria-expanded="true"] {
+  color: var(--dsw-alias-brand-primary, #669DF6);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary, #669DF6) 10%, transparent);
+}
+
 .pillGroup {
   display: inline-flex;
   align-items: center;
@@ -373,6 +378,11 @@
   background: var(--dsw-alias-brand-primary, #4F8BFF);
 }
 
+.heatCell[aria-current="date"] {
+  outline: 1px solid var(--dsw-alias-brand-primary, #4F8BFF);
+  outline-offset: 1px;
+}
+
 .panel :is(button, [role="tabpanel"]):focus-visible {
   outline: 2px solid var(--dsw-alias-brand-primary, #4F8BFF);
   outline-offset: 2px;
@@ -435,6 +445,13 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+.modelRowGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
 }
 
 .modelRowHeader,
@@ -638,13 +655,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .panelUpdated[data-state="loading"] .statusDot {
+  :global(html:not([data-ag-cs-ignore-rm="1"])) .panel :is(.statusDot, .skeletonBox) {
     animation: none;
   }
 }
 
+:global(html:is([data-ag-cs-motion="off"], [data-ag-cs-perf-mode="performance"], [data-ag-cs-battery-saving="1"])) .panel :is(.statusDot, .skeletonBox),
 .panel[data-motion="off"] :is(.statusDot, .skeletonBox) {
-  animation: none;
+  animation: none !important;
 }
 
 @container (max-width: 540px) {
