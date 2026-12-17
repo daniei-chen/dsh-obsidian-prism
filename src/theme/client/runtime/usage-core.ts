@@ -104,7 +104,8 @@ export interface UsageSessionSummary {
   updatedAt: number
   blank?: boolean | undefined
   parentSessionId?: string | undefined
-  origin?: 'subagent' | undefined
+  /** Harness rc.3 may identify side chats and rewind-created sessions too. */
+  origin?: 'subagent' | 'side' | 'rewind' | undefined
   cwd?: string | undefined
   projections?: {
     asOfSeq?: number | undefined

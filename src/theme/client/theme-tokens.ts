@@ -261,13 +261,23 @@ function buildDswMap(
     '--dsw-alias-border-l2-darkmode-thin': palette.border,
     '--dsw-alias-border-l3': palette.borderStrong,
     '--dsw-alias-border-l4': palette.borderStrong,
+    '--dsw-alias-border-selected': `color-mix(in srgb, ${primary} 36%, ${palette.borderStrong})`,
+    '--dsw-alias-appearance-selected-fill': `color-mix(in srgb, ${primary} 10%, ${palette.bgLayer1})`,
+    '--dsw-alias-appearance-selected-border': `color-mix(in srgb, ${primary} 34%, ${palette.borderStrong})`,
     '--dsw-alias-brand-primary': primary,
     '--dsw-alias-brand-text': primary,
     '--dsw-alias-button-primary-fill': primary,
     '--dsw-alias-button-primary-hover': link,
     '--dsw-alias-button-info-fill': primary,
     '--dsw-alias-button-info-hover': link,
+    '--dsw-alias-button-elevated-fill': palette.bgLayer1,
+    '--dsw-alias-button-floating-fill': palette.bgLayer1,
+    '--dsw-alias-button-floating-hover': palette.bgLayer2,
+    '--dsw-alias-button-ghost-active-fill': palette.bgLayer2,
+    '--dsw-alias-button-ghost-active-border': palette.borderStrong,
+    '--dsw-alias-button-ghost-active-hover': palette.bgLayer3,
     '--dsw-alias-state-business-primary': primary,
+    '--dsw-alias-state-business-tertiary': `color-mix(in srgb, ${primary} 16%, transparent)`,
     '--dsw-alias-label-primary': palette.fgPrimary,
     '--dsw-alias-label-primary-foreground': primaryFg,
     '--dsw-alias-label-primary-bluish': link,
@@ -285,7 +295,9 @@ function buildDswMap(
     '--dsw-alias-menu-group-header-fill': palette.bgLayer2,
     '--dsw-alias-interactive-bg-hover': palette.hoverBg,
     '--dsw-alias-interactive-bg-hover-solid': palette.bgLayer2,
+    '--dsw-alias-interactive-bg-hover-accent': `color-mix(in srgb, ${primary} ${isDark ? 18 : 14}%, transparent)`,
     '--dsw-alias-interactive-bg-active': palette.activeBg,
+    '--dsw-alias-toast-action': link,
     '--dsw-alias-state-error-primary': palette.error,
     '--dsw-alias-state-warn-primary': palette.warning,
     '--dsw-alias-state-success-primary': palette.success,
@@ -298,8 +310,10 @@ function buildDswMap(
     '--dsw-alias-scrollbar-hover-l2': palette.scrollHover2,
     '--dsw-specific-input-major': palette.inputBg,
     '--dsw-specific-bubble': palette.bubbleBg,
+    '--dsw-specific-bubble-highlight': `color-mix(in srgb, ${primary} 12%, ${palette.bubbleBg})`,
     '--dsw-specific-menu': palette.bgLayer1,
     '--dsw-specific-selector': palette.bgLayer2,
+    '--dsw-specific-sidebar-nav-item-active-accent': `color-mix(in srgb, ${primary} 13%, ${palette.sidebarActive})`,
     ...shiki,
     '--shiki-background': palette.codeBg,
     '--shiki-foreground': palette.fgPrimary,
@@ -320,6 +334,18 @@ export function buildPrismTokenOverrides(settings: PrismSettings): ThemeTokenOve
   if (settings.palette === 'host') {
     if (accent === undefined) return {}
     return {
+      '--dsw-alias-border-selected': {
+        light: `color-mix(in srgb, ${accent.light.primary} 36%, var(--dsw-alias-border-l3))`,
+        dark: `color-mix(in srgb, ${accent.dark.primary} 36%, var(--dsw-alias-border-l3))`,
+      },
+      '--dsw-alias-appearance-selected-fill': {
+        light: `color-mix(in srgb, ${accent.light.primary} 10%, var(--dsw-alias-bg-layer-1))`,
+        dark: `color-mix(in srgb, ${accent.dark.primary} 10%, var(--dsw-alias-bg-layer-1))`,
+      },
+      '--dsw-alias-appearance-selected-border': {
+        light: `color-mix(in srgb, ${accent.light.primary} 34%, var(--dsw-alias-border-l3))`,
+        dark: `color-mix(in srgb, ${accent.dark.primary} 34%, var(--dsw-alias-border-l3))`,
+      },
       '--dsw-alias-brand-primary': { light: accent.light.primary, dark: accent.dark.primary },
       '--dsw-alias-brand-text': { light: accent.light.primary, dark: accent.dark.primary },
       '--dsw-alias-button-primary-fill': { light: accent.light.primary, dark: accent.dark.primary },
@@ -327,9 +353,26 @@ export function buildPrismTokenOverrides(settings: PrismSettings): ThemeTokenOve
       '--dsw-alias-button-info-fill': { light: accent.light.primary, dark: accent.dark.primary },
       '--dsw-alias-button-info-hover': { light: accent.light.link, dark: accent.dark.link },
       '--dsw-alias-state-business-primary': { light: accent.light.primary, dark: accent.dark.primary },
+      '--dsw-alias-state-business-tertiary': {
+        light: `color-mix(in srgb, ${accent.light.primary} 14%, transparent)`,
+        dark: `color-mix(in srgb, ${accent.dark.primary} 18%, transparent)`,
+      },
+      '--dsw-alias-interactive-bg-hover-accent': {
+        light: `color-mix(in srgb, ${accent.light.primary} 14%, transparent)`,
+        dark: `color-mix(in srgb, ${accent.dark.primary} 18%, transparent)`,
+      },
       '--dsw-alias-label-primary-bluish': { light: accent.light.link, dark: accent.dark.link },
       '--dsw-alias-label-primary-foreground': { light: accent.light.primaryFg, dark: accent.dark.primaryFg },
       '--dsw-alias-link': { light: accent.light.link, dark: accent.dark.link },
+      '--dsw-specific-bubble-highlight': {
+        light: `color-mix(in srgb, ${accent.light.primary} 12%, var(--dsw-specific-bubble))`,
+        dark: `color-mix(in srgb, ${accent.dark.primary} 12%, var(--dsw-specific-bubble))`,
+      },
+      '--dsw-specific-sidebar-nav-item-active-accent': {
+        light: `color-mix(in srgb, ${accent.light.primary} 13%, var(--dsw-alias-bg-layer-2))`,
+        dark: `color-mix(in srgb, ${accent.dark.primary} 13%, var(--dsw-alias-bg-layer-2))`,
+      },
+      '--dsw-alias-toast-action': { light: accent.light.link, dark: accent.dark.link },
     }
   }
 

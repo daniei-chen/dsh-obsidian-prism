@@ -22,7 +22,7 @@
     "target": "DeepSeek Harness 0.3.0-rc.3",
     "publishedBase": "v0.0.41",
     "publishedCommit": "bd473e57426cf80a13d49b12b6b77b3d7bae14f7",
-    "observation": "Validated and published v0.0.41: 4,236 pinned-fixture tests in 272 files; 54 distinct installed functional checks and four Add Plugin/cold-start checks on isolated Harness 0.3.0-rc.3. Groups: sidebar/browser across both native link destinations 7, update/Inspector 5, telemetry 16 and Host services 26. All 18 installed JavaScript files and all 30 archive files matched. Full upstream adaptation remains in progress."
+    "observation": "Validated v0.0.42 on isolated Harness 0.3.0-rc.3: 4,239 pinned-fixture tests in 272 files; 70 distinct installed functional checks and four Add Plugin/cold-start checks. Groups: native model trigger 2, rc.3 semantic tokens 3, update/Inspector 5, telemetry 16, sidebar/browser 18 and Host services 26. All 18 installed JavaScript files and all 30 archive files matched. Full upstream adaptation remains in progress."
   },
   "scope": {
     "includes": "Exactly static-spec + registry addon channels, declared files, builder-discovered lazy assets and selected backing services. Requirements are bounded behavior judgments, not channel-complete badges.",
@@ -2114,6 +2114,15 @@
       ],
       "scope": "Published v0.0.41: 4,236 pinned-fixture tests in 272 files; 54 distinct installed functional checks (sidebar/browser 7 across two native link destinations, update/Inspector 5, telemetry 16, Host services 26) and four Add Plugin/cold-start checks on isolated Harness 0.3.0-rc.3. All 18 installed JavaScript files and all 30 archive files matched.",
       "limit": "Isolated synthetic profiles only; real prompt submission was blocked. The optional Inspector module was not mounted, so its exact launcher contract was checked through the packaged CSS while unrelated launchers stayed visible. Duplicate identities with conflicting rate signatures are covered by focused unit tests; no conflicting native settlement events were fabricated. Full upstream parity is not claimed."
+    },
+    "native-v0.0.42": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-v0.0.42.json",
+        "docs/upstream-evidence/release-v0.0.42.json"
+      ],
+      "scope": "v0.0.42 archive: 4,239 pinned-fixture tests in 272 files; 70 distinct installed functional checks (native model trigger 2, rc.3 semantic tokens 3, update/Inspector 5, telemetry 16, sidebar/browser 18, Host services 26) and four Add Plugin/cold-start checks on isolated Harness 0.3.0-rc.3. All 18 installed JavaScript files and all 30 archive files matched.",
+      "limit": "Isolated synthetic profiles only; real prompt submission was blocked. The model name was verified in the installed rc.3 composer at 1280px and its native menu remained usable. The optional Inspector module was not mounted; its packaged launcher contract and unrelated visibility were checked with a controlled native control. Full upstream parity is not claimed."
     }
   },
   "channels": [
@@ -3427,7 +3436,8 @@
             "dock-workspace-runtime-review",
             "native-v0.0.27",
             "native-v0.0.28",
-            "native-v0.0.41"
+            "native-v0.0.41",
+            "native-v0.0.42"
           ],
           "limitation": "Native mapping for the six visual/projection modules plus beta.10 rate-quality behavior. A privacy-bounded adapter derives request timing, tool-only scope, started-retry scope, token consistency and exact model-profile identity from the public event window, including compact-stream timestamps after reload. Stable public assistant message.id values deduplicate identical settlements, while conflicting signatures yield duplicate-scope and withhold the misleading rate; missing identity is never merged by text, title or turn. The upstream five-sample MAD classifier runs only over samples still in that window; per-attempt usage reconciliation remains unavailable. Synthetic fixtures and isolated localhost-only native telemetry verify the mapped branches, not every upstream runtime/storage pathway."
         },
@@ -3451,7 +3461,8 @@
             "telemetry-specs",
             "home-specs",
             "pulse-task-usage-unit-specs",
-            "context-vial-runtime-review"
+            "context-vial-runtime-review",
+            "native-v0.0.42"
           ],
           "limitation": "Harness remains the source of settled tokenUsage projections and child catalogs. The adapter recursively sums known descendants once, excludes ordinary forks by requiring origin=subagent, includes unopened/external catalog entries as unavailable coverage, and labels checked partial totals. Native quota stays unavailable unless supplied. No Antigravity trajectory storage/RPC/request IDs or installed fabricated child tree are claimed."
         }

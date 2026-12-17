@@ -20,7 +20,12 @@ export interface NativeUsageList {
     updatedAt: number
     cwd?: string | undefined
     parentId?: string | undefined
-    origin?: 'subagent' | undefined
+    /**
+     * Harness rc.3 distinguishes subagents, side chats and rewind-created
+     * sessions. A rewind is an ordinary main session for usage accounting;
+     * only an explicit subagent participates in the delegated subtree.
+     */
+    origin?: 'subagent' | 'side' | 'rewind' | undefined
     projectionValues?: Values | undefined
   }>>
   projectionsBySession?: Readonly<Record<string, { values: Values }>> | undefined

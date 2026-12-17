@@ -6,7 +6,8 @@ const projection = (tokens: number) => ({ tokenUsage: {
   uncachedInputTokens: tokens, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0,
 } })
 const row = (updatedAt: number, options: {
-  parentId?: string; origin?: 'subagent'; tokens?: number; catalog?: { id: string; mode: string }[]
+  parentId?: string; origin?: 'subagent' | 'side' | 'rewind'; tokens?: number
+  catalog?: { id: string; mode: string }[]
 } = {}) => ({
   updatedAt, parentId: options.parentId, origin: options.origin,
   projectionValues: options.tokens === undefined && options.catalog === undefined ? undefined : {
@@ -140,6 +141,29 @@ describe('native Pulse task usage adaptation', () => {
     })
     expect(deriveUsageSubagentSplit([root, partial, complete], 'root')).toMatchObject({
       delegatedTokens: 9, loadedSubagents: 1, delegatedComplete: true, state: 'ready',
+    })
+  })
+
+  it('treats a rc.3 rewind as an ordinary session rather than a subagent', () => {
+    const records = buildNativeUsageRecords({ byId: {
+      root: row(10, { tokens: 12 }),
+      rewound: row(9, { parentId: 'root', origin: 'rewind', tokens: 7 }),
+      side: row(8, { parentId: 'root', origin: 'side', tokens: 3 }),
+      delegated: row(7, { parentId: 'root', origin: 'subagent', tokens: 2 }),
+    } })
+
+    expect(records.find(record => record.sessionId === 'rewound')).toMatchObject({
+      subagent: false, parentSessionId: 'root', usageObservation: { tokens: 7, complete: true },
+    })
+    expect(records.find(record => record.sessionId === 'side')).toMatchObject({
+      subagent: false, parentSessionId: 'root', usageObservation: { tokens: 3, complete: true },
+    })
+    expect(records.find(record => record.sessionId === 'delegated')).toMatchObject({
+      subagent: true, parentSessionId: 'root', usageObservation: { tokens: 2, complete: true },
+    })
+    expect(deriveUsageSubagentSplit(records, 'root')).toEqual({
+      subagents: 1, loadedSubagents: 1, ownTokens: 12, delegatedTokens: 2,
+      ownComplete: true, delegatedComplete: true, state: 'ready',
     })
   })
 })

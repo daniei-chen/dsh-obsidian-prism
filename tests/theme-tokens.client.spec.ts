@@ -38,6 +38,68 @@ describe('ui-prism theme token overrides and html[data-ag-cs-*] sync', () => {
     expect(host['--dsw-alias-link']).toEqual({ light: '#6D28D9', dark: '#BBA6FF' })
     expect(host['--dsw-alias-card-fill']).toBeUndefined()
   })
+  it('covers every high-consumption rc.3 token without leaking host blue into custom accents', () => {
+    const required = [
+      '--dsw-specific-bubble',
+      '--dsw-specific-bubble-highlight',
+      '--dsw-specific-selector',
+      '--dsw-specific-sidebar-nav-item-active-accent',
+      '--dsw-alias-border-selected',
+      '--dsw-alias-appearance-selected-fill',
+      '--dsw-alias-appearance-selected-border',
+      '--dsw-alias-button-elevated-fill',
+      '--dsw-alias-button-floating-fill',
+      '--dsw-alias-button-floating-hover',
+      '--dsw-alias-button-ghost-active-fill',
+      '--dsw-alias-button-ghost-active-border',
+      '--dsw-alias-button-ghost-active-hover',
+      '--dsw-alias-interactive-bg-hover-solid',
+      '--dsw-alias-interactive-bg-hover-accent',
+      '--dsw-alias-card-fill-hover',
+      '--dsw-alias-card-tile-fill',
+      '--dsw-alias-link',
+      '--dsw-alias-toast-action',
+      '--dsw-alias-state-business-tertiary',
+      '--dsw-alias-label-primary-bluish',
+    ] as const
+
+    for (const palette of ['obsidian', 'warm'] as const) {
+      const tokens = buildPrismTokenOverrides({ ...DEFAULT_PRISM_SETTINGS, palette, accentTone: 'iris' })
+      for (const key of required) {
+        expect(tokens[key], `${palette}/${key}`).toEqual({
+          light: expect.any(String),
+          dark: expect.any(String),
+        })
+      }
+      expect(tokens['--dsw-alias-toast-action']).toEqual(tokens['--dsw-alias-link'])
+      expect(tokens['--dsw-alias-state-business-tertiary']!.light).toContain('#7C3AED')
+      expect(tokens['--dsw-alias-state-business-tertiary']!.dark).toContain('#A58AF8')
+      expect(tokens['--dsw-specific-bubble-highlight']!.light).toContain('#7C3AED')
+      expect(tokens['--dsw-specific-sidebar-nav-item-active-accent']!.dark).toContain('#A58AF8')
+      expect(tokens['--dsw-alias-interactive-bg-hover-accent']!.light).toContain('#7C3AED')
+      expect(tokens['--dsw-alias-interactive-bg-hover-accent']!.dark).toContain('#A58AF8')
+    }
+
+    const host = buildPrismTokenOverrides({ ...DEFAULT_PRISM_SETTINGS, palette: 'host', accentTone: 'amber' })
+    for (const key of [
+      '--dsw-alias-border-selected',
+      '--dsw-alias-appearance-selected-fill',
+      '--dsw-alias-appearance-selected-border',
+      '--dsw-specific-bubble-highlight',
+      '--dsw-specific-sidebar-nav-item-active-accent',
+      '--dsw-alias-interactive-bg-hover-accent',
+    ] as const) {
+      expect(host[key], key).toEqual({
+        light: expect.stringContaining('#B45309'),
+        dark: expect.stringContaining('#F2B84B'),
+      })
+    }
+    expect(host['--dsw-alias-toast-action']).toEqual({ light: '#92400E', dark: '#F6CB75' })
+    expect(host['--dsw-alias-state-business-tertiary']).toEqual({
+      light: 'color-mix(in srgb, #B45309 14%, transparent)',
+      dark: 'color-mix(in srgb, #F2B84B 18%, transparent)',
+    })
+  })
   it('gives native menus an opaque raised surface in both light presets and dark palettes', () => {
     for (const palette of ['obsidian', 'warm'] as const) {
       for (const lightPreset of ['crystal', 'alabaster'] as const) {

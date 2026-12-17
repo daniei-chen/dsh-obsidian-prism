@@ -86,4 +86,15 @@ describe('mascot peek and native scroll-to-bottom yield CSS contracts', () => {
     expect(peekShadow).toBeGreaterThan(upstreamShadow)
     expect(yieldActors).toBeGreaterThan(upstreamActor)
   })
+
+  it('keeps the native model trigger name instead of letting a Prism glyph trigger compact mode', () => {
+    const hiddenGlyph = ruleBody(
+      'html[data-ag-prism-native][data-ag-cs-style] [data-slot="conversation.input.model"] button > .ag-cs-model-glyph {',
+    )
+    const nativeIcon = ruleBody(
+      'html[data-ag-prism-native][data-ag-cs-style] [data-slot="conversation.input.model"] button > .ag-cs-model-glyph ~ svg {',
+    )
+    expect(hiddenGlyph).toContain('display: none !important;')
+    expect(nativeIcon).toContain('visibility: visible !important;')
+  })
 })

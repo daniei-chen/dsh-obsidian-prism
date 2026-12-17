@@ -1,3 +1,5 @@
+**v0.0.42，已验证候选。** 固定 beta.10 夹具下 272 个测试文件、4,239 项测试通过；Harness 0.3.0-rc.3 隔离安装态通过 70 项不重复功能检查：原生模型名称与菜单 2 项、rc.3 语义色与 `corner-shape` 3 项、更新/Inspector 5 项、遥测 16 项、侧栏/浏览器 18 项、Host 服务 26 项，另有添加插件/冷启动 4 项。模型入口在 1280px 保持 180px 宽并显示完整名称；18 个安装 JavaScript 与 30 个归档文件全部匹配。[安装证据](upstream-evidence/native-v0.0.42.json) · [归档收据](upstream-evidence/release-v0.0.42.json)。完整迁移仍保持 `completeParity:false`。
+
 # beta.10 上游通道覆盖审计
 
 **v0.0.41，已发布。** [发布页](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.41)。 [安装证据](upstream-evidence/native-v0.0.41.json)记录固定夹具 272 个测试文件、4,236 项测试通过；Harness 0.3.0-rc.3 隔离安装态通过 54 项不重复功能检查：两种原生链接目标合计 7 项侧栏/浏览器、更新与 Inspector 5 项、遥测 16 项、Host 服务 26 项，另有添加插件/冷启动 4 项。18 个安装 JavaScript 和全部 30 个归档文件均匹配。更新检查使用 rc.3 的 scoped `listBundles`，两个 GitHub 目录请求均返回 HTTP 200 且无写入；遥测使用真实原生样本并验证 WebGL 瓶体、减少动态、后备与恢复。冲突重复身份由聚焦测试覆盖，没有伪造原生冲突事件。README 与审计中的完整迁移目标仍保持 `completeParity:false`。

@@ -40,6 +40,8 @@ const suite = {
   '--foundation-review': ['tests/native-foundation-review.mjs', 'foundation-review.json'],
   '--runtime-review': ['tests/native-runtime-review.mjs', 'runtime-review.json'],
   '--theme-followup': ['tests/native-theme-followup.mjs', 'theme-followup.json'],
+  '--theme-tokens': ['tests/native-theme-tokens.mjs', 'theme-tokens.json'],
+  '--model-trigger': ['tests/native-model-trigger.mjs', 'model-trigger.json'],
   '--next-version': ['tests/native-next-version.mjs', 'next-version.json'],
   '--live-dna': ['tests/native-wallpaper-live-dna.mjs', 'live-dna.json'],
   '--effort-settings': ['tests/native-effort-settings.mjs', 'effort-settings.json'],
