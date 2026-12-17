@@ -24375,6 +24375,24 @@
     "Host services were checked only during cold restart and are counted once.",
     "Harness retains ownership of conversations, models, permissions, sidebar and browser. Upstream audit counts include tools and documentation and are not a functional completion ratio. completeParity remains false."
   ],
-  "published": false,
-  "publicRelease": null
+  "published": true,
+  "publicRelease": {
+    "tag": "v0.1.0",
+    "commit": "1f12ce7f515ebcddb3d30fa6218840142492fcef",
+    "release": "https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.1.0",
+    "publishedAt": "2026-12-17T17:16:51Z",
+    "latest": true,
+    "verified": [
+      {
+        "name": "dsh-obsidian-prism-0.1.0.tgz",
+        "bytes": 2796652,
+        "sha256": "b92f05fa9ad4c49d85bb4220ec0ab34b17bcdb6137798270784c426b7f7398da"
+      },
+      {
+        "name": "SHA256SUMS.txt",
+        "bytes": 95,
+        "sha256": "868a78626079d2c2db7dae8cb89e93705698ec2a552f2b484c32153d9d8adfd2"
+      }
+    ]
+  }
 }
