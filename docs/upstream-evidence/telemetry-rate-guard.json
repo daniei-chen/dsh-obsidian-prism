@@ -160,7 +160,32 @@
   "limits": [
     "The native preference suite uses the existing isolated RC8 chat and submits no model prompt. The separate queue suite sends exactly two tool-free synthetic prompts to localhost:5192 and observes two settled event-window samples classified short-burst.",
     "Only minimal settled message facts are projected: timestamps, token counts, provider/model identity and text/tool presence. Transcript text, reasoning text and tool arguments are not retained by the rate adapter.",
-    "The five-sample model-profile MAD baseline uses only samples still present in the public loaded event window. Older paged-out samples and per-attempt usage reconciliation cannot be reconstructed from this view; duplicate-scope remains inapplicable to the single settled event representation.",
+    "The five-sample model-profile MAD baseline uses only samples still present in the public loaded event window. Older paged-out samples and per-attempt usage reconciliation cannot be reconstructed from this view. The current adapter uses stable public message.id values for duplicate detection; conflicting identities are quarantined rather than merged.",
     "These checks establish the mapped classifier and installed UI on this Windows Harness build, not parity for every Pulse disk/history/worker/trajectory pipeline or all possible providers."
-  ]
+  ],
+  "currentNativeFollowup": {
+    "date": "2026-12-17",
+    "sourceVersion": "dsh-obsidian-prism@0.0.41",
+    "nativeTarget": "DeepSeek Harness 0.3.0-rc.3",
+    "messageIdentity": "stable public assistant message.id only",
+    "sameIdentitySameSignature": "counted once",
+    "sameIdentityConflictingSignature": "rate withheld with duplicate-scope",
+    "missingIdentity": "not merged or inferred from transcript text, title or turn",
+    "focusedCoverage": [
+      "tests/native-rate-source.client.spec.ts",
+      "tests/telemetry-rate-quality.client.spec.ts",
+      "tests/pulse-speed-runtime-review.client.spec.ts"
+    ],
+    "installedTelemetry": {
+      "checks": 16,
+      "errors": 0,
+      "nativeRate": {
+        "samples": 1,
+        "source": "assistant-nodes",
+        "speed": "21.7tok/s"
+      },
+      "conflictingIdentityInstalledExercise": false
+    },
+    "evidence": "docs/upstream-evidence/native-v0.0.41.json"
+  }
 }

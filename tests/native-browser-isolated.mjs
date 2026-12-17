@@ -62,6 +62,13 @@ const patch = original.toString('utf8')
 const providers = [...patch.matchAll(/^\s*baseURL:\s*['"]?(https?:\/\/[^\s'"#]+)/gmi)].map(match => new URL(match[1]))
 assert.ok(providers.length && providers.every(url => url.origin === 'http://127.0.0.1:5192'), 'Only the synthetic loopback provider is allowed')
 assert.match(patch, /id: ui-sidebar-browser[\s\S]*?disabled: false/, 'Enable the shipped native browser in this test fixture')
+const requestedLinkOpening = process.env.PRISM_BROWSER_LINK_OPENING
+if (requestedLinkOpening !== undefined) {
+  assert.ok(['sidebar', 'new-tab'].includes(requestedLinkOpening), 'PRISM_BROWSER_LINK_OPENING must be sidebar or new-tab')
+  const linkPreference = /(- id: ui-chat[\s\S]*?\n\s+linkOpening:\s*)(?:sidebar|new-tab)/
+  assert.match(patch, linkPreference, 'The isolated profile must expose ui-chat.linkOpening')
+  await writeFile(patchPath, patch.replace(linkPreference, `$1${requestedLinkOpening}`))
+}
 const manifest = JSON.parse(await readFile('package.json', 'utf8'))
 const installed = join(home, 'profiles/web/node_modules', manifest.name)
 const installedFiles = []
@@ -100,7 +107,9 @@ try {
     host.once('exit', code => reject(new Error(`Isolated browser Host exited before ready (${code})`)))
   })
   const child = spawn(process.execPath, [runner, ...runnerArgs], {
-    env: { ...isolatedEnv, PRISM_PROBE_URL: url, PRISM_PROBE_OUTPUT: output, PRISM_CONTENT_HOME: home }, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...isolatedEnv, PRISM_PROBE_URL: url, PRISM_PROBE_OUTPUT: output, PRISM_CONTENT_HOME: home,
+      ...(requestedLinkOpening === undefined ? {} : { PRISM_EXPECT_LINK_OPENING: requestedLinkOpening }) },
+    windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
   })
   child.stdout.on('data', chunk => process.stdout.write(sanitize(chunk.toString())))
   child.stderr.on('data', chunk => process.stderr.write(sanitize(chunk.toString())))

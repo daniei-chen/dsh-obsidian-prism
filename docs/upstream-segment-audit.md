@@ -82,7 +82,7 @@ Only the 95 documents below may supply segments. Before import, every candidate'
 | [context-guard-runtime-review](upstream-evidence/context-guard-runtime-review.json) | 3 | `b0b8768840d8f70a65fa0d646e2f749ca35bd9d9e3bdb429d289c8277edd7378` |
 | [telemetry-popover-runtime-review](upstream-evidence/telemetry-popover-runtime-review.json) | 1 | `cc6c9c66b290d619a71f921b7a09da94ec0a923bcf1b8a5e0db6886b5ff0fe98` |
 | [model-sync-runtime-review](upstream-evidence/model-sync-runtime-review.json) | 1 | `594b6c2a7c438bf85351081fb50e9fa4ee6cd207d42cec444a96535b1a1f26a0` |
-| [pulse-speed-runtime-review](upstream-evidence/pulse-speed-runtime-review.json) | 2 | `3706983570f3a4bebb5a9c7a3f2d515b63920caa712708734eebe97d4b6de792` |
+| [pulse-speed-runtime-review](upstream-evidence/pulse-speed-runtime-review.json) | 2 | `55c1f888b9c35bed70774d84cd7efe16d359b0545d4e55178ebdaf263cd06ab9` |
 | [prompt-enhancer-runtime-review](upstream-evidence/prompt-enhancer-runtime-review.json) | 3 | `0473868e4c043c9c8a67bde07fae7f68de0c255de341928790f6ee1c1daad061` |
 | [terminal-font-runtime-review](upstream-evidence/terminal-font-runtime-review.json) | 1 | `5507afedc2282d8725f70ae55dda0f29c0fba2da1aa9e9e659c303bbe86a204e` |
 | [wallpaper-hud-runtime-review](upstream-evidence/wallpaper-hud-runtime-review.json) | 3 | `7bd88285a7bc85586c10c0d81028986be17f836c6d5197426546795e3989526b` |

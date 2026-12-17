@@ -99,7 +99,7 @@
             "src/theme/client/runtime/native-rate-source.ts",
             "src/theme/client/ui/PrismTelemetryBar.tsx"
           ],
-          "mapping": "Keep latest, rolling and session scopes distinct. Classify the loaded event window before weighting up to five accepted samples by decode duration. Prefer representative outputs of at least 25 tokens and exact provider/model matches when known. Only clean native sessionStats can supply the whole-session row. Paged events lack upstream compaction flags and model aliases.",
+          "mapping": "Keep latest, rolling and session scopes distinct. Use stable public assistant message.id values to count identical repeated settlements once and to quarantine conflicting signatures as duplicate-scope. Missing identity is not merged by title, turn or transcript text. Classify the loaded event window before weighting up to five accepted samples by decode duration. Prefer representative outputs of at least 25 tokens and exact provider/model matches when known. Only clean native sessionStats can supply the whole-session row. Paged events lack upstream compaction flags and model aliases; per-attempt usage reconciliation remains unavailable.",
           "sha256": "acc76f3da806ccdfd7500b5c745e3863fdcdfba2da0f11a5eaa9350f1e28777e"
         },
         {
@@ -911,6 +911,8 @@
     "tests/pulse-speed-runtime-review.client.spec.ts",
     "tests/telemetry-cards.client.spec.tsx",
     "tests/telemetry-rate.browser.mjs",
-    "tests/telemetry-popover-position.client.spec.tsx"
+    "tests/telemetry-popover-position.client.spec.tsx",
+    "tests/native-rate-source.client.spec.ts",
+    "docs/upstream-evidence/native-v0.0.41.json"
   ]
 }

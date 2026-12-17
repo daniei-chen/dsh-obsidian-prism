@@ -13,29 +13,29 @@ English | [中文](installation.zh.md)
 | Native controls | Current-provider models, reasoning levels, project access modes, and the original file, terminal, and browser tools. |
 | Clear statistics | Separate speed, cache, and context cards using recorded session values. Missing capacity is stated explicitly. |
 
-## Install v0.0.40
+## Install v0.0.41
 
 The floating Host CPU capture launcher is hidden in both enabled and disabled Prism appearance modes. Other Harness menus and the Inspector panel remain native.
 
 Enable composer restyling and conversation lighting to see the glow through the input card. Turning off restyling restores the native surface. Wallpaper mode keeps its own material settings.
 
-If the previous settings panel stays unavailable or appears disabled before loading, install `dsh-obsidian-prism-0.0.40.tgz` through native Plugins → Add Plugin. It waits for a confirmed Host snapshot and does not overwrite saved preferences with temporary defaults. Keep your profile and conversations.
+If the previous settings panel stays unavailable or appears disabled before loading, install `dsh-obsidian-prism-0.0.41.tgz` through native Plugins → Add Plugin. It waits for a confirmed Host snapshot and does not overwrite saved preferences with temporary defaults. Keep your profile and conversations.
 
-Use the [release page](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.40) for the package and checksums.
+Use the [release page](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.41) for the package and checksums.
 
 If an older Prism version reports `pluginManager/listBundles expected 1 argument(s), got 0`, install the package below once through Harness **Add Plugin**. The corrected updater is inside the new package.
 
-In **Plugins → Add Plugin**, select the complete `.tgz` or paste the URL below, then enable **Prism Theme**. The integration target is Harness `0.3.0-rc.2`. Retain existing configuration and sessions; Harness reports whether activation requires a restart.
+In **Plugins → Add Plugin**, select the complete `.tgz` or paste the URL below, then enable **Prism Theme**. The integration target is Harness `0.3.0-rc.3`. Retain existing configuration and sessions; Harness reports whether activation requires a restart.
 
 ```text
-https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.40/dsh-obsidian-prism-0.0.40.tgz
+https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.41/dsh-obsidian-prism-0.0.41.tgz
 ```
 
 ```powershell
-dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.40.tgz"
+dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.41.tgz"
 ```
 
-Use the `web` profile for web. [Release notes and integration scope](releases/v0.0.40.md#integration-status) · [SHA-256](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.40/SHA256SUMS.txt)
+Use the `web` profile for web. [Release notes and integration scope](releases/v0.0.41.md#integration-status) · [SHA-256](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.41/SHA256SUMS.txt)
 
 Sidebar FLIP handles per-element translation only for a wide, single conversation with stable content width and a closed resource panel. Other layout remains native. `completeParity:false`; the source migration continues.
 
@@ -156,7 +156,7 @@ Set a translation model per service or clear it to use the default. Save a custo
 
 **Custom CSS.** In `custom.css`, set `--ag-prism-ui-font`, `--ag-prism-chat-font` or `--ag-prism-code-font` on `:root`. Each variable overrides only its own font setting. Leave a variable unset to keep your existing preference. An older reload cannot overwrite a newer save in the editor.
 
-**Project partitions and Chat.** Use a project’s partition menu to move it or create a partition. Use the arrows to reorder partitions. Searching temporarily expands matches. The short list keeps the current conversation visible, and **Show more** reveals the rest. On Harness 0.3.0-rc.2, Chat checks tools in the current scope and blocks calls if the list is unavailable or the tool definition has changed.
+**Project partitions and Chat.** Use a project’s partition menu to move it or create a partition. Use the arrows to reorder partitions. Searching temporarily expands matches. The short list keeps the current conversation visible, and **Show more** reveals the rest. On Harness 0.3.0-rc.3, Chat checks tools in the current scope and blocks calls if the list is unavailable or the tool definition has changed.
 
 **Prompt enhancer.** Select **Load enhancer settings**, then choose **Use active endpoint** or pin a Thought translator endpoint. Enter a model ID or select **Fetch Models**. Switching endpoints clears the previous model override and catalog. Fetch and **Test connection** use your edits. Choose **Save** to apply them to enhancement.
 

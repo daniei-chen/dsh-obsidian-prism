@@ -26,22 +26,6 @@ const errors = [], checks = [], evidence = {}
 page.on('pageerror', error => errors.push(error.message))
 page.on('console', message => { if (message.type() === 'error') errors.push(message.text()) })
 page.setDefaultTimeout(15000)
-async function preference(value) {
-  await page.getByRole('button', { name: '账号菜单', exact: true }).click()
-  await page.getByRole('menuitem', { name: '设置', exact: true }).click()
-  await page.getByRole('button', { name: '通用设置', exact: true }).click()
-  const row = page.getByText('网页链接默认打开方式', { exact: true }).locator('../..')
-  if (!(await row.getByRole('button').innerText()).includes(value)) {
-    await row.getByRole('button').click()
-    const accepted = page.waitForResponse(response => response.url().endsWith('/api/settings/mutate') && response.request().postData()?.includes('linkOpening'))
-    await page.getByRole('menuitem', { name: value, exact: true }).click()
-    const response = await accepted
-    assert.equal(response.status(), 200)
-    await response.finished()
-  }
-  await row.getByRole('button').filter({ hasText: value }).waitFor()
-  await page.getByRole('dialog', { name: '设置', exact: true }).getByRole('button', { name: '关闭', exact: true }).click()
-}
 async function addWebsite() {
   await page.evaluate(target => {
     const anchor = document.createElement('a')
@@ -112,25 +96,30 @@ try {
   await page.screenshot({ path: join(output, 'native-browser-loaded.png') })
   checks.push('guide URL opens a working native browser with compact controls, rather than an Omni preview')
 
-  await preference('应用内侧边栏')
-  await addWebsite()
-  await page.locator('#prism-native-link-qa').click()
-  await address.last().waitFor()
-  assert.equal(await address.last().inputValue(), target)
-  assert.equal(await page.locator('[data-testid="prism-omni-pane"]').count(), 0)
+  const linkOpening = process.env.PRISM_EXPECT_LINK_OPENING ?? 'sidebar'
+  assert.ok(['sidebar', 'new-tab'].includes(linkOpening))
+  evidence.linkOpening = linkOpening
   const before = await page.locator('[data-dockkit-strip] [role="tab"]').count()
-  await preference('默认浏览器')
-  const popup = page.waitForEvent('popup')
-  await page.locator('#prism-native-link-qa').click()
-  const external = await popup
-  // Chromium can emit the popup with an already-loaded initial blank document.
-  await external.waitForURL(target, { waitUntil: 'domcontentloaded', timeout: 15000 })
-  await external.getByRole('heading', { name: 'Prism Browser QA' }).waitFor({ timeout: 15000 })
-  assert.equal(external.url(), target)
-  await external.close()
-  assert.equal(await page.locator('[data-dockkit-strip] [role="tab"]').count(), before)
-  checks.push('ordinary transcript links follow both native default destinations without an empty URL pane')
-  await preference('应用内侧边栏')
+  await addWebsite()
+  if (linkOpening === 'sidebar') {
+    await page.locator('#prism-native-link-qa').click()
+    await address.last().waitFor()
+    assert.equal(await address.last().inputValue(), target)
+    assert.equal(await page.locator('[data-testid="prism-omni-pane"]').count(), 0)
+    await page.getByRole('tab', { name: /127\.0\.0\.1/ }).last().waitFor()
+    checks.push('the native sidebar link preference opens transcript websites in the real isolated native browser without an empty Omni pane')
+  } else {
+    const popup = page.waitForEvent('popup')
+    await page.locator('#prism-native-link-qa').click()
+    const external = await popup
+    // Chromium can emit the popup with an already-loaded initial blank document.
+    await external.waitForURL(target, { waitUntil: 'domcontentloaded', timeout: 15000 })
+    await external.getByRole('heading', { name: 'Prism Browser QA' }).waitFor({ timeout: 15000 })
+    assert.equal(external.url(), target)
+    await external.close()
+    assert.equal(await page.locator('[data-dockkit-strip] [role="tab"]').count(), before)
+    checks.push('the native default-browser link preference opens transcript websites externally without adding a sidebar tab')
+  }
 
   await page.getByRole('button', { name: '新标签页', exact: true }).click()
   await guide.waitFor()

@@ -165,7 +165,7 @@ export function isShortBurstRateSample(sample: {
   return false
 }
 
-export type TelemetryRateReason = 'token-scope' | 'retry-scope' | 'short-tool-window' | 'short-burst' | 'short-outlier' | 'nonfinite-rate'
+export type TelemetryRateReason = 'token-scope' | 'duplicate-scope' | 'retry-scope' | 'short-tool-window' | 'short-burst' | 'short-outlier' | 'nonfinite-rate'
 export type TelemetryRateStatus = 'ok' | 'unreliable' | 'missing'
 
 export interface NativeRateSample {
@@ -175,7 +175,7 @@ export interface NativeRateSample {
   readonly tps: number | null
   readonly profile: string | null
   readonly toolOnly: boolean
-  readonly initialReasons?: readonly ('token-scope' | 'retry-scope')[]
+  readonly initialReasons?: readonly ('token-scope' | 'duplicate-scope' | 'retry-scope')[]
 }
 
 export interface NativeRateQuality {
@@ -370,12 +370,18 @@ export function deriveSessionTelemetry(input: DeriveTelemetryInput): DerivedSess
   let totalDecodeMs = 0
   let totalDecodeTokens = 0
   const rateSamples: NativeRateSample[] = []
+  const identities = new Map<string, {
+    readonly signature: string
+    readonly sample: NativeRateSample
+    readonly reasons: ('token-scope' | 'duplicate-scope' | 'retry-scope')[]
+  }>()
 
   for (const node of nodes) {
     if (node.kind !== 'assistant') continue
     turns.add(node.turn)
     // Each assistant node supersedes the previous observation, even when its
     // timing or token count is missing and therefore cannot enter rateSamples.
+    const previousLatestSample = latestMeasuredSample
     latestMeasuredSample = null
 
     const timing = node.timing
@@ -402,7 +408,7 @@ export function deriveSessionTelemetry(input: DeriveTelemetryInput): DerivedSess
       const reasoningTok = typeof rawReasoning === 'number' && Number.isSafeInteger(rawReasoning) && rawReasoning >= 0
         ? rawReasoning
         : null
-      const initialReasons: ('token-scope' | 'retry-scope')[] = []
+      const initialReasons: ('token-scope' | 'duplicate-scope' | 'retry-scope')[] = []
       if ((rawOut !== undefined && outTok === null)
         || (rawReasoning !== undefined && (reasoningTok === null || (outTok !== null && reasoningTok > outTok)))) {
         initialReasons.push('token-scope')
@@ -418,6 +424,25 @@ export function deriveSessionTelemetry(input: DeriveTelemetryInput): DerivedSess
       const provider = node.providerMetadata?.provider ?? node.requestConfig?.provider
       const model = node.providerMetadata?.model ?? node.requestConfig?.model
       const profile = provider && model ? JSON.stringify([provider, model, 'output']) : null
+      const normalizedToken = (value: unknown) => typeof value === 'number' && Number.isFinite(value)
+        ? value
+        : value === undefined ? null : 'invalid'
+      const signature = JSON.stringify([
+        normalizedToken(rawOut), normalizedToken(rawReasoning),
+        decodeMs,
+        timing.stepStartTime === null ? null : Math.max(0, timing.firstTokenTime - timing.stepStartTime),
+        provider ?? null, model ?? null,
+      ])
+      if (node.identity !== undefined) {
+        const previous = identities.get(node.identity)
+        if (previous !== undefined) {
+          if (previous.signature !== signature && !previous.reasons.includes('duplicate-scope')) {
+            previous.reasons.push('duplicate-scope')
+          }
+          latestMeasuredSample = previousLatestSample
+          continue
+        }
+      }
       const sample: NativeRateSample = {
         durationSeconds: decodeMs / 1000,
         ttftSeconds: timing.stepStartTime === null
@@ -429,6 +454,7 @@ export function deriveSessionTelemetry(input: DeriveTelemetryInput): DerivedSess
         toolOnly: toolCalls && !hasVisibleText,
         initialReasons,
       }
+      if (node.identity !== undefined) identities.set(node.identity, { signature, sample, reasons: initialReasons })
       rateSamples.push(sample)
       latestMeasuredSample = sample
     } else {
@@ -439,6 +465,7 @@ export function deriveSessionTelemetry(input: DeriveTelemetryInput): DerivedSess
   const rateQualities = classifyNativeRateSamples(rateSamples)
   const rateReasonCounts: Record<TelemetryRateReason, number> = {
     'token-scope': 0,
+    'duplicate-scope': 0,
     'retry-scope': 0,
     'short-tool-window': 0,
     'short-burst': 0,

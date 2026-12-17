@@ -1,5 +1,7 @@
 # 插件开发
 
+**v0.0.41 复测。** 固定 beta.10 夹具下 272 个测试文件、4,236 项测试通过，类型检查、构建和包验证通过。Harness 0.3.0-rc.3 隔离安装态通过 54 项不重复功能检查：两种原生链接目标合计 7 项侧栏/浏览器、更新与 Inspector 5 项、遥测 16 项、Host 服务 26 项，另有添加插件/冷启动 4 项；18 个安装 JavaScript 和全部 30 个归档文件均匹配。使用 `PRISM_BROWSER_LINK_OPENING=sidebar|new-tab` 分别复测链接目标；更新套件验证 rc.3 的 scoped `listBundles({ names })` 与真实 GitHub 目录，冲突重复身份由聚焦单测覆盖。上游整体迁移仍在继续，保持 `completeParity:false`。
+
 **v0.0.40 复测。** 固定 beta.10 夹具下 272 个测试文件、4,234 项测试通过，类型检查、构建和包验证通过。Harness 0.3.0-rc.2 隔离安装态通过 37 项不重复功能检查：壁纸设置/运行时色板 5 项、侧栏/浏览器 6 项、Host 服务 26 项；另通过添加插件/冷启动 4 项。18 个安装 JavaScript 与全部 30 个归档文件均匹配。壁纸定向运行使用受控 runtime-status 事件验证安装态摘要色板；控制台中的 4 条 503 是刻意构造的恢复夹具。使用 `.artifacts` 下相互独立的配置运行 `node tests/native-wallpaper.mjs --runtime-status-only` 和 `node tests/native-browser-isolated.mjs`。上游整体迁移仍在继续，保持 `completeParity:false`。
 
 **v0.0.38 复测。** 固定 beta.10 夹具全量通过 272 个测试文件、4,231 项测试，类型、构建和包验证通过。原生隔离验收使用 Harness 0.3.0-rc.2：壁纸 48、侧栏/浏览器 18、Host 服务 26，共 92 项功能检查；添加插件和冷启动各 2 项。复跑壁纸可用 `node tests/native-wallpaper.mjs`，仅测中英文运行状态用 `--runtime-status-only`，透明度拖动用 `--opacity-drag`。本地视频/图片为合成夹具，实际 Host Blob 通路受验，不能据此宣称全量壁纸导演兼容。[证据](upstream-evidence/native-v0.0.38.json)。

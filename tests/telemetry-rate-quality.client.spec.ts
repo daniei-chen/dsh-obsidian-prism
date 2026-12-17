@@ -73,6 +73,7 @@ describe('upstream short-burst throughput guard', () => {
 describe('native rate status and coverage', () => {
   const noReasons = {
     'token-scope': 0,
+    'duplicate-scope': 0,
     'retry-scope': 0,
     'short-tool-window': 0,
     'short-burst': 0,
@@ -253,6 +254,46 @@ describe('native request scope and beta.10 model rate profiles', () => {
     for (const patch of [{ retryState: 'scheduled' }, { retryState: 'cancelled' }, { turn: 2 }, { step: 1 }]) {
       expect(deriveSessionTelemetry({ nodes: [{ ...retry as object, ...patch } as never, node], running: false }).latestTps).toBe(50)
     }
+  })
+
+  it('deduplicates stable native message identities and quarantines conflicting duplicates', () => {
+    const first = { ...assistantNode({ ttftMs: 100, decodeMs: 2000, tokens: 100 }) as object,
+      identity: 'message-1', step: 1 } as never
+    const same = { ...assistantNode({ ttftMs: 100, decodeMs: 2000, tokens: 100 }) as object,
+      identity: 'message-1', step: 1 } as never
+    const identical = deriveSessionTelemetry({ nodes: [first, same], running: false })
+    expect(identical).toMatchObject({
+      latestTps: 50,
+      acceptedRateSampleCount: 1,
+      excludedRateSampleCount: 0,
+      missingRateSampleCount: 0,
+      rateSampleCount: 1,
+    })
+
+    const conflict = { ...assistantNode({ ttftMs: 900, decodeMs: 1000, tokens: 200 }) as object,
+      identity: 'message-1', step: 1 } as never
+    const conflicted = deriveSessionTelemetry({ nodes: [first, conflict], running: false })
+    expect(conflicted).toMatchObject({
+      latestTps: null,
+      latestTpsUnreliable: true,
+      latestTpsReasons: ['duplicate-scope'],
+      acceptedRateSampleCount: 0,
+      excludedRateSampleCount: 1,
+      rateSampleCount: 1,
+    })
+    expect(conflicted.rateReasonCounts).toEqual({
+      'token-scope': 0, 'duplicate-scope': 1, 'retry-scope': 0,
+      'short-tool-window': 0, 'short-burst': 0, 'short-outlier': 0, 'nonfinite-rate': 0,
+    })
+
+    // Without a public identity, two independent settlements with the same
+    // coordinates are legitimate observations and must not be merged by title
+    // or transcript appearance.
+    const withoutIdentity = deriveSessionTelemetry({ nodes: [
+      assistantNode({ ttftMs: 100, decodeMs: 2000, tokens: 100 }),
+      assistantNode({ ttftMs: 900, decodeMs: 1000, tokens: 200 }),
+    ], running: false })
+    expect(withoutIdentity.rateSampleCount).toBe(2)
   })
 
   it.each([-1, 1.5, Number.POSITIVE_INFINITY, Number.NaN])('rejects malformed output usage %s without showing an older rate', tokens => {

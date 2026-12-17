@@ -29,9 +29,11 @@ export function deriveTelemetrySpeedDetails({ nodes, sessionStats, modelSelectio
   const retries = new Set(nodes.flatMap(node => node.kind === 'model-retry' && node.retryState === 'started'
     ? [JSON.stringify([node.turn, node.step])] : []))
   const samples: NativeRateSample[] = []
+  const identities = new Map<string, { signature: string; sample: NativeRateSample }>()
   let latest = -1
   for (const node of nodes) {
     if (node.kind !== 'assistant') continue
+    const previousLatest = latest
     latest = -1
     const timing = node.timing
     if (!timing || timing.firstTokenTime === null) continue
@@ -46,15 +48,35 @@ export function deriveTelemetrySpeedDetails({ nodes, sessionStats, modelSelectio
     if (tokens === null && !initialReasons.length) continue
     const provider = node.providerMetadata?.provider ?? node.requestConfig?.provider
     const model = node.providerMetadata?.model ?? node.requestConfig?.model
+    const signature = JSON.stringify([
+      output === undefined ? null : typeof output === 'number' && Number.isFinite(output) ? output : 'invalid',
+      reasoning === undefined ? null : typeof reasoning === 'number' && Number.isFinite(reasoning) ? reasoning : 'invalid',
+      durationSeconds,
+      timing.stepStartTime === null ? null : Math.max(0, timing.firstTokenTime - timing.stepStartTime),
+      provider ?? null, model ?? null,
+    ])
+    if (node.identity !== undefined) {
+      const previous = identities.get(node.identity)
+      if (previous !== undefined) {
+        if (previous.signature !== signature && previous.sample.initialReasons !== undefined
+          && !previous.sample.initialReasons.includes('duplicate-scope')) {
+          ;(previous.sample.initialReasons as ('token-scope' | 'duplicate-scope' | 'retry-scope')[]).push('duplicate-scope')
+        }
+        latest = previousLatest
+        continue
+      }
+    }
     latest = samples.length
-    samples.push({
+    const sample: NativeRateSample = {
       durationSeconds, tokens, initialReasons,
       tps: tokens === null ? null : tokens / durationSeconds,
       ttftSeconds: timing.stepStartTime === null ? null : Math.max(0, timing.firstTokenTime - timing.stepStartTime) / 1000,
       profile: provider && model ? JSON.stringify([provider, model]) : null,
       toolOnly: !!node.blocks?.some(block => block.kind === 'tool-call')
         && !node.blocks.some(block => block.kind === 'text' && typeof block.text === 'string' && block.text.trim() !== ''),
-    })
+    }
+    samples.push(sample)
+    if (node.identity !== undefined) identities.set(node.identity, { signature, sample })
   }
 
   // Classify before truncation so older sustained samples still warm the

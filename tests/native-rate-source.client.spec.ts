@@ -22,7 +22,7 @@ describe('native event-window rate projection', () => {
       event('llm/retry-started', 1400, { turn: 4, step: 2, retryId: 'private', retry: 1 }),
       event('assistant/message', 2200, {
         turn: 4, step: 2,
-        message: { id: 'message', source: { kind: 'model', provider: 'native-provider', model: 'native-model' },
+        message: { id: 'message-42', source: { kind: 'model', provider: 'native-provider', model: 'native-model' },
           content: [{ type: 'tool-call', name: 'read', arguments: 'private tool args' }, { type: 'reasoning', text: 'private reasoning' }] },
         usage: { outputTokens: 20, reasoningTokens: 4 },
         stream: [{ type: 'text-chunks', time0: 1200, index: 0, dt: [], texts: ['private stream text'] }],
@@ -30,7 +30,7 @@ describe('native event-window rate projection', () => {
     ] as never)
     expect(nodes).toEqual([
       { kind: 'model-retry', turn: 4, step: 2, retryState: 'started' },
-      { kind: 'assistant', turn: 4, step: 2, blocks: [{ kind: 'tool-call' }],
+      { kind: 'assistant', turn: 4, step: 2, identity: 'message-42', blocks: [{ kind: 'tool-call' }],
         usage: { outputTokens: 20, reasoningTokens: 4 }, providerMetadata: { provider: 'native-provider', model: 'native-model' },
         timing: { stepStartTime: 1000, firstTokenTime: 1200, completedTime: 2200 } },
     ])

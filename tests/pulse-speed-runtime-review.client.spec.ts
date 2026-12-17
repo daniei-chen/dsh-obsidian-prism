@@ -33,6 +33,18 @@ describe('Pulse native speed scopes', () => {
     expect(deriveTelemetrySpeedDetails({ nodes: [], sessionStats })).toEqual({ latestTps: null, windowTps: null, sessionTps: 150 })
   })
 
+  it('uses stable message identity to ignore repeated settlements and quarantine conflicting copies', () => {
+    const first = sample(1, 100, 2000, { identity: 'message-1' })
+    const same = sample(1, 100, 2000, { identity: 'message-1' })
+    expect(deriveTelemetrySpeedDetails({ nodes: [first, same] })).toEqual({ latestTps: 50, windowTps: 50, sessionTps: null })
+
+    const conflict = sample(1, 200, 1000, { identity: 'message-1' })
+    expect(deriveTelemetrySpeedDetails({ nodes: [first, conflict] })).toEqual({ latestTps: null, windowTps: null, sessionTps: null })
+    const telemetry = deriveSessionTelemetry({ nodes: [first, conflict], running: false })
+    expect(telemetry.latestTpsReasons).toEqual(['duplicate-scope'])
+    expect(telemetry.rateReasonCounts['duplicate-scope']).toBe(1)
+  })
+
   it('agrees with native rejection of started retries, token scope, tool-only waits and warmed model outliers before window selection', () => {
     const baseline = Array.from({ length: 5 }, (_, i) => sample(i, 100))
     const rejected: RateNode[][] = [

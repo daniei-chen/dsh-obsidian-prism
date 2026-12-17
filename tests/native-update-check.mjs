@@ -102,7 +102,7 @@ try {
   await page.goto(url.href, { waitUntil: 'domcontentloaded' })
   await waitForNativeSettingsBoot(page)
   evidence.hostVersion = await page.evaluate(() => window.__DSH_BOOT__?.release?.version)
-  assert.ok(['0.3.0-rc.1', '0.3.0-rc.2'].includes(evidence.hostVersion), `Unexpected Harness version: ${evidence.hostVersion}`)
+  assert.ok(['0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3'].includes(evidence.hostVersion), `Unexpected Harness version: ${evidence.hostVersion}`)
   await page.locator('html[data-ag-prism-native]').waitFor({ state: 'attached' })
   // An isolated profile need not enable the experimental CPU inspector. Use
   // the shared launcher markup as a controlled CSS probe in that case.
@@ -110,7 +110,7 @@ try {
     const selector = 'button[class*="launcher"][aria-haspopup="menu"][aria-label*="NodeJS"][aria-label*="CPU"]'
     const native = document.querySelector(selector)
     const probe = document.createElement('button')
-    // Match the class emitted by the installed rc.2 Inspector launcher module.
+    // Match the class emitted by the installed rc.3 Inspector launcher module.
     probe.type = 'button'; probe.className = 'HYtwua_launcher'
     probe.setAttribute('aria-haspopup', 'menu')
     probe.setAttribute('aria-label', 'NodeJS 诊断与 Host CPU 采样，2 条未查看')

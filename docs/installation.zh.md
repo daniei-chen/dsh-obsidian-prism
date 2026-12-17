@@ -13,29 +13,29 @@
 | 原生控制 | 当前供应商的模型、推理等级、项目访问模式，以及原有的文件、终端和浏览器工具。 |
 | 清晰的统计 | 速度、缓存和上下文各有独立卡片，使用真实会话采样；缺少容量时明确说明。 |
 
-## 安装 v0.0.40
+## 安装 v0.0.41
 
 右下角浮动的 Host CPU 采样入口现在不受 Prism 外观开关影响，始终隐藏。其他 Harness 菜单和 Inspector 面板继续由原生界面管理。
 
 想看到输入卡内的底光，请开启「输入框棱镜卡片化」和对话光效。关闭卡片化时沿用原生输入框。壁纸模式沿用壁纸自身的材质设置。
 
-如果旧版设置页停留在读取中，或未加载时看起来像已关闭，请通过 Harness 原生「插件 → 添加插件」安装 `dsh-obsidian-prism-0.0.40.tgz`。新版会等待 Host 确认配置，不会将临时默认值写回。保留现有 profile 和会话。
+如果旧版设置页停留在读取中，或未加载时看起来像已关闭，请通过 Harness 原生「插件 → 添加插件」安装 `dsh-obsidian-prism-0.0.41.tgz`。新版会等待 Host 确认配置，不会将临时默认值写回。保留现有 profile 和会话。
 
-请从[发布页](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.40)获取安装包和校验文件。
+请从[发布页](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.41)获取安装包和校验文件。
 
 旧版主题如提示 `pluginManager/listBundles expected 1 argument(s), got 0`，请用 Harness 自带的「添加插件」安装下面的 `.tgz` 一次。新版中已修复检查更新。
 
-在 **插件 → 添加插件** 中选择完整 `.tgz` 或粘贴下方地址，再启用 **Prism 主题**。集成目标为 Harness `0.3.0-rc.2`。保留现有配置与会话，是否重启由 Harness 提示。
+在 **插件 → 添加插件** 中选择完整 `.tgz` 或粘贴下方地址，再启用 **Prism 主题**。集成目标为 Harness `0.3.0-rc.3`。保留现有配置与会话，是否重启由 Harness 提示。
 
 ```text
-https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.40/dsh-obsidian-prism-0.0.40.tgz
+https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.41/dsh-obsidian-prism-0.0.41.tgz
 ```
 
 ```powershell
-dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.40.tgz"
+dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.41.tgz"
 ```
 
-Web 版使用 `web` profile。[版本说明与适配范围](releases/v0.0.40.md#integration-status) · [SHA-256](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.40/SHA256SUMS.txt)
+Web 版使用 `web` profile。[版本说明与适配范围](releases/v0.0.41.md#integration-status) · [SHA-256](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.41/SHA256SUMS.txt)
 
 侧栏 FLIP 只在宽屏、单会话、固定内容宽度且资源栏关闭时接管逐元素位移；其他布局继续由 Harness 管理。`completeParity:false`，逐段迁移仍在推进。
 
@@ -150,7 +150,7 @@ dsh plugin --profile desktop add "https://github.com/daniei-chen/dsh-obsidian-pr
 
 **自定义 CSS**：在 `custom.css` 的 `:root` 中设置 `--ag-prism-ui-font`、`--ag-prism-chat-font` 或 `--ag-prism-code-font`，分别指定界面、对话和代码字体。未设置的部分沿用原有字体偏好。编辑器保存后，较早的读取结果不会覆盖新样式。
 
-**项目分区与 Chat**：在项目的分区菜单中移动项目或新建分区，用上下箭头调整分区顺序。搜索时临时展开匹配项。精简列表保留当前会话，点击「显示更多」可查看其余会话。在 Harness 0.3.0-rc.2 中，Chat 按当前作用域核对工具。工具列表不可用或工具定义已被替换时，会阻止相关调用。
+**项目分区与 Chat**：在项目的分区菜单中移动项目或新建分区，用上下箭头调整分区顺序。搜索时临时展开匹配项。精简列表保留当前会话，点击「显示更多」可查看其余会话。在 Harness 0.3.0-rc.3 中，Chat 按当前作用域核对工具。工具列表不可用或工具定义已被替换时，会阻止相关调用。
 
 **提示词增强**：点击「载入增强设置」，选择「跟随当前服务」或固定一个思考翻译服务。可手填模型 ID，也可点击「获取可用模型」从目录选择。切换服务会清空自定义模型 ID 和旧目录。获取模型和「测试连接」使用当前填写的设置，点击「保存」后才用于增强。
 

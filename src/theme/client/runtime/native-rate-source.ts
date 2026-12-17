@@ -4,6 +4,8 @@ export interface RateAssistantNode {
   readonly kind: 'assistant'
   readonly turn: number
   readonly step: number
+  /** Stable public message identity used only to detect repeated settlement records. */
+  readonly identity?: string
   readonly blocks: readonly { readonly kind: string; readonly text?: string }[]
   readonly usage?: { readonly outputTokens?: unknown; readonly reasoningTokens?: unknown }
   readonly providerMetadata?: { readonly provider: string; readonly model: string }
@@ -93,11 +95,13 @@ export function readNativeRateEvents(entries: readonly EventEntry[]): readonly R
     const identity = source?.kind === 'model' && typeof source.provider === 'string' && typeof source.model === 'string'
       ? { provider: source.provider, model: source.model }
       : undefined
+    const messageId = typeof message?.id === 'string' && message.id !== '' ? message.id : undefined
     // Keep malformed-count evidence as NaN for token-scope, never copy opaque payloads.
     const count = (value: unknown) => value === undefined || typeof value === 'number' ? value : Number.NaN
     const outputTokens = count(usage?.outputTokens)
     const reasoningTokens = count(usage?.reasoningTokens)
     nodes.push({ kind: 'assistant', turn, step, blocks,
+      ...(messageId === undefined ? {} : { identity: messageId }),
       ...usage === undefined ? {} : { usage: {
         ...(outputTokens === undefined ? {} : { outputTokens }),
         ...(reasoningTokens === undefined ? {} : { reasoningTokens }),

@@ -19,10 +19,10 @@
     "declaredSourcesSha256": "4488069a54960bc9c6a39460b82a2a473db3e37fd53554584f4a02127023f123"
   },
   "native": {
-    "target": "DeepSeek Harness 0.3.0-rc.2",
+    "target": "DeepSeek Harness 0.3.0-rc.3",
     "publishedBase": "v0.0.39",
     "publishedCommit": "1e80477aa7fd5775d4f3b510ca9aa49c67d2b564",
-    "observation": "Validated and published v0.0.40: pinned-fixture check passed 4,234 tests in 272 files; 37 distinct installed functional checks and four Add Plugin/cold-start checks passed on isolated Harness 0.3.0-rc.2. Groups: wallpaper settings/runtime swatch 5, sidebar/browser 6 and Host services 26. All 18 installed JavaScript files and all 30 archive files matched. Full upstream adaptation remains in progress."
+    "observation": "Validated v0.0.41: 4,236 pinned-fixture tests in 272 files; 54 distinct installed functional checks and four Add Plugin/cold-start checks on isolated Harness 0.3.0-rc.3. Groups: sidebar/browser across both native link destinations 7, update/Inspector 5, telemetry 16 and Host services 26. All 18 installed JavaScript files and all 30 archive files matched. Full upstream adaptation remains in progress."
   },
   "scope": {
     "includes": "Exactly static-spec + registry addon channels, declared files, builder-discovered lazy assets and selected backing services. Requirements are bounded behavior judgments, not channel-complete badges.",
@@ -198,7 +198,7 @@
         "tests/telemetry-rate.browser.mjs"
       ],
       "scope": "Pinned beta.10 short-burst, tool-only, retry, non-finite and model-profile median/MAD rules mapped to public native settled assistant events; compact-stream first-token reconstruction, no-text retention, synthetic upstream differential cases, and preserved TTFT/token totals.",
-      "limit": "Vitest and Chromium use explicit synthetic node/event-window samples. The isolated installed queue test sends two tool-free prompts only to localhost:5192 and observes two actual event-window samples classified short-burst. Installed preference checks submit no prompts. Event-window paging can limit MAD history; duplicate-scope and per-attempt usage reconciliation remain unavailable."
+      "limit": "Vitest and Chromium use explicit synthetic node/event-window samples. The isolated installed queue test sends two tool-free prompts only to localhost:5192 and observes two actual event-window samples classified short-burst. Installed preference checks submit no prompts. Stable public assistant message.id values deduplicate identical settlements and quarantine conflicting signatures; missing identity is not merged by text, title or turn. Event-window paging can still limit MAD history, and per-attempt usage reconciliation remains unavailable."
     },
     "pulse-task-usage-unit-specs": {
       "kind": "unit-spec",
@@ -2105,6 +2105,15 @@
       ],
       "scope": "Published v0.0.40: 4,234 pinned-fixture tests in 272 files; 37 distinct installed functional checks (wallpaper settings/runtime swatch 5, sidebar/browser 6, Host services 26) and four Add Plugin/cold-start checks. All 18 installed JavaScript files and all 30 archive files matched.",
       "limit": "Isolated synthetic profiles only; real prompts were blocked. Runtime swatch colors were delivered through a controlled status event while the installed component and CSS were exercised. Wallpaper media and 503 recovery responses are synthetic. Full upstream parity is not claimed."
+    },
+    "native-v0.0.41": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-v0.0.41.json",
+        "docs/upstream-evidence/release-v0.0.41.json"
+      ],
+      "scope": "Validated v0.0.41: 4,236 pinned-fixture tests in 272 files; 54 distinct installed functional checks (sidebar/browser 7 across two native link destinations, update/Inspector 5, telemetry 16, Host services 26) and four Add Plugin/cold-start checks on isolated Harness 0.3.0-rc.3. All 18 installed JavaScript files and all 30 archive files matched.",
+      "limit": "Isolated synthetic profiles only; real prompt submission was blocked. The optional Inspector module was not mounted, so its exact launcher contract was checked through the packaged CSS while unrelated launchers stayed visible. Duplicate identities with conflicting rate signatures are covered by focused unit tests; no conflicting native settlement events were fabricated. Full upstream parity is not claimed."
     }
   },
   "channels": [
@@ -2555,7 +2564,8 @@
             "native-v0.0.35",
             "native-v0.0.37",
             "native-v0.0.38",
-            "native-v0.0.40"
+            "native-v0.0.40",
+            "native-v0.0.41"
           ],
           "limitation": "Installed tests verify exact PNG Blob bytes, metadata-only HEAD, automatic image recovery, video playback after a transient response and a bounded video failure fallback. The saved artwork remains selected. The separate live scene transport requires its own source."
         },
@@ -2690,7 +2700,8 @@
             "native-v0.0.34",
             "native-v0.0.35",
             "native-v0.0.36",
-            "native-v0.0.40"
+            "native-v0.0.40",
+            "native-v0.0.41"
           ],
           "limitation": "Installed acceptance covers procedural and local media, artwork sampling, painted Mica, original WebGL blur, video ambient sampling, home plaque, supported optics and capture pause. The three local depth branches clip to the native plaque, outside the composer. Bundled Daylight Blinds uploads the original AVIF and depth PNG, with a procedural fallback. The still-image comparison curtain has native pixel, keyboard and resize evidence. The beta.10 stage follows pointer motion and releases its transform for preview and reduced motion. The hold-to-peek shortcut yields to the native editor. Gallery hover reveal and focus dimming are inert exports in the pinned living-stage source. The per-artwork preset stores explicit fit and dimming. Fresh artwork uses the upstream exposure and blur defaults. The actual individual and full resets preserve the selected artwork and other presets. Conversation opacity remains global. The pinned client reads the dark slot across both theme polarities. The beta.10 preset schema also stores scale/sat/focalX/focalY, but source review finds no runtime renderer consumer for those active-slot values: live parallax sets stage scale, director mood sets glass saturation, and image DNA/layout sets focal output. They have no separate visible effect in the pinned runtime and are not counted as missing active behavior. Static, ambient and reactive activity use native persistence. The upstream fullscreen completion ripple is disabled in the pinned living stage. The pinned WGC capture, Media Foundation H.264, authenticated loopback and original Worker canvas are validated on an owned synthetic window. The warmed isolated Wallpaper Engine preview also paints real frames via automatic PrintWindow fallback. The optional Windows bridge supplies the authenticated loopback H.264 stream. The installed native gallery starts a real Wallpaper Engine scene, paints the upstream Worker and native composer Mica, responds to reduced-motion changes and releases capture on disable. BottomAura also crosses Ch1. The director resamples dark startup video frames up to three times on the same decoder. Native telemetry reads the current rendered APCA and the active recipe customization flag. The brandResonance setting is independent from adaptiveTint; the native adapter projects all five beta.10 brand tokens reversibly and tests the actual CSS plus separate reset/reload. Fixed-beta.10 mascotResonance has no active render consumer: the source only writes data-ag-prism-wp-rim, with no CSS or runtime read, so the stored default is retained without presenting a nonfunctional visual toggle. Native acceptance now verifies persisted mascotResonance and the upstream rim attribute across reload; fixed beta.10 has no active CSS or renderer consumer, so it is recorded as a dormant setting rather than a visible effect. The installed native selector applies the three exact OPTICAL_PRESETS runtime tuples atomically and retains them across reload. These are distinct from recipe-store PRESET_PROFILES; manual visual edits clear the active selection. Zonal reading-scrim alpha remains solver-derived. The native selector also persists the upstream zonalReadingMask/zonalSidebarTrans preset metadata. Pinned beta.10 has no vars-applier consumer for these values; the reading veil remains solver-derived and no separate visual control is claimed. The built-in atmosphere paints with the retained beta.10 renderer and releases its layer in performance mode and on local media selection. An installed H.264 Worker run recovers from a black first frame and switches the palette on the same canvas with the canonical Workshop recipe key. All 29 declared paths now have retained-asset or source-segment behavior reviews with native owner and difference records. Final v0.0.16 installed checks validate the native renderer, activity, static vibe, grain and teardown paths. Optional capture producers and foreign shell ownership retain explicit boundaries; completeParity remains false."
         },
@@ -3415,9 +3426,10 @@
             "native-post-v0022-bridge",
             "dock-workspace-runtime-review",
             "native-v0.0.27",
-            "native-v0.0.28"
+            "native-v0.0.28",
+            "native-v0.0.41"
           ],
-          "limitation": "Native mapping for the six visual/projection modules plus beta.10 rate-quality behavior. A privacy-bounded adapter derives request timing, tool-only scope, started-retry scope, token consistency and exact model-profile identity from the public event window, including compact-stream timestamps after reload. The upstream five-sample MAD classifier runs only over samples still in that window; duplicate-scope and attempt-specific usage reconciliation remain unavailable. Synthetic fixtures and one isolated localhost-only native queue run verify the mapped branches, not every upstream runtime/storage pathway."
+          "limitation": "Native mapping for the six visual/projection modules plus beta.10 rate-quality behavior. A privacy-bounded adapter derives request timing, tool-only scope, started-retry scope, token consistency and exact model-profile identity from the public event window, including compact-stream timestamps after reload. Stable public assistant message.id values deduplicate identical settlements, while conflicting signatures yield duplicate-scope and withhold the misleading rate; missing identity is never merged by text, title or turn. The upstream five-sample MAD classifier runs only over samples still in that window; per-attempt usage reconciliation remains unavailable. Synthetic fixtures and isolated localhost-only native telemetry verify the mapped branches, not every upstream runtime/storage pathway."
         },
         {
           "id": "native-quota-and-subagents",
@@ -4261,7 +4273,8 @@
             "dock-components-runtime-review",
             "native-v0.0.37",
             "native-v0.0.38",
-            "native-v0.0.40"
+            "native-v0.0.40",
+            "native-v0.0.41"
           ],
           "limitation": "The gallery shows three procedural builtins, up to 24 local recents and an optional authorized local Workshop catalog. Native acceptance covers search, favorites, 20-second Undo, thumbnail loading and Workshop video and scene cover imports. Live scene playback and remote galleries require a separate host service."
         },
