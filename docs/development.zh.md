@@ -1,4 +1,4 @@
-**v0.0.42 复测。** 固定 beta.10 夹具下 272 个测试文件、4,239 项测试通过，类型检查、构建和包验证通过。Harness 0.3.0-rc.3 隔离安装态通过 70 项不重复功能检查：原生模型名称与菜单 2 项、rc.3 语义色 3 项、更新/Inspector 5 项、遥测 16 项、侧栏/浏览器 18 项、Host 服务 26 项，另有添加插件/冷启动 4 项。18 个安装 JavaScript 与 30 个归档文件全部匹配。在隔离配置中对 `node tests/native-browser-isolated.mjs --model-trigger` 与 `--theme-tokens` 复测，两者都会阻止会话提示提交。上游整体迁移仍在继续，保持 `completeParity:false`。
+**v0.0.42 已发布复测。** [发布页](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.42)。 固定 beta.10 夹具下 272 个测试文件、4,239 项测试通过，类型检查、构建和包验证通过。Harness 0.3.0-rc.3 隔离安装态通过 70 项不重复功能检查：原生模型名称与菜单 2 项、rc.3 语义色 3 项、更新/Inspector 5 项、遥测 16 项、侧栏/浏览器 18 项、Host 服务 26 项，另有添加插件/冷启动 4 项。18 个安装 JavaScript 与 30 个归档文件全部匹配。在隔离配置中对 `node tests/native-browser-isolated.mjs --model-trigger` 与 `--theme-tokens` 复测，两者都会阻止会话提示提交。上游整体迁移仍在继续，保持 `completeParity:false`。
 
 # 插件开发
 

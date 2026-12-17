@@ -22235,5 +22235,25 @@
     "The optional Inspector module was not mounted in the synthetic profile; packaged launcher CSS and unrelated visibility were checked through a controlled native launcher.",
     "Host services were checked only during cold restart; their 26 checks are not duplicated as UI checks.",
     "Harness continues to own conversations, models, permissions, sidebar and browser. Audit counts include tools and documentation and are not a functional completion ratio. completeParity remains false."
-  ]
+  ],
+  "published": true,
+  "publicRelease": {
+    "url": "https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.42",
+    "tag": "v0.0.42",
+    "commit": "2bef73c3b9f7c0f6bfd5d8f8d38ecf6003d9b576",
+    "publishedAt": "2026-12-17T11:39:55Z",
+    "latest": true,
+    "verifiedAssets": [
+      {
+        "name": "dsh-obsidian-prism-0.0.42.tgz",
+        "bytes": 2758594,
+        "sha256": "e54c129dd92413050c788d32ae9e4565b20a1d0a4096834f079bd92a10beea2b"
+      },
+      {
+        "name": "SHA256SUMS.txt",
+        "bytes": 96,
+        "sha256": "ded766a92bd6d14be734b387155d32533eba28560229f7b91708d022cb2f4c75"
+      }
+    ]
+  }
 }

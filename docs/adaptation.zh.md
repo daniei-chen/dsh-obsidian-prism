@@ -1,4 +1,4 @@
-**v0.0.42，已验证候选。** 固定 beta.10 夹具下 **272 个测试文件、4,239 项测试**通过。Harness 0.3.0-rc.3 隔离安装态通过 70 项不重复功能检查：原生模型名称与菜单 2 项、rc.3 语义色 3 项、更新/Inspector 5 项、遥测 16 项、侧栏/浏览器 18 项、Host 服务 26 项，另有添加插件/冷启动 4 项。输入框模型入口在紧凑宽度继续显示原生模型名称，Prism 品牌图标只保留在展开菜单行中。18 个安装 JavaScript 与 30 个归档文件全部匹配。见[安装证据](upstream-evidence/native-v0.0.42.json)与[归档收据](upstream-evidence/release-v0.0.42.json)。继续保持 `completeParity:false`。
+**v0.0.42，已发布。** [发布页](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.42)。 固定 beta.10 夹具下 **272 个测试文件、4,239 项测试**通过。Harness 0.3.0-rc.3 隔离安装态通过 70 项不重复功能检查：原生模型名称与菜单 2 项、rc.3 语义色 3 项、更新/Inspector 5 项、遥测 16 项、侧栏/浏览器 18 项、Host 服务 26 项，另有添加插件/冷启动 4 项。输入框模型入口在紧凑宽度继续显示原生模型名称，Prism 品牌图标只保留在展开菜单行中。18 个安装 JavaScript 与 30 个归档文件全部匹配。见[安装证据](upstream-evidence/native-v0.0.42.json)与[归档收据](upstream-evidence/release-v0.0.42.json)。继续保持 `completeParity:false`。
 
 # 上游适配与设置验收
 
