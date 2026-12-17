@@ -22,7 +22,7 @@
     "target": "DeepSeek Harness 0.3.0-rc.2",
     "publishedBase": "v0.0.39",
     "publishedCommit": "1e80477aa7fd5775d4f3b510ca9aa49c67d2b564",
-    "observation": "Validated v0.0.40 source candidate: pinned-fixture check passed 4,234 tests in 272 files; 37 distinct installed functional checks and four Add Plugin/cold-start checks passed on isolated Harness 0.3.0-rc.2. Groups: wallpaper settings/runtime swatch 5, sidebar/browser 6 and Host services 26. All 18 installed JavaScript files and all 30 archive files matched. Full upstream adaptation remains in progress."
+    "observation": "Validated and published v0.0.40: pinned-fixture check passed 4,234 tests in 272 files; 37 distinct installed functional checks and four Add Plugin/cold-start checks passed on isolated Harness 0.3.0-rc.2. Groups: wallpaper settings/runtime swatch 5, sidebar/browser 6 and Host services 26. All 18 installed JavaScript files and all 30 archive files matched. Full upstream adaptation remains in progress."
   },
   "scope": {
     "includes": "Exactly static-spec + registry addon channels, declared files, builder-discovered lazy assets and selected backing services. Requirements are bounded behavior judgments, not channel-complete badges.",
@@ -2103,7 +2103,7 @@
         "docs/upstream-evidence/native-v0.0.40.json",
         "docs/upstream-evidence/release-v0.0.40.json"
       ],
-      "scope": "v0.0.40 archive candidate: 4,234 pinned-fixture tests in 272 files; 37 distinct installed functional checks (wallpaper settings/runtime swatch 5, sidebar/browser 6, Host services 26) and four Add Plugin/cold-start checks. All 18 installed JavaScript files and all 30 archive files matched.",
+      "scope": "Published v0.0.40: 4,234 pinned-fixture tests in 272 files; 37 distinct installed functional checks (wallpaper settings/runtime swatch 5, sidebar/browser 6, Host services 26) and four Add Plugin/cold-start checks. All 18 installed JavaScript files and all 30 archive files matched.",
       "limit": "Isolated synthetic profiles only; real prompts were blocked. Runtime swatch colors were delivered through a controlled status event while the installed component and CSS were exercised. Wallpaper media and 503 recovery responses are synthetic. Full upstream parity is not claimed."
     }
   },
