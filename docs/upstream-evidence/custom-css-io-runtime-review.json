@@ -1,0 +1,190 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-native-custom-css-io-adaptation",
+  "reviewDate": "2026-12-18",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "repository": "https://github.com/RMvdesi/obsidian-prism",
+    "author": "RMvdesi",
+    "version": "1.0.9-beta.10",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "identityVerification": "The pinned fixture is read from the fixed Git checkout. All 517 lines are assigned to nine continuous, disjoint hashed segments."
+  },
+  "hashConvention": "Whole-file bytes and sha256 use the exact fixture Buffer. Inclusive one-based segment hashes use UTF-8 lines joined with LF without a final LF.",
+  "scope": "Complete static review of src/utils/custom-css-io.cjs. The native adapter keeps custom.css inside the Prism private directory, embeds the editor in the settings surface, and uses the existing revision/conflict and atomic-write path guard. Complete upstream parity remains false.",
+  "sourceFiles": [
+    {
+      "file": "src/utils/custom-css-io.cjs",
+      "sha256": "0dbd77e01532221d3365c937ff38da64e2bc0c3e499f95e5e62f6c117dcda10e",
+      "bytes": 20755,
+      "lines": 517,
+      "segments": [
+        {
+          "id": "constants-and-imports",
+          "startLine": 1,
+          "endLine": 10,
+          "behavior": "Loads filesystem/path helpers and defines custom.css filename, 256 KiB limit and cache-size metadata.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/custom-css-service.ts",
+            "src/theme/host/upstream-custom-css.js"
+          ],
+          "mapping": "The native service imports the ported CommonJS helpers and enforces the same filename and byte ceiling through its revision-checked gateway.",
+          "tests": [
+            "tests/custom-css.spec.ts"
+          ],
+          "sha256": "f9f7d942ae0751cd12f2e62758c4cd7e38679622d4e3d1688089b657ef6f9473"
+        },
+        {
+          "id": "default-css-template",
+          "startLine": 11,
+          "endLine": 49,
+          "behavior": "Provides the documented local CSS starter template and stable test/container guidance.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/custom-css-template.ts",
+            "src/theme/client/ui/CustomCssSettings.tsx"
+          ],
+          "mapping": "The nine-locale native template is inserted into the embedded editor and saved explicitly. The system-editor/template-open flow is represented by the in-panel template action and does not launch the plugin directory.",
+          "tests": [
+            "tests/custom-css-settings.client.spec.tsx",
+            "tests/font-editing.client.spec.tsx"
+          ],
+          "sha256": "974ca00e4e36a3b974f3fccc3013238604c6c09a7f3dced37416acffc6acc3c6"
+        },
+        {
+          "id": "css-lexical-primitives",
+          "startLine": 50,
+          "endLine": 61,
+          "behavior": "Defines URL/import identifiers and CSS identifier/whitespace predicates used by the lexical scanner.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/upstream-custom-css.js"
+          ],
+          "mapping": "Ported without changing the parser primitives, with tests covering comments, quoted strings, escapes and whitespace.",
+          "tests": [
+            "tests/custom-css.spec.ts"
+          ],
+          "sha256": "0dbb6652c1b02db3593d3c33e629d4aa21d27e6509e443688a46313dd32ff248"
+        },
+        {
+          "id": "lexical-scanner-url-extraction",
+          "startLine": 62,
+          "endLine": 247,
+          "behavior": "Walks comments/strings/escapes and extracts URL/image values without executing CSS.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/upstream-custom-css.js"
+          ],
+          "mapping": "The native port retains the full lexical scanner and rejects remote/dangerous URL forms before writing.",
+          "tests": [
+            "tests/custom-css.spec.ts",
+            "tests/custom-css-lifecycle.client.spec.ts"
+          ],
+          "sha256": "bdfa39d27828e258aeca4184e2dadb45186dcf97ca43aa5af4f290d429363ea6"
+        },
+        {
+          "id": "sanitizer",
+          "startLine": 248,
+          "endLine": 338,
+          "behavior": "Strips @import, remote URLs, expression() and -moz-binding while preserving safe local CSS.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/upstream-custom-css.js",
+            "src/theme/host/custom-css-service.ts"
+          ],
+          "mapping": "The service runs the ported sanitizer before the guarded write and returns blocked counts to the editor.",
+          "tests": [
+            "tests/custom-css.spec.ts",
+            "tests/custom-css-lifecycle.client.spec.ts"
+          ],
+          "sha256": "c3a1eb448c7f7ac3d78efbf1af3c09944358d36d5fe46109216b0085a81cff82"
+        },
+        {
+          "id": "path-safety-and-snapshots",
+          "startLine": 339,
+          "endLine": 377,
+          "behavior": "Resolves only safe absolute local paths and constructs missing/error/read snapshots.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts",
+            "src/theme/host/custom-css-service.ts",
+            "src/theme/host/upstream-custom-css.js"
+          ],
+          "mapping": "The Harness adapter owns the private configuration directory through path-guard canonicalization and symlink checks; the public gateway never accepts a caller-supplied arbitrary root.",
+          "tests": [
+            "tests/custom-css.spec.ts"
+          ],
+          "sha256": "2745cf91a804c219ec5dd8ee145f52f9cff83d8de747d244f6ed700da08fccae"
+        },
+        {
+          "id": "guarded-read",
+          "startLine": 378,
+          "endLine": 436,
+          "behavior": "Reads a bounded regular file without following symlinks and derives status, bytes, hashes and blocked counters.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/custom-css-service.ts",
+            "src/theme/host/upstream-custom-css.js"
+          ],
+          "mapping": "Native reads are bounded to the same size and preserve missing/empty/active/rejected statuses for the settings UI.",
+          "tests": [
+            "tests/custom-css-lifecycle.client.spec.ts",
+            "tests/custom-css-settings.client.spec.tsx"
+          ],
+          "sha256": "53f01834d7922624544cdb695601db7d0e60dd707df4928fe6db87e3c6819a1e"
+        },
+        {
+          "id": "template-creation",
+          "startLine": 437,
+          "endLine": 478,
+          "behavior": "Creates the starter file with no-clobber semantics and returns exists/created/write-failed status.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/custom-css-template.ts",
+            "src/theme/client/ui/CustomCssSettings.tsx"
+          ],
+          "mapping": "The embedded editor exposes template insertion and an explicit save. The native host never opens a shell editor; the revision-checked save path remains the only writer.",
+          "tests": [
+            "tests/custom-css-settings.client.spec.tsx"
+          ],
+          "sha256": "85145c8edce0eb44855e60374c3cd7d992dfc6a437cdb33115575c6b5ea344f3"
+        },
+        {
+          "id": "metadata-and-public-exports",
+          "startLine": 479,
+          "endLine": 517,
+          "behavior": "Projects metadata fields and exports the sanitizer, path and template helpers.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/upstream-custom-css.js",
+            "src/theme/host/custom-css-service.ts"
+          ],
+          "mapping": "Exports remain internal to the Prism host module; no upstream global API is installed into the Harness page.",
+          "tests": [
+            "tests/custom-css.spec.ts",
+            "tests/custom-css-lifecycle.client.spec.ts"
+          ],
+          "sha256": "29667ca665fdc41b331394ef3138a2982d5cc8f61358957bb8624b3a7c29db40"
+        }
+      ]
+    }
+  ],
+  "limitations": "The plugin intentionally keeps custom.css in its embedded editor instead of launching the plugin directory in an external shell editor. Native installed validation covers editor actions and states; it does not claim a shell-editor launch.",
+  "evidence": [
+    "tests/custom-css.spec.ts",
+    "tests/custom-css-lifecycle.client.spec.ts",
+    "tests/custom-css-settings.client.spec.tsx",
+    "tests/native-custom-css.mjs"
+  ],
+  "attribution": {
+    "license": "GPL-3.0-only",
+    "notices": [
+      "NOTICE",
+      "THIRD_PARTY_NOTICES.md"
+    ],
+    "change": "2026-12-18: pinned custom.css safe I/O, lexical sanitizer and template behavior reviewed and mapped behind Harness-owned settings and private-file services."
+  }
+}

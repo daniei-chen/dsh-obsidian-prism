@@ -278,6 +278,19 @@ describe('Prism Chat multi-select and batch move', () => {
   })
 })
 
+describe('Prism background-task badge', () => {
+  it('opens the primary native task and activates its target mode', async () => {
+    const f = fixture()
+    act(() => f.actions.sessionStatus.set(new Map([['code', { running: true }]])))
+    const badge = await screen.findByRole('button', { name: 'Code background tasks (1)' })
+    expect(badge.getAttribute('data-prism-background-badge')).toBe('code')
+    expect(badge.getAttribute('data-prism-background-status')).toBe('running')
+    fireEvent.click(badge)
+    await waitFor(() => expect(f.actions.open).toHaveBeenCalledWith('code'))
+    expect(f.state().mode).toBe('code')
+  })
+})
+
 describe('Prism Chat move constraints', () => {
   it('allows running Pure regrouping while blocking cross-project single moves', async () => {
     const f = fixture({
@@ -347,12 +360,8 @@ describe('Prism Chat move constraints', () => {
     expect(f.state().sessionInstructions).toEqual(f.snapshots)
   })
 
-  it('rejects a blocked batch without partial moves and allows a running same-space Pure batch', async () => {
-    const f = fixture({
-      state: next => {
-        next.chatProjects.push({ id: 'p3', name: 'Project Three', workspace: 'w1', folder: '', permission: 'read-only', kind: 'pure' })
-      },
-    })
+  it('moves admissible batch rows and reports blocked rows without claiming all moved', async () => {
+    const f = fixture()
     await enterBatch()
     fireEvent.click(screen.getByRole('checkbox', { name: 'Beta' }))
     fireEvent.click(screen.getByRole('checkbox', { name: 'Alpha' }))
@@ -363,22 +372,13 @@ describe('Prism Chat move constraints', () => {
     const bar = document.querySelector<HTMLElement>('[data-prism-chat-batch]')!
     fireEvent.change(within(bar).getByRole('combobox', { name: 'Move conversation to project' }), { target: { value: 'p2' } })
     fireEvent.click(within(bar).getByRole('button', { name: 'Move conversation to project (2)' }))
-    expect((await screen.findByRole('alert')).textContent).toContain('Cannot move a running conversation across projects')
-    await waitFor(() => expect(document.querySelector('.prism-organization')?.getAttribute('aria-busy')).toBe('false'))
-    expect(batchCount()).toBe('2')
+    await waitFor(() => expect(f.state().chatSessions.s2).toBe('p2'))
     expect(f.state().chatSessions.s1).toBe('p1')
-    expect(f.state().chatSessions.s2).toBe('p1')
-    expect(f.state().sessionInstructions).toEqual(f.snapshots)
-
-    const stillOpen = document.querySelector<HTMLElement>('[data-prism-chat-batch]')!
-    fireEvent.change(within(stillOpen).getByRole('combobox', { name: 'Move conversation to project' }), { target: { value: 'p3' } })
-    fireEvent.click(within(stillOpen).getByRole('button', { name: 'Move conversation to project (2)' }))
-    await waitFor(() => {
-      expect(f.state().chatSessions.s1).toBe('p3')
-      expect(f.state().chatSessions.s2).toBe('p3')
-    })
     expect(f.state().sessionInstructions).toEqual(f.snapshots)
     await waitFor(() => expect(document.querySelector('[data-prism-chat-batch]')).toBeNull())
+    expect(document.querySelector('[data-prism-chat-notice]')?.textContent)
+      .toBe('Moved 1 chats (1 running or protected skipped)')
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })
 

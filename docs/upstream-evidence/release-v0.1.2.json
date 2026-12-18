@@ -1,0 +1,136 @@
+{
+  "date": "2026-12-18",
+  "version": "0.1.2",
+  "packageName": "dsh-obsidian-prism",
+  "asset": "dsh-obsidian-prism-0.1.2.tgz",
+  "bytes": 2814359,
+  "sha256": "5abdea9134d5ebeec240bd5bc47ce672b699cd7a31c5dc248081f16a141ddfb7",
+  "sha256Sums": "9fc70f917a9cba3a97de0abb2d654346869296e97418df2ef84bf5172814b2ab",
+  "archive": {
+    "verified": true,
+    "files": 30,
+    "javascriptFiles": 18,
+    "deferredChunks": 16
+  },
+  "completeParity": false,
+  "fullCheck": {
+    "files": 285,
+    "tests": 4369,
+    "pinnedFixtureRequired": true,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true
+  },
+  "nativeFunctionalChecks": 82,
+  "nativeGroups": {
+    "mascotLifecycle": 16,
+    "hostTranslationAndConfig": 2,
+    "customCss": 11,
+    "sidebarBrowser": 18,
+    "codeFolding": 4,
+    "updateInspector": 5
+  },
+  "installationChecks": {
+    "addPlugin": 2,
+    "coldRestart": 2,
+    "hostServices": 26,
+    "coldRestartTotal": 28,
+    "allArchiveFilesMatched": 30
+  },
+  "installedJavaScriptFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 52776,
+      "sha256": "d657792815c5a34eadbd7ea0bb0f1c74557e2ca86d4a6dd1bcfae7197a09dae7"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28780,
+      "sha256": "1cdbe094209c34a222d479a986a16117f754c88279d5fc871424f4ad1d176946"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 71047,
+      "sha256": "fe4de3fe145a33ca1e9ebb8fa301997bd77914e4df28e02c4873e35c52add089"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8752,
+      "sha256": "1712472e499ec03d3501f364ae19ac3b8003ab682dca05343b1acf18ae4159f7"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 305619,
+      "sha256": "1f8c93a1de92c7d8f2dfb6206e5c519eed84897b110b4fdc52055c1b96e5ca16"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 355463,
+      "sha256": "9d32e8eb8787b6fb8ecd7db1b3766578846af8ca43f130cf113e8ad0e40da9d8"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3944729,
+      "sha256": "8e6aec20bcb3daf07b18721c38d6a5306afd13d31413a6e25d180a60a1412454"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 47823,
+      "sha256": "1032c1f4fba028f6d38b302a9c805f46c77d509f52b0c7b1f11fb3f93a79ea52"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30727,
+      "sha256": "c9957be5292699ed75e9f19f8c09bd10c50bfeac0b96308338b193f1ae3c73b9"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 379011,
+      "sha256": "50fdcfe4f9305cc42ae40910f81732c08f391ea787322c43b94b2b4bb330ac2a"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 343303,
+      "sha256": "2310b957f093d1a38ceae33d563b603b8d1944eda69d6cccc2019c9c984486a7"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 352613,
+      "sha256": "be2d751ef1851438bb1ec2331d37ac383537f69b04320b7144fc14549c6241f9"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1761964,
+      "sha256": "957d1a772a06daa206df4ce64b6a5620177cf6e0e884976173d682addd675839"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 328109,
+      "sha256": "efe89febe8d5ab1bc4bae4d45ba0eef4fd323a3696f6e8a495e7a5d8dc70e6fc"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 383620,
+      "sha256": "c0590210834790f3e234e7aba3d72464183186ac91e6eaef7c8ce4b05376f1ca"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 907900,
+      "sha256": "aabbb3c3477b4f90bb1db17f65bfaa16dd7c2d858628ed71862ca2d31a4823d3"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 708009,
+      "sha256": "32345b8395014d40d90e040b88fbf3785b4d3f3370b2e955e318194c174df264"
+    }
+  ],
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "nativeEvidence": "docs/upstream-evidence/native-v0.1.2.json",
+  "releaseNotes": "docs/releases/v0.1.2.md",
+  "published": false
+}

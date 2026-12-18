@@ -19,10 +19,10 @@
     "declaredSourcesSha256": "4488069a54960bc9c6a39460b82a2a473db3e37fd53554584f4a02127023f123"
   },
   "native": {
-    "target": "DeepSeek Harness 0.3.0-rc.3",
+    "target": "DeepSeek Harness 0.3.0-rc.4",
     "publishedBase": "v0.1.1",
     "publishedCommit": "8995d6e125ecbbed1eeb7a6f8ad7b3b3892431ab",
-    "observation": "v0.1.1 published: 4,331 pinned-fixture tests in 283 files; 162 distinct installed functional checks and four Add Plugin/cold-start checks on isolated Harness 0.3.0-rc.3. Groups: mascot lifecycle 16, settings/translation 2, wallpaper 56, custom CSS 11, sidebar/browser 6, update/Inspector 5, rc.3 tokens 3, sidebar follow-up 18, Host boundaries 19 and 26 Host services. All 18 installed JavaScript files and all 30 archive files matched. Release: https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.1.1. Full upstream adaptation remains in progress.",
+    "observation": "v0.1.2 release candidate: 4,369 pinned-fixture tests in 285 files; 82 distinct installed functional checks and four Add Plugin/cold-start checks on isolated Harness 0.3.0-rc.4. Groups: mascot lifecycle 16, Host translation/configuration conflict 2, custom CSS 11, sidebar/browser 18, code folding 4, update/check 5 and 26 Host services. All archived JavaScript hashes matched the exercised installation; all 30 archive files matched in both installation phases. Full upstream adaptation remains in progress.",
     "releaseUrl": "https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.1.1"
   },
   "scope": {
@@ -2150,6 +2150,38 @@
       "scope": "All 473 lines of the pinned nine-locale custom-assets dictionary in six continuous hashed segments, including UI and terminal fonts, custom CSS states and locale normalization.",
       "limit": "The Harness adapter keeps fonts and terminal rendering native and custom.css in its embedded editor. The review records static mapping and focused tests, not a shell-editor launch or whole-plugin installed parity."
     },
+    "custom-css-io-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/custom-css-io-runtime-review.json"
+      ],
+      "scope": "All 517 lines of pinned src/utils/custom-css-io.cjs in nine continuous hashed segments, covering size limits, starter template, CSS lexical sanitization, safe path resolution, bounded reads and no-clobber template creation.",
+      "limit": "Static source review and focused tests are distinct from installed acceptance. The Harness adapter keeps custom.css in the private plugin directory and embedded settings editor; no external shell-editor launch is claimed."
+    },
+    "fs-atomic-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/fs-atomic-runtime-review.json"
+      ],
+      "scope": "All 398 lines of pinned src/utils/fs-atomic.cjs in ten continuous hashed segments, covering git execution limits, path-chain guards, atomic writes, Windows retry semantics and canonical path helpers.",
+      "limit": "Browser DevTools eval serialization, shell-helper generation and async writers have no active standalone-plugin consumer; the review records that boundary rather than installing unused utilities. Native settings use compare-and-swap writes."
+    },
+    "process-file-lock-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/process-file-lock-runtime-review.json"
+      ],
+      "scope": "All 201 lines of pinned src/utils/process-file-lock.cjs in nine continuous hashed segments, including Windows transient retry, hardlink/exclusive lock publication, owner liveness and stale/corrupt recovery.",
+      "limit": "No active standalone-plugin consumer: the Host uses one config writer, expected-byte CAS and atomic replace. The review does not claim a second cross-process lock subsystem."
+    },
+    "fs-safe-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/fs-safe-runtime-review.json"
+      ],
+      "scope": "All 214 lines of pinned src/utils/fs-safe.cjs in nine continuous hashed segments, covering safe regular-file checks, canonical paths, atomic no-symlink writes, Windows retries, file signatures and hash helpers.",
+      "limit": "Antigravity DevTools port discovery and eval serialization have no active Harness consumer and remain explicit boundaries. Static review is not all-plugin installed parity."
+    },
     "native-v0.1.1": {
       "kind": "installed-acceptance",
       "files": [
@@ -2158,6 +2190,15 @@
       ],
       "scope": "v0.1.1 archive: 4,331 pinned-fixture tests in 283 files; 162 distinct installed functional checks, 26 Host services and four Add Plugin/cold-start checks on isolated Harness 0.3.0-rc.3. All 18 installed JavaScript files and all 30 archive files matched.",
       "limit": "Isolated synthetic profiles only; prompt submissions were blocked. Motion coverage thresholds use the installed controlled visibility endpoint rather than physical OS geometry. Wallpaper media, provider replies and browser targets are local fixtures. completeParity:false remains."
+    },
+    "native-v0.1.2": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-v0.1.2.json",
+        "docs/upstream-evidence/release-v0.1.2.json"
+      ],
+      "scope": "v0.1.2 archive: 4,369 pinned-fixture tests in 285 files; 82 distinct installed functional checks and four Add Plugin/cold-start checks on isolated Harness 0.3.0-rc.4. Coverage includes controlled 79/80/20% motion suspension, complete hop phases, settings-conflict disk preservation, protected Host identities, atomic custom CSS writes, code folding, sidebar/browser and update checks. All 18 installed JavaScript files and all 30 archive files matched.",
+      "limit": "Isolated synthetic profiles only; prompt submissions were blocked. Motion coverage uses the installed controlled visibility endpoint rather than physical OS geometry. Wallpaper media, provider replies and browser targets are local fixtures. completeParity:false remains."
     }
   },
   "channels": [
@@ -2343,7 +2384,8 @@
             "chrome-specs",
             "host-i18n-reverse-runtime-review",
             "native-v0.1.0",
-            "native-v0.1.1"
+            "native-v0.1.1",
+            "native-v0.1.2"
           ],
           "limitation": "Native scoped dictionary/markers replace Antigravity selectors; the complete beta.10 reverse-English data and anchored patterns are ported, while chat prose, code, editors, Prism UI and model names remain excluded. This is not whole-application translation."
         },
@@ -2613,7 +2655,8 @@
             "native-v0.0.37",
             "native-v0.0.38",
             "native-v0.0.40",
-            "native-v0.0.41"
+            "native-v0.0.41",
+            "native-v0.1.2"
           ],
           "limitation": "Installed tests verify exact PNG Blob bytes, metadata-only HEAD, automatic image recovery, video playback after a transient response and a bounded video failure fallback. The saved artwork remains selected. The separate live scene transport requires its own source."
         },
@@ -2883,7 +2926,8 @@
             "native-v0016",
             "native-v0.0.28",
             "native-v0.0.34",
-            "native-v0.0.35"
+            "native-v0.0.35",
+            "native-v0.1.2"
           ],
           "limitation": "Native startup imports active V1/V2 settings and the one-time light-to-dark migration. Validated gallery and path selection restore inactive local aliases and preserve reset. The original dark artwork stays selected while a distinct light-slot artwork imports its optics and framing. Favorites recover the historical local identity even without a stored recent entry. The authenticated native setter applies beta.10 dark PRESET_PROFILES and merges revisioned artwork map patches before source restoration. Partial recipe and framing values retain their existing fields. Null deletes a saved entry through canonical builtin and known local aliases. Explicit edits win after restoration. Explicit V2 Workshop scene aliases and verified cover and recording paths resolve to one native artwork. When a cached recording has old cover entries, startup verifies the Workshop cover and restores its framing before playback. Reset removes the shared artwork entries. Imported presets apply exposure, blur, stage and director mood in the upstream order. Explicit native changes persist over this tuning. Scale, saturation and focal coordinates round-trip as data. Legacy slotKey, mood and path edits use the native validated setter. The native Host persists the inactive Light slot with its own presets and advanced values. Nested edits keep the active artwork selected. Synchronized reset matches the patched identity and preserves explicit fields. On a light source switch, the destination recipe and stored preset restore before explicit values. Fresh sources use the upstream light defaults. Selecting a different artwork refreshes its saved preset and leaves recipe timestamps intact. The 64-entry eviction order matches the pinned lifecycle for both slots. Inactive Workshop scene IDs resolve to one stable item for write, gallery selection and reset. Active framing and advanced compatibility fields survive sparse edits and reload. Workshop videos and cover-only items restore settings by their Steam ID under the authorized directory. Recent selection keeps that identity. The native gallery persists the All, Video or Scene filter. Imported presets retain separate opacity and exposure plus conversation-opacity metadata. The live conversation surface follows the global viewing preference. Scene selection reuses the matching recording when capture is unavailable, fails to start, or the request prefers recording. A preferred recording without a match retains the cover after restart. All 11 declared legacy/recipe paths now have source-segment behavior reviews and explicit native owner differences. Final v0.0.16 installed checks validate import, nested slot writes, builtin/local aliases, exposure precedence, source restoration and reset. Unknown hashed aliases are preserved until validated media selection; Harness owns the Dock shell and view preference. This closes the supported contract scope, not every external environment."
         }
@@ -3121,7 +3165,8 @@
             "native-v0.0.35",
             "dock-components-runtime-review",
             "dock-layout-runtime-review",
-            "native-v0.1.1"
+            "native-v0.1.1",
+            "native-v0.1.2"
           ],
           "limitation": "Native forms/theme setters replace CDP panel injection. Bounded settings behavior is not every Dock submodule."
         },
@@ -3225,7 +3270,8 @@
             "native-post-v0025-tavern",
             "native-v0.0.26",
             "native-v0.0.31",
-            "native-v0.1.1"
+            "native-v0.1.1",
+            "native-v0.1.2"
           ],
           "limitation": "Installed Windows Harness verifies both dive-out and pop-in CSS phases after the real new-session route unmounts the source editor, retaining the same stage, actors and canvases and leaving no temporary overlay. Focused tests cover bounded navigation gaps, expired geometry, resize invalidation, rapid redirection, missing targets, visibility, reduced motion and owner cleanup. Installed queue acceptance covers vertical rise/landing, expansion, collapse, native deletion and reduced motion at 390px; the winter switch removes and restores real painted pixels. The native right-side chat registers subagentchat; upstream excludes subagent composers from stage transfers and the adapter preserves that boundary."
         }
@@ -3278,7 +3324,8 @@
             "native-v0.0.26",
             "native-v0.0.27",
             "native-v0.0.28",
-            "native-v0.0.31"
+            "native-v0.0.31",
+            "native-v0.1.2"
           ],
           "limitation": "Installed native acceptance covers on-demand Codex loading, real trusted interaction and XP/discovery persistence across page reload, 390px filtering, stage canvas release, disable cleanup and Bond retention. Harness owns the page/session lifecycle; the plugin does not replace native sessions or permissions."
         }
@@ -3645,7 +3692,8 @@
             "sidebar-flip-followup",
             "native-v0020",
             "host-style-runtime-review",
-            "native-sidebar-commands"
+            "native-sidebar-commands",
+            "native-v0.1.2"
           ],
           "limitation": "Native selectors/geometry owners replace Antigravity style-index/fiber routes; not blanket pixel/behavior parity."
         },
@@ -3850,7 +3898,8 @@
             "native-post-v0022-hover",
             "sidebar-tab-motion-runtime-review",
             "native-post-v0022-glide",
-            "native-v0023"
+            "native-v0023",
+            "native-v0.1.2"
           ],
           "limitation": "Additive public header utility, not the twelve-file Antigravity rail just because navigation is vertical."
         },
@@ -3923,7 +3972,11 @@
           "upstreamFiles": [
             "vendor/custom-assets/custom-assets-i18n.js",
             "vendor/custom-assets/terminal-font-sync.js",
-            "vendor/custom-assets/custom-assets-client.js"
+            "vendor/custom-assets/custom-assets-client.js",
+            "src/utils/custom-css-io.cjs",
+            "src/utils/fs-atomic.cjs",
+            "src/utils/fs-safe.cjs",
+            "src/utils/process-file-lock.cjs"
           ],
           "nativeFiles": [
             "src/theme/host/upstream-custom-css.js",
@@ -3937,7 +3990,8 @@
             "src/theme/client/ui/custom-css-template.ts",
             "src/theme/client/ui/FontSaveControl.tsx",
             "src/theme/client/ui/useCustomFontEditor.ts",
-            "src/theme/client/ui/PrismSettingsSection.tsx"
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/path-guard.ts"
           ],
           "evidence": [
             "assets-specs",
@@ -3947,7 +4001,12 @@
             "dock-appearance-runtime-review",
             "native-v0.0.27",
             "native-v0.0.28",
-            "native-v0.1.1"
+            "native-v0.1.1",
+            "custom-css-io-runtime-review",
+            "fs-atomic-runtime-review",
+            "fs-safe-runtime-review",
+            "process-file-lock-runtime-review",
+            "native-v0.1.2"
           ],
           "limitation": "Native profile paths/authenticated settings replace Antigravity config; no iframe CSS injection or terminal renderer replacement."
         },
@@ -4098,7 +4157,8 @@
             "dock-tokens-runtime-review",
             "dock-components-runtime-review",
             "dock-layout-runtime-review",
-            "native-v0.0.35"
+            "native-v0.0.35",
+            "native-v0.1.2"
           ],
           "limitation": "Native forms/provider UI replaces Dock shell/store/bridge; bounded controls do not establish full six-tab Dock/submodule parity."
         },
@@ -4168,7 +4228,8 @@
             "settings-gap-review",
             "native-prism-gaps",
             "native-config-reset",
-            "dock-system-runtime-review"
+            "dock-system-runtime-review",
+            "native-v0.1.2"
           ],
           "limitation": "Stores only sanitized Prism settings with a five-snapshot/20 KiB bound; list/preview/diff and restore use host revisions and create a pre-restore snapshot. Credentials, native Sessions and arbitrary host configuration are excluded. The native reset captures a pre-reset snapshot from current saved preferences. A failed snapshot prevents reset."
         },
@@ -4631,7 +4692,8 @@
           "evidence": [
             "performance-specs",
             "native-studio",
-            "performance-runtime-review"
+            "performance-runtime-review",
+            "native-v0.1.2"
           ],
           "limitation": "Native projections/selectors replace upstream flags. Load/cleanup evidence is not measured CPU/GPU/FPS gain."
         },
@@ -4754,7 +4816,8 @@
         "native-dom-bus",
         "native-v0015",
         "native-v0016",
-        "window-motion-policy"
+        "window-motion-policy",
+        "native-v0.1.2"
       ],
       "limitation": "Final v0.0.16 installation verifies continuous snow after idle and blur, continued motion at 79% measured coverage, pause at 80% and resume at20% on the same canvas. The owned original renderer retains beta.10 snow-coverage sampling, transient mist/dust/flake shedding at390px, shared ResizeObserver and cleanup. A contiguous797-line review maps native ownership in place of foreign RAF/canvas interception. The110ms busy pacing follows the200ms wheel/scroll window, streaming and busy markers. The user-requested visibility policy intentionally replaces upstream idle/focus pause."
     },

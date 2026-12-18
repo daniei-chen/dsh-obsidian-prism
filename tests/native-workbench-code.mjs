@@ -4,6 +4,7 @@ import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
 import { revealDemonstrationChats } from './fixtures/native-navigation.mjs'
+import { clickNativePrismSettings, waitForNativeSettingsBoot } from './fixtures/native-settings-click.mjs'
 
 const url = new URL(process.env.PRISM_PROBE_URL)
 assert.equal(url.origin, 'http://127.0.0.1:5193')
@@ -15,6 +16,7 @@ const checks = [], errors = [], evidence = {}
 const active = '[data-conversation-content][data-content-phase="active"]'
 const contentFixtureTitle = /\[PRISM-CONTENT-ACCEPTANCE\]|Prism local content acceptance/iu
 let prompts = 0, original
+let settingsBooted = false
 await page.route('**/api/session/prompt', route => { prompts++; return route.abort() })
 page.on('pageerror', error => errors.push(error.message))
 const dialog = page.getByRole('dialog', { name: '设置', exact: true })
@@ -26,16 +28,25 @@ async function nativePrismReady() {
     .waitFor({ state: 'attached', timeout: 30000 })
 }
 async function settings() {
+  // rc.3 mounts the saved-session list after the shell. Opening Settings before
+  // that boundary can be undone when the session model replaces the sheet.
+  // The final restore runs after a 390px navigation and must use the already
+  // booted shell instead of waiting for one particular saved-session title.
+  if (!settingsBooted) {
+    await waitForNativeSettingsBoot(page)
+    settingsBooted = true
+  }
   await nativePrismReady()
   if (!await dialog.isVisible()) {
-    if (!await page.getByRole('button', { name: '账号菜单', exact: true }).isVisible()) await page.locator('[data-sidebar-opener]').click()
-    await page.getByRole('button', { name: '账号菜单', exact: true }).click()
-    await page.getByRole('menuitem', { name: '设置', exact: true }).click()
+    const account = page.getByRole('button', { name: /^(账号菜单|Account menu)$/ })
+    if (!await account.isVisible()) await page.locator('[data-sidebar-opener]').click()
+    await account.click()
+    await page.getByRole('menuitem', { name: /^(设置|Settings)(?:\s|$)/ }).click()
   }
   await dialog.waitFor({ state: 'visible' })
   const prism = dialog.getByRole('button', { name: 'Prism 主题', exact: true })
   await prism.waitFor({ state: 'visible', timeout: 30000 })
-  await prism.click()
+  await clickNativePrismSettings(page, dialog)
   // The rc.2 settings host replaces the native dialog subtree when a plugin
   // section is selected, so scope this next control from the live document.
   const configTab = page.locator('[data-prism-tab="config"]:visible').first()
@@ -53,6 +64,10 @@ async function apply(payload) {
     const status = document.querySelector('[data-prism-config-status]')?.textContent ?? ''
     return /配置已安全校验并导入/.test(status) || !document.querySelector('[role="dialog"]')
   })
+  // rc.3 keeps the settings portal and its pointer-blocking mask mounted after
+  // a successful import. Close it explicitly before using the native sidebar.
+  if (await dialog.isVisible()) await page.keyboard.press('Escape')
+  await dialog.waitFor({ state: 'hidden' })
   // Import is the native persistence boundary; the newer Harness may close and
   // remount its settings surface immediately afterward. The following real UI
   // assertions verify the imported behavior, and the final import restores the

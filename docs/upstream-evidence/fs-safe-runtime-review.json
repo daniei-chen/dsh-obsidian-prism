@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-native-filesystem-safety-mapping",
+  "reviewDate": "2026-12-18",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "repository": "https://github.com/RMvdesi/obsidian-prism",
+    "author": "RMvdesi",
+    "version": "1.0.9-beta.10",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "identityVerification": "The pinned fixture is read from the fixed Git checkout. All 214 lines are assigned to nine continuous, disjoint hashed segments."
+  },
+  "hashConvention": "Whole-file bytes and sha256 use the exact fixture Buffer. Inclusive one-based segment hashes use UTF-8 lines joined with LF without a final LF.",
+  "scope": "Complete static review of src/utils/fs-safe.cjs. The native path-guard supplies the portable regular-file, realpath and atomic-write behavior; Antigravity port discovery and DevTools eval serialization are classified as host-specific or inactive. Complete upstream parity remains false.",
+  "sourceFiles": [
+    {
+      "file": "src/utils/fs-safe.cjs",
+      "sha256": "c35508e7627655cb2539bc91d277d90c3fc61c4f0e3c6a16fd7240a60661a67f",
+      "bytes": 6771,
+      "lines": 214,
+      "segments": [
+        {
+          "id": "platform-and-antigravity-constants",
+          "startLine": 1,
+          "endLine": 21,
+          "behavior": "Defines platform flags, Antigravity app-data DevTools port path and the 1 MiB safe-file ceiling.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/host/private-config-paths.ts",
+            "src/theme/host/path-guard.ts"
+          ],
+          "mapping": "Harness owns profile discovery and loopback ports. The plugin never reads Antigravity DevToolsActivePort or installs a second host-discovery path; the 1 MiB safe-file limit and filesystem constants are represented by native guards where applicable.",
+          "tests": [
+            "tests/m3c-host-services.client.spec.ts"
+          ],
+          "sha256": "c03a63d91ce3e219c2e198955cb86d1afff63691322cd334f6fa1208d582c88f"
+        },
+        {
+          "id": "package-version-reader",
+          "startLine": 22,
+          "endLine": 30,
+          "behavior": "Reads a package version with a bounded fallback.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/prism-release.ts",
+            "src/native-release.ts"
+          ],
+          "mapping": "Native release metadata reads the plugin package manifest through the Host-owned package manager and does not traverse an Antigravity installation root.",
+          "tests": [
+            "tests/native-release.spec.ts"
+          ],
+          "sha256": "760ecc583fe912e423ffad450cd4eaabeb05ebf92a22e88fb1ca3dce37170d4d"
+        },
+        {
+          "id": "symlink-lstat",
+          "startLine": 31,
+          "endLine": 39,
+          "behavior": "Returns symlink state for a path and fails closed on unexpected stat errors.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts"
+          ],
+          "mapping": "assertNoSymlink and hasSymlinkInChain preserve fail-closed behavior across existing and future path components.",
+          "tests": [
+            "tests/m3c-host-services.client.spec.ts"
+          ],
+          "sha256": "65509097bc54a5c1b51b58e5ccee232daa6d2eb28a192cde64b938858fa2439b"
+        },
+        {
+          "id": "path-comparison",
+          "startLine": 40,
+          "endLine": 44,
+          "behavior": "Normalizes paths for case-insensitive Windows comparison.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts"
+          ],
+          "mapping": "normalizeComparablePath uses the same platform-aware case folding for containment checks.",
+          "tests": [
+            "tests/wallpaper-media-security.spec.ts"
+          ],
+          "sha256": "b054b1437a7d71c7631a6caea5e4e9a593a6e10066eb6b84a3c5f479a829af5a"
+        },
+        {
+          "id": "safe-regular-file-check",
+          "startLine": 45,
+          "endLine": 74,
+          "behavior": "Rejects symlink parents, non-files, redirected realpaths and oversized inputs.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts",
+            "src/theme/host/custom-css-service.ts"
+          ],
+          "mapping": "Native readers use canonical realpaths, hardlink rejection, fd identity checks and service-specific byte ceilings. Custom CSS and wallpaper media use the same bounded-safe-file contract.",
+          "tests": [
+            "tests/custom-css.spec.ts",
+            "tests/wallpaper-media-security.spec.ts"
+          ],
+          "sha256": "10123c1b7f45897efbdf54d54d49c1e1baabaf187352b2294da532f41ec77499"
+        },
+        {
+          "id": "atomic-no-symlink-write",
+          "startLine": 75,
+          "endLine": 171,
+          "behavior": "Writes via a unique temporary file, fsync/chmod, symlink rechecks, Windows rename retries and cleanup on failure.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts"
+          ],
+          "mapping": "atomicWriteFileExclusiveSync preserves temp-file cleanup, Windows EBUSY/EPERM/EACCES/EEXIST retries and symlink checks, and adds expected-bytes conflict detection for cross-window settings writes.",
+          "tests": [
+            "tests/config-write-consistency.spec.ts",
+            "tests/m3c-host-services.client.spec.ts"
+          ],
+          "sha256": "1c2b24d8891f9039c6bb3d492accaed71a84da66e08d6bc5d352502f5fac0100"
+        },
+        {
+          "id": "file-signature-and-hashes",
+          "startLine": 172,
+          "endLine": 190,
+          "behavior": "Provides mtime/size signatures and SHA-256/FNV hash helpers for cache invalidation and telemetry.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/custom-css-service.ts",
+            "src/theme/client/runtime/thought-translator.ts",
+            "src/theme/client/runtime/usage-core.ts"
+          ],
+          "mapping": "Native services use crypto SHA-256 for durable identities and bounded two-lane digests where short cache keys are required; no filesystem signature is trusted as an authorization boundary.",
+          "tests": [
+            "tests/custom-css.spec.ts",
+            "tests/thought-translator-lifecycle.client.spec.ts"
+          ],
+          "sha256": "f9998ad1a791af3edb4c98af58b3418cce093bd2f448b6e03b1ef0d1f41cd262"
+        },
+        {
+          "id": "eval-json-serializer",
+          "startLine": 191,
+          "endLine": 197,
+          "behavior": "Escapes JSON for DevTools eval transport.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/prism-api.ts"
+          ],
+          "mapping": "The standalone Harness plugin does not execute DevTools eval or inject serialized objects into a browser context. Native messages use structured HTTP/RPC payloads and JSON parsing in prism-api.ts.",
+          "tests": [],
+          "sha256": "52ce2544d1adc5f83c112cd8e53dcd75d7e5dd5413f1cf814f28306b968cc857"
+        },
+        {
+          "id": "public-exports",
+          "startLine": 198,
+          "endLine": 214,
+          "behavior": "Exports platform constants, safe-file helpers, atomic write and hash/eval helpers.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts",
+            "src/theme/host/custom-css-service.ts"
+          ],
+          "mapping": "Native exports are typed and scoped to named services; the upstream CommonJS utility object is not installed globally and no Antigravity-only constant is exposed to the page.",
+          "tests": [
+            "tests/m3c-host-services.client.spec.ts"
+          ],
+          "sha256": "1b5f69537b40e78b2549ffbb2267563ccbe7df36a7276f19889203cf2f5b9767"
+        }
+      ]
+    }
+  ],
+  "limitations": "The review records a host-specific Antigravity port path and an unused DevTools eval serializer as boundaries; it does not claim those utilities were ported. Native file writes retain cross-window conflict checks and bounded safe reads.",
+  "evidence": [
+    "tests/custom-css.spec.ts",
+    "tests/config-write-consistency.spec.ts",
+    "tests/m3c-host-services.client.spec.ts",
+    "tests/wallpaper-media-security.spec.ts",
+    "tests/thought-translator-lifecycle.client.spec.ts"
+  ],
+  "attribution": {
+    "license": "GPL-3.0-only",
+    "notices": [
+      "NOTICE",
+      "THIRD_PARTY_NOTICES.md"
+    ],
+    "change": "2026-12-18: pinned fs-safe filesystem guards and hashing semantics reviewed and mapped to native path-guard/services; Antigravity-only discovery remains a host boundary."
+  }
+}

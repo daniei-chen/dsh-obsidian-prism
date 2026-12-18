@@ -20,6 +20,7 @@ describe('Omni file navigation and preview controls', () => {
     controller?.destroy()
     controller = null
     cleanup()
+    vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
 
@@ -59,6 +60,69 @@ describe('Omni file navigation and preview controls', () => {
       target: string
     }
     expect(body).toEqual({ action: 'openExternal', target: '/workspace/shared/util.ts' })
+  })
+
+  it('reveals local files through the native bridge and falls back to the host without opening a preview', async () => {
+    const anchor = document.createElement('a')
+    anchor.setAttribute('href', './src/main.ts#L4-L8')
+    anchor.textContent = 'main.ts'
+    const prose = document.createElement('div')
+    prose.setAttribute('data-message-id', 'reveal-navigation')
+    prose.append(anchor)
+    document.body.append(prose)
+
+    const opened = vi.fn()
+    const nativeReveal = vi.fn()
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('native bridge declined'))
+    vi.stubGlobal('electronNative', { revealInFilePicker: nativeReveal })
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => (
+      new Response(JSON.stringify({ ok: true }), { status: 200 })
+    ))
+    controller = new OmniController({
+      enabled: true,
+      linkTarget: 'builtin',
+      localeCode: 'en',
+      getWorkspaceRoot: () => '/workspace/project',
+      onOpenPane: opened,
+    })
+
+    const reveal = (): void => {
+      anchor.dispatchEvent(new MouseEvent('contextmenu', {
+        bubbles: true, cancelable: true, clientX: 12, clientY: 18,
+      }))
+      const button = [...document.querySelectorAll<HTMLButtonElement>('.ag-omni-menu button')]
+        .find(candidate => candidate.textContent === 'Reveal in Folder')
+      expect(button).toBeDefined()
+      button!.click()
+    }
+
+    reveal()
+    await waitFor(() => { expect(nativeReveal).toHaveBeenCalledTimes(1) })
+    expect(nativeReveal).toHaveBeenCalledWith('file:///workspace/project/src/main.ts')
+    expect(fetchSpy).not.toHaveBeenCalled()
+    expect(opened).not.toHaveBeenCalled()
+
+    reveal()
+    await waitFor(() => { expect(fetchSpy).toHaveBeenCalledOnce() })
+    expect(nativeReveal).toHaveBeenCalledTimes(2)
+    const body = JSON.parse(String((fetchSpy.mock.calls.at(-1)?.[1] as RequestInit).body)) as {
+      action: string
+      path: string
+    }
+    expect(body).toEqual({
+      action: 'revealInFolder',
+      path: '/workspace/project/src/main.ts',
+    })
+    expect(opened).not.toHaveBeenCalled()
+
+    nativeReveal.mockResolvedValueOnce(undefined)
+    anchor.setAttribute('href', 'C:\\work\\my file.ts#L2')
+    reveal()
+    await waitFor(() => { expect(nativeReveal).toHaveBeenCalledTimes(3) })
+    expect(nativeReveal).toHaveBeenNthCalledWith(3, 'file:///C:/work/my%20file.ts')
+    expect(fetchSpy).toHaveBeenCalledOnce()
+    expect(opened).not.toHaveBeenCalled()
   })
 
   it('renders a requested source range, appends the next slice, and exposes media/image/frame controls', async () => {

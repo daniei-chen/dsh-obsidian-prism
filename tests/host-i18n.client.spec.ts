@@ -1820,4 +1820,180 @@ describe('ui-prism non-invasive host UI zh-CN localization', () => {
     rt.configure('on', 'en')
     expect(rt.translateSubtree()).toBe(0)
   })
+
+  it('applies the pinned reverse pattern table in exactly two replacement passes', () => {
+    const date = document.createElement('span')
+    date.textContent = '2026年11月30日'
+    const range = document.createElement('span')
+    range.textContent = '12月31日 - 1月2日'
+    const timestamp = document.createElement('span')
+    timestamp.textContent = '2026年11月30日 下午 3:04'
+    document.body.append(date, range, timestamp)
+
+    const runtime = new HostI18nRuntime(document)
+    lifetimeFixtures.push(runtime)
+    runtime.configure('off', 'en')
+
+    expect(date.textContent).toBe('Nov 30, 2026')
+    expect(range.textContent).toBe('Dec 31 - Jan 2')
+    expect(timestamp.textContent).toBe('Nov 30, 2026, 3:04 PM')
+
+    runtime.destroy()
+    expect(date.textContent).toBe('2026年11月30日')
+    expect(range.textContent).toBe('12月31日 - 1月2日')
+    expect(timestamp.textContent).toBe('2026年11月30日 下午 3:04')
+  })
+
+  it('enforces the raw 512-unit limit and upstream whitespace normalization', () => {
+    const atLimit = document.createElement('span')
+    atLimit.textContent = `${' '.repeat(504)}Settings`
+    const overLimit = document.createElement('span')
+    overLimit.textContent = `${' '.repeat(505)}Settings`
+    const normalized = document.createElement('span')
+    normalized.textContent = '  New   Session  '
+
+    const atLimitButton = document.createElement('button')
+    atLimitButton.setAttribute('title', `${' '.repeat(508)}Copy`)
+    const overLimitButton = document.createElement('button')
+    overLimitButton.setAttribute('title', `${' '.repeat(509)}Copy`)
+    document.body.append(atLimit, overLimit, normalized, atLimitButton, overLimitButton)
+
+    const runtime = new HostI18nRuntime(document)
+    lifetimeFixtures.push(runtime)
+    runtime.configure('on', 'en')
+
+    expect(atLimit.textContent).toBe(`${' '.repeat(504)}设置`)
+    expect(overLimit.textContent).toBe(`${' '.repeat(505)}Settings`)
+    expect(normalized.textContent).toBe('  新建会话  ')
+    expect(atLimitButton.getAttribute('title')).toBe('复制')
+    expect(overLimitButton.getAttribute('title')).toBe(`${' '.repeat(509)}Copy`)
+  })
+
+  it('prunes editor and code subtrees before traversing their descendants', () => {
+    const editorClasses = ['monaco-editor', 'cm-editor', 'hljs', 'xterm']
+    const subtrees: HTMLElement[] = []
+    for (const className of editorClasses) {
+      const root = document.createElement('div')
+      root.className = className
+      for (let index = 0; index < 300; index += 1) {
+        const span = document.createElement('span')
+        span.textContent = 'Settings'
+        root.append(span)
+      }
+      document.body.append(root)
+      subtrees.push(root)
+    }
+    const shortcut = document.createElement('kbd')
+    shortcut.textContent = 'Save'
+    const button = document.createElement('button')
+    button.textContent = 'Settings'
+    const inlineDiff = document.createElement('div')
+    inlineDiff.setAttribute('data-ag-cs-inline-diff', '')
+    inlineDiff.textContent = 'Settings'
+    const codeViewer = document.createElement('div')
+    codeViewer.setAttribute('data-testid', 'code-viewer-pane')
+    codeViewer.textContent = 'Settings'
+    const commandOutput = document.createElement('div')
+    commandOutput.setAttribute('data-testid', 'command-output-panel')
+    commandOutput.textContent = 'Settings'
+    const overviewRow = document.createElement('div')
+    overviewRow.setAttribute('data-testid', 'overview-panel-row-summary')
+    overviewRow.textContent = 'Settings'
+    document.body.append(shortcut, button, inlineDiff, codeViewer, commandOutput, overviewRow)
+
+    const closest = vi.spyOn(Element.prototype, 'closest')
+    const runtime = new HostI18nRuntime(document)
+    lifetimeFixtures.push(runtime)
+    runtime.configure('on', 'en')
+
+    expect(button.textContent).toBe('设置')
+    expect(shortcut.textContent).toBe('Save')
+    expect(inlineDiff.textContent).toBe('Settings')
+    expect(codeViewer.textContent).toBe('Settings')
+    expect(commandOutput.textContent).toBe('Settings')
+    expect(overviewRow.textContent).toBe('设置')
+    for (const subtree of subtrees) {
+      expect(subtree.textContent).toBe('Settings'.repeat(300))
+    }
+    expect(closest.mock.calls.length).toBeLessThan(100)
+  })
+
+  it('protects row identities, tabs, resources, model identities, and tool arguments while localizing row actions', () => {
+    document.body.innerHTML = `
+      <aside data-sidebar-root>
+        <div data-testid="conversation-list-sidebar">
+          <h2 id="sidebar-heading">Settings</h2>
+          <div data-testid="conversation-row-sidebar" data-row-key="session:one">
+            <span id="session-name">Settings</span>
+            <button id="session-menu" type="button" aria-label="Open Settings">Copy</button>
+          </div>
+          <button id="sidebar-search" type="button">Search</button>
+        </div>
+        <div data-testid="project-header">
+          <span id="project-name">Settings</span>
+          <button id="project-menu" type="button" aria-label="Search">Close</button>
+        </div>
+        <div data-testid="workspace-switcher"><span id="workspace-name">Model</span></div>
+        <div data-testid="file-tabs">
+          <button id="file-tab" data-testid="file-tab" class="tab-label" type="button">Settings</button>
+        </div>
+        <div data-testid="editor-tabs">
+          <button id="editor-tab" class="tab-label" type="button">Close</button>
+        </div>
+        <div data-testid="home-greeting"><span id="greeting">Settings</span></div>
+      </aside>
+      <div id="identity-fixtures">
+        <span data-resource-name>Settings</span>
+        <span data-file-path>Settings</span>
+        <span data-file-uri>Settings</span>
+        <span data-uri>Settings</span>
+        <span data-model-id="model-settings">Settings</span>
+        <span data-provider-id="provider-save">Save</span>
+        <div data-tool-call><span>Copy</span></div>
+        <span class="font-mono">Save</span>
+        <span data-command="settings-command">Close</span>
+        <span id="path">D:\\repo\\Settings.ts</span>
+        <span id="uri">file:///tmp/Settings.ts</span>
+      </div>
+      <button id="outside" type="button">Search</button>
+    `
+    const runtime = new HostI18nRuntime(document)
+    lifetimeFixtures.push(runtime)
+    runtime.configure('on', 'en')
+
+    expect(document.querySelector('#sidebar-heading')?.textContent).toBe('Settings')
+    expect(document.querySelector('#session-name')?.textContent).toBe('Settings')
+    expect(document.querySelector('#project-name')?.textContent).toBe('Settings')
+    expect(document.querySelector('#workspace-name')?.textContent).toBe('Model')
+    expect(document.querySelector('#greeting')?.textContent).toBe('Settings')
+    expect(document.querySelector('#session-menu')?.textContent).toBe('复制')
+    expect(document.querySelector('#session-menu')?.getAttribute('aria-label')).toBe('打开设置')
+    expect(document.querySelector('#sidebar-search')?.textContent).toBe('搜索')
+    expect(document.querySelector('#project-menu')?.textContent).toBe('关闭')
+    expect(document.querySelector('#project-menu')?.getAttribute('aria-label')).toBe('搜索')
+    expect(document.querySelector('#file-tab')?.textContent).toBe('Settings')
+    expect(document.querySelector('#editor-tab')?.textContent).toBe('Close')
+
+    for (const selector of [
+      '#identity-fixtures [data-resource-name]',
+      '#identity-fixtures [data-file-path]',
+      '#identity-fixtures [data-file-uri]',
+      '#identity-fixtures [data-uri]',
+      '#identity-fixtures [data-model-id]',
+      '#identity-fixtures [data-provider-id]',
+      '#identity-fixtures [data-tool-call] span',
+      '#identity-fixtures .font-mono',
+      '#identity-fixtures [data-command]',
+      '#path',
+      '#uri',
+    ]) {
+      expect(document.querySelector(selector)?.textContent, selector).not.toMatch(/设置|保存|复制|关闭|搜索/)
+    }
+    expect(document.querySelector('#outside')?.textContent).toBe('搜索')
+
+    runtime.destroy()
+    expect(document.querySelector('#session-menu')?.getAttribute('aria-label')).toBe('Open Settings')
+    expect(document.querySelector('#project-menu')?.textContent).toBe('Close')
+    expect(document.querySelector('#outside')?.textContent).toBe('Search')
+  })
 })

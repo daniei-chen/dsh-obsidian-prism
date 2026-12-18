@@ -3,7 +3,9 @@ import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NativeHomeUsageCache, type NativeHomeList } from '../src/theme/client/runtime/native-home-cache.ts'
 import { buildNativeUsageRecords } from '../src/theme/client/runtime/native-task-usage.ts'
-import { UsageCollector, type UsageCollectorSnapshot } from '../src/theme/client/runtime/usage-collector.ts'
+import {
+  UsageCollector, type QuotaSnapshotProvider, type UsageCollectorSnapshot,
+} from '../src/theme/client/runtime/usage-collector.ts'
 import type { SessionDailyModelRollup } from '../src/theme/client/runtime/usage-core.ts'
 import { HomeStudioPanel } from '../src/theme/client/ui/HomeStudioPanel.tsx'
 
@@ -53,6 +55,8 @@ function summary(sessionId: string, tokens: number) {
 function collector(list: ReturnType<typeof vi.fn>, options: {
   cache?: { readFull(): Promise<string | null>; save(records: Iterable<readonly [string, SessionDailyModelRollup]>): void; close(): void }
   getScopeKey?: () => string | undefined
+  document?: Document | null
+  quotaProvider?: QuotaSnapshotProvider | null
 } = {}) {
   const instance = new UsageCollector({
     getConnection: () => ({ api: { sessions: { list, history: vi.fn() } } }) as never,
@@ -62,6 +66,21 @@ function collector(list: ReturnType<typeof vi.fn>, options: {
   })
   runtimes.push(instance)
   return instance
+}
+
+function pageVisibility() {
+  let hidden = false
+  const target = new EventTarget()
+  Object.defineProperty(target, 'hidden', { configurable: true, get: () => hidden })
+  return {
+    document: target as unknown as Document,
+    add: vi.spyOn(target, 'addEventListener'),
+    remove: vi.spyOn(target, 'removeEventListener'),
+    setHidden(value: boolean) {
+      hidden = value
+      target.dispatchEvent(new Event('visibilitychange'))
+    },
+  }
 }
 
 describe('native Home snapshot freshness', () => {
@@ -298,6 +317,177 @@ describe('usage collector freshness and persistence isolation', () => {
     expect(usage.getSnapshot()).toMatchObject({
       records: [], loading: false, freshness: 'initial', error: null, lastUpdatedAt: 0,
     })
+  })
+})
+
+describe('usage collector hidden-page lifecycle', () => {
+  it('starts no native history or quota work while hidden and resumes each source once', async () => {
+    const page = pageVisibility()
+    let notify = () => {}
+    const item = { ...summary('native', 60), updatedAt: NOW,
+      projections: { asOfSeq: 1, values: summary('native', 60).projections!.values } }
+    const list = vi.fn(async () => ok({ items: [item] }))
+    const history = vi.fn(async () => ok({ events: [], hasMore: false }))
+    const fetchSnapshot = vi.fn(async () => ({ updatedAt: NOW, groups: [] }))
+    const unsubscribe = vi.fn()
+    const usage = new UsageCollector({
+      getConnection: () => ({ api: { sessions: { list, history } } }) as never,
+      getSessions: () => ({ list: {
+        getSnapshot: () => ({ byId: {} }),
+        subscribe: (callback: () => void) => { notify = callback; return unsubscribe },
+      } }) as never,
+      getWorkspaces: () => undefined,
+      quotaProvider: { fetchSnapshot },
+      document: page.document,
+      storage: { getItem: () => null, setItem: () => {} },
+    })
+    runtimes.push(usage)
+
+    page.setHidden(true)
+    usage.attach()
+    notify()
+    notify()
+    await usage.refresh()
+    await usage.refresh(true)
+    await usage.refreshQuotas()
+    await usage.refreshQuotas(false)
+    expect(list).not.toHaveBeenCalled()
+    expect(history).not.toHaveBeenCalled()
+    expect(fetchSnapshot).not.toHaveBeenCalled()
+
+    page.setHidden(false)
+    await vi.waitFor(() => {
+      expect(list).toHaveBeenCalledTimes(1)
+      expect(history).toHaveBeenCalledTimes(1)
+      expect(fetchSnapshot).toHaveBeenCalledTimes(1)
+    })
+
+    page.setHidden(true)
+    notify()
+    notify()
+    await usage.refresh()
+    await usage.refreshQuotas()
+    expect(list).toHaveBeenCalledTimes(1)
+    expect(history).toHaveBeenCalledTimes(1)
+    expect(fetchSnapshot).toHaveBeenCalledTimes(1)
+
+    page.setHidden(false)
+    await vi.waitFor(() => {
+      expect(list).toHaveBeenCalledTimes(2)
+      expect(history).toHaveBeenCalledTimes(2)
+      expect(fetchSnapshot).toHaveBeenCalledTimes(2)
+    })
+  })
+
+  it('aborts an in-flight list on hide and cannot publish its late data', async () => {
+    const page = pageVisibility()
+    const old = Promise.withResolvers<unknown>()
+    let oldSignal: AbortSignal | undefined
+    const list = vi.fn()
+      .mockImplementationOnce((_request: unknown, signal: AbortSignal) => {
+        oldSignal = signal
+        return old.promise
+      })
+      .mockResolvedValueOnce(ok({ items: [] }))
+    const usage = collector(list, { document: page.document })
+    usage.attach()
+    await vi.waitFor(() => { expect(list).toHaveBeenCalledTimes(1) })
+
+    page.setHidden(true)
+    expect(oldSignal?.aborted).toBe(true)
+    expect(usage.getSnapshot().loading).toBe(false)
+    old.resolve(ok({ items: [summary('stale', 999)] }))
+    await vi.waitFor(() => { expect(usage.getSnapshot().records).toEqual([]) })
+
+    page.setHidden(false)
+    await vi.waitFor(() => { expect(list).toHaveBeenCalledTimes(2) })
+    expect(usage.getSnapshot().records).toEqual([])
+  })
+
+  it('fences an in-flight quota request while hidden and fetches the current provider once on return', async () => {
+    const page = pageVisibility()
+    const first = Promise.withResolvers<{ updatedAt: number; groups: never[] }>()
+    const live = { updatedAt: NOW + 1, groups: [] as never[] }
+    let firstSignal: AbortSignal | undefined
+    const fetchSnapshot = vi.fn()
+      .mockImplementationOnce((signal?: AbortSignal) => {
+        firstSignal = signal
+        return first.promise
+      })
+      .mockResolvedValueOnce(live)
+    const usage = new UsageCollector({
+      getConnection: () => undefined, getSessions: () => undefined, getWorkspaces: () => undefined,
+      quotaProvider: { fetchSnapshot }, document: page.document,
+      storage: { getItem: () => null, setItem: () => {} },
+    })
+    runtimes.push(usage)
+
+    const pending = usage.refreshQuotas()
+    expect(fetchSnapshot).toHaveBeenCalledTimes(1)
+    page.setHidden(true)
+    expect(firstSignal?.aborted).toBe(true)
+    first.resolve({ updatedAt: NOW, groups: [] })
+    await pending
+    expect(usage.getSnapshot()).toMatchObject({ quotaSnapshot: null, quotaLoading: false })
+
+    page.setHidden(false)
+    await vi.waitFor(() => {
+      expect(fetchSnapshot).toHaveBeenCalledTimes(2)
+      expect(usage.getSnapshot()).toMatchObject({ quotaSnapshot: live, quotaFreshness: 'live', quotaLoading: false })
+    })
+  })
+
+  it('coalesces overlapping forced refreshes into one trailing pass', async () => {
+    const first = Promise.withResolvers<unknown>()
+    const list = vi.fn()
+      .mockImplementationOnce(() => first.promise)
+      .mockResolvedValueOnce(ok({ items: [] }))
+    const usage = collector(list)
+
+    const one = usage.refresh()
+    await vi.waitFor(() => { expect(list).toHaveBeenCalledTimes(1) })
+    const two = usage.refresh(true)
+    const three = usage.refresh(true)
+    expect(list).toHaveBeenCalledTimes(1)
+    first.resolve(ok({ items: [] }))
+    await Promise.all([one, two, three])
+    await vi.waitFor(() => { expect(list).toHaveBeenCalledTimes(2) })
+    expect(usage.getSnapshot().loading).toBe(false)
+  })
+
+  it('keeps ordinary blur and mouse exit live while removing visibility ownership on dispose', async () => {
+    const page = pageVisibility()
+    let notify = () => {}
+    const unsubscribe = vi.fn()
+    const list = vi.fn(async () => ok({ items: [] }))
+    const usage = new UsageCollector({
+      getConnection: () => ({ api: { sessions: { list, history: vi.fn() } } }) as never,
+      getSessions: () => ({ list: {
+        getSnapshot: () => ({ byId: {} }),
+        subscribe: (callback: () => void) => { notify = callback; return unsubscribe },
+      } }) as never,
+      getWorkspaces: () => undefined, document: page.document,
+      storage: { getItem: () => null, setItem: () => {} },
+    })
+    runtimes.push(usage)
+    usage.attach()
+    await vi.waitFor(() => { expect(list).toHaveBeenCalledTimes(1) })
+
+    window.dispatchEvent(new Event('blur'))
+    document.dispatchEvent(new MouseEvent('mouseleave'))
+    notify()
+    await vi.waitFor(() => { expect(list).toHaveBeenCalledTimes(2) })
+    expect(page.add.mock.calls.filter(([type]) => type === 'visibilitychange')).toHaveLength(1)
+
+    usage.dispose()
+    usage.dispose()
+    expect(unsubscribe).toHaveBeenCalledTimes(1)
+    expect(page.remove.mock.calls.filter(([type]) => type === 'visibilitychange')).toHaveLength(1)
+    page.setHidden(true)
+    page.setHidden(false)
+    notify()
+    await Promise.resolve()
+    expect(list).toHaveBeenCalledTimes(2)
   })
 })
 

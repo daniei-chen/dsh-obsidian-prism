@@ -464,8 +464,8 @@ export function prismChatMoveActivityLookup(
 /**
  * Upstream move-chat-session semantics: the same placement is a no-op; regrouping inside the
  * Pure/Knowledge space only changes Prism grouping, while cross-project/cross-kind moves require
- * verified idle activity. The batch is preflighted before any placement changes, so a blocked
- * session never leaves a partial move behind.
+ * verified idle activity. This planner remains an all-or-nothing preflight; use
+ * planPrismChatBatchMoves when upstream per-item batch skips are required.
  */
 export function planPrismChatMoves(
   state: PrismOrganization,
@@ -505,6 +505,90 @@ export function planPrismChatMoves(
     else delete base.chatSessions[session]
   }
   return { ok: true, state: base, movedIds: pending, unchangedIds, crossProjectIds }
+}
+
+export interface PrismChatBatchMoveSelection {
+  id: string
+  /** Prism placement observed when this row was selected. */
+  placement: string
+}
+
+export type PrismChatBatchMoveSkipReason = 'not-found' | PrismChatMoveBlockReason | 'stale'
+
+export interface PrismChatBatchMovePlan {
+  ok: boolean
+  state: PrismOrganization
+  movedIds: string[]
+  unchangedIds: string[]
+  skippedIds: string[]
+  skipped: { id: string; reason: PrismChatBatchMoveSkipReason }[]
+  crossProjectIds: string[]
+  fault?: { reason: 'invalid-target' }
+}
+
+/**
+ * Upstream batch-chat-sessions move semantics: validate each selected row against its
+ * observed placement, move every admissible row, and report the rest as skipped in the
+ * same Prism revision. A stale or blocked row never prevents an otherwise valid move.
+ */
+export function planPrismChatBatchMoves(
+  state: PrismOrganization,
+  selected: readonly PrismChatBatchMoveSelection[],
+  projectId: string,
+  activity: (sessionId: string) => PrismChatMoveActivity,
+): PrismChatBatchMovePlan {
+  const base = normalizePrismOrganization(state)
+  const target = safe(projectId, 80)
+  const projects = new Map(base.chatProjects.map(item => [item.id, item]))
+  const empty = (): PrismChatBatchMovePlan => ({
+    ok: true, state: base, movedIds: [], unchangedIds: [], skippedIds: [], skipped: [], crossProjectIds: [],
+  })
+  if (target && !projects.has(target)) {
+    return { ...empty(), ok: false, fault: { reason: 'invalid-target' } }
+  }
+  const plan = empty()
+  const seen = new Set<string>()
+  for (const item of selected) {
+    const session = safe(item.id, 128)
+    if (!session || seen.has(session)) continue
+    seen.add(session)
+    const snapshot = base.sessionInstructions[session]
+    if (!snapshot) {
+      plan.skippedIds.push(session)
+      plan.skipped.push({ id: session, reason: 'not-found' })
+      continue
+    }
+    const observed = safe(item.placement, 80)
+    const current = base.chatSessions[session] ?? ''
+    if (current !== observed) {
+      plan.skippedIds.push(session)
+      plan.skipped.push({ id: session, reason: 'stale' })
+      continue
+    }
+    if (current === target) {
+      plan.unchangedIds.push(session)
+      continue
+    }
+    const currentProject = current ? projects.get(current) : undefined
+    const targetProject = target ? projects.get(target) : undefined
+    const currentKind = currentProject?.kind ?? snapshot.mode
+    const targetKind = targetProject?.kind ?? 'pure'
+    if (currentKind !== 'pure' || targetKind !== 'pure') {
+      const evidence = activity(session)
+      const reason: PrismChatMoveBlockReason | undefined = !evidence.verified ? 'unverified'
+        : evidence.running ? 'running' : undefined
+      if (reason) {
+        plan.skippedIds.push(session)
+        plan.skipped.push({ id: session, reason })
+        continue
+      }
+      plan.crossProjectIds.push(session)
+    }
+    if (target) base.chatSessions[session] = target
+    else delete base.chatSessions[session]
+    plan.movedIds.push(session)
+  }
+  return plan
 }
 
 /** Ephemeral client selection for visible Prism-admitted Chat rows; never persisted. */

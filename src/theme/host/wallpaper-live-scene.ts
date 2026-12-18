@@ -49,7 +49,12 @@ function openPreview(engine: string, file: string, title: string, x = '639', y =
 
 function applyPreviewProperties(engine: string, title: string, values: ScenePropertyValues, signal: AbortSignal): Promise<boolean> {
   // Keep the raw-property sentinel outside user-supplied JSON string values.
-  const json = JSON.stringify(values).replaceAll('~', '\\u007e')
+  let json = ''
+  try {
+    json = JSON.stringify(values).replaceAll('~', '\\u007e')
+  } catch {
+    return Promise.resolve(false)
+  }
   if (json.length > 12000 || signal.aborted) return Promise.resolve(false)
   return new Promise<boolean>(resolve => {
     execFile(engine, ['-control', 'applyProperties', '-location', title, '-properties', 'RAW~(' + json + ')~END'],
@@ -86,9 +91,9 @@ export class WallpaperLiveSceneHost {
   get descriptor(): WallpaperLiveScene | null { return this.scene?.descriptor ?? null }
 
   async start(file: string, signal?: AbortSignal, values?: ScenePropertyValues): Promise<boolean> {
-    this.stop()
     const directory = this.bakeDir && path.join(path.dirname(this.bakeDir), 'scene-windows')
     if (!directory || !this.configured || signal?.aborted) return false
+    this.stop()
     const engine = regularExecutable(this.enginePath, /^wallpaper(?:32|64)\.exe$/i)
     const bridge = regularExecutable(this.bridgePath, /^obsidian-prism-wgc-bridge\.exe$/i)
     if (!engine || !bridge || isSensitivePath(bridge)) return false
@@ -176,7 +181,8 @@ export class WallpaperLiveSceneHost {
     const scene = this.scene
     const descriptor = scene?.descriptor
     const input = scene?.bridge?.stdin
-    if (!scene || !descriptor || !input?.writable || scene.switching || scene.baking || signal.aborted) return false
+    if (!scene || !descriptor || !input?.writable || scene.switching || scene.baking || signal.aborted
+      || !/^\d{1,16}$/.test(workshopId)) return false
     const seq = (descriptor.switchSeq ?? 0) + 1
     const lifetime = AbortSignal.any([scene.request.signal, signal, AbortSignal.timeout(18000)])
     const command = { switchSeq: seq, workshopId, windowTitle: scene.title }

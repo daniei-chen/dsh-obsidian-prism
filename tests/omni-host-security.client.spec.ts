@@ -135,6 +135,55 @@ describe('Omni host portable security and lifecycle', () => {
     expect(String(stream.headers()['Content-Security-Policy'])).toContain('sandbox')
   })
 
+  it('blocks sandbox network, form and navigation actions while keeping scoped inline assets readable', async () => {
+    const dir = makeTmpDir()
+    const page = path.join(dir, 'page.html')
+    fs.writeFileSync(page, '<!doctype html><link rel="stylesheet" href="local.css"><script src="local.js"></script>', 'utf8')
+    fs.writeFileSync(path.join(dir, 'local.css'), 'body{margin:0}', 'utf8')
+    fs.writeFileSync(path.join(dir, 'local.js'), 'document.body.dataset.ready="1"', 'utf8')
+    fs.writeFileSync(path.join(dir, 'local.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"/>', 'utf8')
+    const controller = new OmniHostController({ token: TOKEN })
+
+    const init = makeRes()
+    await controller.handleHttpRequest(
+      makeReq({ headers: { 'x-prism-token': TOKEN } }),
+      init.res,
+      '/sandbox-init',
+      new URL(`http://127.0.0.1/prism-api/omni/sandbox-init?path=${encodeURIComponent(page)}`),
+    )
+    expect(init.status()).toBe(200)
+    const sandboxUrl = String(init.json().sandboxUrl)
+    const sandboxRoute = sandboxUrl.slice('/prism-api/omni'.length)
+
+    const mounted = makeRes()
+    await controller.handleHttpRequest(
+      makeReq(),
+      mounted.res,
+      sandboxRoute,
+      new URL(`http://127.0.0.1${sandboxUrl}`),
+    )
+    expect(mounted.status()).toBe(200)
+    expect(mounted.headers()['Content-Security-Policy']).toBe(
+      "sandbox allow-scripts allow-forms allow-modals; connect-src 'none'; form-action 'none'; navigate-to 'none'; object-src 'none'; base-uri 'none'",
+    )
+    expect(String(mounted.headers()['Content-Security-Policy'])).not.toContain("default-src 'none'")
+
+    for (const name of ['local.css', 'local.js', 'local.svg']) {
+      const asset = makeRes()
+      const finished = new Promise<void>(resolve => { asset.res.once('finish', resolve) })
+      const assetRoute = sandboxRoute.replace(/page\.html$/, name)
+      await controller.handleHttpRequest(
+        makeReq(),
+        asset.res,
+        assetRoute,
+        new URL(`http://127.0.0.1${sandboxUrl.replace(/page\.html$/, name)}`),
+      )
+      await finished
+      expect(asset.status()).toBe(200)
+      expect(asset.body()).toEqual(fs.readFileSync(path.join(dir, name)))
+    }
+  })
+
   it('returns lineStart and lineEnd from resolvePath for both single and ranged targets', async () => {
     const dir = makeTmpDir()
     const file = path.join(dir, 'sample.ts')

@@ -42,6 +42,51 @@ function translated(block: HTMLElement): string | null {
 }
 
 describe('ThoughtTranslatorController request lifetimes', () => {
+  it('uses bounded Markdown/source digests and invalidates structure or source edits', async () => {
+    const requests = deferredTranslations()
+    const sourceMarker = 'unique-thinking-source-marker-7f4c92'
+    const reasoning = 'Trace translation cache identity and Markdown structure. '.repeat(96)
+    const source = `${sourceMarker} ${reasoning}\n\n\`\`\`ts\nconst marker = 'one'\n\`\`\``
+    const block = thought(source)
+    const ctrl = start()
+
+    expect(requests).toHaveLength(1)
+    requests[0]!.succeed('first translation')
+    await vi.advanceTimersByTimeAsync(0)
+    const firstKey = block.getAttribute('data-ag-prism-thought-rendered')
+    expect(firstKey).not.toBeNull()
+    expect(firstKey).not.toContain(sourceMarker)
+    expect(firstKey!.length).toBeLessThan(160)
+    expect(translated(block)).toBe('first translation')
+
+    const duplicate = thought(source)
+    ctrl.scanNow()
+    expect(translated(duplicate)).toBe('first translation')
+    expect(requests).toHaveLength(1)
+
+    const body = block.querySelector('[data-reasoning-content]')!
+    body.textContent = source.replace("'one'", "'two'")
+    ctrl.scanNow()
+    expect(translated(block)).toBeNull()
+    expect(requests).toHaveLength(2)
+    requests[1]!.succeed('code translation')
+    await vi.advanceTimersByTimeAsync(0)
+    const sourceChangedKey = block.getAttribute('data-ag-prism-thought-rendered')
+    expect(sourceChangedKey).not.toBe(firstKey)
+    expect(sourceChangedKey).not.toContain(sourceMarker)
+
+    body.textContent = `- ${sourceMarker} ${reasoning}\n- compares the result.\n\n\`\`\`ts\nconst marker = 'two'\n\`\`\``
+    ctrl.scanNow()
+    expect(translated(block)).toBeNull()
+    expect(requests).toHaveLength(3)
+    requests[2]!.succeed('structure translation')
+    await vi.advanceTimersByTimeAsync(0)
+    const structureChangedKey = block.getAttribute('data-ag-prism-thought-rendered')
+    expect(structureChangedKey).not.toBe(sourceChangedKey)
+    expect(structureChangedKey).not.toContain(sourceMarker)
+    expect(translated(block)).toBe('structure translation')
+  })
+
   it('keeps the readable overlay during a revision refresh and cannot reuse an older model/style cache', async () => {
     const requests = deferredTranslations()
     const block = thought('original source')

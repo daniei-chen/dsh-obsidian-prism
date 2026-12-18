@@ -38,6 +38,16 @@ const DEFAULT_WORKSHOP_PATH = /^steamapps\/workshop\/content\/431960(?:\/\d{1,16
 const VDF_PATH = /^(?:steamapps|config)\/libraryfolders\.vdf$/i
 const VIDEO_EXTENSIONS = new Set(['.mp4', '.webm'])
 const PREVIEW_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif'])
+const WORKSHOP_MEDIA_MIME: Readonly<Record<string, string>> = Object.freeze({
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.avif': 'image/avif',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+})
 const FALLBACK_PREVIEWS = ['preview.jpg', 'preview.jpeg', 'preview.png', 'preview.webp', 'preview.gif'] as const
 const REJECTION_PRIORITY: readonly WallpaperWorkshopRejectionReason[] = [
   'symlink', 'outside-root', 'declared-type-mismatch', 'invalid-video', 'invalid-preview',
@@ -172,6 +182,22 @@ function mediaExtensionKind(value: string): 'video' | 'image' | 'other' {
   return 'other'
 }
 
+function canonicalWorkshopMedia(value: WallpaperPathValidationResult, directory: string,
+  kind: WorkshopMediaKind,
+): WorkshopMedia | undefined {
+  if (!value.ok) return
+  const ext = typeof value.ext === 'string' ? value.ext.toLowerCase() : ''
+  const mimeType = typeof value.mimeType === 'string' ? value.mimeType.toLowerCase() : ''
+  const expectedExtensions = kind === 'video' ? VIDEO_EXTENSIONS : PREVIEW_EXTENSIONS
+  const maxSize = kind === 'video' ? MAX_WORKSHOP_VIDEO_BYTES : MAX_WORKSHOP_IMAGE_BYTES
+  if (!expectedExtensions.has(ext) || WORKSHOP_MEDIA_MIME[ext] !== mimeType || value.mediaType !== kind
+    || typeof value.realPath !== 'string' || !path.isAbsolute(value.realPath) || !safePath(value.realPath)
+    || !isPathWithinRoot(directory, value.realPath) || hasSymlinkInChain(value.realPath, directory)
+    || typeof value.mtimeMs !== 'number' || !Number.isFinite(value.mtimeMs) || value.mtimeMs < 0) return
+  const size = Number.isSafeInteger(value.size) && value.size > 0 && value.size <= maxSize ? value.size : 0
+  return { ...value, ext, mimeType, size }
+}
+
 function hasEscapingRelativePath(value: string): boolean {
   const trimmed = value.trim()
   return hasDotDotPathSegment(trimmed) || /^[\\/]/.test(trimmed) || /^[a-zA-Z]:/.test(trimmed)
@@ -192,6 +218,26 @@ function safePreviewExt(value: unknown): string {
   if (typeof value !== 'string') return ''
   const ext = value.trim().toLowerCase()
   return PREVIEW_EXTENSIONS.has(ext) ? ext : ''
+}
+
+function safeWorkshopText(value: unknown, maxLength: number): string {
+  if (typeof value !== 'string') return ''
+  return value.replace(/[\u0000-\u001f\u007f]+/gu, ' ').replace(/\s+/gu, ' ').trim().slice(0, maxLength)
+}
+
+function safeWorkshopTags(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  const tags: string[] = []
+  const seen = new Set<string>()
+  for (const candidate of value) {
+    const tag = safeWorkshopText(candidate, 48)
+    const key = tag.toLowerCase()
+    if (!tag || seen.has(key)) continue
+    seen.add(key)
+    tags.push(tag)
+    if (tags.length >= 8) break
+  }
+  return tags
 }
 
 function pickRejectionReason(reasons: readonly WallpaperWorkshopRejectionReason[]): WallpaperWorkshopRejectionReason | undefined {
@@ -300,8 +346,7 @@ async function inspectWorkshopEntryDetailed(directory: string, id: string, signa
     return { rejection: pickRejectionReason([...videoSearch.reasons, ...previewSearch.reasons]) ?? 'missing-media' }
   }
 
-  const title = projectField(project, 'title')
-  const tags = projectField(project, 'tags')
+  const title = safeWorkshopText(projectField(project, 'title'), 160)
   const declaredType: WallpaperWorkshopDeclaredType = type
   const playable = declaredType === 'video' && video !== undefined
   const coverOnly = declaredType === 'video' && video === undefined && preview !== undefined
@@ -310,12 +355,10 @@ async function inspectWorkshopEntryDetailed(directory: string, id: string, signa
     playable ? MAX_WORKSHOP_VIDEO_BYTES : MAX_WORKSHOP_IMAGE_BYTES)
   const item: WallpaperWorkshopItem = {
     id,
-    title: typeof title === 'string' && title.trim() ? title.trim().slice(0, 160) : 'Workshop #' + id,
+    title: title || 'Workshop #' + id,
     kind: video ? 'video' : type === 'scene' ? 'scene' : 'cover',
     hasPreview: preview !== undefined,
-    tags: Array.isArray(tags)
-      ? tags.filter((tag): tag is string => typeof tag === 'string' && tag.trim() !== '').slice(0, 8).map(tag => tag.trim().slice(0, 48))
-      : [],
+    tags: safeWorkshopTags(projectField(project, 'tags')),
     declaredType,
     playable,
     coverOnly,
@@ -364,8 +407,9 @@ function findWorkshopVideo(project: Record<string, unknown>, directory: string, 
     return { reasons: [mediaRejectionReason(checked.code, 'video')] }
   }
   if (checked.mediaType !== 'video') return { reasons: ['declared-type-mismatch'] }
-  if (!workshopFileStat(checked.realPath)) return { reasons: ['invalid-video'] }
-  return { media: checked, reasons: [] }
+  const media = canonicalWorkshopMedia(checked, directory, 'video')
+  if (!media || !workshopFileStat(media.realPath)) return { reasons: ['invalid-video'] }
+  return { media, reasons: [] }
 }
 
 function findWorkshopPreview(project: Record<string, unknown>, directory: string,
@@ -414,11 +458,12 @@ function findWorkshopPreview(project: Record<string, unknown>, directory: string
       reasons.push('declared-type-mismatch')
       continue
     }
-    if (!workshopFileStat(checked.realPath)) {
+    const media = canonicalWorkshopMedia(checked, directory, 'image')
+    if (!media || !workshopFileStat(media.realPath)) {
       reasons.push('invalid-preview')
       continue
     }
-    return { media: checked, reasons: [] }
+    return { media, reasons: [] }
   }
   return { reasons }
 }
@@ -442,19 +487,16 @@ function resolveWorkshopSlotMedia(directory: string, type: 'video' | 'scene', sc
   const project = readWorkshopProject(directory, type)
   if (!project) return
   const cached = (kind: WorkshopMediaKind): WorkshopMedia | undefined => {
-    if (scanned.mediaType !== kind) return
-    const extensions = kind === 'video' ? VIDEO_EXTENSIONS : PREVIEW_EXTENSIONS
-    if (!extensions.has(scanned.ext) || !workshopFileStat(scanned.realPath)) return
-    const max = kind === 'video' ? MAX_WORKSHOP_VIDEO_BYTES : MAX_WORKSHOP_IMAGE_BYTES
-    if (scanned.size <= 0 || scanned.size > max) return
-    const stat = workshopFileStat(scanned.realPath)
+    const canonical = canonicalWorkshopMedia(scanned, directory, kind)
+    if (!canonical) return
+    const stat = workshopFileStat(canonical.realPath)
     if (!stat) return
     // Catalog listing also reads mediaPath. Avoid opening unchanged files again.
-    if (stat.size === scanned.size && stat.mtimeMs === scanned.mtimeMs) return scanned
-    const current = validateWorkshopCandidate(validateMedia, scanned.realPath, directory)
-    if (!current.ok || current.mediaType !== kind || !extensions.has(current.ext)
-      || !workshopFileStat(current.realPath)) return
-    return current
+    if (stat.size === canonical.size && stat.mtimeMs === canonical.mtimeMs) return canonical
+    const current = validateWorkshopCandidate(validateMedia, canonical.realPath, directory)
+    const refreshed = current.ok ? canonicalWorkshopMedia(current, directory, kind) : undefined
+    if (!refreshed || !workshopFileStat(refreshed.realPath)) return
+    return refreshed
   }
 
   if (purpose === 'preview' || type === 'scene') {

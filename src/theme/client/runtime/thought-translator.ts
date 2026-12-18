@@ -156,6 +156,89 @@ const FAILURE_I18N_KEYS: Readonly<Record<ThoughtFailureReason, PrismI18nKey>> = 
   insecure_http: 'thoughtFailureInsecureHttp',
   generic: 'thoughtFailureGeneric',
 }
+const CACHE_KEY_VERSION = 'thought-key-v4'
+
+/**
+ * A stable two-lane digest for long-lived cache identities. Length is included
+ * so the 32-bit lanes remain cheap to compute on streaming text while keeping
+ * the stored key bounded.
+ */
+function hashCacheText(text: string): string {
+  let first = 0xdeadbeef ^ text.length
+  let second = 0x41c6ce57 ^ text.length
+  for (let index = 0; index < text.length; index += 1) {
+    const code = text.charCodeAt(index)
+    first = Math.imul(first ^ code, 2654435761)
+    second = Math.imul(second ^ code, 1597334677)
+  }
+  first = Math.imul(first ^ (first >>> 16), 2246822507)
+  first ^= Math.imul(second ^ (second >>> 13), 3266489909)
+  second = Math.imul(second ^ (second >>> 16), 2246822507)
+  second ^= Math.imul(first ^ (first >>> 13), 3266489909)
+  return `${text.length.toString(36)}.${(second >>> 0).toString(36).padStart(7, '0')}${(first >>> 0).toString(36).padStart(7, '0')}`
+}
+
+/** Project inline Markdown syntax without retaining its prose in the cache key. */
+function inlineMarkdownSkeleton(text: string): string {
+  const tokens: string[] = []
+  const tokenRe = new RegExp(INLINE_MARKDOWN_RE.source, 'g')
+  let match: RegExpExecArray | null
+  while ((match = tokenRe.exec(text)) !== null) {
+    if (match[2] !== undefined) tokens.push(`code${match[1]?.length ?? 0}`)
+    else if (match[3] !== undefined && match[4] !== undefined) tokens.push('link')
+    else if (match[5] !== undefined) tokens.push('strong')
+    else if (match[6] !== undefined) tokens.push('reference')
+  }
+  return tokens.join(',')
+}
+
+/**
+ * A compact structural projection of the source. The exact source digest is
+ * added separately, so upstream-style code/URL elision can never reuse a stale
+ * translation when meaningful Markdown content changes.
+ */
+function markdownSkeleton(text: string): string {
+  const lines = text.replace(/\r\n?/g, '\n').split('\n')
+  const blocks: string[] = []
+  let fenceChar = ''
+  let fenceLength = 0
+  for (const line of lines) {
+    if (fenceChar) {
+      const closeRe = new RegExp(`^ {0,3}${fenceChar}{${fenceLength},}\\s*$`)
+      if (closeRe.test(line)) {
+        blocks.push('fence-end')
+        fenceChar = ''
+        fenceLength = 0
+      } else {
+        blocks.push('code')
+      }
+      continue
+    }
+    const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line)
+    if (fence) {
+      fenceChar = fence[1]?.[0] ?? '`'
+      fenceLength = fence[1]?.length ?? 3
+      blocks.push(`fence:${fenceChar}${fenceLength}:${inlineMarkdownSkeleton(fence[2] ?? '')}`)
+      continue
+    }
+    if (!line.trim()) {
+      blocks.push('blank')
+      continue
+    }
+    const unordered = /^\s{0,3}[-*+]\s+(.*)$/.exec(line)
+    if (unordered) {
+      blocks.push(`ul:${inlineMarkdownSkeleton(unordered[1] ?? '')}`)
+      continue
+    }
+    const ordered = /^\s{0,3}(\d{1,3})[.)]\s+(.*)$/.exec(line)
+    if (ordered) {
+      blocks.push(`ol:${Number(ordered[1])}:${inlineMarkdownSkeleton(ordered[2] ?? '')}`)
+      continue
+    }
+    blocks.push(`p:${inlineMarkdownSkeleton(line)}`)
+  }
+  return blocks.join('|')
+}
 
 /** Controller translating reasoning thoughts, tool summaries, and session titles. */
 export class ThoughtTranslatorController {
@@ -378,7 +461,9 @@ export class ThoughtTranslatorController {
   }
 
   private cacheKey(kind: TranslationKind, text: string): string {
-    return `${this.revisionGeneration}:${this.settingsRevision}::${kind}::${this.mode}::${this.localeCode}::${text}`
+    const source = text.replace(/\r\n?/g, '\n')
+    const skeletonKey = kind === 'thought' ? hashCacheText(markdownSkeleton(source)) : 'text'
+    return `${CACHE_KEY_VERSION}:${this.revisionGeneration}:${hashCacheText(this.settingsRevision)}:${kind}:${this.mode}:${this.localeCode}:${skeletonKey}:${hashCacheText(source)}`
   }
 
   private getFailureCooldown(cacheKey: string): FailureCooldown | null {

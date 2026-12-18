@@ -20,9 +20,12 @@ function hasNativeAction(host: HTMLElement | null): boolean {
  * Code nodes and copy/wrap actions remain native-owned.
  */
 export function resolveNativeCodeBlockParts(block: HTMLElement): NativeCodeBlockParts | null {
-  const pre = block.querySelector<HTMLPreElement>('[data-code-block-content] pre')
-    ?? block.querySelector<HTMLPreElement>('pre')
-  if (pre === null) return null
+  // A code preview can contain another .md-code-block. Resolve only the PRE
+  // whose nearest code-card owner is this block so the outer card never borrows
+  // the nested card's content, line count, or actions.
+  const pre = [...block.querySelectorAll<HTMLPreElement>('[data-code-block-content] pre, pre')]
+    .find(candidate => candidate.closest('.md-code-block') === block || candidate.closest('.md-code-block') === null)
+  if (pre === undefined) return null
 
   const first = block.firstElementChild
   const banner = first instanceof HTMLElement && first !== pre ? first : null

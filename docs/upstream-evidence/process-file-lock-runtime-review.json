@@ -1,0 +1,175 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-native-config-concurrency-mapping",
+  "reviewDate": "2026-12-18",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "repository": "https://github.com/RMvdesi/obsidian-prism",
+    "author": "RMvdesi",
+    "version": "1.0.9-beta.10",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "identityVerification": "The pinned fixture is read from the fixed Git checkout. All 201 lines are assigned to nine continuous, disjoint hashed segments."
+  },
+  "hashConvention": "Whole-file bytes and sha256 use the exact fixture Buffer. Inclusive one-based segment hashes use UTF-8 lines joined with LF without a final LF.",
+  "scope": "Complete static review of src/utils/process-file-lock.cjs. The native adapter relies on a single Harness Host writer, revision-checked compare-and-swap and atomic rename rather than installing a second cross-process lock protocol; the review records that design boundary explicitly. Complete upstream parity remains false.",
+  "sourceFiles": [
+    {
+      "file": "src/utils/process-file-lock.cjs",
+      "sha256": "1f8b03f6c0a2a9ed46f343d90cc179540e99dd72ae45dc9305fff93e42ae32ae",
+      "bytes": 7033,
+      "lines": 201,
+      "segments": [
+        {
+          "id": "imports-and-constants",
+          "startLine": 1,
+          "endLine": 9,
+          "behavior": "Defines Windows transient errno sets, hardlink fallback codes and retry backoffs.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts"
+          ],
+          "mapping": "Native path-guard carries the same Windows retry class knowledge for atomic replace; it does not install a separate process-lock namespace.",
+          "tests": [
+            "tests/config-write-consistency.spec.ts"
+          ],
+          "sha256": "2fd585a58a6e720e349d64509f4eb6d71cd489f575e37043dcec3a35ea98c602"
+        },
+        {
+          "id": "synchronous-wait-and-path-helpers",
+          "startLine": 10,
+          "endLine": 43,
+          "behavior": "Provides bounded synchronous waits, existence probes, fsync error discrimination and EEXIST construction.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts"
+          ],
+          "mapping": "Atomic rename retry uses bounded Atomics.wait delays and fail-closed existence checks; fsync is best-effort where the native atomic writer does not require it.",
+          "tests": [
+            "tests/config-write-consistency.spec.ts"
+          ],
+          "sha256": "243dea0b47cde234d1ca8e1fde8463f0fbb86e1208ba45bbf21f303cf1b6729a"
+        },
+        {
+          "id": "hardlink-lock-creation",
+          "startLine": 44,
+          "endLine": 84,
+          "behavior": "Publishes a lock through a hardlink or exclusive-create fallback with Windows retries.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts"
+          ],
+          "mapping": "The standalone Harness plugin has one Host-owned writer per configuration file and uses atomic compare-and-swap plus rename. A second lock file would create a competing ownership protocol without a native consumer.",
+          "tests": [
+            "tests/config-write-consistency.spec.ts"
+          ],
+          "sha256": "40163c9a7586ecf94cb02505f619209bce0de07523cc531d618458c48cc7f302"
+        },
+        {
+          "id": "generic-lock-unlink-retry",
+          "startLine": 85,
+          "endLine": 101,
+          "behavior": "Deletes a lock path with Windows transient retry.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts"
+          ],
+          "mapping": "No plugin lock file exists to unlink; configuration temp cleanup is handled by atomicWriteFileExclusiveSync.",
+          "tests": [
+            "tests/config-write-consistency.spec.ts"
+          ],
+          "sha256": "b6be0a7c684a4b94549d2895dc462b4ca25aafc90e20f92a4f254f710687ed3c"
+        },
+        {
+          "id": "owned-lock-release",
+          "startLine": 102,
+          "endLine": 121,
+          "behavior": "Rechecks raw owner metadata before removing a lock and tolerates ENOENT.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts"
+          ],
+          "mapping": "Ownership checks are implemented by expected-bytes conflict detection in the native atomic writer rather than a separate lock token.",
+          "tests": [
+            "tests/config-write-consistency.spec.ts"
+          ],
+          "sha256": "9027d6a3d96466e5f861901ec65d365b21fa4a272cbcda7c2daf87df7b9d9c39"
+        },
+        {
+          "id": "lock-reader-and-owner-liveness",
+          "startLine": 122,
+          "endLine": 141,
+          "behavior": "Reads bounded lock metadata and checks process liveness.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts"
+          ],
+          "mapping": "Native configuration services do not use PID liveness for ownership; stale writes are rejected by revision bytes and Host lifecycle cancellation.",
+          "tests": [
+            "tests/config-write-consistency.spec.ts"
+          ],
+          "sha256": "315ffe6335594c4c5be394bfe2ba2fe1c9c172cc50cffa3422bd1a575a23a794"
+        },
+        {
+          "id": "atomic-lock-publication",
+          "startLine": 142,
+          "endLine": 166,
+          "behavior": "Writes complete owner JSON to a temp file before publishing the lock.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts"
+          ],
+          "mapping": "Native atomic writes publish complete content through a unique temp file and rename; no separate lock publication is needed.",
+          "tests": [
+            "tests/config-write-consistency.spec.ts"
+          ],
+          "sha256": "448147e8d3ffbe82071e3bad22dcb4c46b68b079f0cc3146aed2673a6fb50156"
+        },
+        {
+          "id": "lock-acquisition-and-recovery",
+          "startLine": 167,
+          "endLine": 200,
+          "behavior": "Recovers stale/corrupt locks through per-generation recovery guards and bounded recursion.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts"
+          ],
+          "mapping": "Native config writers use expected-byte CAS and atomic replace instead of stale-lock recovery. The Host owns process lifetime and cancellation; no stale lock file is left for users to recover.",
+          "tests": [
+            "tests/config-write-consistency.spec.ts"
+          ],
+          "sha256": "8f321281c2796d7fcdf14c3d6978d2562ea8fe2b675ec1491ebfdd5bb4fc7144"
+        },
+        {
+          "id": "public-export",
+          "startLine": 201,
+          "endLine": 201,
+          "behavior": "Exports the lock-acquisition function.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts"
+          ],
+          "mapping": "No CommonJS lock API is installed into the standalone plugin; native modules keep their typed service boundaries.",
+          "tests": [
+            "tests/config-write-consistency.spec.ts"
+          ],
+          "sha256": "6a0ee20e40405a220a48eadc3cced160f49ba3a31b734f71326c5236f6066aa8"
+        }
+      ]
+    }
+  ],
+  "limitations": "The review deliberately does not add a second process-lock protocol. The current standalone Host owns the config writer; cross-window writes are protected by expected-byte CAS and atomic replacement. If a future multi-process writer is introduced, the stale-lock recovery matrix must be revisited.",
+  "evidence": [
+    "tests/config-write-consistency.spec.ts",
+    "tests/custom-css.spec.ts"
+  ],
+  "attribution": {
+    "license": "GPL-3.0-only",
+    "notices": [
+      "NOTICE",
+      "THIRD_PARTY_NOTICES.md"
+    ],
+    "change": "2026-12-18: pinned process-file-lock behavior reviewed; native uses the existing Host atomic compare-and-swap boundary rather than duplicating a lock subsystem."
+  }
+}

@@ -80,6 +80,9 @@ export interface QuotaSnapshotProvider {
   fetchSnapshot: (signal?: AbortSignal) => Promise<UsageQuotaSnapshot | null>
 }
 
+/** Minimal visibility owner used by the collector; blur and pointer state intentionally do not participate. */
+type UsageVisibilityDocument = Pick<Document, 'hidden' | 'addEventListener' | 'removeEventListener'>
+
 /** Freshness of the published usage snapshot, independent of browser persistence. */
 export type UsageFreshness = 'initial' | 'live' | 'stale' | 'offline'
 
@@ -119,6 +122,8 @@ interface UsageCollectorDeps {
   storage?: Pick<Storage, 'getItem' | 'setItem'> | undefined
   /** Deterministic browser-cache seam; defaults to the private tiered cache. */
   cache?: UsageCacheStore | undefined
+  /** Optional deterministic visibility owner; defaults to the browser document when present. */
+  document?: UsageVisibilityDocument | null | undefined
 }
 
 function failureMessage(error: unknown, fallback: string): string {
@@ -159,7 +164,14 @@ export class UsageCollector {
   private attached = false
   private refreshPromise: Promise<void> | null = null
   private refreshAgain = false
+  private forceRefreshQueued = false
+  private hiddenRefreshPending = false
+  private hiddenRefreshForce = false
+  private hiddenQuotaRefreshPending = false
+  private hiddenQuotaRefreshForce = false
   private cachedSnapshot: UsageCollectorSnapshot
+  private readonly visibilityDocument: UsageVisibilityDocument | null
+  private visibilityListening = false
 
   private readonly storage: Pick<Storage, 'getItem' | 'setItem'> | undefined
   private readonly homeStorage: UsageCacheStore
@@ -169,6 +181,9 @@ export class UsageCollector {
    * @param deps - Service getters and optional storage/quota provider overrides.
    */
   constructor(private readonly deps: UsageCollectorDeps) {
+    this.visibilityDocument = deps.document === undefined
+      ? (typeof document === 'undefined' ? null : document)
+      : deps.document
     this.quotaProvider = deps.quotaProvider ?? null
     if (deps.storage !== undefined) {
       this.storage = deps.storage
@@ -177,6 +192,7 @@ export class UsageCollector {
       try { this.storage = typeof localStorage === 'undefined' ? undefined : localStorage } catch { this.storage = undefined }
     }
     this.homeStorage = deps.cache ?? new HomeStudioStorage(this.storage, USAGE_CACHE_STORAGE_KEY)
+    this.bindVisibility()
     this.loadFromCache()
     this.scopeKey = deps.getScopeKey?.()
     this.syncActiveWorkspace()
@@ -229,8 +245,7 @@ export class UsageCollector {
     if (sessions !== undefined && typeof sessions.list.subscribe === 'function') {
       this.unsubSessions = sessions.list.subscribe(() => {
         this.syncActiveWorkspace()
-        if (this.refreshPromise !== null) this.refreshAgain = true
-        else void this.refresh()
+        void this.requestRefresh()
       })
     }
     const workspaces = this.deps.getWorkspaces()
@@ -241,7 +256,12 @@ export class UsageCollector {
       })
     }
     this.syncActiveWorkspace()
-    void this.refresh()
+    if (this.isDocumentHidden()) {
+      this.hiddenRefreshPending = true
+      if (this.quotaProvider !== null) this.hiddenQuotaRefreshPending = true
+    } else {
+      void this.refresh()
+    }
   }
 
   /**
@@ -264,6 +284,11 @@ export class UsageCollector {
     if (this.quotaSnapshot !== null) this.quotaFreshness = 'stale'
     this.refreshPromise = null
     this.refreshAgain = false
+    this.forceRefreshQueued = false
+    this.hiddenRefreshPending = false
+    this.hiddenRefreshForce = false
+    this.hiddenQuotaRefreshPending = false
+    this.hiddenQuotaRefreshForce = false
     this.unsubSessions?.()
     this.unsubSessions = null
     this.unsubWorkspaces?.()
@@ -281,11 +306,12 @@ export class UsageCollector {
     this.inflightAbort = null
     this.refreshPromise = null
     this.refreshAgain = false
+    this.forceRefreshQueued = false
     this.loading = false
     this.freshness = this.records.size > 0 || this.lastUpdatedAt > 0 ? 'stale' : 'initial'
     this.error = null
     this.emit()
-    if (this.enabled && this.attached) void this.refresh()
+    if (this.enabled && this.attached) void this.requestRefresh()
   }
 
   /**
@@ -296,6 +322,10 @@ export class UsageCollector {
     if (this.destroyed || this.quotaProvider === provider) return
     this.quotaProvider = provider
     this.fenceQuota(true)
+    if (provider === null) {
+      this.hiddenQuotaRefreshPending = false
+      this.hiddenQuotaRefreshForce = false
+    }
     this.emit()
   }
 
@@ -323,6 +353,11 @@ export class UsageCollector {
       if (!this.destroyed) this.emit()
       return Promise.resolve()
     }
+    if (this.isDocumentHidden()) {
+      this.suspendHiddenPage()
+      this.hiddenQuotaRefreshForce ||= force
+      return Promise.resolve()
+    }
     const currentScope = this.deps.getScopeKey?.()
     if (currentScope !== this.scopeKey) this.applyScopeChange(currentScope)
     if (this.quotaPromise !== null) return this.quotaPromise
@@ -342,12 +377,14 @@ export class UsageCollector {
       || this.quotaProvider !== provider
     const isSameScope = (): boolean =>
       this.scopeKey === scopeAtRequest && this.deps.getScopeKey?.() === scopeAtRequest
+    const settled = Promise.withResolvers<void>()
+    this.quotaPromise = settled.promise
     this.quotaLoading = true
     this.emit()
 
-    let promise: Promise<void>
-    promise = (async () => {
+    void (async () => {
       try {
+        if (isQuotaStopped()) return
         const snap = await provider.fetchSnapshot(quotaAbort.signal)
         if (!isQuotaStopped() && isSameScope()) {
           this.quotaSnapshot = snap
@@ -380,18 +417,89 @@ export class UsageCollector {
           }
           this.emit()
         }
+        settled.resolve()
       }
     })()
-    this.quotaPromise = promise
     const clearPending = (): void => {
-      if (this.quotaPromise === promise) this.quotaPromise = null
+      if (this.quotaPromise === settled.promise) this.quotaPromise = null
     }
-    void promise.then(clearPending, clearPending)
-    return promise
+    void settled.promise.then(clearPending, clearPending)
+    return settled.promise
   }
 
   private isDisposed(): boolean {
     return this.destroyed
+  }
+
+  private isDocumentHidden(): boolean {
+    return this.visibilityDocument?.hidden === true
+  }
+
+  private bindVisibility(): void {
+    if (this.visibilityDocument === null || this.visibilityListening) return
+    this.visibilityDocument.addEventListener('visibilitychange', this.onVisibilityChange)
+    this.visibilityListening = true
+  }
+
+  private unbindVisibility(): void {
+    if (this.visibilityDocument === null || !this.visibilityListening) return
+    this.visibilityDocument.removeEventListener('visibilitychange', this.onVisibilityChange)
+    this.visibilityListening = false
+  }
+
+  private readonly onVisibilityChange = (): void => {
+    if (this.destroyed || !this.enabled) return
+    if (this.isDocumentHidden()) {
+      this.suspendHiddenPage()
+      return
+    }
+    if (!this.hiddenRefreshPending && !this.hiddenQuotaRefreshPending) return
+
+    const refreshPending = this.hiddenRefreshPending
+    const refreshForce = this.hiddenRefreshForce
+    const quotaPending = this.hiddenQuotaRefreshPending
+    const quotaForce = this.hiddenQuotaRefreshForce
+    this.hiddenRefreshPending = false
+    this.hiddenRefreshForce = false
+    this.hiddenQuotaRefreshPending = false
+    this.hiddenQuotaRefreshForce = false
+    if (refreshPending) void this.refresh(refreshForce)
+    if (quotaPending && this.quotaProvider !== null) void this.refreshQuotas(quotaForce)
+  }
+
+  private suspendHiddenPage(): void {
+    this.hiddenRefreshPending = true
+    const refreshInFlight = this.refreshPromise !== null || this.inflightAbort !== null
+    this.inflightAbort?.abort()
+    this.inflightAbort = null
+    this.refreshPromise = null
+    this.refreshAgain = false
+    this.forceRefreshQueued = false
+    this.loading = false
+
+    let quotaInFlight = false
+    if (this.quotaProvider !== null) {
+      this.hiddenQuotaRefreshPending = true
+      quotaInFlight = this.quotaPromise !== null || this.quotaAbort !== null
+      this.fenceQuota(false)
+      if (quotaInFlight && this.quotaSnapshot !== null) this.quotaFreshness = 'stale'
+    }
+    if (refreshInFlight || quotaInFlight) this.emit()
+  }
+
+  private requestRefresh(force = false): Promise<void> | undefined {
+    if (this.destroyed || !this.enabled) return undefined
+    if (this.isDocumentHidden()) {
+      this.suspendHiddenPage()
+      if (force) this.hiddenRefreshForce = true
+      return undefined
+    }
+    if (this.refreshPromise !== null) {
+      this.refreshAgain = true
+      if (force) this.forceRefreshQueued = true
+      return this.refreshPromise
+    }
+    return this.refresh(force)
   }
 
   private fenceQuota(clearSnapshot: boolean): void {
@@ -416,6 +524,7 @@ export class UsageCollector {
     this.fenceQuota(true)
     this.refreshPromise = null
     this.refreshAgain = false
+    this.forceRefreshQueued = false
     this.records.clear()
     this.verifiedSessions.clear()
     this.historyAttempts.clear()
@@ -428,16 +537,26 @@ export class UsageCollector {
 
   /**
    * Refresh usage records using native projection progress and complete, incremental history pages.
-   * @param force - When `true`, aborts any in-flight refresh and starts a fresh pass.
+   * @param force - When `true`, queues a fresh pass after any current pass completes.
    */
   async refresh(force = false): Promise<void> {
     if (this.destroyed || !this.enabled) return
     const scopeKey = this.deps.getScopeKey?.()
     if (scopeKey !== this.scopeKey) this.applyScopeChange(scopeKey)
-    if (this.refreshPromise !== null && !force) {
+    if (this.isDocumentHidden()) {
+      this.suspendHiddenPage()
+      if (force) this.hiddenRefreshForce = true
+      return
+    }
+    if (this.refreshPromise !== null) {
+      if (force) {
+        this.refreshAgain = true
+        this.forceRefreshQueued = true
+      }
       return this.refreshPromise
     }
     this.refreshAgain = false
+    this.forceRefreshQueued = false
 
     const run = async (): Promise<void> => {
       this.inflightAbort?.abort()
@@ -584,13 +703,28 @@ export class UsageCollector {
       }
     }
 
-    const promise = run().finally(() => {
+    const settled = Promise.withResolvers<void>()
+    this.refreshPromise = settled.promise
+    void run().then(settled.resolve, settled.reject)
+    const promise = settled.promise
+    void promise.finally(() => {
       if (this.refreshPromise === promise) {
         this.refreshPromise = null
-        if (this.refreshAgain && this.enabled && !this.destroyed) void this.refresh()
+        if (this.refreshAgain && this.enabled && !this.destroyed) {
+          const queuedForce = this.forceRefreshQueued
+          this.refreshAgain = false
+          this.forceRefreshQueued = false
+          if (this.isDocumentHidden()) {
+            this.hiddenRefreshPending = true
+            this.hiddenRefreshForce ||= queuedForce
+          } else {
+            void this.refresh(queuedForce)
+          }
+        } else {
+          this.forceRefreshQueued = false
+        }
       }
     })
-    this.refreshPromise = promise
     return promise
   }
 
@@ -657,8 +791,14 @@ export class UsageCollector {
   destroy(): void {
     this.setEnabled(false)
     this.destroyed = true
+    this.unbindVisibility()
     this.homeStorage.close()
     this.listeners.clear()
+  }
+
+  /** Alias matching the lifecycle vocabulary used by native hosts. */
+  dispose(): void {
+    this.destroy()
   }
 
   private syncActiveWorkspace(): void {

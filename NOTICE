@@ -258,6 +258,7 @@ Source pin: 264a4d1fbe5298734c4f0ed73a3944fe7a606d24, RMvdesi/obsidian-prism.
 - Adapted the optional CSS starter from src/utils/custom-css-io.cjs for the embedded editor.
 - Retained custom-css-io lexical sanitizer and bounded safe-file logic; ESM imports,
   local revision hashes and authenticated native editor/polling are adapter additions.
+- Reviewed src/utils/fs-atomic.cjs, src/utils/fs-safe.cjs and src/utils/process-file-lock.cjs for atomic-write, symlink and Windows retry semantics; the native path-guard uses compare-and-swap and atomic replacement with one Host writer instead of installing the upstream lock subsystem.
 All retained files preserve GPL-3.0-only attribution; the complete Antigravity runtime,
 DLC/Dock/archive infrastructure is not included. Published v0.0.6 assets are unchanged.
 

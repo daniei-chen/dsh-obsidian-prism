@@ -24,8 +24,8 @@ export const NODE_CONFLICT_THRESHOLD = 3
 export const GLOBAL_CONFLICT_NODE_THRESHOLD = 5
 
 const IGNORED_TAGS = new Set([
-  'SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'SVG', 'CANVAS',
-  'INPUT', 'TEXTAREA', 'SELECT', 'OPTION',
+  'SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'SVG', 'PATH', 'CANVAS',
+  'INPUT', 'TEXTAREA', 'SELECT', 'OPTION', 'KBD', 'IFRAME', 'VIDEO', 'AUDIO', 'TITLE',
 ])
 
 const TRANSLATABLE_ATTRS = [
@@ -38,7 +38,7 @@ const DETECTION_ATTRS = ['aria-label', 'title', 'aria-description'] as const
 
 const ZH_CHAR_RE = /[\u3400-\u9fff]/
 const EN_ALPHA_RE = /[a-zA-Z]/
-const MAX_PATTERN_LENGTH = 512
+const MAX_TRANSLATION_UNIT_LENGTH = 512
 const MAX_DETECTION_VISITS = 2200
 const MAX_DETECTION_SAMPLES = 48
 const MAX_DETECTION_SAMPLE_LENGTH = 60
@@ -65,6 +65,10 @@ const HOST_MODEL_SELECTOR_PROTECTED_SELECTOR = [
   '[data-testid="orchestrator-effort-bar"]',
   '[data-testid="orchestrator-picker-effort"]',
   '[data-effort]',
+  '[data-effort-id]',
+  '[data-model-id]',
+  '[data-model-label]',
+  '[data-provider-id]',
 ].join(', ')
 
 const HOST_MODEL_PANEL_SCOPE_SELECTOR = [
@@ -76,21 +80,135 @@ const HOST_MODEL_PANEL_SCOPE_SELECTOR = [
   '[data-testid="orchestrator-picker-row"]',
 ].join(', ')
 
-/** Session, project, workspace, and resource identity never belongs to chrome. */
-const HOST_USER_CONTENT_SELECTOR = [
+/** Resource and tab identity never belongs to chrome, including nested labels. */
+const HOST_USER_CONTENT_VALUE_SELECTOR = [
+  '[data-resource-name]',
+  '[data-file-path]',
+  '[data-file-href]',
+  '[data-file-uri]',
+  '[data-filename]',
+  '[data-file-name]',
+  '[data-uri]',
+  '[data-omni-path]',
+  '[data-testid="file-tab"]',
+  '[data-testid="editor-tab"]',
+  '.tabs-container',
+  '.tab-label',
+  '.monaco-icon-label',
+  '.editor-tabs',
+  '.file-tabs',
+].join(', ')
+
+/** Rows contain user names, while their nested action controls remain chrome. */
+const HOST_USER_CONTENT_REGION_SELECTOR = [
   '[data-row-key^="session:"]',
   '[data-row-key^="workspace:"]',
   '[data-session-row]',
   '[data-workspace-row]',
   '[data-prism-org-session]',
+  '[data-testid="conversation-list-sidebar"]',
   '[data-testid="conversation-row-sidebar"]',
   '[data-testid="project-header"]',
   '[data-testid="workspace-switcher"]',
-  '[data-resource-name]',
-  '[data-file-path]',
-  '[data-file-href]',
-  '[data-uri]',
-  '[data-omni-path]',
+  '[data-testid="home-greeting"]',
+  '[data-testid="conversation-navigator"]',
+  '[data-testid="editor-tabs"]',
+  '[data-testid="file-tabs"]',
+].join(', ')
+
+const HOST_USER_CONTENT_SELECTOR = `${HOST_USER_CONTENT_VALUE_SELECTOR}, ${HOST_USER_CONTENT_REGION_SELECTOR}`
+
+/** Code, editor, diff, and tool-argument subtrees never enter the chrome walk. */
+const HOST_STEP_ARGUMENT_SELECTOR = [
+  '[data-path]',
+  '[data-filename]',
+  '[data-command]',
+  '[data-symbol]',
+  '[data-arg]',
+  '[data-tool-args]',
+  '[data-tool-arguments]',
+  '[data-tool-input]',
+  '[data-tool-output]',
+  '.font-mono',
+  '.monospace',
+  '.file-path',
+  '.file-name',
+  '.cmd-arg',
+  '.command-text',
+].join(', ')
+
+const HOST_TOOL_CONTENT_SELECTOR = [
+  '[data-tool-call]',
+  '[data-tool-result]',
+  '[data-tool-output]',
+  '[data-testid*="tool-call"]',
+  '[data-testid*="tool-output"]',
+].join(', ')
+
+const HOST_PROSE_SELECTOR = [
+  '[data-markdown-root]',
+  '[data-message-content]',
+  '[data-message-id]',
+  '.prose',
+  '.markdown-body',
+  '.chat-markdown-message',
+  '.rendered-markdown',
+  '[data-testid="user-message"]',
+  '[data-testid="assistant-message"]',
+  '[data-testid="user-message-bubble"]',
+  '[data-testid="user-message-content"]',
+  '[data-testid="user-input-step"]',
+  '[data-testid="planner-response-text"]',
+  '[data-testid="artifact-view"]',
+  '[data-testid="side-question-panel"]',
+  '[data-testid="side-question-conversation"]',
+  '[data-testid="subagent-tab-conversation"]',
+  '[data-testid="terminal-output"]',
+  '[data-testid="background-task-command"]',
+  '[data-testid="entity-pill"]',
+  '[data-testid="attached-context-pill"]',
+  '[data-testid="user-message-document-chip"]',
+  '[data-testid="artifact-card"]',
+  '[data-testid="bubble-artifact-card"]',
+].join(', ')
+
+const HOST_EDITOR_PRUNED_SELECTOR = [
+  '[data-ag-cs-inline-diff]',
+  '[data-testid*="diff"]:not([data-testid^="overview-panel-row-"])',
+  '[data-testid*="code-viewer"]:not([data-testid^="overview-panel-row-"])',
+  '[data-testid*="file-viewer"]:not([data-testid^="overview-panel-row-"])',
+  '[data-testid*="terminal"]:not([data-testid^="overview-panel-row-"])',
+  '[data-testid*="command-output"]:not([data-testid^="overview-panel-row-"])',
+  '.monaco-editor',
+  '.monaco-diff-editor',
+  '.diffOverview',
+  '.view-lines',
+  '.view-line',
+  '.cdr',
+  '.line-insert',
+  '.line-delete',
+  '.monaco-mouse-cursor-text',
+  '.xterm',
+  '.terminal',
+  '.token',
+  '.hljs',
+  '.shiki',
+  '.cm-editor',
+  '.code-block',
+  '.editor-instance',
+  '.ag-cs-inline-diff-box',
+  '.ag-cs-inline-diff-card',
+  '.diff-editor',
+  '.diff-view',
+  '.diff-line',
+  '.diff-hunk',
+  '[class*="diff-editor"]',
+  '[class*="diff-view"]',
+  '[class*="diff-line"]',
+  '[class*="diff-hunk"]',
+  '[class*="cm-editor"]',
+  '[class*="shiki"]',
+  '[class*="hljs"]',
 ].join(', ')
 
 /** Step bodies are content except for their own controls. */
@@ -115,6 +233,10 @@ const HOST_PRUNED_SELECTOR = [
   '[data-testid="reasoning-row"]',
   '.ag-prism-thought-translated',
   '.md-code-block',
+  HOST_PROSE_SELECTOR,
+  HOST_EDITOR_PRUNED_SELECTOR,
+  HOST_STEP_ARGUMENT_SELECTOR,
+  HOST_TOOL_CONTENT_SELECTOR,
   '[data-host-i18n-external]',
   HOST_MODEL_SELECTOR_PROTECTED_SELECTOR,
   'pre',
@@ -212,20 +334,6 @@ const HOST_STEP_CONTROL_SELECTOR = [
   '[data-testid="tool-group-collapsible"]',
   '[data-testid="thinking-collapsible-trigger"]',
   '[role="status"]',
-].join(', ')
-
-const HOST_STEP_ARGUMENT_SELECTOR = [
-  '[data-path]',
-  '[data-filename]',
-  '[data-command]',
-  '[data-symbol]',
-  '[data-arg]',
-  '.font-mono',
-  '.monospace',
-  '.file-path',
-  '.file-name',
-  '.cmd-arg',
-  '.command-text',
 ].join(', ')
 
 const PATH_OR_URI_RE = /^(?:[a-z][a-z0-9+.-]*:|[a-z]:[\\/]|\\\\|~[\\/]|\.{1,2}[\\/]|[\\/])/i
@@ -579,20 +687,43 @@ function applyHostPatterns(
   patterns: readonly HostPattern[],
   accepts: (pattern: HostPattern) => boolean = () => true,
 ): string | undefined {
-  let current = trimmed
-  let changed = false
-  for (let pass = 0; pass < 2; pass += 1) {
-    let next: string | undefined
-    for (const pattern of patterns) {
-      if (!accepts(pattern)) continue
-      next = applyHostPattern(current, pattern)
-      if (next !== undefined) break
-    }
-    if (next === undefined || next === current) break
+  let current: string | undefined
+  let firstMatchIndex = -1
+  for (let index = 0; index < patterns.length; index += 1) {
+    const pattern = patterns[index]
+    if (pattern === undefined || !accepts(pattern)) continue
+    const next = applyHostPattern(trimmed, pattern)
+    if (next === undefined) continue
     current = next
-    changed = true
+    firstMatchIndex = index
+    break
   }
-  return changed ? current : undefined
+  if (current === undefined) return undefined
+
+  // Upstream applies the first matching rule, then scans once more so later
+  // date/month and status rules can consume that result. If a replacement
+  // changes the first character, upstream rebuckets candidates and resumes
+  // after the matched rule, so earlier rules never see the new value.
+  let index = current.charAt(0) === trimmed.charAt(0) ? 0 : firstMatchIndex + 1
+  while (index < patterns.length) {
+    const pattern = patterns[index]
+    if (pattern === undefined || !accepts(pattern)) {
+      index += 1
+      continue
+    }
+    const previous = current
+    const next = applyHostPattern(current, pattern)
+    if (next !== undefined) {
+      current = next
+      if (current === '') break
+      if (current.charAt(0) !== previous.charAt(0)) {
+        index += 1
+        continue
+      }
+    }
+    index += 1
+  }
+  return current === trimmed ? undefined : current
 }
 
 /**
@@ -1423,14 +1554,14 @@ export class HostI18nRuntime {
     raw: string,
     scope: HostTranslationScope = 'general',
   ): string | undefined {
-    const trimmed = raw.trim()
+    if (raw.length > MAX_TRANSLATION_UNIT_LENGTH) return undefined
+    const trimmed = raw.replace(/\s+/g, ' ').trim()
     if (!trimmed) return undefined
     if (scope === 'model-panel') return this.lookupModelPanelTranslation(trimmed)
     if (Object.hasOwn(this.activeDictionary, trimmed)) {
       const exact = this.activeDictionary[trimmed]
       return exact === trimmed ? undefined : exact
     }
-    if (trimmed.length > MAX_PATTERN_LENGTH) return undefined
     const punctuated = this.lookupPunctuatedExact(trimmed)
     if (punctuated !== undefined) return punctuated
     const hotkey = this.lookupHotkeySuffix(trimmed)
@@ -1700,9 +1831,12 @@ export class HostI18nRuntime {
 
   private isTranslatableTarget(el: Element): boolean {
     if (this.isPrunedContainer(el)) return false
-    if (el.closest(HOST_USER_CONTENT_SELECTOR) !== null) {
-      // Session/project names are user data, while action buttons embedded in
-      // those rows are ordinary Harness chrome and remain localizable.
+    if (el.closest(HOST_USER_CONTENT_VALUE_SELECTOR) !== null) return false
+    const userRegion = el.closest(HOST_USER_CONTENT_REGION_SELECTOR)
+    if (userRegion !== null) {
+      // Session/project/workspace labels are user data. Only controls nested
+      // inside their row remain ordinary Harness chrome.
+      if (el === userRegion) return false
       return el.closest(HOST_INTERACTIVE_CHROME_SELECTOR) !== null
     }
     if (el.closest(HOST_STEP_BODY_SELECTOR) !== null) {

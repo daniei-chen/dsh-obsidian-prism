@@ -26,9 +26,11 @@ export function isVtabsKeyboardNavigationKey(key: string): boolean {
 }
 
 export function isVtabsFocusVisible(target: EventTarget | null): boolean {
-  if (typeof Element === 'undefined' || !(target instanceof Element)) return false
+  if (target === null || typeof target !== 'object'
+    || typeof (target as Element).matches !== 'function') return false
   try {
-    return target.matches(':focus-visible') && !target.matches(':not(:focus-visible)')
+    const element = target as Element
+    return element.matches(':focus-visible') && !element.matches(':not(:focus-visible)')
   } catch {
     return false
   }

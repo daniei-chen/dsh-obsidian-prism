@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="https://github.com/daniei-chen/dsh-obsidian-prism/releases/latest"><img src="https://img.shields.io/github/v/release/daniei-chen/dsh-obsidian-prism?style=flat-square&amp;label=release&amp;color=6366D9" alt="最新正式版"></a>
-  <a href="docs/installation.zh.md"><img src="https://img.shields.io/badge/Harness-0.3.0--rc.3-248A9A?style=flat-square" alt="集成目标：Harness 0.3.0-rc.3"></a>
+  <a href="docs/installation.zh.md"><img src="https://img.shields.io/badge/Harness-0.3.0--rc.4-248A9A?style=flat-square" alt="集成目标：Harness 0.3.0-rc.4"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-697386?style=flat-square" alt="GPL-3.0-only"></a>
 </p>
 
@@ -85,7 +85,7 @@
 <details>
 <summary><strong>兼容性与适配范围</strong></summary>
 
-当前集成目标为 **Harness 0.3.0-rc.3**，声明兼容范围为 <code>&gt;=0.2.2-rc.5 &lt;0.4.0-0</code>。配置仍保存在 Harness 的原生 profile 中。
+当前集成目标为 **Harness 0.3.0-rc.4**，声明兼容范围为 <code>&gt;=0.2.2-rc.5 &lt;0.4.0-0</code>。配置仍保存在 Harness 的原生 profile 中。
 
 本项目独立适配自 **Obsidian Prism 1.0.9-beta.10**。上游功能仍在逐项审查与迁移，尚不宣称完全一致；依赖 Antigravity 服务或宿主尚未开放接口的部分，均记录在兼容说明中。
 

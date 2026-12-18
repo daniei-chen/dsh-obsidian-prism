@@ -1,0 +1,202 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-native-path-guard-mapping",
+  "reviewDate": "2026-12-18",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "repository": "https://github.com/RMvdesi/obsidian-prism",
+    "author": "RMvdesi",
+    "version": "1.0.9-beta.10",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "identityVerification": "The pinned fixture is read from the fixed Git checkout. All 398 lines are assigned to ten continuous, disjoint hashed segments."
+  },
+  "hashConvention": "Whole-file bytes and sha256 use the exact fixture Buffer. Inclusive one-based segment hashes use UTF-8 lines joined with LF without a final LF.",
+  "scope": "Complete static review of src/utils/fs-atomic.cjs. Portable filesystem and git safety behavior maps to the native path-guard, inline-diff and configuration services; browser-eval and Darwin-only helper paths are explicitly classified rather than copied without a consumer. Complete upstream parity remains false.",
+  "sourceFiles": [
+    {
+      "file": "src/utils/fs-atomic.cjs",
+      "sha256": "6c18113b5b5b749032d3f103393c87cced46aadec56677251a6ed5beb5aa1103",
+      "bytes": 12179,
+      "lines": 398,
+      "segments": [
+        {
+          "id": "module-imports",
+          "startLine": 1,
+          "endLine": 9,
+          "behavior": "Loads filesystem, path, crypto, fs-safe and child-process primitives.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts",
+            "src/theme/host/inline-diff.ts"
+          ],
+          "mapping": "The native host uses Node filesystem/crypto directly and keeps process execution in the bounded inline-diff service.",
+          "tests": [
+            "tests/m3c-host-deep.client.spec.ts"
+          ],
+          "sha256": "45ed58b19258ef4347a29a912ff3bc89d0ae58b7d0830fd31a6328144ec84bfc"
+        },
+        {
+          "id": "safe-git-exec",
+          "startLine": 10,
+          "endLine": 36,
+          "behavior": "Runs git with hard-disabled ext protocol, submodules and fsmonitor plus timeout and bounded output.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/inline-diff.ts"
+          ],
+          "mapping": "execGitInlineDiff supplies bounded output/timeout and validates worktree paths; Harness callers use only read-only inline-diff commands rather than a general upstream git helper.",
+          "tests": [
+            "tests/inline-diff-source.spec.ts",
+            "tests/m3c-host-deep.client.spec.ts"
+          ],
+          "sha256": "2b1dd9b32f0b54eb1d8df9620aca30f57d1c34c7f3cd030fd257726f93b7c7e5"
+        },
+        {
+          "id": "json-eval-and-remote-sanitize",
+          "startLine": 37,
+          "endLine": 65,
+          "behavior": "Serializes JSON for DevTools eval, chooses JSON.parse fast path and removes credentials from git remote URLs.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/inline-diff.ts"
+          ],
+          "mapping": "The standalone Harness plugin does not inject scripts through Chromium DevTools eval. Any user-visible git URL is supplied by the native update/plugin manager; no plugin helper needs this global eval serializer.",
+          "tests": [],
+          "sha256": "f38f84f73465feeb3ce195f675f1890d762e7cf0ff4b63ebad41953657bc44e2"
+        },
+        {
+          "id": "darwin-path-chain-helpers",
+          "startLine": 66,
+          "endLine": 100,
+          "behavior": "Recognizes macOS /var and /tmp system-root symlinks and splits/validates path chains.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts"
+          ],
+          "mapping": "Native path-guard uses canonical realpaths and rejects symlink chains for plugin-owned paths. It does not add unreachable macOS system-root exceptions on Windows; the platform-neutral protection remains.",
+          "tests": [
+            "tests/m3c-host-services.client.spec.ts"
+          ],
+          "sha256": "4cef4e5abd08e40309ec647dc878de9e26014d70d2dd65b28146e52bcbbbdff9"
+        },
+        {
+          "id": "symlink-chain-and-safe-directory",
+          "startLine": 101,
+          "endLine": 180,
+          "behavior": "Checks every path component, creates missing directories with 0700 and rejects non-directory targets.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts"
+          ],
+          "mapping": "assertNoSymlink and hasSymlinkInChain cover existing plugin-owned roots and targets; atomic configuration paths are created under the native private directory.",
+          "tests": [
+            "tests/custom-css.spec.ts",
+            "tests/m3c-host-services.client.spec.ts"
+          ],
+          "sha256": "ecc44252a0e6b4a55c2e40c783e651fac973b21117c47c3bf9cfa1f90a11e3bf"
+        },
+        {
+          "id": "atomic-text-and-json-writes",
+          "startLine": 181,
+          "endLine": 207,
+          "behavior": "Writes a temporary file with fsync/mode, then renames and removes temporary state on failure.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts"
+          ],
+          "mapping": "atomicWriteFileExclusiveSync adds compare-and-swap conflict detection, Windows EBUSY/EPERM/EACCES/EEXIST retry and hardlink rejection for settings and profile files.",
+          "tests": [
+            "tests/config-write-consistency.spec.ts",
+            "tests/m3c-host-services.client.spec.ts"
+          ],
+          "sha256": "07daaf4f16c74c1a8eb904546448890fed210ae5d1dd3dc222add333eeb5ee87"
+        },
+        {
+          "id": "helper-path-and-sync-symlink-guards",
+          "startLine": 208,
+          "endLine": 245,
+          "behavior": "Validates shell-helper characters and provides synchronous not-symlink checks.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts"
+          ],
+          "mapping": "The standalone plugin does not generate shell helper scripts. Symlink guards already map to assertNoSymlink; the shell-specific validator has no Harness consumer.",
+          "tests": [
+            "tests/m3c-host-services.client.spec.ts"
+          ],
+          "sha256": "1ea984c428f5137506ecf2f543c4899d8294695d7cb8f164de70f829a086cb6f"
+        },
+        {
+          "id": "async-atomic-write",
+          "startLine": 246,
+          "endLine": 328,
+          "behavior": "Provides cancellable async temp-write/rename with abort checks and Windows retries.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts"
+          ],
+          "mapping": "Configuration writes that require cross-window consistency use the synchronous compare-and-swap path, which is the native caller contract. No active async writer currently requires a second implementation.",
+          "tests": [
+            "tests/config-write-consistency.spec.ts"
+          ],
+          "sha256": "df26d04f788afe5288be65d04c5cad0c55d0edc701be706012f2181994b47c4d"
+        },
+        {
+          "id": "relative-path-symlink-and-canonical-helpers",
+          "startLine": 329,
+          "endLine": 374,
+          "behavior": "Validates relative paths, root containment, symlink segments and canonical realpaths.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/inline-diff.ts"
+          ],
+          "mapping": "Native path-guard supplies the same containment and canonicalization primitives to wallpaper, Omni, inline-diff and private config services.",
+          "tests": [
+            "tests/wallpaper-media-security.spec.ts",
+            "tests/omni-host-security.client.spec.ts",
+            "tests/inline-diff-source.spec.ts"
+          ],
+          "sha256": "fb2584075c62a58a347a088fb195ca7a378c2aadacc0936d96ced47b91143e70"
+        },
+        {
+          "id": "public-helper-exports",
+          "startLine": 375,
+          "endLine": 398,
+          "behavior": "Exports filesystem/git helpers for upstream callers.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts",
+            "src/theme/host/inline-diff.ts"
+          ],
+          "mapping": "Native exports are typed modules consumed by named services; the plugin does not install an upstream global CommonJS utility surface.",
+          "tests": [
+            "tests/m3c-host-services.client.spec.ts"
+          ],
+          "sha256": "0ed7b0bd2d96432d70de60cc8ac0f8f6cac8c7bec64f1fe3689e4b094e2df30f"
+        }
+      ]
+    }
+  ],
+  "limitations": "The review does not claim byte-identical utilities. Browser DevTools eval serialization, shell-helper generation and async writers have no active standalone-plugin consumer; native settings use the compare-and-swap synchronous path. Full upstream parity remains false.",
+  "evidence": [
+    "tests/custom-css.spec.ts",
+    "tests/config-write-consistency.spec.ts",
+    "tests/inline-diff-source.spec.ts",
+    "tests/m3c-host-services.client.spec.ts",
+    "tests/m3c-host-deep.client.spec.ts",
+    "tests/omni-host-security.client.spec.ts",
+    "tests/wallpaper-media-security.spec.ts"
+  ],
+  "attribution": {
+    "license": "GPL-3.0-only",
+    "notices": [
+      "NOTICE",
+      "THIRD_PARTY_NOTICES.md"
+    ],
+    "change": "2026-12-18: pinned fs-atomic behavior reviewed and mapped to native path-guard, inline-diff and configuration services without installing unused globals."
+  }
+}

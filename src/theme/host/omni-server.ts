@@ -49,6 +49,16 @@ const VIEWER_CSP = [
   "base-uri 'none'",
 ].join('; ')
 
+/** Opaque-origin CSP for mounted local HTML: scripts and relative assets stay usable, network/forms/navigation do not. */
+export const OMNI_SANDBOX_HTML_CSP = [
+  'sandbox allow-scripts allow-forms allow-modals',
+  "connect-src 'none'",
+  "form-action 'none'",
+  "navigate-to 'none'",
+  "object-src 'none'",
+  "base-uri 'none'",
+].join('; ')
+
 const MIME_BY_EXT: Readonly<Record<string, string>> = {
   '.mp4': 'video/mp4',
   '.m4v': 'video/mp4',
@@ -704,7 +714,7 @@ export class OmniHostController {
       // Enforce an opaque document even when the scoped URL is opened directly.
       // Keep relative preview assets usable; never grant allow-same-origin.
       headers['Content-Security-Policy'] = isSandbox
-        ? "sandbox allow-scripts allow-forms allow-modals; object-src 'none'; base-uri 'none'"
+        ? OMNI_SANDBOX_HTML_CSP
         : "default-src 'none'; style-src 'unsafe-inline'; sandbox"
     }
 

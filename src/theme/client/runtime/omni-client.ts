@@ -32,6 +32,42 @@ function toExternalLocalPath(target: string): string {
   }
 }
 
+const OMNI_REVEAL_LABELS: Readonly<Record<PrismLocaleCode, string>> = {
+  'zh-CN': '在文件夹中显示',
+  'zh-TW': '在資料夾中顯示',
+  en: 'Reveal in Folder',
+  ja: 'フォルダに表示',
+  ko: '폴더에서 보기',
+  es: 'Mostrar en carpeta',
+  fr: 'Afficher dans le dossier',
+  de: 'Im Ordner anzeigen',
+  tr: 'Klasörde göster',
+}
+
+interface OmniElectronNative {
+  revealInFilePicker?: (target: string) => Promise<void> | void
+}
+
+function encodeFileUriPath(target: string, windowsDrive = false): string {
+  const segments = target.split('/')
+  return segments
+    .map((segment, index) => windowsDrive && index === 0 ? segment : encodeURIComponent(segment))
+    .join('/')
+}
+
+/** Convert a local absolute path to the file URI expected by Harness/Electron native bridges. */
+function toFileUri(target: string): string {
+  if (/^file:\/\//i.test(target)) return target
+  const normalized = target.replaceAll('\\', '/')
+  if (/^[A-Za-z]:\//.test(normalized)) {
+    return `file:///${encodeFileUriPath(normalized, true)}`
+  }
+  if (normalized.startsWith('/') && !normalized.startsWith('//')) {
+    return `file://${encodeFileUriPath(normalized)}`
+  }
+  return target
+}
+
 /** Payload emitted when opening a target in the Omni side pane. */
 export interface OmniOpenDetail {
   target: string
@@ -708,7 +744,34 @@ export class OmniController {
     }
   }
 
+  private async revealInFolder(target: string): Promise<void> {
+    const resolvedTarget = resolveOmniOpenTarget(target, this.getWorkspaceRoot()).target
+    const localPath = toExternalLocalPath(resolvedTarget)
+    if (!/^[A-Za-z]:[\\/]/.test(localPath) && !(localPath.startsWith('/') && !localPath.startsWith('//'))) {
+      return
+    }
+    const native = (this.win as Window & { electronNative?: OmniElectronNative }).electronNative
+    if (typeof native?.revealInFilePicker === 'function') {
+      try {
+        await native.revealInFilePicker(toFileUri(localPath))
+        return
+      } catch {
+        /* Fall through to the scoped host bridge. */
+      }
+    }
+    try {
+      await callPrismApi('/prism-api/omni/rpc', {
+        method: 'POST',
+        body: { action: 'revealInFolder', path: localPath },
+        doc: this.doc,
+      })
+    } catch {
+      /* Reveal failures stay closed; never substitute the default open action. */
+    }
+  }
+
   private openTargetMenu(x: number, y: number, target: string): void {
+    const website = this.isWebsite(this.resolveActivationTarget(target))
     const items: Array<{ label: string; run: () => void }> = [
       {
         label: translatePrism(this.localeCode, 'omniMention'),
@@ -717,8 +780,12 @@ export class OmniController {
         },
       },
       {
-        label: translatePrism(this.localeCode, 'omniRevealPath'),
-        run: () =>{  this.openBuiltin(target) },
+        label: website
+          ? translatePrism(this.localeCode, 'omniOpenBuiltin')
+          : OMNI_REVEAL_LABELS[this.localeCode],
+        run: website
+          ? () => { this.openBuiltin(target) }
+          : () => { void this.revealInFolder(target) },
       },
       {
         label: translatePrism(this.localeCode, 'omniOpenExternal'),

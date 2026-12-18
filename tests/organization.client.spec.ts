@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activePartitionParents, bucketChatTimeGroup, comparePartitionRows, comparePrismChatRows, createPrismChatSelection, defaultPrismChatPolicy, editPrismChatSelection, editPrismPartition, groupPrismChatRows, partitionMembership, partitionPage, partitionRelativeTime, planPrismChatMoves, prismChatMoveActivityLookup, movePrismChatSession, movePrismChatSessions, normalizePrismOrganization, removePrismGroup, snapshotChatInstructions } from '../src/theme/shared/organization.ts'
+import { activePartitionParents, bucketChatTimeGroup, comparePartitionRows, comparePrismChatRows, createPrismChatSelection, defaultPrismChatPolicy, editPrismChatSelection, editPrismPartition, groupPrismChatRows, partitionMembership, partitionPage, partitionRelativeTime, planPrismChatBatchMoves, planPrismChatMoves, prismChatMoveActivityLookup, movePrismChatSession, movePrismChatSessions, normalizePrismOrganization, removePrismGroup, snapshotChatInstructions } from '../src/theme/shared/organization.ts'
 import { defaultChatTools } from '../src/theme/shared/chat-tools.ts'
 
 describe('native project partitions and separate Chat state', () => {
@@ -156,6 +156,40 @@ describe('upstream Chat move constraints', () => {
     expect(allowed).toMatchObject({ ok: true, movedIds: ['pure', 'loosePure'] })
     expect(allowed.state.chatSessions).toEqual({ pure: 'pureB', spark: 'sparkA', loosePure: 'pureB' })
     expect(allowed.state.sessionInstructions).toEqual(frozen)
+  })
+
+  it('moves admissible batch rows and reports stale, missing, busy and unverified members', () => {
+    const state = chatMoveState()
+    const frozen = structuredClone(state.sessionInstructions)
+    const plan = planPrismChatBatchMoves(state, [
+      { id: 'pure', placement: 'pureA' },
+      { id: 'spark', placement: 'sparkA' },
+      { id: 'loosePure', placement: 'wrong' },
+      { id: 'legacy', placement: '' },
+      { id: 'looseSpark', placement: '' },
+    ], 'sparkB', id => id === 'spark' ? { running: true, verified: true }
+      : id === 'looseSpark' ? { running: false, verified: false }
+        : { running: false, verified: true })
+    expect(plan).toMatchObject({
+      ok: true,
+      movedIds: ['pure'],
+      unchangedIds: [],
+      skippedIds: ['spark', 'loosePure', 'legacy', 'looseSpark'],
+      crossProjectIds: ['pure'],
+    })
+    expect(plan.skipped).toEqual([
+      { id: 'spark', reason: 'running' },
+      { id: 'loosePure', reason: 'stale' },
+      { id: 'legacy', reason: 'not-found' },
+      { id: 'looseSpark', reason: 'unverified' },
+    ])
+    expect(plan.state.chatSessions).toEqual({ pure: 'sparkB', spark: 'sparkA' })
+    expect(plan.state.sessionInstructions).toEqual(frozen)
+    expect(state.chatSessions).toEqual({ pure: 'pureA', spark: 'sparkA' })
+
+    const invalid = planPrismChatBatchMoves(state, [{ id: 'pure', placement: 'pureA' }], 'missing', idle)
+    expect(invalid).toMatchObject({ ok: false, movedIds: [], skippedIds: [], fault: { reason: 'invalid-target' } })
+    expect(invalid.state.chatSessions).toEqual(state.chatSessions)
   })
 
   it('derives verified activity from status precedence, row fallback and declared subagent parents', () => {

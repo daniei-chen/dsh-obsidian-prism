@@ -6,7 +6,9 @@ import { glideIndicator, spring, type SpringHandle } from './theme/client/runtim
 import {
   SIDE_PANEL_VTABS_GLIDE_MARGIN_MS,
   SIDE_PANEL_VTABS_GLIDE_SAFETY_MS,
+  SIDE_PANEL_VTABS_LAYOUT_ATTRIBUTES,
 } from './theme/shared/side-panel-vtabs-constants.ts'
+import { collectVtabsActiveTabs } from './theme/shared/side-panel-vtabs-dom.ts'
 import {
   observeSidePanelVtabsMotion,
   sidePanelVtabsMotionPolicy,
@@ -16,12 +18,45 @@ import { nativeTabPaneKey } from './theme/shared/side-panel-vtabs-resource.ts'
 interface Selection {
   tab: string
   occurrence: string
+  layout: string
 }
 
 interface CurrentSelection extends Selection {
   chip: HTMLElement
   strip: HTMLElement
   title: HTMLElement
+}
+
+const nodeTokens = new WeakMap<Element, number>()
+let nextNodeToken = 0
+
+function nodeToken(element: Element): number {
+  let token = nodeTokens.get(element)
+  if (token === undefined) {
+    token = ++nextNodeToken
+    nodeTokens.set(element, token)
+  }
+  return token
+}
+
+function rectSignature(element: Element): string {
+  try {
+    const box = element.getBoundingClientRect()
+    return [box.left, box.top, box.width, box.height]
+      .map(value => Number.isFinite(value) ? Math.round(value * 100) / 100 : 0)
+      .join(',')
+  } catch {
+    return '0,0,0,0'
+  }
+}
+
+function layoutSignature(selection: Omit<CurrentSelection, 'layout'>): string {
+  return [
+    nodeToken(selection.strip),
+    nodeToken(selection.chip),
+    rectSignature(selection.strip),
+    rectSignature(selection.chip),
+  ].join('|')
 }
 
 function barRect(chip: HTMLElement) {
@@ -40,31 +75,38 @@ export class NativeTabMotion {
     this.selected.clear()
   }
 
+  private collect(): Map<string, CurrentSelection> {
+    const current = new Map<string, CurrentSelection>()
+    for (const view of collectVtabsActiveTabs(this.doc)) {
+      const selection = { ...view }
+      current.set(nativeTabPaneKey(view.session, view.pane), {
+        ...selection,
+        layout: layoutSignature(selection),
+      })
+    }
+    return current
+  }
+
   sync() {
     const win = this.doc.defaultView
     const policy = sidePanelVtabsMotionPolicy(this.doc)
-    if (!win || !policy.allowed) {
+    if (!win) {
       this.clear()
+      return
+    }
+    const current = this.collect()
+    if (!policy.allowed) {
+      this.stopFlight?.()
+      this.selected = new Map([...current].map(([key, { tab, occurrence, layout }]) => [key, { tab, occurrence, layout }]))
       return
     }
     const motionTier = policy.tier
     // DockKit remounts the tablist on selection. Key by the session and pane,
     // then measure both live chips in the *new* strip. Titles are not IDs.
-    const current = new Map<string, CurrentSelection>()
-    for (const title of this.doc.querySelectorAll<HTMLElement>(
-      '[data-sidebar-right-session] [data-dockkit-strip] [role="tab"][aria-selected="true"] [data-sidebar-right-occurrence][data-sidebar-right-tab]',
-    )) {
-      const chip = title.closest<HTMLElement>('[role="tab"]')
-      const strip = chip?.closest<HTMLElement>('[data-dockkit-strip]')
-      const session = strip?.closest<HTMLElement>('[data-sidebar-right-session]')?.dataset.sidebarRightSession
-      const pane = strip?.dataset.dockkitStrip
-      const { sidebarRightOccurrence: occurrence, sidebarRightTab: tab } = title.dataset
-      if (!chip || !strip || !session || !pane || !occurrence || !tab || strip.closest('[hidden]')) continue
-      current.set(nativeTabPaneKey(session, pane), { chip, strip, title, tab, occurrence })
-    }
     const changed = [...current].some(([key, next]) => {
       const prev = this.selected.get(key)
       return prev === undefined || prev.tab !== next.tab || prev.occurrence !== next.occurrence
+        || prev.layout !== next.layout
     }) || [...this.selected.keys()].some(key => !current.has(key))
     if (changed) this.stopFlight?.()
 
@@ -78,6 +120,7 @@ export class NativeTabMotion {
       const from = barRect(source), to = barRect(next.chip)
       const band = next.strip.getBoundingClientRect()
       if (!from || !to || band.width <= 0 || band.height <= 0 || Math.abs(from.left - to.left) < 0.5) continue
+      this.stopFlight?.()
       const layer = this.doc.createElement('div')
       layer.dataset.prismTabFlight = ''
       layer.setAttribute('aria-hidden', 'true')
@@ -96,6 +139,8 @@ export class NativeTabMotion {
         pop = spring(icon, [{ transform: 'scale(0.84)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }],
           { stiffness: 450, damping: 22, mass: 0.85, slot: 'vtab-active', motionTier })
       }
+      let resizeObserver: ResizeObserver | undefined
+      let stopLayoutWatch = () => {}
       const stop = () => {
         if (this.stopFlight !== stop) return
         this.stopFlight = undefined
@@ -104,11 +149,44 @@ export class NativeTabMotion {
         win.removeEventListener('scroll', stop, true)
         this.doc.removeEventListener('pointerdown', stop, true)
         this.doc.removeEventListener('dragstart', stop, true)
+        stopLayoutWatch()
+        resizeObserver?.disconnect()
         stopWatching()
         glide.cancel(); pop?.cancel(); layer.remove()
       }
       const policyChanged = () => { if (!sidePanelVtabsMotionPolicy(this.doc).allowed) stop() }
       const stopWatching = observeSidePanelVtabsMotion(this.doc, policyChanged)
+      const MutationObserverCtor = win.MutationObserver
+      const layoutChanged = typeof MutationObserverCtor === 'function'
+        ? new MutationObserverCtor(() => stop())
+        : undefined
+      layoutChanged?.observe(this.doc.documentElement, {
+        attributes: true,
+        subtree: true,
+        attributeFilter: [...SIDE_PANEL_VTABS_LAYOUT_ATTRIBUTES],
+      })
+      const transitionEnd = (event: Event) => {
+        const transition = event as TransitionEvent
+        if (transition.target === next.strip
+          && (!transition.propertyName || /width|basis|height/i.test(transition.propertyName))) stop()
+      }
+      this.doc.addEventListener('transitionend', transitionEnd, true)
+      const ResizeObserverCtor = win.ResizeObserver
+      if (typeof ResizeObserverCtor === 'function') {
+        let measured = false
+        resizeObserver = new ResizeObserverCtor(entries => {
+          if (!measured) {
+            measured = entries.length > 0
+            return
+          }
+          if (entries.some(entry => entry.target === next.strip)) stop()
+        })
+        resizeObserver.observe(next.strip)
+      }
+      stopLayoutWatch = () => {
+        layoutChanged?.disconnect()
+        this.doc.removeEventListener('transitionend', transitionEnd, true)
+      }
       this.stopFlight = stop
       const timer = win.setTimeout(stop, Math.max(
         SIDE_PANEL_VTABS_GLIDE_SAFETY_MS,
@@ -121,6 +199,6 @@ export class NativeTabMotion {
       this.doc.addEventListener('dragstart', stop, true)
       void Promise.all([glide.finished, pop?.finished]).then(stop, stop)
     }
-    this.selected = new Map([...current].map(([key, { tab, occurrence }]) => [key, { tab, occurrence }]))
+    this.selected = new Map([...current].map(([key, { tab, occurrence, layout }]) => [key, { tab, occurrence, layout }]))
   }
 }

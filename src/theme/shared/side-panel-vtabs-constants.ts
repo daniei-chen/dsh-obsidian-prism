@@ -29,3 +29,12 @@ export const SIDE_PANEL_VTABS_MOTION_ATTRIBUTES = [
   'data-ag-cs-win-blur',
   'data-prism-motion-occluded',
 ] as const
+
+/** Native layout changes that retire a Prism flight without taking geometry ownership. */
+export const SIDE_PANEL_VTABS_LAYOUT_ATTRIBUTES = [
+  'data-ag-cs-sidebar-collapsed',
+  'data-ag-cs-side-panel-vertical-tabs',
+  'data-ag-dock-sheet-yield',
+  'data-has-browser-hole',
+  'data-has-drawer-browser-hole',
+] as const

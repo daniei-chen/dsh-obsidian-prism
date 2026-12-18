@@ -102,7 +102,7 @@ try {
   await page.goto(url.href, { waitUntil: 'domcontentloaded' })
   await waitForNativeSettingsBoot(page)
   evidence.hostVersion = await page.evaluate(() => window.__DSH_BOOT__?.release?.version)
-  assert.ok(['0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3'].includes(evidence.hostVersion), `Unexpected Harness version: ${evidence.hostVersion}`)
+  assert.ok(['0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4'].includes(evidence.hostVersion), `Unexpected Harness version: ${evidence.hostVersion}`)
   await page.locator('html[data-ag-prism-native]').waitFor({ state: 'attached' })
   // An isolated profile need not enable the experimental CPU inspector. Use
   // the shared launcher markup as a controlled CSS probe in that case.

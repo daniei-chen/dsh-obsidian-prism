@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -24,6 +24,19 @@ describe('upstream custom CSS service', () => {
     expect(saved.css).toContain('--safe-text: "url(https://example.test)"')
     expect(saved.css).not.toContain('expression(alert')
     expect(new CustomCssService(service.root).read().css).toBe(saved.css)
+  })
+
+  it('fails closed when the target bytes change between revision read and guarded write', () => {
+    const { service } = fixture()
+    const first = service.read()
+    const originalRead = fs.readFileSync
+    const readSpy = vi.spyOn(fs, 'readFileSync').mockImplementation(((file: fs.PathOrFileDescriptor, ...args: unknown[]) => {
+      if (String(file).endsWith('custom.css')) return Buffer.from('.x { color: blue }')
+      return (originalRead as (...rest: unknown[]) => unknown)(file, ...args)
+    }) as typeof fs.readFileSync)
+    expect(service.save({ revision: first.revision, css: '.x { color: red }' })).toMatchObject({ ok: false, code: 'settings-conflict' })
+    readSpy.mockRestore()
+    expect(service.read().status).toBe('missing')
   })
 
   it('rejects stale writes, oversized CSS and non-file targets without overwriting the last confirmed content', () => {

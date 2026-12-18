@@ -14,20 +14,38 @@ import {
   isVtabsKeyboardFocusIntent,
   isVtabsKeyboardNavigationKey,
 } from './side-panel-vtabs-focus.ts'
+import { isVtabsEventWithin } from './side-panel-vtabs-dom.ts'
+import { isVtabsNativeSashTarget, isVtabsPrimaryPointer } from './side-panel-vtabs-sash.ts'
 
 type Box = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>
 type TimerHandle = ReturnType<typeof setTimeout> | number
 type HoverMode = 'closed' | 'preview'
 
+function validBox(box: Box): boolean {
+  return box.right > box.left && box.bottom > box.top
+    && [box.left, box.right, box.top, box.bottom].every(Number.isFinite)
+}
+
 /** Accept a diagonal crossing of the facing edges, but never the whole header. */
 export function inSidebarSeam(anchor: Box, panel: Box, x: number, y: number): boolean {
-  if (anchor.right <= anchor.left || anchor.bottom <= anchor.top || panel.right <= panel.left || panel.bottom <= panel.top) return false
+  if (!validBox(anchor) || !validBox(panel) || (x === 0 && y === 0)) return false
   const [upper, lower] = anchor.top < panel.top ? [anchor, panel] : [panel, anchor]
-  return lower.top - upper.bottom <= SIDE_PANEL_VTABS_SEAM_MAX_GAP_PX && (x !== 0 || y !== 0)
+  return lower.top - upper.bottom <= SIDE_PANEL_VTABS_SEAM_MAX_GAP_PX
     && x >= Math.min(anchor.left, panel.left) - SIDE_PANEL_VTABS_SEAM_TOLERANCE_PX
     && x <= Math.max(anchor.right, panel.right) + SIDE_PANEL_VTABS_SEAM_TOLERANCE_PX
     && y >= upper.bottom - SIDE_PANEL_VTABS_SEAM_TOLERANCE_PX
     && y <= lower.top + SIDE_PANEL_VTABS_SEAM_TOLERANCE_PX
+}
+
+/** Once a crossing starts, the whole facing union remains traversable. */
+export function inSidebarCorridor(anchor: Box, panel: Box, x: number, y: number): boolean {
+  if (!validBox(anchor) || !validBox(panel) || (x === 0 && y === 0)) return false
+  const [upper, lower] = anchor.top < panel.top ? [anchor, panel] : [panel, anchor]
+  return lower.top - upper.bottom <= SIDE_PANEL_VTABS_SEAM_MAX_GAP_PX
+    && x >= Math.min(anchor.left, panel.left) - SIDE_PANEL_VTABS_SEAM_TOLERANCE_PX
+    && x <= Math.max(anchor.right, panel.right) + SIDE_PANEL_VTABS_SEAM_TOLERANCE_PX
+    && y >= upper.top - SIDE_PANEL_VTABS_SEAM_TOLERANCE_PX
+    && y <= lower.bottom + SIDE_PANEL_VTABS_SEAM_TOLERANCE_PX
 }
 
 export interface SidePanelHoverOptions {
@@ -56,8 +74,10 @@ export class SidePanelHoverSession {
   private corridorHold = false
   private focusInside = false
   private dragHold = false
+  private sashHold = false
   private lastKeyDownAt = 0
   private lastPointerDownAt = 0
+  private attached = false
   private disposed = false
 
   constructor(private readonly options: SidePanelHoverOptions) {
@@ -66,19 +86,24 @@ export class SidePanelHoverSession {
   }
 
   attach(): this {
+    if (this.attached || this.disposed) return this
+    this.attached = true
     const { trigger, panel } = this.options
     for (const element of panel && panel !== trigger ? [trigger, panel] : [trigger]) {
       element.addEventListener('pointerenter', this.enter)
       element.addEventListener('mouseenter', this.enter)
       element.addEventListener('pointerleave', this.leave)
       element.addEventListener('mouseleave', this.leave)
-      element.addEventListener('pointerdown', this.pointerDown, true)
       element.addEventListener('focusin', this.focusIn)
       element.addEventListener('focusout', this.focusOut)
       element.addEventListener('dragstart', this.dragStart)
       element.addEventListener('dragend', this.dragEnd)
       element.addEventListener('drop', this.dragEnd)
     }
+    this.doc.addEventListener('pointerdown', this.documentPointerDown, true)
+    this.doc.addEventListener('pointerup', this.sashPointerEnd, true)
+    this.doc.addEventListener('pointercancel', this.sashPointerEnd, true)
+    this.doc.addEventListener('lostpointercapture', this.sashPointerEnd, true)
     this.doc.addEventListener('keydown', this.keyDown, true)
     this.win?.addEventListener('blur', this.abandon)
     this.doc.addEventListener('visibilitychange', this.abandon)
@@ -88,6 +113,7 @@ export class SidePanelHoverSession {
   dispose(): void {
     if (this.disposed) return
     this.disposed = true
+    this.attached = false
     this.stopCorridor()
     this.cancelExpand()
     this.cancelCollapse()
@@ -97,13 +123,16 @@ export class SidePanelHoverSession {
       element.removeEventListener('mouseenter', this.enter)
       element.removeEventListener('pointerleave', this.leave)
       element.removeEventListener('mouseleave', this.leave)
-      element.removeEventListener('pointerdown', this.pointerDown, true)
       element.removeEventListener('focusin', this.focusIn)
       element.removeEventListener('focusout', this.focusOut)
       element.removeEventListener('dragstart', this.dragStart)
       element.removeEventListener('dragend', this.dragEnd)
       element.removeEventListener('drop', this.dragEnd)
     }
+    this.doc.removeEventListener('pointerdown', this.documentPointerDown, true)
+    this.doc.removeEventListener('pointerup', this.sashPointerEnd, true)
+    this.doc.removeEventListener('pointercancel', this.sashPointerEnd, true)
+    this.doc.removeEventListener('lostpointercapture', this.sashPointerEnd, true)
     this.doc.removeEventListener('keydown', this.keyDown, true)
     this.win?.removeEventListener('blur', this.abandon)
     this.doc.removeEventListener('visibilitychange', this.abandon)
@@ -120,7 +149,7 @@ export class SidePanelHoverSession {
   private readonly leave = (event: Event) => {
     if (pointerType(event) === 'touch') return
     const related = (event as MouseEvent).relatedTarget
-    if (related instanceof Node && this.isInside(related)) {
+    if (this.isInside(related)) {
       this.markInside(related, true)
       this.cancelCollapse()
       return
@@ -142,16 +171,32 @@ export class SidePanelHoverSession {
     this.scheduleCollapse()
   }
 
-  private readonly pointerDown = (event: Event) => {
+  private readonly documentPointerDown = (event: Event) => {
     this.lastPointerDownAt = Date.now()
+    this.lastKeyDownAt = 0
     this.cancelExpand()
+    if (isVtabsPrimaryPointer(event) && isVtabsNativeSashTarget(event.target)) {
+      this.sashHold = true
+      this.stopCorridor()
+      this.cancelCollapse()
+      return
+    }
     if (!this.isInside(event.target)) return
+    this.scheduleCollapse()
+  }
+
+  private readonly sashPointerEnd = () => {
+    if (!this.sashHold) return
+    this.sashHold = false
     this.scheduleCollapse()
   }
 
   private readonly keyDown = (event: KeyboardEvent) => {
     if (event.isComposing || event.keyCode === 229) return
-    if (isVtabsKeyboardNavigationKey(event.key)) this.lastKeyDownAt = Date.now()
+    if (isVtabsKeyboardNavigationKey(event.key)) {
+      this.lastKeyDownAt = Date.now()
+      this.lastPointerDownAt = 0
+    }
   }
 
   private readonly focusIn = (event: FocusEvent) => {
@@ -165,7 +210,13 @@ export class SidePanelHoverSession {
   }
 
   private readonly focusOut = (event: FocusEvent) => {
-    if (event.relatedTarget instanceof Node && this.isInside(event.relatedTarget)) return
+    if (this.isInside(event.relatedTarget)) return
+    const active = this.doc.activeElement
+    if (active && active !== this.doc.body && active !== this.doc.documentElement && this.isInside(active)) {
+      this.focusInside = true
+      this.cancelCollapse()
+      return
+    }
     this.focusInside = false
     this.scheduleCollapse()
   }
@@ -191,7 +242,7 @@ export class SidePanelHoverSession {
       return
     }
     const panel = this.options.panel
-    if (panel && inSidebarSeam(
+    if (panel && inSidebarCorridor(
       this.options.trigger.getBoundingClientRect(),
       panel.getBoundingClientRect(),
       Number(event.clientX) || 0,
@@ -209,20 +260,31 @@ export class SidePanelHoverSession {
     this.panelInside = false
     this.focusInside = false
     this.dragHold = false
+    this.sashHold = false
+    this.lastKeyDownAt = 0
+    this.lastPointerDownAt = 0
     if (this.options.mode === 'preview') this.options.close()
   }
 
   private isInside(target: EventTarget | null): boolean {
-    return target instanceof Node && (this.options.trigger.contains(target) || this.options.panel?.contains(target) === true)
+    return isVtabsEventWithin(target, this.options.trigger)
+      || isVtabsEventWithin(target, this.options.panel)
   }
 
   private markInside(target: EventTarget | null, inside: boolean): void {
-    if (target instanceof Node && this.options.panel?.contains(target)) this.panelInside = inside
-    else if (target instanceof Node && this.options.trigger.contains(target)) this.triggerInside = inside
+    if (isVtabsEventWithin(target, this.options.panel)) this.panelInside = inside
+    else if (isVtabsEventWithin(target, this.options.trigger)) this.triggerInside = inside
   }
 
   private canHold(): boolean {
-    return this.triggerInside || this.panelInside || this.corridorHold || this.focusInside || this.dragHold
+    return this.scopeLive()
+      && (this.triggerInside || this.panelInside || this.corridorHold || this.focusInside || this.dragHold || this.sashHold)
+  }
+
+  private scopeLive(): boolean {
+    return !this.disposed && this.doc.hidden !== true
+      && this.options.trigger.isConnected !== false
+      && (this.options.panel === null || this.options.panel.isConnected !== false)
   }
 
   private scheduleExpand(): void {

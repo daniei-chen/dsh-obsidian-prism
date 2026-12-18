@@ -82,6 +82,9 @@ try {
         <span id="v011-session-name">New Session</span>
         <button id="v011-session-copy" aria-label="Copy"></button>
       </div>
+      <div data-row-key="workspace:v011-fixture">
+        <span id="v011-workspace-name">New Session</span>
+      </div>
       <div data-step-process-body="">
         <span id="v011-step-body">New Session</span>
         <span id="v011-step-thinking">Thinking…</span>
@@ -93,7 +96,11 @@ try {
       </div>
       <div data-file-path="" id="v011-file-path">New Session</div>
       <div data-resource-name="" id="v011-resource">New Session</div>
-      <div data-uri="" id="v011-uri">New Session</div>`
+      <div data-uri="" id="v011-uri">New Session</div>
+      <div data-model-id="fixture-model"><span id="v011-model">New Session</span></div>
+      <div data-provider-id="fixture-provider"><span id="v011-provider">New Session</span></div>
+      <div data-testid="model-selector-effort-option"><span id="v011-effort">High</span></div>
+      <div data-file-uri="fixture://workspace/New Session"><span id="v011-file-uri">New Session</span></div>`
     document.body.append(fixture)
   })
 
@@ -104,6 +111,7 @@ try {
     && document.querySelector('#v011-step-copy')?.getAttribute('aria-label') === '复制')
   evidence.hostI18n = await page.evaluate(() => ({
     sessionName: document.querySelector('#v011-session-name')?.textContent,
+    workspaceName: document.querySelector('#v011-workspace-name')?.textContent,
     sessionCopy: document.querySelector('#v011-session-copy')?.getAttribute('aria-label'),
     stepBody: document.querySelector('#v011-step-body')?.textContent,
     stepThinking: document.querySelector('#v011-step-thinking')?.textContent,
@@ -113,9 +121,14 @@ try {
     filePath: document.querySelector('#v011-file-path')?.textContent,
     resource: document.querySelector('#v011-resource')?.textContent,
     uri: document.querySelector('#v011-uri')?.textContent,
+    model: document.querySelector('#v011-model')?.textContent,
+    provider: document.querySelector('#v011-provider')?.textContent,
+    effort: document.querySelector('#v011-effort')?.textContent,
+    fileUri: document.querySelector('#v011-file-uri')?.textContent,
   }))
   assert.deepEqual(evidence.hostI18n, {
     sessionName: 'New Session',
+    workspaceName: 'New Session',
     sessionCopy: '复制',
     stepBody: 'New Session',
     stepThinking: 'Thinking…',
@@ -125,8 +138,12 @@ try {
     filePath: 'New Session',
     resource: 'New Session',
     uri: 'New Session',
+    model: 'New Session',
+    provider: 'New Session',
+    effort: 'High',
+    fileUri: 'New Session',
   })
-  checks.push('Installed Host localization translates chrome and step controls while preserving session, step-body, path, resource and URI-like user content.')
+  checks.push('Installed Host localization translates chrome and step controls while preserving session, workspace, step-body, path, resource, URI, model, provider and effort identities.')
 
   await page.evaluate(() => document.querySelector('#v011-i18n-fixture')?.remove())
   await openPrism()

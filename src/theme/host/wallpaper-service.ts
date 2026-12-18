@@ -1548,7 +1548,7 @@ export class WallpaperService {
       return { ok: false, code: 'no-media', error: 'No wallpaper media configured' }
     }
     const cancelled = () => signal?.aborted === true || this.config.mediaPath !== path
-    const cancelReply = { ok: false, code: 'cancelled', error: 'Wallpaper read was cancelled' }
+    const cancelReply = { ok: false, cancelled: true, code: 'cancelled', error: 'Wallpaper read was cancelled' }
     if (cancelled()) return cancelReply
     const checked = this.openConfiguredMedia(path)
     if (!checked.ok) return { ok: false, code: checked.code, error: checked.error }
@@ -1842,15 +1842,16 @@ export class WallpaperService {
       const lifetime = signal ? AbortSignal.any([selection.signal, signal]) : selection.signal
       try {
         const project = await resolveWorkshopSceneProject(entry.directory, lifetime)
-        if (lifetime.aborted || this.findSteamItem(payload.id) !== entry) return this.getConfig()
+        if (lifetime.aborted) return cancelled
+        if (this.findSteamItem(payload.id) !== entry) return this.getConfig()
         if (project && await this.liveScene.switchScene(project.projectPath, steamSceneId, lifetime,
           this.savedSceneProperties(steamSceneId, project.data, entry.directory))) {
-          if (lifetime.aborted) { this.stopScene(); return this.getConfig() }
+          if (lifetime.aborted) { this.stopScene(); return cancelled }
           return this.activateLocalWallpaper(checked, true, mutationId, entry.item.title, { sceneId: steamSceneId, retainScene: true })
         }
       } catch { /* The cold selection below keeps a validated cover available. */ }
       finally { if (this.sceneSelection === selection) this.sceneSelection = undefined }
-      if (lifetime.aborted || this.findSteamItem(payload.id) !== entry) return this.getConfig()
+      if (lifetime.aborted || this.findSteamItem(payload.id) !== entry) return cancelled
     }
     this.stopScene()
     const selected = {
@@ -1867,7 +1868,8 @@ export class WallpaperService {
     try {
       const project = await resolveWorkshopSceneProject(entry.directory, lifetime)
       // A concurrent selection may have changed the cover while this file was checked.
-      if (!project || lifetime.aborted || this.config.mediaPath !== checked.realPath || !this.config.enabled
+      if (lifetime.aborted) return cancelled
+      if (!project || this.config.mediaPath !== checked.realPath || !this.config.enabled
         || this.findSteamItem(payload.id) !== entry) return this.getConfig()
       const started = await this.liveScene.start(project.projectPath, lifetime, this.savedSceneProperties(id, project.data, entry.directory))
         .catch(() => false)
@@ -1892,7 +1894,8 @@ export class WallpaperService {
     this.liveScene.stop()
   }
 
-  private async restoreScene(): Promise<void> {
+  private async restoreScene(signal?: AbortSignal): Promise<void> {
+    if (signal?.aborted) return
     if (this.sceneRestoring) return this.sceneRestoring
     const { steamSceneId, steamRoot, mediaPath, enabled } = this.config
     if (!enabled || this.config.steamScenePreferBaked || this.config.mediaType !== 'image' || !this.liveScene.configured
@@ -1901,15 +1904,16 @@ export class WallpaperService {
     this.sceneRestoreAttempted = true
     const selection = new AbortController()
     this.sceneSelection = selection
+    const lifetime = signal ? AbortSignal.any([selection.signal, signal]) : selection.signal
     const restore = (async () => {
       try {
         const directory = resolveWorkshopDirectory(path.join(steamRoot, steamSceneId))
         if (!directory || resolveWorkshopDirectory(steamRoot) !== steamRoot || !isPathWithinRoot(steamRoot, directory)) return
-        const entry = await inspectWorkshopEntry(directory, steamSceneId, selection.signal, validateWallpaperMediaPath)
+        const entry = await inspectWorkshopEntry(directory, steamSceneId, lifetime, validateWallpaperMediaPath)
         if (entry?.item.kind !== 'scene' || entry.mediaPath !== mediaPath) return
-        const project = await resolveWorkshopSceneProject(directory, selection.signal)
-        if (project && !selection.signal.aborted) {
-          await this.liveScene.start(project.projectPath, selection.signal, this.savedSceneProperties(steamSceneId, project.data, directory))
+        const project = await resolveWorkshopSceneProject(directory, lifetime)
+        if (project && !lifetime.aborted) {
+          await this.liveScene.start(project.projectPath, lifetime, this.savedSceneProperties(steamSceneId, project.data, directory))
         }
       } catch { /* Preserve the selected cover if the companion is unavailable. */ }
     })()
@@ -2322,7 +2326,6 @@ export class WallpaperService {
     try {
       const etag = etagCache ? wallpaperMediaEtag(checked) : ''
       const baseHeaders: Record<string, string | number> = {
-        'Content-Type': checked.mimeType,
         'Accept-Ranges': 'bytes',
         'Cache-Control': etagCache ? WALLPAPER_PREVIEW_CACHE : WALLPAPER_MEDIA_REVALIDATE_CACHE,
         'Content-Security-Policy': WALLPAPER_MEDIA_CSP,
@@ -2343,6 +2346,7 @@ export class WallpaperService {
       if (rangeInfo === 'invalid') {
         res.writeHead(416, {
           ...baseHeaders,
+          'Content-Type': 'text/plain; charset=utf-8',
           'Content-Range': `bytes */${String(checked.size)}`,
           'Content-Length': 0,
         })
@@ -2353,10 +2357,11 @@ export class WallpaperService {
       if (rangeInfo !== null) {
         res.writeHead(206, {
           ...baseHeaders,
+          'Content-Type': checked.mimeType,
           'Content-Range': `bytes ${String(rangeInfo.start)}-${String(rangeInfo.end)}/${String(checked.size)}`,
           'Content-Length': rangeInfo.length,
         })
-      } else res.writeHead(200, { ...baseHeaders, 'Content-Length': checked.size })
+      } else res.writeHead(200, { ...baseHeaders, 'Content-Type': checked.mimeType, 'Content-Length': checked.size })
       if (req.method === 'HEAD') {
         res.end()
         return
@@ -2366,13 +2371,17 @@ export class WallpaperService {
       })
       transferred = true
       const cleanup = (): void => { if (!stream.destroyed) stream.destroy() }
-      req.once('close', cleanup)
+      req.once('aborted', cleanup)
       res.once('close', cleanup)
       stream.once('error', error => res.destroy(error))
       stream.once('close', () => {
-        req.off('close', cleanup)
+        req.off('aborted', cleanup)
         res.off('close', cleanup)
       })
+      if (req.aborted || res.destroyed) {
+        cleanup()
+        return
+      }
       stream.pipe(res)
     } finally {
       if (!transferred) closeWallpaperFile(checked.fd)
@@ -2436,8 +2445,10 @@ export class WallpaperService {
       case 'live-scene-viewer':
         return { ok: this.liveScene.control(payload.sceneId, payload.viewerId, payload.fps) }
       case 'restore-live-scene':
-        await this.restoreScene()
-        return this.getConfig()
+        await this.restoreScene(signal)
+        return signal?.aborted
+          ? { ok: false, cancelled: true, code: 'scene-restore-cancelled' }
+          : this.getConfig()
       case 'get-scene-properties':
       case 'set-scene-properties':
       case 'reset-scene-properties':

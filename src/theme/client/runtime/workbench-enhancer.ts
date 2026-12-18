@@ -55,10 +55,9 @@ const HISTORICAL_STEP_EXCLUSION = '[hidden],[inert],[aria-hidden="true"],'
 const FOLD_BATCH_SIZE = 2
 const FOLD_SYNC_LIMIT = 4
 const SONAR_DURATION_MS = 720
-const OUTLINE_TRIGGER_SELECTOR = '.ag-cs-nav-outline-trigger'
-const OUTLINE_POPOVER_SELECTOR = '.ag-cs-nav-outline-popover'
 const OUTLINE_ITEM_SELECTOR = 'button.ag-cs-nav-outline-item'
-const OUTLINE_OWNED_SELECTOR = `${OUTLINE_TRIGGER_SELECTOR},${OUTLINE_POPOVER_SELECTOR}`
+const WORKBENCH_OWNED_ATTRIBUTE = 'data-ag-prism-workbench-owned'
+const WORKBENCH_OWNED_SELECTOR = `[${WORKBENCH_OWNED_ATTRIBUTE}]`
 
 interface OutlineTarget {
   turn: HTMLElement
@@ -91,12 +90,19 @@ interface FoldFrameHost {
 interface ActiveHistoricalFold {
   scope: Document | HTMLElement
   doc: Document
-  content: Element | null
-  sessionId: string | null
+  boundaries: Array<{ element: HTMLElement; sessionId: string | null }>
+  boundaryByTarget: Map<HTMLElement, HTMLElement | null>
   targets: HTMLElement[]
   cursor: number
   frames: FoldFrameHost
   token: number
+}
+
+interface NativeFoldState {
+  originalHidden: boolean
+  originalInert: boolean
+  appliedHidden: boolean
+  appliedInert: boolean
 }
 
 function historicalFoldFrameHost(win: Window | undefined): FoldFrameHost | null {
@@ -137,8 +143,14 @@ function historicalFoldClickable(row: HTMLElement): HTMLElement {
   return row.querySelector<HTMLElement>('button') ?? row
 }
 
+function historicalStepBoundary(target: HTMLElement, scope: Document | HTMLElement): HTMLElement | null {
+  return target.closest<HTMLElement>('[data-conversation-content]')
+    ?? target.closest<HTMLElement>('[data-chat-flow]')
+    ?? (scope.nodeType === 1 ? scope as HTMLElement : null)
+}
+
 function collectHistoricalStepTargets(scope: Document | HTMLElement): HTMLElement[] {
-  const targets: HTMLElement[] = []
+  const groups = new Map<HTMLElement | null, HTMLElement[]>()
   const seen = new Set<HTMLElement>()
   for (const row of scope.querySelectorAll<HTMLElement>(HISTORICAL_STEP_SELECTOR)) {
     if (row.closest(HISTORICAL_STEP_EXCLUSION) !== null) continue
@@ -146,14 +158,24 @@ function collectHistoricalStepTargets(scope: Document | HTMLElement): HTMLElemen
     if (clickable.closest(HISTORICAL_STEP_EXCLUSION) !== null) continue
     if (!isHistoricalFoldOpen(clickable, row) || seen.has(clickable)) continue
     seen.add(clickable)
-    targets.push(clickable)
+    const boundary = historicalStepBoundary(clickable, scope)
+    const group = groups.get(boundary)
+    if (group === undefined) groups.set(boundary, [clickable])
+    else group.push(clickable)
   }
-  const latestUser = [...scope.querySelectorAll('[data-user-message]')].at(-1)
-  // Keep all disclosures in the latest reply, rather than only its final trigger.
-  // With no turn identity available retain the historical single-trigger fallback.
-  return latestUser
-    ? targets.filter(target => (latestUser.compareDocumentPosition(target) & 4) === 0)
-    : targets.slice(0, -1)
+  const targets: HTMLElement[] = []
+  for (const [expectedBoundary, group] of groups) {
+    const root = expectedBoundary ?? scope
+    const latestUser = [...root.querySelectorAll<HTMLElement>('[data-user-message]')]
+      .filter(user => historicalStepBoundary(user, scope) === expectedBoundary)
+      .at(-1)
+    // Keep every disclosure in the latest reply of this conversation, rather
+    // than only its final trigger or a document-wide latest user turn.
+    targets.push(...(latestUser
+      ? group.filter(target => (latestUser.compareDocumentPosition(target) & 4) === 0)
+      : group.slice(0, -1)))
+  }
+  return targets
 }
 
 function isHistoricalTargetFoldable(target: HTMLElement, scope: Document | HTMLElement): boolean {
@@ -188,28 +210,34 @@ class HistoricalStepFolder {
     if (total === 0) return 0
     const doc = scope.nodeType === 9 ? scope as Document : scope.ownerDocument
     if (doc === null) return 0
+    const boundaryByTarget = new Map<HTMLElement, HTMLElement | null>()
+    for (const target of targets) boundaryByTarget.set(target, historicalStepBoundary(target, scope))
     const frames = historicalFoldFrameHost(this.win ?? doc.defaultView ?? getDefaultWin())
     if (total <= FOLD_SYNC_LIMIT || frames === null) {
       for (let start = 0; start < total; start += FOLD_BATCH_SIZE) {
-        this.clickPair(targets, start, scope)
+        this.clickPair(targets, start, scope, boundaryByTarget)
       }
       return total
     }
-    const content = (scope.nodeType === 1
-      ? (scope as HTMLElement).closest('[data-conversation-content]')
-      : null) ?? targets[0]?.closest('[data-conversation-content]') ?? null
+    const boundaries = [...new Set(boundaryByTarget.values())]
+      .filter((boundary): boundary is HTMLElement => boundary !== null)
+      .map(element => ({
+        element,
+        sessionId: element.closest<HTMLElement>('[data-conversation-content]')
+          ?.getAttribute('data-conversation-session') ?? null,
+      }))
     const run: ActiveHistoricalFold = {
       scope,
       doc,
-      content,
-      sessionId: content?.getAttribute('data-conversation-session') ?? null,
+      boundaries,
+      boundaryByTarget,
       targets,
       cursor: FOLD_BATCH_SIZE,
       frames,
       token: this.generation,
     }
     this.active = run
-    this.clickPair(targets, 0, scope)
+    this.clickPair(targets, 0, scope, boundaryByTarget)
     if (!this.isRunCurrent(run)) {
       this.cancel()
       return total
@@ -240,7 +268,7 @@ class HistoricalStepFolder {
       this.active = null
       return
     }
-    this.clickPair(run.targets, run.cursor, run.scope)
+    this.clickPair(run.targets, run.cursor, run.scope, run.boundaryByTarget)
     run.cursor += FOLD_BATCH_SIZE
     if (!this.isRunCurrent(run)) {
       this.active = null
@@ -253,12 +281,18 @@ class HistoricalStepFolder {
     }
   }
 
-  private clickPair(targets: HTMLElement[], start: number, scope: Document | HTMLElement): void {
+  private clickPair(
+    targets: HTMLElement[],
+    start: number,
+    scope: Document | HTMLElement,
+    boundaryByTarget: Map<HTMLElement, HTMLElement | null>,
+  ): void {
     const end = Math.min(targets.length, start + FOLD_BATCH_SIZE)
     for (let index = start; index < end; index += 1) {
       const target = targets[index]
       if (this.disposed || !this.isActive()) return
-      if (target === undefined || !isHistoricalTargetFoldable(target, scope)) continue
+      if (target === undefined || !isHistoricalTargetFoldable(target, scope)
+        || historicalStepBoundary(target, scope) !== boundaryByTarget.get(target)) continue
       try {
         target.click()
       } catch {
@@ -270,12 +304,13 @@ class HistoricalStepFolder {
   private isRunCurrent(run: ActiveHistoricalFold): boolean {
     if (this.disposed || !this.isActive() || this.active !== run || run.token !== this.generation) return false
     if (run.scope.nodeType === 1 && !(run.scope as HTMLElement).isConnected) return false
-    if (run.content !== null) {
-      if (!run.content.isConnected) return false
-      if ((run.scope.nodeType === 1 && (run.scope as HTMLElement).closest('[data-conversation-content]') !== run.content)
-        || (run.content.getAttribute('data-conversation-session') ?? null) !== run.sessionId) {
-        return false
-      }
+    for (const boundary of run.boundaries) {
+      if (!boundary.element.isConnected) return false
+      const content = boundary.element.matches('[data-conversation-content]')
+        ? boundary.element
+        : boundary.element.closest<HTMLElement>('[data-conversation-content]')
+      if (content !== null
+        && (content.getAttribute('data-conversation-session') ?? null) !== boundary.sessionId) return false
     }
     return true
   }
@@ -332,7 +367,8 @@ export class WorkbenchEnhancer {
   private nativePlaceholders = new Map<HTMLElement, { original: string; stamped: string }>()
   private nativePlaceholderAttributes = new Map<HTMLElement, Map<string, { original: string | null; stamped: string }>>()
   private navExpanded = false
-  private nativeFolded = new Map<HTMLElement, Pick<HTMLElement, 'hidden' | 'inert'>>()
+  private nativeFolded = new Map<HTMLElement, NativeFoldState>()
+  private readonly sidebarFoldButtons = new Set<HTMLButtonElement>()
   private lastSelectedSessionKey = ''
   private lastSelectedSessionRect: DOMRect | null = null
   private readonly sidebarAnchors = new Map<'root' | 'workspaces', {
@@ -346,6 +382,8 @@ export class WorkbenchEnhancer {
   } | null = null
   private outlineOpen = false
   private outlineQuery = ''
+  private outlineTrigger: HTMLButtonElement | null = null
+  private outlinePopover: HTMLElement | null = null
   private readonly outlineTargets = new WeakMap<Element, OutlineTarget>()
   private blurTimer: ReturnType<typeof setTimeout> | null = null
   private scanTimer: ReturnType<typeof setTimeout> | null = null
@@ -354,6 +392,7 @@ export class WorkbenchEnhancer {
   private readonly dirtyCode = new Set<HTMLElement>()
   private readonly codeEnhancements = new Map<HTMLElement, CodeEnhancement>()
   private readonly codeAttributes = new Map<Element, Map<string, { original: string | null; applied: string | null }>>()
+  private lastOwnedFocus: HTMLElement | null = null
   private scrollRaf = 0
   private activeScrollCleanup: (() => void) | null = null
   private forwardingTailClick = false
@@ -372,7 +411,7 @@ export class WorkbenchEnhancer {
     this.blurTimer = setTimeout(() => {
       this.blurTimer = null
       /* v8 ignore next -- blurTimer cleared in destroy() and attach requires doc */
-      if (this.destroyed || this.doc === undefined) return
+      if (this.destroyed || this.doc === undefined || !this.settings.enabled) return
       /* v8 ignore next -- browser always defines document.hasFocus */
       const hasFocus = typeof this.doc.hasFocus === 'function' ? this.doc.hasFocus() : false
       if (!hasFocus) {
@@ -403,7 +442,8 @@ export class WorkbenchEnhancer {
     if (e.key === 'Escape') {
       if (!this.outlineOpen || this.doc === undefined) return
       const outlineOwned = (element: Element | null): boolean =>
-        element !== null && element.closest(OUTLINE_OWNED_SELECTOR) !== null
+        element !== null && ((this.outlineTrigger?.contains(element) ?? false)
+          || (this.outlinePopover?.contains(element) ?? false))
       if (!outlineOwned(target) && !outlineOwned(active)
         && (target?.closest(READING_NATIVE_TARGET) || active?.closest(READING_NATIVE_TARGET))) return
       e.preventDefault()
@@ -460,7 +500,19 @@ export class WorkbenchEnhancer {
       || element.closest('[data-conversation-content]') !== null
   }
 
-  private readonly onReadingPointerDown = (): void => { this.readingOrigin = null }
+  private readonly onOwnedFocusIn = (event: FocusEvent): void => {
+    const target = event.target
+    if (target instanceof Element) {
+      this.lastOwnedFocus = target.closest<HTMLElement>(WORKBENCH_OWNED_SELECTOR)
+    }
+  }
+
+  private readonly onOwnedPointerDown = (event: PointerEvent): void => {
+    this.readingOrigin = null
+    const target = event.target
+    const next = target instanceof Element ? target.closest<HTMLElement>(WORKBENCH_OWNED_SELECTOR) : null
+    if (next === null) this.lastOwnedFocus = null
+  }
 
   private readonly onReadingFocusIn = (event: FocusEvent): void => {
     const target = this.readingEventElement(event.target)
@@ -536,9 +588,12 @@ export class WorkbenchEnhancer {
     this.settings = settings
     this.localeCode = localeCode
     if (!settings.enabled) {
+      this.stopDomObservation()
+      this.clearWinBlur()
       this.cleanupInjectedUi()
       return
     }
+    if (this.attached) this.startDomObservation()
     this.attachMiddleAutoscroll()
     this.syncAll()
   }
@@ -552,53 +607,100 @@ export class WorkbenchEnhancer {
     this.win?.addEventListener('focus', this.onWindowFocus)
     this.doc.addEventListener('visibilitychange', this.onVisibilityChange)
     this.doc.addEventListener('keydown', this.onKeyDown)
-    this.doc.addEventListener('pointerdown', this.onReadingPointerDown, true)
+    this.doc.addEventListener('pointerdown', this.onOwnedPointerDown, true)
+    this.doc.addEventListener('focusin', this.onOwnedFocusIn, true)
     this.doc.addEventListener('focusin', this.onReadingFocusIn, true)
     this.doc.addEventListener('click', this.onReadingClick)
     this.doc.addEventListener('click', this.onScrollToBottomClick, true)
 
-    if (this.observeDom !== undefined || typeof MutationObserver !== 'undefined') {
-      this.domSubscription?.unsubscribe()
-      this.observedSidebarRoot = null
-      this.localObservation ??= this.observeDom ? undefined : createPrismDomObserver(this.doc)
-      const subscribe = this.observeDom ?? this.localObservation!.subscribe
-      this.domSubscription = subscribe(this.domInterests(this.doc, null), (records) => {
-        if (this.destroyed || !this.settings.enabled) return
-        for (const record of records) {
-          if (isEditorTextChurn(record)) continue
-          if (!isTranscriptTextChurn(record)) { this.fullScanPending = true; continue }
-          const target = mutationElement(record)
-          const block = target?.closest<HTMLElement>('.md-code-block')
-          if (block) this.dirtyCode.add(block)
-          if (target?.closest('[data-user-message], [data-user-bubble]')) this.outlineDirty = true
-          for (const node of record.addedNodes) if (node.nodeType === 1) {
-            const element = node as HTMLElement
-            if (element.matches('.md-code-block')) this.dirtyCode.add(element)
-            for (const added of element.querySelectorAll<HTMLElement>('.md-code-block')) this.dirtyCode.add(added)
-          }
-        }
-        if (!this.fullScanPending && !this.outlineDirty && this.dirtyCode.size === 0) return
-        if (this.scanTimer !== null) return
-        this.scanTimer = setTimeout(() => {
-          this.scanTimer = null
-          if (!this.destroyed && this.settings.enabled) {
-            if (this.fullScanPending) this.syncAll()
-            else {
-              this.syncCodeBlocks(this.doc!, [...this.dirtyCode].filter(block => block.isConnected))
-              if (this.outlineDirty) this.syncOutlineTrigger(this.doc!)
-            }
-          }
-          this.fullScanPending = this.outlineDirty = false
-          this.dirtyCode.clear()
-        }, 60)
-      })
-    }
-
-    /* v8 ignore next -- runs initial pass when enabled at attach time */
     if (this.settings.enabled) {
+      this.startDomObservation()
       this.attachMiddleAutoscroll()
       this.syncAll()
     }
+  }
+
+  private markOwned<T extends Element>(element: T): T {
+    element.setAttribute(WORKBENCH_OWNED_ATTRIBUTE, '')
+    return element
+  }
+
+  private isOwnedWorkbenchMutation(record: MutationRecord): boolean {
+    const target = mutationElement(record)
+    if (target !== null && target.closest(WORKBENCH_OWNED_SELECTOR) !== null) return true
+    if (record.type !== 'childList') return false
+    const changed = [...record.addedNodes, ...record.removedNodes]
+      .flatMap(node => {
+        const current = node as Node | null
+        if (current === null) return []
+        if (current.nodeType === Node.ELEMENT_NODE) return [current as Element]
+        return current.parentElement === null ? [] : [current.parentElement]
+      })
+    return changed.length > 0 && changed.every(element => element.closest(WORKBENCH_OWNED_SELECTOR) !== null)
+  }
+
+  private startDomObservation(): void {
+    if (this.destroyed || this.doc === undefined || this.domSubscription !== null) return
+    if (this.observeDom === undefined && typeof MutationObserver === 'undefined') return
+    if (this.observeDom === undefined) this.localObservation ??= createPrismDomObserver(this.doc)
+    const subscribe = this.observeDom ?? this.localObservation?.subscribe
+    if (subscribe === undefined) return
+    this.observedSidebarRoot = null
+    this.domSubscription = subscribe(this.domInterests(this.doc, null), (records) => {
+      if (this.destroyed || !this.settings.enabled) return
+      for (const record of records) {
+        if (isEditorTextChurn(record)) continue
+        if (!isTranscriptTextChurn(record)) { this.fullScanPending = true; continue }
+        const target = mutationElement(record)
+        const block = target?.closest<HTMLElement>('.md-code-block')
+        if (block) this.dirtyCode.add(block)
+        const streaming = target?.closest<HTMLElement>('[data-streaming="true"]')
+        const streamingTail = streaming?.querySelectorAll<HTMLElement>('.md-code-block')
+        if (streamingTail && streamingTail.length > 0) this.dirtyCode.add(streamingTail[streamingTail.length - 1])
+        if (target?.closest('[data-user-message], [data-user-bubble]')) this.outlineDirty = true
+        for (const node of record.addedNodes) if (node.nodeType === 1) {
+          const element = node as HTMLElement
+          if (element.matches('.md-code-block')) this.dirtyCode.add(element)
+          for (const added of element.querySelectorAll<HTMLElement>('.md-code-block')) this.dirtyCode.add(added)
+        }
+      }
+      if (!this.fullScanPending && !this.outlineDirty && this.dirtyCode.size === 0) return
+      if (this.scanTimer !== null) return
+      this.scanTimer = setTimeout(() => {
+        this.scanTimer = null
+        if (!this.destroyed && this.settings.enabled) {
+          if (this.fullScanPending) this.syncAll()
+          else {
+            this.syncCodeBlocks(this.doc!, [...this.dirtyCode].filter(block => block.isConnected))
+            if (this.outlineDirty) this.syncOutlineTrigger(this.doc!)
+          }
+        }
+        this.fullScanPending = this.outlineDirty = false
+        this.dirtyCode.clear()
+      }, 60)
+    }, { filter: record => !this.isOwnedWorkbenchMutation(record) })
+  }
+
+  private stopDomObservation(): void {
+    this.domSubscription?.unsubscribe()
+    this.domSubscription = null
+    this.localObservation?.dispose()
+    this.localObservation = undefined
+    this.observedSidebarRoot = null
+    if (this.scanTimer !== null) {
+      clearTimeout(this.scanTimer)
+      this.scanTimer = null
+    }
+    this.fullScanPending = this.outlineDirty = false
+    this.dirtyCode.clear()
+  }
+
+  private clearWinBlur(): void {
+    if (this.blurTimer !== null) {
+      clearTimeout(this.blurTimer)
+      this.blurTimer = null
+    }
+    this.doc?.documentElement.removeAttribute('data-ag-cs-win-blur')
   }
 
   /** Run a synchronous enhancement pass across composer, sidebar, code blocks, and outline. */
@@ -743,24 +845,15 @@ export class WorkbenchEnhancer {
     this.destroyed = true
     this.historicalStepFolder.dispose()
     this.cancelSmoothScroll()
-    this.domSubscription?.unsubscribe()
-    this.domSubscription = null
-    this.localObservation?.dispose()
-    this.localObservation = undefined
-    if (this.blurTimer !== null) {
-      clearTimeout(this.blurTimer)
-      this.blurTimer = null
-    }
-    if (this.scanTimer !== null) {
-      clearTimeout(this.scanTimer)
-      this.scanTimer = null
-    }
+    this.stopDomObservation()
+    this.clearWinBlur()
     this.clearSonar()
     this.win?.removeEventListener('blur', this.onWindowBlur)
     this.win?.removeEventListener('focus', this.onWindowFocus)
     this.doc?.removeEventListener('visibilitychange', this.onVisibilityChange)
     this.doc?.removeEventListener('keydown', this.onKeyDown)
-    this.doc?.removeEventListener('pointerdown', this.onReadingPointerDown, true)
+    this.doc?.removeEventListener('pointerdown', this.onOwnedPointerDown, true)
+    this.doc?.removeEventListener('focusin', this.onOwnedFocusIn, true)
     this.doc?.removeEventListener('focusin', this.onReadingFocusIn, true)
     this.doc?.removeEventListener('click', this.onReadingClick)
     this.doc?.removeEventListener('click', this.onScrollToBottomClick, true)
@@ -969,13 +1062,15 @@ export class WorkbenchEnhancer {
     const items = [...host.querySelectorAll<HTMLElement>(
       '[data-workspace-row], [data-session-row]',
     )]
-    const existingBtn = host.querySelector<HTMLButtonElement>('.ag-cs-sb-more-btn')
+    const existingBtn = [...host.querySelectorAll<HTMLButtonElement>('.ag-cs-sb-more-btn')]
+      .find(button => this.sidebarFoldButtons.has(button)) ?? null
 
     if (this.settings.sidebarNavFold !== 'on' || items.length <= SIDEBAR_FOLD_LIMIT) {
       for (const item of items) {
         item.removeAttribute('data-ag-sb-more-hidden')
       }
       existingBtn?.remove()
+      if (existingBtn !== null) this.sidebarFoldButtons.delete(existingBtn)
       return
     }
 
@@ -994,7 +1089,8 @@ export class WorkbenchEnhancer {
       }
     }
 
-    const btn = existingBtn ?? doc.createElement('button')
+    const btn = existingBtn ?? this.markOwned(doc.createElement('button'))
+    this.sidebarFoldButtons.add(btn)
     btn.type = 'button'
     btn.className = 'ag-cs-sb-more-btn'
     btn.textContent = this.navExpanded
@@ -1017,16 +1113,36 @@ export class WorkbenchEnhancer {
     const extra = entries.slice(2)
     const fold = this.settings.sidebarRestyle && this.settings.sidebarNavFold === 'on' && extra.length > 0
     for (const [element, previous] of this.nativeFolded) if (!fold || !extra.includes(element) || this.navExpanded) {
-      element.hidden = previous.hidden; element.inert = previous.inert
+      if (element.hidden === previous.appliedHidden) element.hidden = previous.originalHidden
+      if (element.inert === previous.appliedInert) element.inert = previous.originalInert
       this.nativeFolded.delete(element)
     }
-    const existing = navigation?.querySelector<HTMLButtonElement>(':scope > .ag-cs-sb-more-btn')
-    if (!fold || !navigation) { existing?.remove(); return }
-    if (!this.navExpanded) for (const element of extra) {
-      if (!this.nativeFolded.has(element)) this.nativeFolded.set(element, { hidden: element.hidden, inert: element.inert })
-      element.hidden = true; element.inert = true
+    const existing = [...(navigation?.querySelectorAll<HTMLButtonElement>(':scope > .ag-cs-sb-more-btn') ?? [])]
+      .find(button => this.sidebarFoldButtons.has(button)) ?? null
+    if (!fold || !navigation) {
+      existing?.remove()
+      if (existing !== null) this.sidebarFoldButtons.delete(existing)
+      return
     }
-    const toggle = existing ?? doc.createElement('button')
+    if (!this.navExpanded) for (const element of extra) {
+      let previous = this.nativeFolded.get(element)
+      if (previous === undefined) {
+        previous = {
+          originalHidden: element.hidden,
+          originalInert: element.inert,
+          appliedHidden: true,
+          appliedInert: true,
+        }
+        this.nativeFolded.set(element, previous)
+      } else {
+        if (element.hidden !== previous.appliedHidden) previous.originalHidden = element.hidden
+        if (element.inert !== previous.appliedInert) previous.originalInert = element.inert
+      }
+      element.hidden = true
+      element.inert = true
+    }
+    const toggle = existing ?? this.markOwned(doc.createElement('button'))
+    this.sidebarFoldButtons.add(toggle)
     toggle.type = 'button'; toggle.className = 'ag-cs-sb-more-btn'
     toggle.setAttribute('aria-expanded', String(this.navExpanded))
     toggle.textContent = this.navExpanded ? translatePrism(this.localeCode, 'navLessBtn') : `${translatePrism(this.localeCode, 'navMoreBtn')} (${extra.length})`
@@ -1068,7 +1184,7 @@ export class WorkbenchEnhancer {
       && this.lastSelectedSessionRect.height > 0
     ) {
       this.cancelSidebarGlide()
-      const pill = doc.createElement('div')
+      const pill = this.markOwned(doc.createElement('div'))
       pill.className = 'ag-cs-sidebar-glide-pill'
       pill.setAttribute('aria-hidden', 'true')
       if (selected.getAttribute('data-session-running') === 'true') {
@@ -1217,16 +1333,21 @@ export class WorkbenchEnhancer {
       const btnText = `${labelPrefix} (${lines} L)`
 
       if (existingBtn !== null) {
+        const hadFocus = this.doc?.activeElement === existingBtn || this.lastOwnedFocus === existingBtn
         if (existingBtn.textContent !== btnText) existingBtn.textContent = btnText
         if (existingBtn.getAttribute('aria-expanded') !== String(!folded)) existingBtn.setAttribute('aria-expanded', String(!folded))
         if (existingBtn.getAttribute('data-lines') !== String(lines)) existingBtn.setAttribute('data-lines', String(lines))
         if (existingBtn.parentElement !== actionHost) actionHost.appendChild(existingBtn)
+        if (hadFocus && this.doc?.activeElement !== existingBtn) {
+          try { existingBtn.focus({ preventScroll: true }) } catch { existingBtn.focus() }
+        }
+        if (this.lastOwnedFocus === existingBtn) this.lastOwnedFocus = existingBtn
         this.codeEnhancements.get(block)!.actionHost = actionHost
         this.codeEnhancements.get(block)!.header = bannerWrap
         continue
       }
 
-      const btn = doc.createElement('button')
+      const btn = this.markOwned(doc.createElement('button'))
       btn.type = 'button'
       btn.className = 'ag-cs-code-fold-btn'
       btn.setAttribute('translate', 'no')
@@ -1270,12 +1391,15 @@ export class WorkbenchEnhancer {
 
   private syncOutlineTrigger(doc: Document): void {
     const chatFlow = doc.querySelector('[data-chat-flow]')
-    let trigger = doc.querySelector<HTMLButtonElement>(OUTLINE_TRIGGER_SELECTOR)
+    let trigger = this.outlineTrigger?.isConnected === true ? this.outlineTrigger : null
+    if (this.outlineTrigger !== null && trigger === null) this.outlineTrigger = null
     if (chatFlow === null || doc.documentElement.hasAttribute('data-ag-prism-native')) {
-      const popover = doc.querySelector(OUTLINE_POPOVER_SELECTOR)
+      const popover = this.outlinePopover?.isConnected === true ? this.outlinePopover : null
       if (trigger !== null || popover !== null) this.cancelHistoricalStepFold()
       trigger?.remove()
       popover?.remove()
+      if (this.outlineTrigger === trigger) this.outlineTrigger = null
+      if (this.outlinePopover === popover) this.outlinePopover = null
       this.outlineOpen = false
       return
     }
@@ -1304,6 +1428,7 @@ export class WorkbenchEnhancer {
         }
       })
       trigger = button
+      this.outlineTrigger = this.markOwned(button)
       doc.body.appendChild(button)
     } else {
       const label = translatePrism(this.localeCode, 'outlineTitle')
@@ -1323,9 +1448,11 @@ export class WorkbenchEnhancer {
   }
 
   private renderOutlinePopover(doc: Document): void {
-    const existing = doc.querySelector<HTMLElement>(OUTLINE_POPOVER_SELECTOR)
+    const existing = this.outlinePopover?.isConnected === true ? this.outlinePopover : null
+    if (this.outlinePopover !== null && existing === null) this.outlinePopover = null
     if (!this.outlineOpen) {
       existing?.remove()
+      this.outlinePopover = null
       return
     }
 
@@ -1346,13 +1473,24 @@ export class WorkbenchEnhancer {
         if (foldBtn.textContent !== foldText) foldBtn.textContent = foldText
         if (searchEl.placeholder !== searchPlaceholder) searchEl.placeholder = searchPlaceholder
         if (searchEl.getAttribute('aria-label') !== searchPlaceholder) searchEl.setAttribute('aria-label', searchPlaceholder)
-        if (searchEl.value !== this.outlineQuery) searchEl.value = this.outlineQuery
+        if (searchEl.value !== this.outlineQuery) {
+          const selectionStart = doc.activeElement === searchEl ? searchEl.selectionStart : null
+          const selectionEnd = doc.activeElement === searchEl ? searchEl.selectionEnd : null
+          const selectionDirection = doc.activeElement === searchEl ? searchEl.selectionDirection : null
+          searchEl.value = this.outlineQuery
+          if (selectionStart !== null && selectionEnd !== null) {
+            const end = Math.min(this.outlineQuery.length, Math.max(selectionStart, selectionEnd))
+            const start = Math.min(end, Math.min(selectionStart, selectionEnd))
+            searchEl.setSelectionRange(start, end, selectionDirection ?? 'none')
+          }
+        }
         this.renderOutlineItems(listEl, doc)
         return
       }
     }
 
     const popover = existing ?? doc.createElement('div')
+    this.outlinePopover = this.markOwned(popover)
     popover.className = 'ag-cs-nav-outline-popover'
     popover.setAttribute('role', 'region')
     popover.setAttribute('aria-label', titleText)
@@ -1549,10 +1687,18 @@ export class WorkbenchEnhancer {
 
   private closeOutline(doc: Document): void {
     this.outlineOpen = false
-    doc.querySelector(OUTLINE_POPOVER_SELECTOR)?.remove()
-    const trigger = doc.querySelector<HTMLButtonElement>(OUTLINE_TRIGGER_SELECTOR)
+    const popover = this.outlinePopover?.isConnected === true ? this.outlinePopover : null
+    const active = doc.activeElement
+    const restoreFocus = popover !== null && active instanceof HTMLElement && popover.contains(active)
+    popover?.remove()
+    if (this.outlinePopover === popover) this.outlinePopover = null
+    const trigger = this.outlineTrigger?.isConnected === true ? this.outlineTrigger : null
+    if (this.outlineTrigger !== null && trigger === null) this.outlineTrigger = null
     if (trigger !== null && trigger.getAttribute('aria-expanded') !== 'false') {
       trigger.setAttribute('aria-expanded', 'false')
+    }
+    if (restoreFocus && trigger !== null) {
+      try { trigger.focus({ preventScroll: true }) } catch { trigger.focus() }
     }
   }
 
@@ -1613,7 +1759,10 @@ export class WorkbenchEnhancer {
     this.fullScanPending = this.outlineDirty = false
     this.dirtyCode.clear()
     this.restoreNativePlaceholders(true)
-    for (const [element, previous] of this.nativeFolded) { element.hidden = previous.hidden; element.inert = previous.inert }
+    for (const [element, previous] of this.nativeFolded) {
+      if (element.hidden === previous.appliedHidden) element.hidden = previous.originalHidden
+      if (element.inert === previous.appliedInert) element.inert = previous.originalInert
+    }
     this.nativeFolded.clear()
     /* v8 ignore next -- SSR guard */
     if (this.doc === undefined) return
@@ -1628,13 +1777,15 @@ export class WorkbenchEnhancer {
     for (const block of this.codeEnhancements.keys()) this.retireCodeBlock(block)
     // Short code cards have only a sticky marker and no enhancement record.
     for (const element of [...this.codeAttributes.keys()]) this.restoreCodeAttributes(element as HTMLElement)
-    for (const btn of this.doc.querySelectorAll('.ag-cs-sb-more-btn')) btn.remove()
+    for (const btn of this.sidebarFoldButtons) btn.remove()
+    this.sidebarFoldButtons.clear()
     for (const hidden of this.doc.querySelectorAll('[data-ag-sb-more-hidden]')) {
       hidden.removeAttribute('data-ag-sb-more-hidden')
     }
-    for (const pill of this.doc.querySelectorAll('.ag-cs-sidebar-glide-pill')) pill.remove()
-    this.doc.querySelector(OUTLINE_TRIGGER_SELECTOR)?.remove()
-    this.doc.querySelector(OUTLINE_POPOVER_SELECTOR)?.remove()
+    this.outlineTrigger?.remove()
+    this.outlinePopover?.remove()
+    this.outlineTrigger = null
+    this.outlinePopover = null
     this.outlineOpen = false
 
     const card = this.doc.querySelector<HTMLElement>('[data-composer-card]')

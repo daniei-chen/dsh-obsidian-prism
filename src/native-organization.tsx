@@ -1,7 +1,7 @@
 /** Optional three-level project navigation and independent Chat organization over native sessions. */
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
-import { activePartitionParents, comparePartitionRows, comparePrismChatRows, createPrismChatSelection, defaultPrismChatPolicy, editPrismChatSelection, editPrismPartition, groupPrismChatRows, PARTITION_SESSION_LIMIT, partitionMembership, partitionPage, partitionRelativeTime, type PartitionChange, planPrismChatContainerRemoval, planPrismChatMoves, prismChatMoveActivityLookup, normalizePrismOrganization, snapshotChatInstructions, PRISM_CHAT_INSTRUCTION_LIMIT, type PrismChatContainerChildAction, type PrismChatMode, type PrismChatPolicy, type PrismChatSelection, type PrismChatTimeGroup, type PrismOrganization } from './theme/shared/organization.ts'
+import { activePartitionParents, comparePartitionRows, comparePrismChatRows, createPrismChatSelection, defaultPrismChatPolicy, editPrismChatSelection, editPrismPartition, groupPrismChatRows, PARTITION_SESSION_LIMIT, partitionMembership, partitionPage, partitionRelativeTime, type PartitionChange, planPrismChatBatchMoves, planPrismChatContainerRemoval, planPrismChatMoves, prismChatMoveActivityLookup, normalizePrismOrganization, snapshotChatInstructions, PRISM_CHAT_INSTRUCTION_LIMIT, type PrismChatContainerChildAction, type PrismChatMode, type PrismChatPolicy, type PrismChatSelection, type PrismChatTimeGroup, type PrismOrganization } from './theme/shared/organization.ts'
 import {
   editPrismChatMetadata, planPrismChatBatchArchive, projectPrismChatAnnotations, sanitizePrismChatTitle,
   selectPrismBackgroundBadge, type PrismChatMetadataChange,
@@ -107,6 +107,30 @@ const CHAT_MOVE_ERRORS: Readonly<Record<string, Readonly<Record<'running' | 'unv
     running: 'Çalışan bir sohbet projeler arasında taşınamaz. Bitmesini bekleyin veya mevcut projesinde tutun.',
     unverified: 'Yerel sohbet etkinliği doğrulanamadı. Oturum listesi yenilendikten sonra tekrar deneyin.',
   },
+}
+
+const BATCH_MOVE_COPY: Readonly<Record<string, Readonly<Record<'done' | 'skipped', string>>>> = {
+  'zh-CN': { done: '已批量移动 {0} 条对话', skipped: '已批量移动 {0} 条对话（跳过 {1} 条运行中或受限项）' },
+  'zh-TW': { done: '已批次移動 {0} 筆對話', skipped: '已批次移動 {0} 筆對話（跳過 {1} 筆執行中或受限項）' },
+  en: { done: 'Moved {0} chats', skipped: 'Moved {0} chats ({1} running or protected skipped)' },
+  ja: { done: '{0} 件のチャットを移動しました', skipped: '{0} 件のチャットを移動しました（{1} 件スキップ）' },
+  ko: { done: '채팅 {0}개를 이동했습니다', skipped: '채팅 {0}개 이동됨 ({1}개 건너뜀)' },
+  es: { done: '{0} chats movidos', skipped: '{0} chats movidos ({1} omitidos)' },
+  fr: { done: '{0} chats déplacés', skipped: '{0} chats déplacés ({1} ignorés)' },
+  de: { done: '{0} Chats verschoben', skipped: '{0} Chats verschoben ({1} übersprungen)' },
+  tr: { done: '{0} sohbet taşındı', skipped: '{0} sohbet taşındı ({1} atlandı)' },
+}
+
+const BACKGROUND_TASK_TITLES: Readonly<Record<string, string>> = {
+  'zh-CN': '{0} 后台任务 ({1})',
+  'zh-TW': '{0} 背景任務 ({1})',
+  en: '{0} background tasks ({1})',
+  ja: '{0} バックグラウンドタスク ({1})',
+  ko: '{0} 백그라운드 작업 ({1})',
+  es: 'Tareas en segundo plano de {0} ({1})',
+  fr: 'Tâches en arrière-plan {0} ({1})',
+  de: '{0} Hintergrundaufgaben ({1})',
+  tr: '{0} arka plan görevleri ({1})',
 }
 
 export function NativeOrganization(props) {
@@ -228,6 +252,13 @@ export function NativeOrganization(props) {
       const plan = planPrismChatMoves(next, [sessionId], projectId, moveActivity())
       if (!plan.ok) throw new Error(moveError(plan.fault!))
       return plan.state
+    })
+  }
+  const openBackgroundTask = badge => {
+    if (busyRef.current) return
+    void perform(async () => {
+      await organization.mutate(next => { next.mode = badge.targetMode })
+      actions.open(badge.primary.id)
     })
   }
   const editChatMetadata = (sessionId: string, change: PrismChatMetadataChange) => {
@@ -489,17 +520,23 @@ export function NativeOrganization(props) {
   }
   const moveSelectedChats = () => {
     if (!selection.active || selection.selected.size === 0 || busyRef.current) return
-    const selected = [...selection.selected.entries()]
+    const selected = [...selection.selected.entries()].map(([id, placement]) => ({ id, placement }))
     const projectId = batchProjectId
     void perform(async () => {
+      let moved = 0
+      let skipped = 0
       await organization.mutate(next => {
-        const movable = selected.filter(([id, placement]) => Object.hasOwn(next.sessionInstructions, id)
-          && (next.chatSessions[id] ?? '') === placement).map(([id]) => id)
-        const plan = planPrismChatMoves(next, movable, projectId, moveActivity())
+        const plan = planPrismChatBatchMoves(next, selected, projectId, moveActivity())
         if (!plan.ok) throw new Error(moveError(plan.fault!))
+        moved = plan.movedIds.length + plan.unchangedIds.length
+        skipped = plan.skippedIds.length
         return plan.state
       })
-      if (live.current) exitBatch()
+      if (live.current) {
+        exitBatch()
+        const copy = BATCH_MOVE_COPY[locale] ?? BATCH_MOVE_COPY.en!
+        setNotice(formatPrismStudioCopy(skipped > 0 ? copy.skipped : copy.done, moved, skipped))
+      }
     })
   }
   const archiveSelectedChats = () => {
@@ -740,12 +777,22 @@ export function NativeOrganization(props) {
     {enabled && studio && <div className="prism-org-modes" role="group" aria-busy={busy} aria-label={t('organizationMode')}>
       {(['code', 'chat'] as const).map(mode => {
         const badge = backgroundBadge?.targetMode === mode ? backgroundBadge : null
-        return <button key={mode} type="button" disabled={busy} aria-pressed={(chat ? 'chat' : 'code') === mode}
-          data-prism-org-mode={mode} title={badge?.primary.title}
-          onClick={() => mutate(next => { next.mode = mode })}>{mode === 'chat' ? 'Chat' : 'Code'}
-          {badge && <span className="prism-org-badge" data-prism-background-badge={mode}
-            data-prism-background-status={badge.status} aria-label={`${badge.count} ${badge.status}`}>{badge.count}</span>}
-        </button>
+        const label = mode === 'chat' ? 'Chat' : 'Code'
+        const taskTitle = badge ? formatPrismStudioCopy(BACKGROUND_TASK_TITLES[locale] ?? BACKGROUND_TASK_TITLES.en!, label, badge.count) : undefined
+        return <div key={mode} style={{ position: 'relative', display: 'flex', flex: '1', minWidth: 0 }}>
+          <button type="button" disabled={busy} aria-pressed={(chat ? 'chat' : 'code') === mode}
+            data-prism-org-mode={mode} title={badge?.primary.title} style={{ flex: 1, paddingInlineEnd: badge ? 24 : undefined }}
+            onClick={() => mutate(next => { next.mode = mode })}>{label}</button>
+          {badge && taskTitle && <span className="prism-org-badge" role="button" tabIndex={0}
+            data-prism-background-badge={mode} data-prism-background-status={badge.status}
+            aria-label={taskTitle} aria-disabled={busy ? true : undefined} title={`${taskTitle} · ${badge.primary.title}`}
+            style={{ position: 'absolute', insetInlineEnd: 6, top: '50%', transform: 'translateY(-50%)', zIndex: 1, cursor: busy ? 'default' : 'pointer' }}
+            onClick={event => { event.preventDefault(); event.stopPropagation(); openBackgroundTask(badge) }}
+            onKeyDown={event => {
+              if ((event.key !== 'Enter' && event.key !== ' ') || event.nativeEvent.isComposing || event.keyCode === 229) return
+              event.preventDefault(); event.stopPropagation(); openBackgroundTask(badge)
+            }}>{badge.count}</span>}
+        </div>
       })}
     </div>}
     {active && mount && createPortal(<div className="prism-organization" aria-busy={busy} onKeyDown={onOrganizationKeyDown}>
