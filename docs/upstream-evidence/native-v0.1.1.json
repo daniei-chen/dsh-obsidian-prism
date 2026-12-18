@@ -384,5 +384,24 @@
     "Wallpaper Engine/WGC capture, authenticated loopback H.264 scene production, Antigravity-specific tooling and private Harness React/Redux/browser lifecycles remain explicit native boundaries.",
     "Upstream audit counts include tools, tests and documentation and are not a functional completion ratio. completeParity remains false."
   ],
-  "published": false
+  "published": true,
+  "publicRelease": {
+    "tag": "v0.1.1",
+    "commit": "8995d6e125ecbbed1eeb7a6f8ad7b3b3892431ab",
+    "release": "https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.1.1",
+    "publishedAt": "2026-12-18T05:33:45Z",
+    "latest": true,
+    "verified": [
+      {
+        "name": "dsh-obsidian-prism-0.1.1.tgz",
+        "bytes": 2807279,
+        "sha256": "d655c4e5bfd004c102668e4c49b9ab4bbdffb4968c5602a848a136e8669103a8"
+      },
+      {
+        "name": "SHA256SUMS.txt",
+        "bytes": 95,
+        "sha256": "6d0b3071e0ae360060303c252b49a3a6f0946109c722fdf7b58415f01d83cbd1"
+      }
+    ]
+  }
 }

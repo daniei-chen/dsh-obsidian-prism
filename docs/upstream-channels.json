@@ -20,9 +20,10 @@
   },
   "native": {
     "target": "DeepSeek Harness 0.3.0-rc.3",
-    "publishedBase": "v0.1.0",
-    "publishedCommit": "1f12ce7f515ebcddb3d30fa6218840142492fcef",
-    "observation": "v0.1.1 release candidate: 4,331 pinned-fixture tests in 283 files; 162 distinct installed functional checks and four Add Plugin/cold-start checks on isolated Harness 0.3.0-rc.3. Groups: mascot lifecycle 16, settings/translation 2, wallpaper 56, custom CSS 11, sidebar/browser 6, update/Inspector 5, rc.3 tokens 3, sidebar follow-up 18, Host boundaries 19 and 26 Host services. All 18 installed JavaScript files and all 30 archive files matched. Full upstream adaptation remains in progress."
+    "publishedBase": "v0.1.1",
+    "publishedCommit": "8995d6e125ecbbed1eeb7a6f8ad7b3b3892431ab",
+    "observation": "v0.1.1 published: 4,331 pinned-fixture tests in 283 files; 162 distinct installed functional checks and four Add Plugin/cold-start checks on isolated Harness 0.3.0-rc.3. Groups: mascot lifecycle 16, settings/translation 2, wallpaper 56, custom CSS 11, sidebar/browser 6, update/Inspector 5, rc.3 tokens 3, sidebar follow-up 18, Host boundaries 19 and 26 Host services. All 18 installed JavaScript files and all 30 archive files matched. Release: https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.1.1. Full upstream adaptation remains in progress.",
+    "releaseUrl": "https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.1.1"
   },
   "scope": {
     "includes": "Exactly static-spec + registry addon channels, declared files, builder-discovered lazy assets and selected backing services. Requirements are bounded behavior judgments, not channel-complete badges.",
