@@ -119,6 +119,7 @@ const expectedRuntimeReviews = [
   'wallpaper-settings-ui-runtime-review',
   'wallpaper-actions-helper-runtime-review',
   'overlay-scrollbar-clip-runtime-review',
+  'custom-assets-i18n-runtime-review',
   'dock-components-runtime-review',
   'dock-layout-runtime-review',
   'dock-we-props-runtime-review',

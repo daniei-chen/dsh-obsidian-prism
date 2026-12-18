@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-native-nine-locale-custom-assets-implementation",
+  "reviewDate": "2026-12-18",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "repository": "https://github.com/RMvdesi/obsidian-prism",
+    "author": "RMvdesi",
+    "version": "1.0.9-beta.10",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "identityVerification": "The pinned fixture is read from the fixed Git checkout. All 473 lines are assigned to six continuous, disjoint hashed segments."
+  },
+  "hashConvention": "Whole-file bytes and sha256 use the exact fixture Buffer. Inclusive one-based segment hashes use UTF-8 lines joined with LF without a final LF.",
+  "scope": "All 473 pinned custom-assets localization lines are reviewed. UI and terminal font dictionaries map to Harness-owned native font controls; custom.css copy maps to the embedded revision-checked editor. Complete upstream parity remains false.",
+  "sourceFiles": [
+    {
+      "file": "vendor/custom-assets/custom-assets-i18n.js",
+      "sha256": "b5a52c71717e8549d9e5409acd62e5105c31260484a4411599b231e328aefe74",
+      "bytes": 21665,
+      "lines": 473,
+      "segments": [
+        {
+          "id": "umd-locale-wrapper",
+          "startLine": 1,
+          "endLine": 14,
+          "behavior": "Defines the UMD wrapper shared by browser and CommonJS consumers.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "The native bundle imports the same nine canonical locale codes through PrismLocaleCode and does not install a second global UMD namespace.",
+          "tests": [
+            "tests/font-editing.client.spec.tsx"
+          ],
+          "sha256": "8853221f19c4e3d409a86daf8dc1cebe6780431c542283ed5b27d92817c82a2d"
+        },
+        {
+          "id": "global-ui-font-dictionary",
+          "startLine": 15,
+          "endLine": 117,
+          "behavior": "Defines the nine-locale global UI font title, description, custom placeholder, default/system/Noto/Inter/Harmony and custom preset labels.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/shared/native-appearance.ts",
+            "src/theme/shared/font-settings-copy.ts"
+          ],
+          "mapping": "All labels are represented by native Harness-owned selectors and preference setters; the adapter never replaces native font controls or icon fonts.",
+          "tests": [
+            "tests/font-runtime-parity.client.spec.tsx",
+            "tests/native-typography.mjs"
+          ],
+          "sha256": "d82540b9b07633bbd9c93616082bf762f379316a23162450492eef9c2878b67f"
+        },
+        {
+          "id": "terminal-font-dictionary",
+          "startLine": 118,
+          "endLine": 219,
+          "behavior": "Defines the nine-locale xterm title, description, custom placeholder and default/Nerd/JetBrains/Cascadia/SF Mono/custom preset labels.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/shared/native-appearance.ts",
+            "src/theme/shared/terminal-font.ts",
+            "src/theme/client/runtime/terminal-font.ts",
+            "src/theme/client/ui/NativeTypographySettings.tsx"
+          ],
+          "mapping": "Native terminal presets and labels map to the Harness appearance setter; the plugin does not own xterm DOM or font sizing.",
+          "tests": [
+            "tests/terminal-font-runtime-review.client.spec.ts",
+            "tests/native-typography.mjs"
+          ],
+          "sha256": "47221db3b99481e6fd8a71fb888a2e74672b0c0d29ed93d89ec7014bfe0c977c"
+        },
+        {
+          "id": "custom-css-dictionary",
+          "startLine": 220,
+          "endLine": 398,
+          "behavior": "Defines nine-locale custom.css labels, file states, safety rejection reasons, blocked-import count, editor tips and font-override explanation.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/custom-assets-copy.ts",
+            "src/theme/client/ui/CustomCssSettings.tsx",
+            "src/theme/client/ui/custom-css-template.ts"
+          ],
+          "mapping": "Native implements title/description, save/reload, active/missing/empty/disabled, too-large, symlink/non-file, sanitizer counts, errors and revision conflicts in the embedded editor. The system-editor Open button, its tooltip and template-opened notification map to the in-panel editor/template actions; Harness exposes no plugin-owned shell editor launch.",
+          "tests": [
+            "tests/custom-css-settings.client.spec.tsx",
+            "tests/font-editing.client.spec.tsx",
+            "tests/native-custom-css.mjs"
+          ],
+          "sha256": "da1f9d3aa6befb4a44c26b166767cdc479dc865ac27edceb13313c3893a9b0af"
+        },
+        {
+          "id": "locale-normalization-and-lookup",
+          "startLine": 399,
+          "endLine": 465,
+          "behavior": "Normalizes aliases to the nine canonical locales and resolves whole-table or interpolated strings with safe fallback behavior.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/custom-assets-copy.ts"
+          ],
+          "mapping": "Harness supplies canonical locale codes, so native uses typed dictionaries and direct lookup. Missing values are compile-time errors; runtime placeholders use typed callbacks rather than unchecked {name} substitution.",
+          "tests": [
+            "tests/font-editing.client.spec.tsx"
+          ],
+          "sha256": "fbd3d559c0c7acb180fc5af4fb955a8143732968a70334fb4c56502d87d476dd"
+        },
+        {
+          "id": "public-dictionary-exports",
+          "startLine": 466,
+          "endLine": 473,
+          "behavior": "Exports locale/table metadata plus normalizer and translation helpers.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/custom-assets-copy.ts",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "The native adapter exports typed copy records rather than the upstream global API; no external caller depends on the UMD symbol.",
+          "tests": [
+            "tests/font-editing.client.spec.tsx"
+          ],
+          "sha256": "56db212776a389a176e6094d623bb2e6164ea9d3645f7e901018d4399c5e6e82"
+        }
+      ]
+    }
+  ],
+  "limitations": "The Harness plugin intentionally keeps custom.css in its embedded editor instead of launching the plugin directory in an external system editor. Native installed validation covers editor actions and states; it does not claim a shell-editor launch.",
+  "evidence": [
+    "tests/custom-css-settings.client.spec.tsx",
+    "tests/font-editing.client.spec.tsx",
+    "tests/font-runtime-parity.client.spec.tsx",
+    "tests/terminal-font-runtime-review.client.spec.ts",
+    "tests/native-custom-css.mjs",
+    "tests/native-typography.mjs"
+  ],
+  "attribution": {
+    "license": "GPL-3.0-only",
+    "notices": [
+      "NOTICE",
+      "THIRD_PARTY_NOTICES.md"
+    ],
+    "change": "2026-12-18: pinned nine-locale custom-assets copy adapted behind Harness-owned font and embedded-editor surfaces."
+  }
+}

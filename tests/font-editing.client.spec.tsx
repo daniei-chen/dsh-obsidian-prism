@@ -284,8 +284,8 @@ it('ships complete nine-locale custom-assets copy and exposes font conflict reco
   }
   for (const copy of Object.values(CUSTOM_CSS_COPY)) {
     expect(new Set([copy.title, copy.description, copy.save, copy.reload, copy.saved, copy.loading,
-      copy.unsaved, copy.missing, copy.empty, copy.rejectedTooLarge, copy.rejectedSymlink,
-      copy.rejectedNonFile, copy.error, copy.conflictWhat, copy.conflictWhy, copy.conflictAction]).size).toBe(16)
+      copy.unsaved, copy.missing, copy.empty, copy.disabled, copy.rejectedTooLarge, copy.rejectedSymlink,
+      copy.rejectedNonFile, copy.error, copy.conflictWhat, copy.conflictWhy, copy.conflictAction]).size).toBe(17)
     expect(copy.active(2)).toContain('2')
     expect(copy.blocked(3)).toContain('3')
   }

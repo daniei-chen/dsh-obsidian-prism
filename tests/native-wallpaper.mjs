@@ -126,6 +126,25 @@ async function settings() {
   return dialog
 }
 
+async function setHomeLayout(value) {
+  const dialog = page.getByRole('dialog', { name: '设置', exact: true })
+  if (!await dialog.isVisible()) {
+    await page.getByRole('button', { name: '账号菜单', exact: true }).click()
+    await page.getByRole('menuitem', { name: '设置', exact: true }).click()
+  }
+  await dialog.getByRole('button', { name: 'Prism 主题', exact: true }).click()
+  await dialog.locator('[data-prism-tab="all"]').click()
+  const control = dialog.locator(`[data-prism-setting="homeLayout"][data-prism-setting-value="${value}"]`)
+  await control.waitFor({ state: 'visible' })
+  if (await control.getAttribute('aria-pressed') !== 'true') {
+    const receipt = page.waitForResponse(response =>
+      response.url().endsWith('/api/settings/mutate') && response.request().postData()?.includes('"homeLayout"'))
+    await control.click()
+    assert.equal((await receipt).status(), 200)
+  }
+  await dialog.getByRole('button', { name: '关闭', exact: true }).first().click()
+}
+
 async function save(action, operate) {
   const receipt = page.waitForResponse(response => response.url().endsWith('/prism-api/wallpaper/rpc') && response.request().postDataJSON()?.action === action)
   const [response] = await Promise.all([receipt, operate()])
@@ -1994,6 +2013,7 @@ wallpaperRun: try {
 
     await page.setViewportSize({ width: 1440, height: 1000 })
     await page.locator('[data-sidebar-new-session]').first().click()
+    await setHomeLayout('studio')
     const homeSurface = page.locator('.ag-cs-home-panel')
     await homeSurface.waitFor({ state: 'visible' })
     const target = await homeSurface.elementHandle()

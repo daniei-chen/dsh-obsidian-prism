@@ -73,7 +73,8 @@ function cssConflictError(copy: CustomCssCopy): unknown {
   }
 }
 
-function cssStatusText(copy: CustomCssCopy, state: CssState | undefined): string {
+function cssStatusText(copy: CustomCssCopy, state: CssState | undefined, enabled: boolean): string {
+  if (!enabled) return copy.disabled
   if (!state) return copy.loading
   switch (state.status) {
     case 'active': return copy.active(Math.max(1, Math.ceil(new TextEncoder().encode(state.css).byteLength / 1024)))
@@ -231,7 +232,7 @@ export function CustomCssSettings({ settings, locale, setField }: {
     </div>
     <p id={`${id}-template`} className={css.rowHint}>{templateHint}</p>
     <p className={css.rowHint} aria-live="polite" data-prism-custom-css-file-status={saved?.status ?? 'loading'}>
-      {cssStatusText(copy, saved)}
+      {cssStatusText(copy, saved, settings.customCss === 'on')}
     </p>
     {dirty && <p className={css.warnMsg} aria-live="polite" data-prism-custom-css-draft-state="dirty">{copy.unsaved}</p>}
     {blocked > 0 && <p className={css.rowHint} data-prism-custom-css-blocked="">{copy.blocked(blocked)}</p>}

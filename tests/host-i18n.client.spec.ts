@@ -233,7 +233,6 @@ describe('ui-prism non-invasive host UI zh-CN localization', () => {
 
     for (const selector of [
       '#step-text',
-      '#step-button',
       '#step-code',
       '#reasoning-trigger',
       '#reasoning-prose',
@@ -253,7 +252,7 @@ describe('ui-prism non-invasive host UI zh-CN localization', () => {
       expect(document.querySelector(selector)?.textContent, selector).not.toMatch(/设置|搜索|关闭|复制|取消|保存/)
     }
     expect(document.querySelector('#step-text')?.textContent).toBe('Settings')
-    expect(document.querySelector('#step-button')?.textContent).toBe('Copy')
+    expect(document.querySelector('#step-button')?.textContent).toBe('复制')
     expect(document.querySelector('#reasoning-trigger')?.textContent).toBe('Close')
     expect(document.querySelector('#settled-response')?.textContent).toBe('Settings')
     expect(document.querySelector('#settled-response-search')?.textContent).toBe('Search')
@@ -283,6 +282,7 @@ describe('ui-prism non-invasive host UI zh-CN localization', () => {
     expect(document.querySelector('#turn-tail-copy')?.getAttribute('aria-label')).toBe('Copy')
     expect(document.querySelector('#turn-tail-search')?.textContent).toBe('Search')
     expect(document.querySelector('#sidebar-new')?.textContent).toBe('New Session')
+    expect(document.querySelector('#step-button')?.textContent).toBe('Copy')
   })
 
   it('applies Harness boundary classification to dynamic insertions and nodes moved into protected regions', async () => {
@@ -346,7 +346,7 @@ describe('ui-prism non-invasive host UI zh-CN localization', () => {
 
     expect(responseText.data).toBe('Search')
     expect(document.querySelector('#dynamic-step-text')?.textContent).toBe('Save')
-    expect(document.querySelector('#dynamic-step-button')?.textContent).toBe('Copy')
+    expect(document.querySelector('#dynamic-step-button')?.textContent).toBe('复制')
     expect(document.querySelector('#dynamic-reasoning-text')?.textContent).toBe('Close')
     expect(document.querySelector('#dynamic-reasoning-button')?.textContent).toBe('Settings')
 
@@ -507,7 +507,7 @@ describe('ui-prism non-invasive host UI zh-CN localization', () => {
       ['#response-button', 'Close'],
       ['#streaming-input', 'Save'],
       ['#step-input', 'Save'],
-      ['#step-button', 'Close'],
+      ['#step-button', '关闭'],
       ['#reasoning-input', 'Settings'],
       ['#user-input', 'Settings'],
       ['#prism-input', 'Settings'],
@@ -520,7 +520,7 @@ describe('ui-prism non-invasive host UI zh-CN localization', () => {
     expect(document.querySelector('#composer-textarea')?.textContent).toBe('Settings')
     expect(document.querySelector('#editable-root')?.textContent?.trim()).toBe('Copy')
     expect(document.querySelector('#response-button')?.textContent).toBe('Copy')
-    expect(document.querySelector('#step-button')?.textContent).toBe('Copy')
+    expect(document.querySelector('#step-button')?.textContent).toBe('复制')
     expect(document.querySelector('#user-text')?.textContent).toBe('Settings')
     expect(document.querySelector('#prism-button')?.textContent).toBe('Copy')
 
@@ -1025,7 +1025,7 @@ describe('ui-prism non-invasive host UI zh-CN localization', () => {
     expect(document.querySelector('#response-pattern-attrs')?.getAttribute('aria-description')).toBe('Resets in 2h 35m')
     expect(document.querySelector('#response-pattern-attrs')?.getAttribute('data-tooltip')).toBe('Stopped after 12s')
     expect(document.querySelector('#response-pattern-attrs')?.getAttribute('title')).toBe('3 files changed')
-    expect(document.querySelector('#step-pattern-button')?.getAttribute('aria-description')).toBe('Resets in 2h 35m')
+    expect(document.querySelector('#step-pattern-button')?.getAttribute('aria-description')).toBe('2 小时 35 分钟后重置')
     expect(document.querySelector('#user-pattern-input')?.getAttribute('placeholder')).toBe('Search')
     expect(document.querySelector('#user-pattern-input')?.getAttribute('aria-description')).toBe('Resets in 2h 35m')
     expect(document.querySelector('#composer-pattern')?.getAttribute('aria-description')).toBe('Resets in 2h 35m')
@@ -1043,6 +1043,7 @@ describe('ui-prism non-invasive host UI zh-CN localization', () => {
     expect(patternInput.value).toBe('2 weeks ago')
     expect(document.querySelector('#pattern-alt')?.getAttribute('alt')).toBe('2 weeks ago')
     expect(document.querySelector('#user-pattern-button')?.textContent).toBe('2 weeks ago')
+    expect(document.querySelector('#step-pattern-button')?.getAttribute('aria-description')).toBe('Resets in 2h 35m')
   })
 
   it('tracks dynamic pattern insertions, updates, moves, and protected-region isolation', async () => {
@@ -1464,6 +1465,40 @@ describe('ui-prism non-invasive host UI zh-CN localization', () => {
     expect(runtime.isActive()).toBe(true)
     expect(runtime.getYieldReason()).toBeNull()
     runtime.destroy()
+  })
+
+  it('protects session and workspace identities while localizing controls inside those rows', () => {
+    document.body.innerHTML = `
+      <aside data-sidebar-root>
+        <div role="treeitem" data-row-key="session:one">
+          <span id="session-name">Settings</span>
+          <button id="session-menu" type="button" aria-label="Open Settings"
+            title="C:\\repo\\Settings.ts">Copy</button>
+        </div>
+        <div data-testid="workspace-switcher">
+          <span id="workspace-name">Model</span>
+          <button id="workspace-action" type="button" aria-description="Search">Copy</button>
+        </div>
+        <span id="project-path" data-file-path="D:\\repo\\Settings.ts" title="/repo/Settings.ts">Settings</span>
+      </aside>
+    `
+    const runtime = new HostI18nRuntime(document)
+    lifetimeFixtures.push(runtime)
+    runtime.configure('on', 'en')
+
+    expect(document.querySelector('#session-name')?.textContent).toBe('Settings')
+    expect(document.querySelector('#workspace-name')?.textContent).toBe('Model')
+    expect(document.querySelector('#project-path')?.textContent).toBe('Settings')
+    expect(document.querySelector('#project-path')?.getAttribute('title')).toBe('/repo/Settings.ts')
+    expect(document.querySelector('#session-menu')?.textContent).toBe('复制')
+    expect(document.querySelector('#session-menu')?.getAttribute('aria-label')).toBe('打开设置')
+    expect(document.querySelector('#session-menu')?.getAttribute('title')).toBe('C:\\repo\\Settings.ts')
+    expect(document.querySelector('#workspace-action')?.textContent).toBe('复制')
+    expect(document.querySelector('#workspace-action')?.getAttribute('aria-description')).toBe('搜索')
+
+    runtime.destroy()
+    expect(document.querySelector('#session-menu')?.textContent).toBe('Copy')
+    expect(document.querySelector('#workspace-action')?.getAttribute('aria-description')).toBe('Search')
   })
 
   it('follows host locale priority, ignores auto-valued hints, and fails closed on an explicit zh-TW hint', () => {

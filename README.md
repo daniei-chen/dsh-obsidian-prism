@@ -85,7 +85,7 @@ Install the **archive directly**, without extracting it. Future updates are avai
 <details>
 <summary><strong>Compatibility and adaptation scope</strong></summary>
 
-The current integration target is **Harness 0.3.0-rc.3**. Declared compatibility: <code>&gt;=0.2.2-rc.5 &lt;0.3.0 &#124;&#124; 0.3.0-rc.1 &#124;&#124; 0.3.0-rc.2 &#124;&#124; 0.3.0-rc.3</code>. Settings remain in the native Harness profile.
+The current integration target is **Harness 0.3.0-rc.3**. Declared compatibility: <code>&gt;=0.2.2-rc.5 &lt;0.4.0-0</code>. Settings remain in the native Harness profile.
 
 This is an independent adaptation of **Obsidian Prism 1.0.9-beta.10**. Upstream features are still being reviewed and adapted; full parity is not claimed. Features that depend on Antigravity services or unavailable host interfaces retain documented limits.
 

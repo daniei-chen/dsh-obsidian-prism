@@ -7,6 +7,7 @@ import { isAbsolute, join, relative, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { chromium } from 'playwright'
 import bondCore from '../src/theme/client/runtime/upstream-mascot-bond-core.cjs'
+import { clickNativePrismSettings } from './fixtures/native-settings-click.mjs'
 
 const boundary = await realpath(resolve('.artifacts'))
 function confined(value) {
@@ -58,15 +59,17 @@ async function settings(tab = 'workspace') {
   dialog ??= page.getByRole('dialog', { name: '设置', exact: true })
   if (!await dialog.isVisible()) {
     const account = page.getByRole('button', { name: '账号菜单', exact: true })
-    if (!await account.isVisible()) await page.locator('[data-sidebar-opener]').click()
-    await account.press('Enter'); await page.getByRole('menuitem', { name: '设置', exact: true }).press('Enter')
+    if (!await account.isVisible()) {
+      await page.locator('[data-sidebar-opener]').click()
+      await account.waitFor({ state: 'visible', timeout: 10_000 })
+    }
+    await account.click()
+    const settingsItem = page.getByRole('menuitem', { name: '设置', exact: true })
+    await settingsItem.waitFor({ state: 'visible', timeout: 10_000 })
+    await settingsItem.click()
   }
   const section = dialog.locator('[data-prism-settings-section]')
-  if (!await section.isVisible()) {
-    const prism = dialog.getByRole('button', { name: 'Prism 主题', exact: true })
-    await prism.waitFor({ state: 'visible' })
-    await prism.press('Enter')
-  }
+  if (!await section.isVisible()) await clickNativePrismSettings(page, dialog)
   await section.waitFor({ state: 'visible' })
   const tabButton = section.locator('[data-prism-tab="' + tab + '"]')
   if (await tabButton.getAttribute('aria-selected') !== 'true') await tabButton.press('Enter')
@@ -80,7 +83,20 @@ async function saved(operate) {
   assert.equal(receipt.status(), 200)
 }
 async function close() {
-  if (await dialog.isVisible()) await dialog.getByRole('button', { name: '关闭', exact: true }).first().click()
+  if (await dialog.isVisible()) {
+    try {
+      await dialog.getByRole('button', { name: '关闭', exact: true }).first().click({ timeout: 5_000 })
+    } catch (error) {
+      // Native rc.3 can replace the settings sheet while its Home Studio
+      // sibling mounts. Escape is the stable owner path once the old button
+      // has detached; only rethrow when the settings sheet really remains.
+      if (await dialog.isVisible()) await page.keyboard.press('Escape')
+      if (await dialog.isVisible()) throw error
+    }
+  }
+  const homeClose = page.locator('[data-prism-home-close]')
+  await page.waitForTimeout(120)
+  if (await homeClose.isVisible()) await homeClose.click({ timeout: 5_000 })
 }
 async function exportSettings() {
   await settings('config')

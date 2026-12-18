@@ -50,6 +50,7 @@ const suite = {
   '--telemetry-preferences': ['tests/native-telemetry-preferences.mjs', 'telemetry-preferences.json'],
   '--update-check': ['tests/native-update-check.mjs', 'update-check.json'],
   '--config-reset': ['tests/native-config-reset.mjs', 'config-reset.json'],
+  '--v011-regressions': ['tests/native-v011-regressions.mjs', 'v011-regressions.json'],
 }[process.argv[2] ?? ''] ?? ['tests/native-browser.mjs', 'browser-smoke.json']
 const [runner, receipt, ...runnerArgs] = suite
 const isolatedEnv = { ...process.env }

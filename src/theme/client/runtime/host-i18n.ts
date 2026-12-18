@@ -38,7 +38,7 @@ const DETECTION_ATTRS = ['aria-label', 'title', 'aria-description'] as const
 
 const ZH_CHAR_RE = /[\u3400-\u9fff]/
 const EN_ALPHA_RE = /[a-zA-Z]/
-const MAX_PATTERN_LENGTH = 128
+const MAX_PATTERN_LENGTH = 512
 const MAX_DETECTION_VISITS = 2200
 const MAX_DETECTION_SAMPLES = 48
 const MAX_DETECTION_SAMPLE_LENGTH = 60
@@ -76,17 +76,38 @@ const HOST_MODEL_PANEL_SCOPE_SELECTOR = [
   '[data-testid="orchestrator-picker-row"]',
 ].join(', ')
 
+/** Session, project, workspace, and resource identity never belongs to chrome. */
+const HOST_USER_CONTENT_SELECTOR = [
+  '[data-row-key^="session:"]',
+  '[data-row-key^="workspace:"]',
+  '[data-session-row]',
+  '[data-workspace-row]',
+  '[data-prism-org-session]',
+  '[data-testid="conversation-row-sidebar"]',
+  '[data-testid="project-header"]',
+  '[data-testid="workspace-switcher"]',
+  '[data-resource-name]',
+  '[data-file-path]',
+  '[data-file-href]',
+  '[data-uri]',
+  '[data-omni-path]',
+].join(', ')
+
+/** Step bodies are content except for their own controls. */
+const HOST_STEP_BODY_SELECTOR = [
+  '[data-step-process-body]',
+  '[data-step-process-content]',
+  '[data-step-rows]',
+  '[data-step-index]',
+].join(', ')
+
 const HOST_PRUNED_SELECTOR = [
   '[data-assistant-markdown]',
   '[data-user-bubble]',
   '[data-message-bubble]',
   '[data-chat-group-part="response"]',
   '[data-chat-group-part="reasoning"]',
-  '[data-step-process-body]',
-  '[data-step-process-content]',
   '[data-testid="commentable-content"]',
-  '[data-file-path]',
-  '[data-uri]',
   '[data-ag-prism-root]',
   '[contenteditable]',
   '[data-reasoning-content]',
@@ -151,17 +172,11 @@ const HOST_DETECTION_LEAF_SELECTOR = [
   '[data-turn-tail] [aria-haspopup]',
 ].join(', ')
 
-/** User-owned rows and Prism session rows are never evidence of host localization. */
-const HOST_SESSION_CONTENT_SELECTOR = [
-  '[data-row-key^="session:"]',
-  '[data-row-key^="workspace:"]',
-  '[data-prism-org-session]',
-].join(', ')
-
 const HOST_DETECTION_SKIP_SELECTOR = [
   HOST_PRUNED_SELECTOR,
   HOST_COMPOSER_SELECTOR,
-  HOST_SESSION_CONTENT_SELECTOR,
+  HOST_STEP_BODY_SELECTOR,
+  HOST_USER_CONTENT_SELECTOR,
   'script',
   'style',
   'noscript',
@@ -186,6 +201,40 @@ const HOST_INTERACTIVE_CHROME_SELECTOR = [
   '[data-turn-process]',
   '[data-turn-tail] [aria-haspopup]',
 ].join(', ')
+
+const HOST_STEP_CONTROL_SELECTOR = [
+  HOST_INTERACTIVE_CHROME_SELECTOR,
+  '[data-step-count]',
+  '[data-step-status]',
+  '[data-testid="cascade-system-message-toolbar"]',
+  '[data-testid="user-message-actions"]',
+  '[data-testid="worked-for-collapsible"]',
+  '[data-testid="tool-group-collapsible"]',
+  '[data-testid="thinking-collapsible-trigger"]',
+  '[role="status"]',
+].join(', ')
+
+const HOST_STEP_ARGUMENT_SELECTOR = [
+  '[data-path]',
+  '[data-filename]',
+  '[data-command]',
+  '[data-symbol]',
+  '[data-arg]',
+  '.font-mono',
+  '.monospace',
+  '.file-path',
+  '.file-name',
+  '.cmd-arg',
+  '.command-text',
+].join(', ')
+
+const PATH_OR_URI_RE = /^(?:[a-z][a-z0-9+.-]*:|[a-z]:[\\/]|\\\\|~[\\/]|\.{1,2}[\\/]|[\\/])/i
+const FILE_LIKE_PATH_RE = /(?:^|[\s("'`])(?:[a-z0-9._~-]+[\\/]){1,}[a-z0-9._~-]+\.[a-z0-9]{1,10}(?:$|[\s)"'`?#])/i
+
+function looksLikePathOrUri(value: string): boolean {
+  const trimmed = value.trim()
+  return trimmed.length > 0 && (PATH_OR_URI_RE.test(trimmed) || FILE_LIKE_PATH_RE.test(trimmed))
+}
 
 const HOST_ZH_DICT: Readonly<Record<string, string>> = {
   'New Session': '新建会话',
@@ -525,6 +574,27 @@ function applyHostPattern(trimmed: string, pattern: HostPattern): string | undef
   return next === undefined || next === trimmed ? undefined : next
 }
 
+function applyHostPatterns(
+  trimmed: string,
+  patterns: readonly HostPattern[],
+  accepts: (pattern: HostPattern) => boolean = () => true,
+): string | undefined {
+  let current = trimmed
+  let changed = false
+  for (let pass = 0; pass < 2; pass += 1) {
+    let next: string | undefined
+    for (const pattern of patterns) {
+      if (!accepts(pattern)) continue
+      next = applyHostPattern(current, pattern)
+      if (next !== undefined) break
+    }
+    if (next === undefined || next === current) break
+    current = next
+    changed = true
+  }
+  return changed ? current : undefined
+}
+
 /**
  * Narrow anchored chrome pattern set selected from beta.10 host-i18n:
  * - vendor/host-i18n/zh-CN.json / tr.json duration, relative-time, countdown,
@@ -533,6 +603,7 @@ function applyHostPattern(trimmed: string, pattern: HostPattern): string | undef
  * Patterns match whole trimmed chrome units only; no prose or cross-node rules.
  */
 const HOST_ZH_PATTERNS: readonly HostPattern[] = [
+  { regex: /^Thinking(?:\.\.\.|…)$/, replacement: '正在思考…' },
   // Thought / Worked / Thinking durations
   { regex: /^Thought\s+for\s+(\d+)\s*h\s+(\d+)\s*m\s+(\d+(?:\.\d+)?)\s*s$/, replacement: '已思考 $1 小时 $2 分 $3 秒' },
   { regex: /^Thought\s+for\s+(\d+)\s*h\s+(\d+)\s*m$/, replacement: '已思考 $1 小时 $2 分钟' },
@@ -687,6 +758,7 @@ const HOST_ZH_PATTERNS: readonly HostPattern[] = [
 ]
 
 const HOST_TR_PATTERNS: readonly HostPattern[] = [
+  { regex: /^Thinking(?:\.\.\.|…)$/, replacement: 'Düşünüyor…' },
   // Thought / Worked / Thinking durations
   { regex: /^Thought\s+for\s+(\d+)\s*h\s+(\d+)\s*m\s+(\d+(?:\.\d+)?)\s*s$/, replacement: '$1 sa $2 dk $3 sn düşündü' },
   { regex: /^Thought\s+for\s+(\d+)\s*h\s+(\d+)\s*m$/, replacement: '$1 sa $2 dk düşündü' },
@@ -1364,14 +1436,8 @@ export class HostI18nRuntime {
     const hotkey = this.lookupHotkeySuffix(trimmed)
     if (hotkey !== undefined) return hotkey
     const patternHaystack = this.activeLocale === 'en' ? ZH_CHAR_RE.test(trimmed) : EN_ALPHA_RE.test(trimmed)
-    if (!/\d/.test(trimmed) || !patternHaystack) {
-      return undefined
-    }
-    for (const pattern of this.activePatterns) {
-      const translated = applyHostPattern(trimmed, pattern)
-      if (translated !== undefined) return translated
-    }
-    return undefined
+    if (!patternHaystack) return undefined
+    return applyHostPatterns(trimmed, this.activePatterns)
   }
 
   /**
@@ -1387,12 +1453,8 @@ export class HostI18nRuntime {
         const exact = HOST_EN_REVERSE_DICT[trimmed]
         return exact === trimmed ? undefined : exact
       }
-      if (!/\d/.test(trimmed) || !ZH_CHAR_RE.test(trimmed)) return undefined
-      for (const pattern of HOST_EN_REVERSE_PATTERNS) {
-        const translated = applyHostPattern(trimmed, pattern)
-        if (translated !== undefined) return translated
-      }
-      return undefined
+      if (!ZH_CHAR_RE.test(trimmed)) return undefined
+      return applyHostPatterns(trimmed, HOST_EN_REVERSE_PATTERNS)
     }
     const dictionary = this.activeLocale === 'tr'
       ? HOST_MODEL_PANEL_TR_DICT
@@ -1401,13 +1463,8 @@ export class HostI18nRuntime {
       const exact = dictionary[trimmed]
       return exact === trimmed ? undefined : exact
     }
-    if (!/\d/.test(trimmed) || !EN_ALPHA_RE.test(trimmed)) return undefined
-    for (const pattern of this.activePatterns) {
-      if (pattern.modelPanelSafe !== true) continue
-      const translated = applyHostPattern(trimmed, pattern)
-      if (translated !== undefined) return translated
-    }
-    return undefined
+    if (!EN_ALPHA_RE.test(trimmed)) return undefined
+    return applyHostPatterns(trimmed, this.activePatterns, pattern => pattern.modelPanelSafe === true)
   }
 
   /**
@@ -1528,6 +1585,10 @@ export class HostI18nRuntime {
       return false
     }
     if (val === applied) return false
+    if (looksLikePathOrUri(val)) {
+      if (applied !== undefined) this.forgetElementAttr(el, attr)
+      return false
+    }
     const translated = this.lookupTranslation(val, scope)
     if (translated === undefined) {
       if (applied !== undefined) this.forgetElementAttr(el, attr)
@@ -1639,6 +1700,15 @@ export class HostI18nRuntime {
 
   private isTranslatableTarget(el: Element): boolean {
     if (this.isPrunedContainer(el)) return false
+    if (el.closest(HOST_USER_CONTENT_SELECTOR) !== null) {
+      // Session/project names are user data, while action buttons embedded in
+      // those rows are ordinary Harness chrome and remain localizable.
+      return el.closest(HOST_INTERACTIVE_CHROME_SELECTOR) !== null
+    }
+    if (el.closest(HOST_STEP_BODY_SELECTOR) !== null) {
+      if (el.closest(HOST_STEP_ARGUMENT_SELECTOR) !== null) return false
+      return el.closest(HOST_STEP_CONTROL_SELECTOR) !== null
+    }
     if (el.closest(HOST_CONVERSATION_WRAPPER_SELECTOR) === null) return true
     return el.closest(HOST_INTERACTIVE_CHROME_SELECTOR) !== null
   }
@@ -1651,8 +1721,9 @@ export class HostI18nRuntime {
     if (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA') return false
     if (el.closest(HOST_PRUNED_SELECTOR) !== null) return false
     if (el.closest(HOST_COMPOSER_SELECTOR) !== null) return false
+    if (el.closest(HOST_STEP_BODY_SELECTOR) !== null) return false
     if (el.closest(HOST_CONVERSATION_WRAPPER_SELECTOR) !== null) return false
-    if (el.closest(HOST_SESSION_CONTENT_SELECTOR) !== null) return false
+    if (el.closest(HOST_USER_CONTENT_SELECTOR) !== null) return false
     return true
   }
 

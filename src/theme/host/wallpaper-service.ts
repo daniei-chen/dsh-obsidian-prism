@@ -47,11 +47,13 @@ import {
   type WallpaperRecipeValues,
 } from '../shared/wallpaper-recipes.ts'
 import {
+  AtomicWriteConflictError,
   atomicWriteFileExclusiveSync,
   canonicalRealpathSync,
   hasBlockedUncOrDevicePath,
   hasBlockedWinSegment,
   hasSymlinkInChain,
+  isAtomicWriteConflictError,
   isPathWithinRoot,
   isSensitivePath,
   sendPrismJson,
@@ -1034,6 +1036,7 @@ export class WallpaperService {
   private readonly pickMediaImpl: ((signal?: AbortSignal) => Promise<string | null>) | undefined
   private config: WallpaperConfig
   private configLoadError: 'config-unreadable' | undefined
+  private committedConfigText: string | null = null
   private lastMutationId: string | undefined
   private picker: AbortController | null = null
   private readonly recentUndo = new Map<string, { entry: WallpaperRecentEntry; index: number; expiresAt: number; timer: ReturnType<typeof setTimeout> }>()
@@ -1060,7 +1063,9 @@ export class WallpaperService {
 
   private loadConfig(): WallpaperConfig {
     try {
-      const parsed: unknown = JSON.parse(readWallpaperConfigText(this.configPath))
+      const text = readWallpaperConfigText(this.configPath)
+      this.committedConfigText = text
+      const parsed: unknown = JSON.parse(text)
       if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Invalid wallpaper config root')
       const stored = parsed as Record<string, unknown>
       const raw = projectUpstreamWallpaperConfig(stored) as Partial<WallpaperConfig>
@@ -1156,8 +1161,10 @@ export class WallpaperService {
     if (this.configLoadError) throw new Error('Wallpaper configuration could not be read. Repair or restore the original file and restart before saving.')
     // A file can become unreadable after boot too. Preserve its exact bytes and
     // refuse replacement; never turn a failed read into a destructive reset.
+    let currentText: string | null = null
     try {
-      const current: unknown = JSON.parse(readWallpaperConfigText(this.configPath))
+      currentText = readWallpaperConfigText(this.configPath)
+      const current: unknown = JSON.parse(currentText)
       if (!current || typeof current !== 'object' || Array.isArray(current)) throw new Error('Invalid config root')
     } catch (error) {
       if ((error as NodeJS.ErrnoException)?.code !== 'ENOENT') {
@@ -1165,6 +1172,7 @@ export class WallpaperService {
         throw new Error('Wallpaper configuration could not be read. Original file preserved.', { cause: error })
       }
     }
+    if (currentText !== this.committedConfigText) throw new AtomicWriteConflictError()
     const committed = { ...next, mediaRecipes: sanitizeMediaRecipesMap(next.mediaRecipes),
       mediaPresets: sanitizeWallpaperMediaPresets(next.mediaPresets) }
     if (!committed.steamSceneId || !committed.steamRoot || committed.source !== 'local' || !committed.mediaPath
@@ -1176,13 +1184,34 @@ export class WallpaperService {
       delete committed.steamArtworkId
     }
     if (!committed.steamSceneId || committed.mediaType !== 'image') delete committed.steamScenePreferBaked
-    atomicWriteFileExclusiveSync(this.configPath, serializeWallpaperConfig(committed), 0o600)
+    const serialized = serializeWallpaperConfig(committed)
+    atomicWriteFileExclusiveSync(this.configPath, serialized, 0o600, this.committedConfigText)
+    this.committedConfigText = serialized
     if (!retainScene && (!committed.enabled || committed.source !== this.config.source || committed.mediaPath !== this.config.mediaPath
       || committed.steamRoot !== this.config.steamRoot || committed.steamSceneId !== this.config.steamSceneId)) this.stopScene()
     this.config = committed
     this.lastMutationId = mutationId
     this.picker?.abort()
     this.picker = null
+  }
+
+  private externalWriteConflict(): Record<string, unknown> {
+    return {
+      ...this.getConfig(),
+      ok: false,
+      code: 'settings-conflict',
+      error: 'Settings changed in another window. Review your draft and save again.',
+    }
+  }
+
+  private trySaveConfig(next: WallpaperConfig, mutationId?: string, retainScene = false): Record<string, unknown> | undefined {
+    try {
+      this.saveConfig(next, mutationId, retainScene)
+      return undefined
+    } catch (error) {
+      if (isAtomicWriteConflictError(error)) return this.externalWriteConflict()
+      throw error
+    }
   }
 
   private sceneArtworkPaths(next: WallpaperConfig, artworkPatch?: Record<string, unknown>): string[] {
@@ -1424,8 +1453,8 @@ export class WallpaperService {
       next.legacyLightSlot = resetLegacyLightArtwork(light ?? normalizeLegacyLightSlot({}), payload.resetSlotValues)
     }
     if (next.source === 'local' && next.mediaPath === '') next.enabled = false
-    this.saveConfig(next, readSettingsMutationId(payload))
-    return this.getConfig()
+    const writeConflict = this.trySaveConfig(next, readSettingsMutationId(payload))
+    return writeConflict ?? this.getConfig()
   }
 
   private guardOpticsReset(payload: Record<string, unknown>): Record<string, unknown> | undefined {
@@ -1473,12 +1502,13 @@ export class WallpaperService {
     const light = before.legacyLightSlot
     const resetLight = light && (key === current && before.syncLightDarkSlot || lightArtworkKey(light) === key)
     if (key === current || removed || resetLight) {
-      this.saveConfig({
+      const writeConflict = this.trySaveConfig({
         ...(key === current ? { ...this.withoutLegacyFraming(before), ...WALLPAPER_SMART_PRESET } : before),
         ...(resetLight ? { legacyLightSlot: resetLegacyLightArtwork(light, { exposure: 0.3, stage: 'melt' }) } : {}),
         mediaRecipes: sanitizeMediaRecipesMap({ [key]: null }, before.mediaRecipes),
         mediaPresets: sanitizeWallpaperMediaPresets({ [key]: null }, before.mediaPresets),
       }, readSettingsMutationId(payload))
+      if (writeConflict !== undefined) return writeConflict
     }
     return { ...this.getConfig(), mediaKey: key, removed }
   }
@@ -1496,11 +1526,11 @@ export class WallpaperService {
     const legacyLightSlot = light && !scoped
       ? normalizeLegacyLightSlot({ source: { kind: 'builtin', builtinId: 'daylight-blinds' }, mediaType: '' }, light)
       : light
-    this.saveConfig({ ...this.config,
+    const writeConflict = this.trySaveConfig({ ...this.config,
       ...(scoped ? { source: 'builtin', builtinId: 'obsidian-caustics' } : {}),
       enabled: scoped && payload.disable !== true && this.config.enabled, mediaPath: '', mediaType: '',
       ...(legacyLightSlot ? { legacyLightSlot } : {}) }, readSettingsMutationId(payload))
-    return this.getConfig()
+    return writeConflict ?? this.getConfig()
   }
 
   /**
@@ -1584,8 +1614,10 @@ export class WallpaperService {
   private saveLibrary(nextLibrary: WallpaperLibrary, payload: Record<string, unknown>): Record<string, unknown> {
     const conflict = rejectSettingsConflict(payload, this.getConfig())
     if (conflict !== undefined) return conflict
-    this.saveConfig({ ...this.config, library: normalizeWallpaperLibrary(nextLibrary) }, readSettingsMutationId(payload))
-    return this.getConfig()
+    const writeConflict = this.trySaveConfig(
+      { ...this.config, library: normalizeWallpaperLibrary(nextLibrary) }, readSettingsMutationId(payload),
+    )
+    return writeConflict ?? this.getConfig()
   }
 
   private toggleFavorite(payload: Record<string, unknown>): Record<string, unknown> {
@@ -1678,7 +1710,7 @@ export class WallpaperService {
   private activateLocalWallpaper(checked: Extract<WallpaperPathValidationResult, { ok: true }>, autoEnable: boolean, mutationId?: string,
     title?: string, options: { sceneId?: string; retainScene?: boolean; artworkId?: string; preferBaked?: boolean } = {},
   ): Record<string, unknown> {
-    this.saveConfig(this.restoreMediaSettings({
+    const writeConflict = this.trySaveConfig(this.restoreMediaSettings({
       ...this.config,
       source: 'local',
       mediaPath: checked.realPath,
@@ -1689,7 +1721,7 @@ export class WallpaperService {
       enabled: autoEnable || this.config.enabled,
       library: addRecentWallpaper(this.config.library, checked, title, options.artworkId),
     }, true), mutationId, options.retainScene)
-    return this.getConfig()
+    return writeConflict ?? this.getConfig()
   }
 
   private getSteamCatalog(): Record<string, unknown> {
@@ -1713,7 +1745,8 @@ export class WallpaperService {
       return { ok: false, code: 'invalid-steam-root', error: 'Steam Workshop needs a readable local directory' }
     }
     const changed = steamRoot !== this.config.steamRoot
-    this.saveConfig({ ...this.config, steamRoot }, readSettingsMutationId(payload))
+    const writeConflict = this.trySaveConfig({ ...this.config, steamRoot }, readSettingsMutationId(payload))
+    if (writeConflict !== undefined) return writeConflict
     if (changed) {
       this.steamScan?.abort()
       this.steamCatalog.clear()
@@ -2060,7 +2093,8 @@ export class WallpaperService {
     delete byItem[steamSceneId]
     const next = { ...this.config, steamSceneProperties: readScenePropertyMap(resetting
       ? byItem : { [steamSceneId]: values, ...byItem }) }
-    this.saveConfig(next, readSettingsMutationId(payload))
+    const writeConflict = this.trySaveConfig(next, readSettingsMutationId(payload))
+    if (writeConflict !== undefined) return writeConflict
     const revision = getSettingsRevision(this.config)
     const applied = this.config.mediaType === 'image'
       && await this.liveScene.applyProperties(scenePropertiesForEngine(properties, values, directory))

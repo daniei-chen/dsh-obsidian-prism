@@ -6,7 +6,7 @@
  * and stamps `data-ag-cs-wallpaper="true"` so ripples/auras suppress automatically.
  */
 
-import { buildPrismApiUrl, callPrismApi, getPrismBootFlags } from './prism-api.ts'
+import { buildPrismApiUrl, callPrismApi, getPrismBootFlags, PrismApiError, PRISM_API_DEFAULT_TIMEOUT_MS } from './prism-api.ts'
 import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
 import { normalizeWallpaperOptics, WALLPAPER_OPTICS_DEFAULTS, type WallpaperOptics } from '../../shared/wallpaper-optics.ts'
 import { computeWallpaperMediaKey, isWallpaperRecipeCustomized, MAX_WALLPAPER_EXPOSURE } from '../../shared/wallpaper-recipes.ts'
@@ -68,8 +68,17 @@ const VIDEO_REVEAL_WAIT_MS = 380
 const VIDEO_RETRY_DELAY_MS = 240
 const VIDEO_LOAD_TIMEOUT_MS = 6500
 const VIDEO_PALETTE_RESAMPLE_DELAYS_MS = [120, 280, 520] as const
+const WALLPAPER_RESTORE_TIMEOUT_MS = 30_000
+const WALLPAPER_MEDIA_TIMEOUT_MS = PRISM_API_DEFAULT_TIMEOUT_MS
 
 type WallpaperRenderMode = 'idle' | 'loading' | 'http' | 'builtin' | 'blob-fallback' | 'live-scene' | 'fallback-builtin'
+type WallpaperRequestError = 'bridge-offline' | 'rpc-timeout' | 'rpc-error'
+
+interface WallpaperDeadline {
+  signal: AbortSignal
+  timedOut: () => boolean
+  dispose: () => void
+}
 
 type WallpaperVideoElement = HTMLVideoElement & {
   __agRvfcHandle?: number
@@ -86,6 +95,66 @@ function readImageCompanions(response: Response, doc: Document): WallpaperImageC
     ...(kinds.includes('fg') ? { companionFgUrl: buildPrismApiUrl(`${route}/fg`, true, doc) } : {}),
     ...(kinds.includes('depth') ? { companionDepthUrl: buildPrismApiUrl(`${route}/depth`, true, doc) } : {}),
   }
+}
+
+function waitForWallpaperAbort<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) {
+    void promise.catch(() => {})
+    return Promise.reject(signal.reason)
+  }
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => {
+      cleanup()
+      reject(signal.reason)
+    }
+    const cleanup = () => signal.removeEventListener('abort', onAbort)
+    signal.addEventListener('abort', onAbort, { once: true })
+    promise.then(
+      value => { cleanup(); resolve(value) },
+      error => { cleanup(); reject(error) },
+    )
+  })
+}
+
+function createWallpaperDeadline(signal: AbortSignal, timeoutMs: number): WallpaperDeadline {
+  const controller = new AbortController()
+  let timedOut = false
+  const forwardAbort = () => controller.abort(signal.reason)
+  if (signal.aborted) {
+    forwardAbort()
+  } else {
+    signal.addEventListener('abort', forwardAbort, { once: true })
+  }
+  const timer = timeoutMs > 0 && !signal.aborted
+    ? setTimeout(() => {
+      timedOut = true
+      controller.abort(new DOMException('Wallpaper media request timed out', 'TimeoutError'))
+    }, timeoutMs)
+    : undefined
+  return {
+    signal: controller.signal,
+    timedOut: () => timedOut,
+    dispose: () => {
+      if (timer !== undefined) clearTimeout(timer)
+      signal.removeEventListener('abort', forwardAbort)
+    },
+  }
+}
+
+function wallpaperResponseError(payload: { ok?: boolean; offline?: boolean; code?: string }): WallpaperRequestError {
+  if (payload.offline === true || payload.code === 'offline' || payload.code === 'bridge-offline') return 'bridge-offline'
+  if (payload.code === 'rpc-timeout') return 'rpc-timeout'
+  return 'rpc-error'
+}
+
+function wallpaperThrownError(error: unknown): WallpaperRequestError | undefined {
+  if (error instanceof DOMException && error.name === 'AbortError') return undefined
+  if (error instanceof PrismApiError) return error.code === 'offline' ? 'bridge-offline' : error.code
+  return 'rpc-error'
+}
+
+function isWallpaperRequestError(error: string): error is WallpaperRequestError {
+  return error === 'bridge-offline' || error === 'rpc-timeout' || error === 'rpc-error'
 }
 
 /** Controller rendering image/video background wallpapers with pause-on-blur lifecycle. */
@@ -137,6 +206,7 @@ export class WallpaperController {
   private imageRenderToken = 0
   private bootRequest: AbortController | null = null
   private mediaRequest: AbortController | null = null
+  private readonly pendingRequests = new Set<AbortController>()
   private readonly onCompareToggle = (event: Event): void => {
     const label = (event as CustomEvent<unknown>).detail
     if (typeof label === 'string' && label) this.comparison.toggle(label)
@@ -376,11 +446,13 @@ export class WallpaperController {
   async syncFromHostIfBootFlagEnabled(): Promise<void> {
     if (!getPrismBootFlags(this.doc).wallpaperEnabled) return
     this.bootRequest?.abort()
-    const request = new AbortController()
+    const request = this.beginPendingRequest()
     this.bootRequest = request
     try {
       const state = await callPrismApi<Partial<WallpaperOptics> & {
         ok?: boolean
+        offline?: boolean
+        code?: string
         enabled?: boolean
         mediaPath?: string
         mediaType?: 'image' | 'video' | ''
@@ -402,13 +474,14 @@ export class WallpaperController {
         body: { action: 'get-config' },
         signal: request.signal,
         doc: this.doc,
+        timeoutMs: PRISM_API_DEFAULT_TIMEOUT_MS,
       })
       if (request.signal.aborted || this.bootRequest !== request) return
       if (state.ok === false) {
-        this.setLastError('bridge-offline')
+        this.setLastError(wallpaperResponseError(state))
         return
       }
-      if (this.lastError === 'bridge-offline') this.setLastError('')
+      if (isWallpaperRequestError(this.lastError)) this.setLastError('')
       if (state.enabled && (state.source === 'builtin' || state.mediaPath)) {
         const nextKind = state.mediaKind ?? (state.mediaType === 'video' ? 'video' : state.mediaType === 'image' ? 'image' : undefined)
         const cfg: Partial<WallpaperControllerConfig> = {
@@ -433,10 +506,14 @@ export class WallpaperController {
       } else if (state.enabled === false && this.enabled) {
         this.configure({ enabled: false })
       }
-    } catch {
-      if (!request.signal.aborted && this.bootRequest === request) this.setLastError('bridge-offline')
+    } catch (error) {
+      if (!request.signal.aborted && this.bootRequest === request) {
+        const failure = wallpaperThrownError(error)
+        if (failure) this.setLastError(failure)
+      }
     } finally {
       if (this.bootRequest === request) this.bootRequest = null
+      this.settlePendingRequest(request)
     }
   }
 
@@ -478,11 +555,9 @@ export class WallpaperController {
   destroy(): void {
     this.enabled = false
     this.releasePeek(false)
-    this.bootRequest?.abort()
+    this.abortPendingRequests()
     this.bootRequest = null
-    this.mediaRequest?.abort()
     this.mediaRequest = null
-    this.sceneRestoreRequest?.abort()
     this.sceneRestoreRequest = undefined
     this.renderToken += 1
     this.releaseMediaElements()
@@ -537,7 +612,8 @@ export class WallpaperController {
     this.setRenderMode('loading')
     root.removeAttribute('data-prism-wallpaper-media-fallback')
     this.publishRuntimeStatus()
-    if (this.lastError === 'image-decode-failed' || this.lastError === 'video-stream-blocked') this.setLastError('')
+    if (this.lastError === 'image-decode-failed' || this.lastError === 'video-stream-blocked'
+      || isWallpaperRequestError(this.lastError)) this.setLastError('')
     root.style.setProperty('--ag-wp-opacity', String(this.opacity))
     root.style.setProperty('--ag-wp-blur', `${this.blurPx}px`)
     root.style.setProperty('--ag-wp-dim', String(this.dimOpacity))
@@ -565,19 +641,23 @@ export class WallpaperController {
       && this.mountLiveScene(root, streamUrl, this.liveScene, token)) return
 
     if (this.mediaKind === 'image') {
-      const request = new AbortController()
+      const request = this.beginPendingRequest()
+      const deadline = createWallpaperDeadline(request.signal, WALLPAPER_MEDIA_TIMEOUT_MS)
       this.mediaRequest = request
       try {
-        const { src: resolvedSrc, companions } = await this.resolveWithSmallBlobFallback(streamUrl, request.signal)
+        const { src: resolvedSrc, companions, error: requestError } = await this.resolveWithSmallBlobFallback(streamUrl, deadline)
         if (request.signal.aborted || token !== this.renderToken || !this.enabled) {
           if (resolvedSrc !== streamUrl) URL.revokeObjectURL(resolvedSrc)
           return
         }
         this.mountImage(root, resolvedSrc, companions)
+        if (requestError) this.setLastError(requestError)
         if (resolvedSrc !== streamUrl) this.objectUrl = resolvedSrc
         this.maybeRestoreLiveScene()
       } finally {
+        deadline.dispose()
         if (this.mediaRequest === request) this.mediaRequest = null
+        this.settlePendingRequest(request)
       }
     } else {
       this.mountVideo(root, streamPath, token)
@@ -587,19 +667,29 @@ export class WallpaperController {
   private maybeRestoreLiveScene(): void {
     if (!this.restoreLiveScene || this.liveScene || this.sceneRestoreRequest || this.optics.source !== 'local'
       || !['127.0.0.1', 'localhost', '[::1]'].includes(this.doc.location.hostname)) return
-    const request = new AbortController()
+    const request = this.beginPendingRequest()
     const path = this.mediaPath
     this.sceneRestoreRequest = request
     this.restoreLiveScene = false
-    void callPrismApi<{ ok?: boolean; enabled?: boolean; mediaPath?: string; liveScene?: unknown }>('/prism-api/wallpaper/rpc', {
+    void callPrismApi<{ ok?: boolean; offline?: boolean; code?: string; enabled?: boolean; mediaPath?: string; liveScene?: unknown }>('/prism-api/wallpaper/rpc', {
       doc: this.doc, signal: request.signal, body: { action: 'restore-live-scene' },
+      timeoutMs: WALLPAPER_RESTORE_TIMEOUT_MS,
     }).then(state => {
+      if (request.signal.aborted || this.sceneRestoreRequest !== request) return
       const liveScene = readWallpaperLiveScene(state.liveScene)
-      if (!request.signal.aborted && state.ok === true && state.enabled === true && state.mediaPath === path && liveScene) {
+      if (state.ok === true && state.enabled === true && state.mediaPath === path && liveScene) {
         this.configure({ liveScene, restoreLiveScene: false })
+      } else if (state.ok === false) {
+        this.setLastError(wallpaperResponseError(state))
       }
-    }).catch(() => { /* The selected cover remains visible. */ })
-      .finally(() => { if (this.sceneRestoreRequest === request) this.sceneRestoreRequest = undefined })
+    }).catch(error => {
+      if (request.signal.aborted || this.sceneRestoreRequest !== request) return
+      const failure = wallpaperThrownError(error)
+      if (failure) this.setLastError(failure)
+    }).finally(() => {
+      if (this.sceneRestoreRequest === request) this.sceneRestoreRequest = undefined
+      this.settlePendingRequest(request)
+    })
   }
 
   private async readBoundedImageBlob(response: Response, signal: AbortSignal): Promise<Blob | undefined> {
@@ -612,7 +702,7 @@ export class WallpaperController {
       try {
         while (true) {
           if (signal.aborted) return undefined
-          const next = await reader.read()
+          const next = await waitForWallpaperAbort(reader.read(), signal)
           if (signal.aborted) return undefined
           if (next.done) {
             complete = true
@@ -636,13 +726,17 @@ export class WallpaperController {
         try { reader.releaseLock() } catch { /* A partially implemented reader may not support releaseLock. */ }
       }
     }
-    const blob = await response.blob()
+    const blob = await waitForWallpaperAbort(response.blob(), signal)
     return !signal.aborted && blob.size <= MAX_BLOB_FALLBACK_BYTES ? blob : undefined
   }
 
-  private async resolveWithSmallBlobFallback(streamUrl: string, signal: AbortSignal): Promise<{ src: string; companions?: WallpaperImageCompanions | undefined }> {
+  private async resolveWithSmallBlobFallback(
+    streamUrl: string,
+    deadline: WallpaperDeadline,
+  ): Promise<{ src: string; companions?: WallpaperImageCompanions | undefined; error?: WallpaperRequestError }> {
+    const signal = deadline.signal
     try {
-      const response = await fetch(streamUrl, { credentials: 'same-origin', signal })
+      const response = await waitForWallpaperAbort(fetch(streamUrl, { credentials: 'same-origin', signal }), signal)
       if (!response.ok) return { src: streamUrl }
       const companions = readImageCompanions(response, this.doc)
       const contentLenHeader = response.headers.get('content-length')
@@ -653,11 +747,15 @@ export class WallpaperController {
       }
       const blob = await this.readBoundedImageBlob(response, signal)
       if (!blob || signal.aborted || blob.size > MAX_BLOB_FALLBACK_BYTES) {
-        return { src: streamUrl, companions }
+        return { src: streamUrl, companions, ...(deadline.timedOut() ? { error: 'rpc-timeout' as const } : {}) }
       }
       return { src: URL.createObjectURL(blob), companions }
     } catch {
-      return { src: streamUrl }
+      return {
+        src: streamUrl,
+        ...(deadline.timedOut() ? { error: 'rpc-timeout' as const }
+          : signal.aborted ? {} : { error: 'bridge-offline' as const }),
+      }
     }
   }
 
@@ -698,15 +796,17 @@ export class WallpaperController {
       this.finishMediaReveal(img)
       this.publishRuntimeStatus()
     }
-    const reportFailure = () => {
-      if (ownsImage()) this.activateBuiltinFallback(root, 'image-decode-failed')
+    const reportFailure = (requestError?: WallpaperRequestError) => {
+      if (ownsImage()) this.activateBuiltinFallback(root, 'image-decode-failed', requestError)
     }
     img.onerror = () => {
       if (!ownsImage()) return
       this.finishMediaReveal(img)
-      img.onerror = reportFailure
+      img.onerror = () => reportFailure()
       if (img.src === this.objectUrl) reportFailure()
-      else void this.recoverImage(img, ownsImage).then(recovered => { if (!recovered) reportFailure() })
+      else void this.recoverImage(img, ownsImage).then(result => {
+        if (!result.recovered) reportFailure(result.error)
+      })
     }
     img.style.objectFit = this.fit
     img.style.opacity = String(this.opacity)
@@ -767,8 +867,11 @@ export class WallpaperController {
   }
 
   /** The beta.10 direct-stream error path asks the Host for the selected small image once. */
-  private async recoverImage(image: HTMLImageElement, ownsImage: () => boolean): Promise<boolean> {
-    const request = new AbortController()
+  private async recoverImage(
+    image: HTMLImageElement,
+    ownsImage: () => boolean,
+  ): Promise<{ recovered: boolean; error?: WallpaperRequestError }> {
+    const request = this.beginPendingRequest()
     this.mediaRequest?.abort()
     this.mediaRequest = request
     try {
@@ -777,14 +880,15 @@ export class WallpaperController {
           body: { action: 'get-media-blob', params: { mediaPath: this.mediaPath } },
           doc: this.doc,
           signal: request.signal,
+          timeoutMs: PRISM_API_DEFAULT_TIMEOUT_MS,
         },
       )
       if (!ownsImage() || request.signal.aborted || result.ok !== true || result.mediaType !== 'image'
         || !result.mimeType?.startsWith('image/') || !result.base64 || result.base64.length > Math.ceil(MAX_BLOB_FALLBACK_BYTES / 3) * 4) {
-        return false
+        return { recovered: false }
       }
       const decoded = decodeBase64ToBytes(result.base64, this.win)
-      if (decoded.byteLength === 0 || decoded.byteLength > MAX_BLOB_FALLBACK_BYTES) return false
+      if (decoded.byteLength === 0 || decoded.byteLength > MAX_BLOB_FALLBACK_BYTES) return { recovered: false }
       const url = URL.createObjectURL(new Blob([decoded], { type: result.mimeType }))
       this.revokeObjectUrl()
       this.objectUrl = url
@@ -792,11 +896,13 @@ export class WallpaperController {
       this.setLastError('')
       image.setAttribute('data-render-mode', 'blob-fallback')
       image.src = url
-      return true
-    } catch {
-      return false
+      return { recovered: true }
+    } catch (error) {
+      const failure = wallpaperThrownError(error)
+      return { recovered: false, ...(failure ? { error: failure } : {}) }
     } finally {
       if (this.mediaRequest === request) this.mediaRequest = null
+      this.settlePendingRequest(request)
     }
   }
 
@@ -991,6 +1097,21 @@ export class WallpaperController {
     this.publishRuntimeStatus()
   }
 
+  private beginPendingRequest(): AbortController {
+    const request = new AbortController()
+    this.pendingRequests.add(request)
+    return request
+  }
+
+  private settlePendingRequest(request: AbortController): void {
+    this.pendingRequests.delete(request)
+  }
+
+  private abortPendingRequests(): void {
+    for (const request of this.pendingRequests) request.abort()
+    this.pendingRequests.clear()
+  }
+
   private publishRuntimeStatus(): void {
     const eventWindow = this.doc.defaultView
     const EventCtor = eventWindow?.CustomEvent
@@ -1019,10 +1140,14 @@ export class WallpaperController {
     else root.removeAttribute('data-prism-wallpaper-error')
   }
 
-  private activateBuiltinFallback(root: HTMLDivElement, reason: 'image-decode-failed' | 'video-stream-blocked'): void {
+  private activateBuiltinFallback(
+    root: HTMLDivElement,
+    reason: 'image-decode-failed' | 'video-stream-blocked',
+    requestError?: WallpaperRequestError,
+  ): void {
     this.releaseMediaElements()
     this.setRenderMode('fallback-builtin')
-    this.setLastError(reason)
+    this.setLastError(requestError ?? reason)
     root.setAttribute('data-prism-wallpaper-media-fallback', reason)
     this.optical.mountBuiltin(root)
     this.syncPresentation()

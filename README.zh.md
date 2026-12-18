@@ -85,7 +85,7 @@
 <details>
 <summary><strong>兼容性与适配范围</strong></summary>
 
-当前集成目标为 **Harness 0.3.0-rc.3**，声明兼容范围为 <code>&gt;=0.2.2-rc.5 &lt;0.3.0 &#124;&#124; 0.3.0-rc.1 &#124;&#124; 0.3.0-rc.2 &#124;&#124; 0.3.0-rc.3</code>。配置仍保存在 Harness 的原生 profile 中。
+当前集成目标为 **Harness 0.3.0-rc.3**，声明兼容范围为 <code>&gt;=0.2.2-rc.5 &lt;0.4.0-0</code>。配置仍保存在 Harness 的原生 profile 中。
 
 本项目独立适配自 **Obsidian Prism 1.0.9-beta.10**。上游功能仍在逐项审查与迁移，尚不宣称完全一致；依赖 Antigravity 服务或宿主尚未开放接口的部分，均记录在兼容说明中。
 

@@ -627,7 +627,7 @@ describe('WallpaperController', () => {
     })
   })
 
-  it('preserves the active wallpaper and exposes bridge-offline when startup config sync degrades', async () => {
+  it('preserves the active wallpaper while classifying startup config failures', async () => {
     const flags = document.querySelector<HTMLMetaElement>('meta[name="dsh-prism-boot-flags"]')!
     flags.content = JSON.stringify({ suggesterEnabled: false, wallpaperEnabled: true })
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
@@ -643,6 +643,7 @@ describe('WallpaperController', () => {
     await ctrl.syncFromHostIfBootFlagEnabled()
     expect(root.querySelector('img')).toBe(image)
     expect(root.getAttribute('data-prism-wallpaper-error')).toBe('bridge-offline')
+    expect(ctrl.getDebugState()).toMatchObject({ lastError: 'bridge-offline' })
     expect(ctrl.getDebugState()).toMatchObject({
       enabled: true,
       source: 'local',
@@ -658,7 +659,7 @@ describe('WallpaperController', () => {
     fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ ok: false, error: 'config unavailable' }), { status: 200 }))
     await ctrl.syncFromHostIfBootFlagEnabled()
     expect(root.querySelector('img')).toBe(image)
-    expect(root.getAttribute('data-prism-wallpaper-error')).toBe('bridge-offline')
+    expect(root.getAttribute('data-prism-wallpaper-error')).toBe('rpc-error')
 
     fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({
       ok: true,

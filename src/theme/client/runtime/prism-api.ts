@@ -11,6 +11,28 @@ export interface PrismBootFlags {
 const META_TOKEN_SELECTOR = 'meta[name="dsh-prism-api-token"]'
 const META_BOOT_FLAGS_SELECTOR = 'meta[name="dsh-prism-boot-flags"]'
 
+/** Default deadline for bounded Prism API operations. */
+export const PRISM_API_DEFAULT_TIMEOUT_MS = 10_000
+
+/** Stable Prism API transport failure classes. */
+export type PrismApiFailureCode = 'offline' | 'rpc-timeout' | 'rpc-error'
+
+/** A classified Prism API transport or RPC failure. */
+export class PrismApiError extends Error {
+  readonly code: PrismApiFailureCode
+  readonly status: number | undefined
+  readonly retryable: boolean
+
+  constructor(code: PrismApiFailureCode, message: string, options: { status?: number; cause?: unknown } = {}) {
+    super(message)
+    this.name = 'PrismApiError'
+    this.code = code
+    this.status = options.status
+    this.retryable = code !== 'rpc-error' || options.status === undefined || options.status >= 500
+    if (options.cause !== undefined) (this as Error & { cause?: unknown }).cause = options.cause
+  }
+}
+
 /**
  * Read the per-boot Prism API token injected into `<meta name="dsh-prism-api-token">`.
  * @param doc - Target document to inspect.
@@ -67,6 +89,79 @@ export interface PrismApiCallOptions {
   body?: unknown
   signal?: AbortSignal | undefined
   doc?: Document | undefined
+  /** Positive deadline in milliseconds. Omit to retain the caller's unbounded transport behavior. */
+  timeoutMs?: number | undefined
+}
+
+interface PrismApiDeadline {
+  signal: AbortSignal | undefined
+  timedOut: () => boolean
+  dispose: () => void
+}
+
+function abortReason(signal: AbortSignal): unknown {
+  return signal.reason instanceof Error
+    ? signal.reason
+    : new DOMException(typeof signal.reason === 'string' ? signal.reason : 'The operation was aborted', 'AbortError')
+}
+
+function createPrismApiDeadline(signal: AbortSignal | undefined, timeoutMs: number | undefined): PrismApiDeadline {
+  if (timeoutMs === undefined || !Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+    return { signal, timedOut: () => false, dispose: () => {} }
+  }
+  const controller = new AbortController()
+  let timedOut = false
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const forwardAbort = () => controller.abort(signal?.reason)
+  if (signal?.aborted) {
+    forwardAbort()
+  } else {
+    signal?.addEventListener('abort', forwardAbort, { once: true })
+    timer = setTimeout(() => {
+      timedOut = true
+      controller.abort(new DOMException('Prism API request timed out', 'TimeoutError'))
+    }, timeoutMs)
+  }
+  return {
+    signal: controller.signal,
+    timedOut: () => timedOut,
+    dispose: () => {
+      if (timer !== undefined) clearTimeout(timer)
+      signal?.removeEventListener('abort', forwardAbort)
+    },
+  }
+}
+
+function waitForAbort<T>(promise: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
+  if (signal === undefined) return promise
+  if (signal.aborted) {
+    // The lower-level operation may still settle later. Observe that result so
+    // an already-cancelled caller cannot leave an unhandled rejection behind.
+    void promise.catch(() => {})
+    return Promise.reject(abortReason(signal))
+  }
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => {
+      cleanup()
+      reject(abortReason(signal))
+    }
+    const cleanup = () => signal.removeEventListener('abort', onAbort)
+    signal.addEventListener('abort', onAbort, { once: true })
+    promise.then(
+      value => { cleanup(); resolve(value) },
+      error => { cleanup(); reject(error) },
+    )
+  })
+}
+
+function classifyTransportFailure(error: unknown, deadline: PrismApiDeadline, callerSignal: AbortSignal | undefined): unknown {
+  if (deadline.timedOut()) return new PrismApiError('rpc-timeout', 'Prism API request timed out', { cause: error })
+  if (callerSignal?.aborted) return abortReason(callerSignal)
+  if (error instanceof PrismApiError) return error
+  const message = error instanceof Error && error.name !== 'AbortError'
+    ? error.message
+    : 'Prism API transport is offline'
+  return new PrismApiError('offline', message || 'Prism API transport is offline', { cause: error })
 }
 
 async function refreshRejectedToken(doc: Document, rejected: string, signal?: AbortSignal): Promise<string> {
@@ -108,6 +203,7 @@ export async function callPrismApi<T>(
   const doc = options.doc ?? document
   const url = buildPrismApiUrl(route, false, doc)
   const token = getPrismApiToken(doc)
+  const deadline = createPrismApiDeadline(options.signal, options.timeoutMs)
   const headers: Record<string, string> = {}
   if (token) headers['X-Prism-Token'] = token
   const method = options.method ?? (options.body !== undefined ? 'POST' : 'GET')
@@ -116,41 +212,65 @@ export async function callPrismApi<T>(
     headers,
     credentials: 'same-origin',
   }
-  if (options.signal) {
-    init.signal = options.signal
+  if (deadline.signal) {
+    init.signal = deadline.signal
   }
   if (options.body !== undefined) {
     headers['Content-Type'] = 'application/json'
     init.body = JSON.stringify(options.body)
   }
-  let response = await fetch(url, init)
-  if (response.status === 401) {
-    let refreshed = token
+  try {
+    let response: Response
     try {
-      refreshed = await refreshRejectedToken(doc, token, options.signal)
+      response = await waitForAbort(fetch(url, init), deadline.signal)
     } catch (error) {
-      if (options.signal?.aborted) throw error
-      // An unavailable boot document cannot replace the original authentication error.
+      throw classifyTransportFailure(error, deadline, options.signal)
     }
-    if (refreshed !== '' && refreshed !== token) {
-      options.signal?.throwIfAborted()
-      headers['X-Prism-Token'] = refreshed
-      response = await fetch(url, init)
-    }
-  }
-  if (!response.ok) {
-    let message = `HTTP ${response.status}`
-    try {
-      const errJson = (await response.json()) as { error?: string }
-      if (typeof errJson.error === 'string' && errJson.error.length > 0) {
-        message = errJson.error
+    if (response.status === 401) {
+      let refreshed = token
+      try {
+        refreshed = await waitForAbort(refreshRejectedToken(doc, token, deadline.signal), deadline.signal)
+      } catch (error) {
+        if (deadline.timedOut() || options.signal?.aborted) throw classifyTransportFailure(error, deadline, options.signal)
+        // An unavailable boot document cannot replace the original authentication error.
       }
-    } catch {
-      /* keep HTTP status message */
+      if (refreshed !== '' && refreshed !== token) {
+        if (deadline.signal?.aborted) {
+          throw classifyTransportFailure(abortReason(deadline.signal), deadline, options.signal)
+        }
+        headers['X-Prism-Token'] = refreshed
+        try {
+          response = await waitForAbort(fetch(url, init), deadline.signal)
+        } catch (error) {
+          throw classifyTransportFailure(error, deadline, options.signal)
+        }
+      }
     }
-    throw new Error(message)
+    if (!response.ok) {
+      let message = `HTTP ${response.status}`
+      try {
+        const errJson = (await waitForAbort(response.json(), deadline.signal)) as { error?: string }
+        if (typeof errJson.error === 'string' && errJson.error.length > 0) {
+          message = errJson.error
+        }
+      } catch (error) {
+        if (deadline.timedOut() || options.signal?.aborted) throw classifyTransportFailure(error, deadline, options.signal)
+        /* keep HTTP status message */
+      }
+      throw new PrismApiError('rpc-error', message, { status: response.status })
+    }
+    try {
+      return (await waitForAbort(response.json(), deadline.signal)) as T
+    } catch (error) {
+      if (deadline.timedOut() || options.signal?.aborted) throw classifyTransportFailure(error, deadline, options.signal)
+      throw new PrismApiError('rpc-error', 'Prism API returned an invalid JSON response', {
+        status: response.status,
+        cause: error,
+      })
+    }
+  } finally {
+    deadline.dispose()
   }
-  return (await response.json()) as T
 }
 
 /**

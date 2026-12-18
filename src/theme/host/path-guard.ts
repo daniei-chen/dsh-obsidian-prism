@@ -387,17 +387,96 @@ export function assertNoSymlink(filePath: string, options?: { expectDir?: boolea
   return resolved
 }
 
+/** Existing settings conflict code used by Host services for stale writes. */
+export const ATOMIC_WRITE_CONFLICT_CODE = 'settings-conflict'
+
+/** A compare-and-swap atomic write found different bytes on disk than the caller last read. */
+export class AtomicWriteConflictError extends Error {
+  readonly code = ATOMIC_WRITE_CONFLICT_CODE
+
+  constructor() {
+    super('Settings changed in another window. Review your draft and save again.')
+    this.name = 'AtomicWriteConflictError'
+  }
+}
+
+/**
+ * Identify an atomic-write conflict across module instances and structured error copies.
+ * @param error - Error raised by {@link atomicWriteFileExclusiveSync}.
+ * @returns Whether the write was blocked because the durable bytes changed.
+ */
+export function isAtomicWriteConflictError(error: unknown): error is AtomicWriteConflictError {
+  return error instanceof AtomicWriteConflictError
+    || (error !== null && typeof error === 'object'
+      && (error as { code?: unknown }).code === ATOMIC_WRITE_CONFLICT_CODE)
+}
+
+function readOptionalFileSync(filePath: string): Buffer | null {
+  try {
+    return fs.readFileSync(filePath)
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException | undefined)?.code === 'ENOENT') return null
+    throw error
+  }
+}
+
+function matchesExpectedBytes(expected: string | Buffer | null, actual: Buffer | null): boolean {
+  if (expected === null || actual === null) return expected === actual
+  if (Buffer.isBuffer(expected)) return actual.equals(expected)
+  // Configuration readers normalize a UTF-8 BOM before parsing. Treat that
+  // encoding-only prefix as equivalent so a pristine upstream file can be
+  // edited once without being reported as a concurrent settings conflict.
+  const actualText = actual.toString('utf8').replace(/^\uFEFF/, '')
+  const expectedText = expected.replace(/^\uFEFF/, '')
+  return actualText === expectedText
+}
+
+const WINDOWS_RENAME_RETRY_DELAYS_MS = [15, 40] as const
+
+function isRetryableWindowsRenameError(error: unknown): boolean {
+  if (process.platform !== 'win32') return false
+  const code = (error as NodeJS.ErrnoException | undefined)?.code
+  return code === 'EBUSY' || code === 'EPERM' || code === 'EACCES' || code === 'EEXIST'
+}
+
+function waitForRenameRetrySync(delayMs: number): void {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, delayMs)
+}
+
+function renameAtomicTempSync(tmp: string, resolved: string): void {
+  let retry = 0
+  for (;;) {
+    try {
+      fs.renameSync(tmp, resolved)
+      return
+    } catch (error) {
+      if (!isRetryableWindowsRenameError(error) || retry >= WINDOWS_RENAME_RETRY_DELAYS_MS.length) throw error
+      waitForRenameRetrySync(WINDOWS_RENAME_RETRY_DELAYS_MS[retry])
+      retry += 1
+    }
+  }
+}
+
 /**
  * Atomically write `content` to `filePath` with `mode` (`0o600`), refusing symlinks.
  * @param filePath - Destination config file path.
  * @param content - UTF-8 content to persist.
  * @param mode - POSIX file mode (default `0o600`).
+ * @param expectedContent - Optional exact bytes last read by the caller; `null` expects no file.
  */
-export function atomicWriteFileExclusiveSync(filePath: string, content: string, mode = 0o600): void {
+export function atomicWriteFileExclusiveSync(
+  filePath: string,
+  content: string,
+  mode = 0o600,
+  expectedContent?: string | Buffer | null,
+): void {
   const resolved = assertNoSymlink(filePath)
   const dir = path.dirname(resolved)
   fs.mkdirSync(dir, { recursive: true })
   assertNoSymlink(dir, { expectDir: true })
+  if (expectedContent !== undefined && !matchesExpectedBytes(expectedContent, readOptionalFileSync(resolved))) {
+    throw new AtomicWriteConflictError()
+  }
   const tmp = path.join(
     dir,
     `.${path.basename(resolved)}.${String(process.pid)}.${crypto.randomBytes(6).toString('hex')}.tmp`,
@@ -405,7 +484,7 @@ export function atomicWriteFileExclusiveSync(filePath: string, content: string, 
   try {
     fs.writeFileSync(tmp, content, { encoding: 'utf8', mode, flag: 'wx' })
     assertNoSymlink(resolved)
-    fs.renameSync(tmp, resolved)
+    renameAtomicTempSync(tmp, resolved)
     try {
       fs.chmodSync(resolved, mode)
     } catch {

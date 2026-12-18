@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ThoughtProxyService } from '../src/theme/host/thought-proxy.ts'
 import { PromptSuggesterService } from '../src/theme/host/suggester-service.ts'
 import { WallpaperService } from '../src/theme/host/wallpaper-service.ts'
+import { PromptEnhancerService } from '../src/theme/host/enhancer-service.ts'
 
 const directories: string[] = []
 function services() {
@@ -13,9 +14,10 @@ function services() {
   directories.push(directory)
   const thought = new ThoughtProxyService({ configPath: path.join(directory, 'thought.json') })
   const suggester = new PromptSuggesterService({ configPath: path.join(directory, 'suggester.json'), thoughtProxy: thought })
+  const enhancer = new PromptEnhancerService(thought, path.join(directory, 'enhancer.json'))
   const pickMedia = vi.fn(async () => null)
   const wallpaper = new WallpaperService({ configPath: path.join(directory, 'wallpaper.json'), pickMediaImpl: pickMedia })
-  return { thought, suggester, wallpaper, directory, pickMedia }
+  return { thought, suggester, enhancer, wallpaper, directory, pickMedia }
 }
 
 afterEach(() => {
@@ -95,6 +97,43 @@ describe('service settings revision preconditions', () => {
     expect(() => wallpaper.setConfig({ expectedRevision: initial.revision, blurPx: 10 })).toThrow('Disk unavailable')
     expect(wallpaper.getConfig()).toEqual(initial)
     expect(new WallpaperService({ configPath: path.join(directory, 'wallpaper.json') }).getConfig()).toEqual(initial)
+  })
+
+  it('refuses to overwrite a service config changed on disk by another owner', async () => {
+    const { thought, suggester, enhancer, wallpaper, directory } = services()
+    expect(wallpaper.setConfig({ opacity: 0.6 })).toMatchObject({ ok: true })
+    const wallpaperPath = path.join(directory, 'wallpaper.json')
+    const wallpaperDisk = JSON.parse(fs.readFileSync(wallpaperPath, 'utf8')) as Record<string, unknown>
+    const externalWallpaper = JSON.stringify({ ...wallpaperDisk, opacity: 0.2 }, null, 2)
+    fs.writeFileSync(wallpaperPath, externalWallpaper)
+    expect(wallpaper.setConfig({ blurPx: 10 })).toMatchObject({ ok: false, code: 'settings-conflict' })
+    expect(fs.readFileSync(wallpaperPath, 'utf8')).toBe(externalWallpaper)
+    expect(new WallpaperService({ configPath: wallpaperPath }).getConfig()).toMatchObject({ opacity: 0.2 })
+
+    expect(thought.saveSettings({ stylePreset: 'concise' })).toMatchObject({ ok: true })
+    const thoughtPath = path.join(directory, 'thought.json')
+    const thoughtDisk = JSON.parse(fs.readFileSync(thoughtPath, 'utf8')) as Record<string, unknown>
+    const externalThought = JSON.stringify({ ...thoughtDisk, stylePreset: 'custom' }, null, 2)
+    fs.writeFileSync(thoughtPath, externalThought)
+    expect(thought.saveSettings({ stylePreset: 'technical' })).toMatchObject({ ok: false, code: 'settings-conflict' })
+    expect(fs.readFileSync(thoughtPath, 'utf8')).toBe(externalThought)
+    expect(new ThoughtProxyService({ configPath: thoughtPath }).getPublicState()).toMatchObject({ stylePreset: 'custom' })
+
+    expect(suggester.saveWorkbenchConfig({ ttlMinutes: 40 })).toMatchObject({ ok: true })
+    const suggesterPath = path.join(directory, 'suggester.json')
+    const suggesterDisk = JSON.parse(fs.readFileSync(suggesterPath, 'utf8')) as Record<string, unknown>
+    const externalSuggester = JSON.stringify({ ...suggesterDisk, ttlMinutes: 20 }, null, 2)
+    fs.writeFileSync(suggesterPath, externalSuggester)
+    expect(suggester.saveWorkbenchConfig({ ttlMinutes: 30 })).toMatchObject({ ok: false, code: 'settings-conflict' })
+    expect(fs.readFileSync(suggesterPath, 'utf8')).toBe(externalSuggester)
+
+    expect(await enhancer.handleAction('save-config', { includeRecentContext: true, recentContextCount: 2 })).toMatchObject({ ok: true })
+    const enhancerPath = path.join(directory, 'enhancer.json')
+    const enhancerDisk = JSON.parse(fs.readFileSync(enhancerPath, 'utf8')) as Record<string, unknown>
+    const externalEnhancer = JSON.stringify({ ...enhancerDisk, recentContextCount: 5 }, null, 2)
+    fs.writeFileSync(enhancerPath, externalEnhancer)
+    expect(await enhancer.handleAction('save-config', { includeRecentContext: false })).toMatchObject({ ok: false, code: 'settings-conflict' })
+    expect(fs.readFileSync(enhancerPath, 'utf8')).toBe(externalEnhancer)
   })
 
   it.each(['', null, 0, {}])('rejects a supplied invalid revision %j instead of treating it as an unconditional save', (expectedRevision) => {

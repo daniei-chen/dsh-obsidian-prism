@@ -36,7 +36,11 @@ import {
   validateThoughtProxyUrl,
   type ThoughtProxyOverride,
 } from '../shared/thought-endpoint-policy.ts'
-import { atomicWriteFileExclusiveSync } from './path-guard.ts'
+import {
+  AtomicWriteConflictError,
+  atomicWriteFileExclusiveSync,
+  isAtomicWriteConflictError,
+} from './path-guard.ts'
 import { createSseDeltaScanner, type SseDeltaScanner } from './thought-upstream/sse-delta-scanner.mjs'
 import {
   composeThoughtAbortSignal,
@@ -1623,6 +1627,7 @@ export class ThoughtProxyService {
   private readonly allowPrivateIp: boolean
   private readonly mtClient: MachineTranslateClient
   private config: ThoughtProxyConfig
+  private committedConfigText: string | null = null
   private lastMutationId: string | undefined
   private readonly profileUndo = new Map<string, ProfileUndoEntry>()
   private readonly caches = {
@@ -1651,9 +1656,16 @@ export class ThoughtProxyService {
 
   private loadConfig(): ThoughtProxyConfig {
     try {
-      if (!fs.existsSync(this.configPath)) return { ...DEFAULT_THOUGHT_CONFIG, profiles: [] }
+      if (!fs.existsSync(this.configPath)) {
+        this.committedConfigText = null
+        return { ...DEFAULT_THOUGHT_CONFIG, profiles: [] }
+      }
       const raw = fs.readFileSync(this.configPath, 'utf8')
-      const parsed = JSON.parse(raw) as Partial<ThoughtProxyConfig>
+      const normalized = raw.replace(/^\uFEFF/, '')
+      // Retain the exact durable baseline even when parsing fails. A later save
+      // must not overwrite an unreadable file that another owner just changed.
+      this.committedConfigText = normalized
+      const parsed = JSON.parse(normalized) as Partial<ThoughtProxyConfig>
       const profiles = Array.isArray(parsed.profiles)
         ? parsed.profiles.slice(0, PROFILE_LIMIT).map(p => ({
           id: typeof p.id === 'string' && p.id !== '' ? p.id : crypto.randomUUID(),
@@ -1685,7 +1697,35 @@ export class ThoughtProxyService {
   }
 
   private saveConfig(config = this.config): void {
-    atomicWriteFileExclusiveSync(this.configPath, JSON.stringify(config, null, 2), 0o600)
+    let currentText: string | null = null
+    try {
+      currentText = fs.readFileSync(this.configPath, 'utf8').replace(/^\uFEFF/, '')
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException | undefined)?.code !== 'ENOENT') throw error
+    }
+    if (currentText !== this.committedConfigText) throw new AtomicWriteConflictError()
+    const serialized = JSON.stringify(config, null, 2)
+    atomicWriteFileExclusiveSync(this.configPath, serialized, 0o600, this.committedConfigText)
+    this.committedConfigText = serialized
+  }
+
+  private externalWriteConflict(): Record<string, unknown> {
+    return {
+      ...this.getPublicState(),
+      ok: false,
+      code: 'settings-conflict',
+      error: 'Settings changed in another window. Review your draft and save again.',
+    }
+  }
+
+  private trySaveConfig(config: ThoughtProxyConfig): Record<string, unknown> | undefined {
+    try {
+      this.saveConfig(config)
+      return undefined
+    } catch (error) {
+      if (isAtomicWriteConflictError(error)) return this.externalWriteConflict()
+      throw error
+    }
   }
 
   /** Restore sanitized endpoint metadata without importing or transmitting credentials. */
@@ -1757,7 +1797,8 @@ export class ThoughtProxyService {
       next.activeProfileId = active?.id ?? (this.config.activeProfileId || imported[0]?.id || '')
     }
     // Publish only after the complete batch is validated and its atomic write succeeds.
-    this.saveConfig(next)
+    const writeConflict = this.trySaveConfig(next)
+    if (writeConflict !== undefined) return writeConflict
     if (getSettingsRevision(next) !== getSettingsRevision(this.config)) this.clearCache()
     this.config = next
     this.lastMutationId = readSettingsMutationId(payload)
@@ -1945,7 +1986,8 @@ export class ThoughtProxyService {
   }
 
   private commitSettings(next: ThoughtProxyConfig, payload: Record<string, unknown>): Record<string, unknown> {
-    this.saveConfig(next)
+    const writeConflict = this.trySaveConfig(next)
+    if (writeConflict !== undefined) return writeConflict
     if (getSettingsRevision(next) !== getSettingsRevision(this.config)) this.clearCache()
     this.config = next
     this.lastMutationId = readSettingsMutationId(payload)
@@ -2011,7 +2053,8 @@ export class ThoughtProxyService {
           ? { ...profile, enabled: true }
           : profile),
       }
-      this.saveConfig(next)
+      const writeConflict = this.trySaveConfig(next)
+      if (writeConflict !== undefined) return writeConflict
       this.config = next
       this.lastMutationId = readSettingsMutationId(payload)
       this.clearCache()
@@ -2040,7 +2083,8 @@ export class ThoughtProxyService {
       profiles,
       translationModels: savedTranslationModels(previous.translationModels, profiles),
     }
-    this.saveConfig(next)
+    const writeConflict = this.trySaveConfig(next)
+    if (writeConflict !== undefined) return writeConflict
     this.config = next
     this.lastMutationId = readSettingsMutationId(payload)
     this.clearCache()
@@ -2094,8 +2138,16 @@ export class ThoughtProxyService {
     if (entry.operation === 'delete' && entry.translationModel) translationModels[entry.profile.id] = entry.translationModel
     const next = { ...this.config, profiles, activeProfileId, translationModels }
     const rollback = stageUndo?.()
-    try { this.saveConfig(next) }
-    catch (error) { rollback?.(); throw error }
+    try {
+      const writeConflict = this.trySaveConfig(next)
+      if (writeConflict !== undefined) {
+        rollback?.()
+        return writeConflict
+      }
+    } catch (error) {
+      rollback?.()
+      throw error
+    }
     this.config = next
     this.lastMutationId = undefined
     clearTimeout(entry.timer)

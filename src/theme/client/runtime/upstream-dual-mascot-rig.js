@@ -3271,7 +3271,7 @@ const upstreamDualMascotRig = (() => {
       renderAllFrames(now);
     };
 
-    const canTheater = () => !disposed && !dozing && !reducedMotion && !parked && !isHostDetached() && !isHostSleeping() && !isPpOpen();
+    const canTheater = () => !disposed && !dozing && !reducedMotion && !parked && !isHostDetached() && !isHostSleeping() && !isPpOpen() && !isMotionSuspended();
     const pickNextTheater = () => {
       if (disposed || isHostDetached() || parked) { theaterTimer = 0; return; }
       if (!stageBusy() && !reducedMotion && canTheater()) {
@@ -4023,7 +4023,7 @@ const upstreamDualMascotRig = (() => {
     const faceToward = (from, to) => (!from || !to || to.x >= from.x ? 'right' : 'left');
 
     const isQS = (now = nowMs()) => dozing && !stageBusy() && !hasDozeTransition(now) && dAt > 0 && now - dAt >= qMs;
-    const isHbPaused = (now = nowMs()) => isHostDetached() || parked || clock.paused || isHostSleeping() || isPpOpen() || (reducedMotion && !inTrans()) || (isQS(now) && !inTrans());
+    const isHbPaused = (now = nowMs()) => isHostDetached() || parked || clock.paused || isMotionSuspended() || isHostSleeping() || isPpOpen() || (reducedMotion && !inTrans()) || (isQS(now) && !inTrans());
     const onHeartbeat = () => {
       tickTimer = null;
       if (disposed) return;

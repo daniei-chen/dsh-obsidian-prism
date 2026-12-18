@@ -1,0 +1,388 @@
+{
+  "date": "2026-12-18",
+  "version": "0.1.1",
+  "harness": "0.3.0-rc.3",
+  "completeParity": false,
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "fullCheck": {
+    "files": 283,
+    "tests": 4331,
+    "pinnedFixtureRequired": true,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true
+  },
+  "nativeFunctionalChecks": 162,
+  "nativeGroups": {
+    "mascotLifecycle": 16,
+    "settingsAndTranslation": 2,
+    "wallpaper": 56,
+    "customCss": 11,
+    "sidebarBrowser": 6,
+    "updateInspector": 5,
+    "themeTokens": 3,
+    "sidebarFollowup": 18,
+    "hostBoundaries": 19
+  },
+  "installationChecks": {
+    "addPlugin": 2,
+    "coldRestart": 2,
+    "hostServices": 26,
+    "coldRestartTotal": 28,
+    "allArchiveFilesMatched": 30
+  },
+  "selectedEvidence": {
+    "motionLifecycle": {
+      "coverage": {
+        "below79": 120,
+        "afterBlur79": 124,
+        "at80": 124,
+        "coveredDraws": 0,
+        "heldMs": 1300,
+        "resumedAt20": true,
+        "phases": [
+          "dive-out",
+          "pop-in"
+        ],
+        "scope": "Controlled Desktop endpoint samples through the installed visibility poller; pointer exit and DOM blur. No OS coverage measurement."
+      },
+      "newSessionNavigation": {
+        "distinctComposer": true,
+        "previousComposerConnected": false,
+        "stageRetained": true,
+        "actorsRetained": true,
+        "canvasesRetained": true,
+        "phases": [
+          "dive-out",
+          "pop-in"
+        ],
+        "overlayResidue": 0
+      },
+      "tavernMotion": {
+        "renderer": "WebGL2",
+        "before": 4,
+        "at79": 8,
+        "at80": 8,
+        "coveredDraws": 0,
+        "resumed": 11
+      }
+    },
+    "hostLocalization": {
+      "sessionName": "New Session",
+      "sessionCopy": "复制",
+      "stepBody": "New Session",
+      "stepThinking": "Thinking…",
+      "stepCopy": "复制",
+      "chromeLabel": "新建会话",
+      "stepPattern": "第 2 步（共 3 步）",
+      "filePath": "New Session",
+      "resource": "New Session",
+      "uri": "New Session"
+    },
+    "configConflict": {
+      "code": "settings-conflict",
+      "diskPreserved": true,
+      "inMemoryRevisionPreserved": true,
+      "externalOpacity": 0.37
+    },
+    "wallpaper": {
+      "visibility": {
+        "homeSurfaceObserved": true,
+        "releasedOnNavigation": true
+      },
+      "lightThemePause": {
+        "optIn": true,
+        "previousPreference": "dark",
+        "wallpaperRestored": true,
+        "sourceRetained": true,
+        "staleRestoreRejected": true,
+        "focusedAfterPointerExitMs": 6250
+      },
+      "sharedSize": {
+        "desktop": 804,
+        "narrow": 381,
+        "rimSharesObserver": true,
+        "wallpaperReleased": true,
+        "snowRetained": true
+      }
+    },
+    "customCssDisabled": [
+      "A disabled custom CSS switch reports that the local file is preserved instead of presenting the file as missing."
+    ],
+    "browser": {
+      "rightToggle": {
+        "icons": 1,
+        "nativeAction": true
+      },
+      "surfaces": {
+        "captionColor": "rgb(255, 255, 255)",
+        "guideColor": "rgb(255, 255, 255)",
+        "sidebarColor": "rgb(252, 252, 252)"
+      },
+      "focus": {
+        "innerOutline": "none",
+        "innerShadow": "none",
+        "outerColor": "rgb(148, 150, 154)",
+        "outerShadow": "rgba(0, 0, 0, 0.02) 0px 3px 16px 0px"
+      },
+      "linkOpening": "sidebar",
+      "narrow": {
+        "left": 0,
+        "right": 390,
+        "viewport": 390,
+        "scroll": 390,
+        "width": 390
+      }
+    },
+    "update": {
+      "hostVersion": "0.3.0-rc.3",
+      "catalogs": [
+        {
+          "phase": "entry",
+          "source": "github",
+          "httpStatus": 200,
+          "sha256": "6e02cda55ce16b6d67e0d836394b11aa33eff31ba63ed7c86bd83ddb2a8ca2fc"
+        },
+        {
+          "phase": "manual",
+          "source": "github",
+          "httpStatus": 200,
+          "sha256": "6e02cda55ce16b6d67e0d836394b11aa33eff31ba63ed7c86bd83ddb2a8ca2fc"
+        }
+      ],
+      "blockedPrompts": 0,
+      "writes": [],
+      "listBundles": {
+        "args": {
+          "options": {
+            "names": [
+              "dsh-obsidian-prism"
+            ]
+          }
+        },
+        "httpStatus": 200,
+        "name": "dsh-obsidian-prism",
+        "installed": true,
+        "version": "0.1.1"
+      },
+      "status": "已是当前渠道的最新版。"
+    },
+    "themeTokens": {
+      "lightTokenCount": 21,
+      "darkTokenCount": 21,
+      "lightShape": "superellipse(1.5)",
+      "darkShape": "superellipse(1.5)",
+      "settingsRestored": true
+    },
+    "sidebarFollowup": {
+      "checks": [
+        "real native collapse/expand creates exactly one owned Animation per stable chat/composer with measured inverse translation and retained grid easing",
+        "native sidebar shortcut animates both stable columns once per direction with editor focus, selection, scroll, draft and canvas identity intact",
+        "two trusted native shortcuts reverse a moving chat and composer without losing focus, selection, scroll position, draft or canvases",
+        "Shift-click commits the native sidebar state without starting a second animation through layout observation",
+        "trusted rapid reversal replaces the two owned effects and settles without retaining obsolete animations or native node replacements",
+        "native sidebar resize pointer ownership cancels FLIP immediately without intercepting capture or assigning widths",
+        "real native conversation width input changes its saved preference and immediately retires FLIP; restoring the stable width uses the same native handle",
+        "trusted native editing retires FLIP, inserts one character and restores the exact draft using Backspace",
+        "trusted Backspace clears invisible draft residue and native Undo restores the cleanup and original deletion separately",
+        "real prefers-reduced-motion changes cancel active effects and yield subsequent toggles to native layout",
+        "explicit off and disable release effects; re-enable creates exactly two fresh owned animations",
+        "390px native drawer/rail owns its behavior with no sidebar FLIP effects or replaced input/canvases",
+        "white native caption sampler and start page, with the near-white sidebar kept separate",
+        "search focus has no blue outer glow or duplicate rectangular inner outline",
+        "start-page search opens the actual native terminal",
+        "guide URL opens a working native browser with compact controls, rather than an Omni preview",
+        "the native sidebar link preference opens transcript websites in the real isolated native browser without an empty Omni pane",
+        "visited websites do not create recent history; native tools fit a 390px guide without horizontal overflow"
+      ]
+    },
+    "hostBoundaries": {
+      "storageAuth": {
+        "unauthenticated": 401,
+        "post": 405,
+        "cached": true,
+        "noPrivateFields": true
+      },
+      "failedRefresh": {
+        "injectedStatus": 503,
+        "previousStatsAndTimeRetained": true,
+        "privateErrorNotRendered": true,
+        "nativeRetry": 200
+      },
+      "quietPolls": {
+        "tabQuiet": {
+          "elapsedMs": 31500,
+          "requestsBefore": 4,
+          "requestsAfter": 4
+        },
+        "closedQuiet": {
+          "elapsedMs": 31500,
+          "requestsBefore": 4,
+          "requestsAfter": 4
+        }
+      },
+      "terminalTabs": {
+        "tabs": [
+          {
+            "id": "tab3",
+            "occurrence": "d1b761d6-1061-4c54-a047-f5c387b33ead",
+            "selected": true
+          },
+          {
+            "id": "tab5",
+            "occurrence": "2cfa6d4a-7114-4e5c-9ef6-9536c49ec5d7",
+            "selected": true
+          }
+        ],
+        "entryIdentity": "@deepseek-ai/dsh-client-ui-sidebar-terminal:new"
+      },
+      "narrow": {
+        "guideBounds": {
+          "left": 0,
+          "right": 390,
+          "top": 39,
+          "bottom": 844,
+          "width": 390,
+          "scrollWidth": 390,
+          "viewport": 390,
+          "viewportHeight": 844
+        },
+        "managementBounds": {
+          "left": 24,
+          "right": 366,
+          "top": 489.109375,
+          "bottom": 766.296875,
+          "width": 342,
+          "scrollWidth": 342,
+          "viewport": 390,
+          "viewportHeight": 844
+        },
+        "navigationBounds": {
+          "left": 82,
+          "right": 382,
+          "top": 50,
+          "bottom": 353.734375,
+          "width": 298,
+          "scrollWidth": 298,
+          "viewport": 390,
+          "viewportHeight": 844
+        },
+        "realCheckboxHideAndRestore": true
+      }
+    }
+  },
+  "installedJavaScriptFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 52776,
+      "sha256": "d657792815c5a34eadbd7ea0bb0f1c74557e2ca86d4a6dd1bcfae7197a09dae7"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28780,
+      "sha256": "1cdbe094209c34a222d479a986a16117f754c88279d5fc871424f4ad1d176946"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 71047,
+      "sha256": "fe4de3fe145a33ca1e9ebb8fa301997bd77914e4df28e02c4873e35c52add089"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8752,
+      "sha256": "1712472e499ec03d3501f364ae19ac3b8003ab682dca05343b1acf18ae4159f7"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 305619,
+      "sha256": "1f8c93a1de92c7d8f2dfb6206e5c519eed84897b110b4fdc52055c1b96e5ca16"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 355463,
+      "sha256": "9d32e8eb8787b6fb8ecd7db1b3766578846af8ca43f130cf113e8ad0e40da9d8"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3921969,
+      "sha256": "6414833340d29dee4f15c00c90339a820626edb2642650443e84f4e800b66ee5"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 47823,
+      "sha256": "1032c1f4fba028f6d38b302a9c805f46c77d509f52b0c7b1f11fb3f93a79ea52"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30727,
+      "sha256": "c9957be5292699ed75e9f19f8c09bd10c50bfeac0b96308338b193f1ae3c73b9"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 379011,
+      "sha256": "50fdcfe4f9305cc42ae40910f81732c08f391ea787322c43b94b2b4bb330ac2a"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 341464,
+      "sha256": "835dc1dc0324f4b2d8bcedc1d9de0b8bbb8bb5e550c31da5e429e4731a21bd63"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 352613,
+      "sha256": "be2d751ef1851438bb1ec2331d37ac383537f69b04320b7144fc14549c6241f9"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1761964,
+      "sha256": "957d1a772a06daa206df4ce64b6a5620177cf6e0e884976173d682addd675839"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 328109,
+      "sha256": "efe89febe8d5ab1bc4bae4d45ba0eef4fd323a3696f6e8a495e7a5d8dc70e6fc"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 380921,
+      "sha256": "25466ca908f7cadfe442a614b6603c361630a484ea7c239246b33a4675b044b4"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 907900,
+      "sha256": "aabbb3c3477b4f90bb1db17f65bfaa16dd7c2d858628ed71862ca2d31a4823d3"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 704202,
+      "sha256": "80f721623ec73f9bf89031929c7faf55ce9b4b0ebb58541e34d8de98cf3570ad"
+    }
+  ],
+  "sourceReview": {
+    "trackedPaths": 750,
+    "bytes": 38928443,
+    "textFiles": 741,
+    "binaryFiles": 9,
+    "textLines": 542477,
+    "reviewedFiles": 145,
+    "partiallyReviewedFiles": 11,
+    "unreviewedFiles": 594,
+    "reviewedSegments": 4072,
+    "reviewedLines": 61643,
+    "unreviewedLines": 480834
+  },
+  "limits": [
+    "Only isolated test profiles were used with a hidden Harness Host and headless Chromium; no everyday profile was opened.",
+    "Provider endpoints remained on 127.0.0.1:5192 and real session prompt submissions were blocked.",
+    "Occlusion thresholds used the installed controlled visibility endpoint; ordinary pointer exit and DOM blur were separately exercised, while OS-level coverage geometry was not measured.",
+    "The Home Studio visibility case now selects the studio layout through the native settings UI before observing its removal.",
+    "Wallpaper Engine/WGC capture, authenticated loopback H.264 scene production, Antigravity-specific tooling and private Harness React/Redux/browser lifecycles remain explicit native boundaries.",
+    "Upstream audit counts include tools, tests and documentation and are not a functional completion ratio. completeParity remains false."
+  ],
+  "published": false
+}

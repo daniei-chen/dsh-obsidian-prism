@@ -121,6 +121,51 @@ describe('hop visible phase time', () => {
     first.api.dispose(document); peer.api.dispose(document)
     expect(vi.getTimerCount()).toBe(0); expect(document.getElementById(peer.api.STYLE_ID)).toBeNull()
   })
+
+  it('replaces a suspended hop without committing the stale anchor', () => {
+    const h = hop()
+    const to2 = document.createElement('div')
+    to2.dataset.x = '900'
+    document.body.append(to2)
+    const commit2 = vi.fn(() => { to2.append(h.stage) }), complete2 = vi.fn()
+
+    h.start()
+    vi.advanceTimersByTime(60)
+    cover(true)
+    const second = h.api.runMascotHopTransition({
+      stageEl: h.stage, fromAnchor: h.from, toAnchor: to2, reducedMotion: false,
+      onCommitAnchor: commit2, onComplete: complete2,
+    })
+    vi.advanceTimersByTime(5_000)
+    expect(h.commit).not.toHaveBeenCalled()
+    expect(commit2).not.toHaveBeenCalled()
+    expect(h.api.getTransitionState().phase).toBe('dive-flip-out')
+
+    cover(false)
+    vi.advanceTimersByTime(second.diveMs! - 1)
+    expect(commit2).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
+    expect(h.commit).not.toHaveBeenCalled()
+    expect(commit2).toHaveBeenCalledOnce()
+    expect(h.stage.parentElement).toBe(to2)
+    vi.advanceTimersByTime(second.popMs!)
+    expect(complete2).toHaveBeenCalledOnce()
+    expect(h.complete).not.toHaveBeenCalled()
+  })
+
+  it('cancels a suspended hop and its callbacks when disposed', () => {
+    const h = hop()
+    h.start()
+    cover(true)
+    h.api.dispose(document)
+    cover(false)
+    vi.advanceTimersByTime(10_000)
+    expect(h.commit).not.toHaveBeenCalled()
+    expect(h.complete).not.toHaveBeenCalled()
+    expect(h.api.getTransitionState().active).toBe(false)
+    expect(h.api.getTransitionState().timersCount).toBe(0)
+    expect(vi.getTimerCount()).toBe(0)
+  })
 })
 
 describe('rig heartbeat, physics and draw suspension', () => {
@@ -138,6 +183,22 @@ describe('rig heartbeat, physics and draw suspension', () => {
     expect(tick()).toBe(2)
     vi.advanceTimersByTime(100)
     expect(tick()).toBe(3)
+  })
+
+  it('does not advance a heartbeat before the visibility event catches up with a hidden page', () => {
+    const { api } = rig()
+    const tick = () => (api.getLayoutSnapshot().actors![0] as { tick?: number }).tick
+    const initial = tick()
+    hidden = true
+    vi.advanceTimersByTime(100)
+    expect(tick()).toBe(initial)
+    hidden = false
+    document.dispatchEvent(new Event('visibilitychange'))
+    vi.advanceTimersByTime(100)
+    // A visibility resume can schedule the next heartbeat and then run its
+    // immediate catch-up within the same 100 ms test window.
+    expect(tick()).toBeGreaterThan(initial!)
+    expect(tick()).toBeLessThanOrEqual(initial! + 2)
   })
 
   it('does not turn an occlusion notification into user activity during a nap', async () => {

@@ -57,7 +57,8 @@ session identities, menus and persistent settings.
 
 The post-v0.0.23 custom CSS and typography bridge adapts the three-tier
 font variables, file state and user stylesheet ordering of
-`vendor/custom-assets/custom-assets-client.js`, RMvdesi and Obsidian Prism
+`vendor/custom-assets/custom-assets-client.js` and its nine-locale
+`custom-assets-i18n.js`, RMvdesi and Obsidian Prism
 contributors, GPL-3.0-only, beta.10 commit
 `6a8919dd41ee5db907692d79cbf7094f18787456`. The Harness adapter uses
 scoped font overrides and cancels stale reads after editor saves.

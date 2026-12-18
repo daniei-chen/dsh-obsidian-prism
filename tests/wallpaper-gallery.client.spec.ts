@@ -105,9 +105,11 @@ describe('portable wallpaper gallery persistence', () => {
     expect(await reloaded.handleAction('reset-media-preset', { expectedMediaKey: presetKey }))
       .toMatchObject({ ok: true, mediaKey: presetKey, opacity: 0.36, removed: true })
     expect(reloaded.getConfig().mediaPresets).not.toHaveProperty([presetKey])
-    const disconnected = await service.handleAction('authorize-steam', { path: '', expectedRevision: selected.revision })
+    const disconnected = await reloaded.handleAction('authorize-steam', {
+      path: '', expectedRevision: reloaded.getConfig().revision,
+    })
     expect(disconnected).toMatchObject({ ok: true, steamRoot: '', steamArtworkId: '', mediaPath: selected.mediaPath })
-    expect(await service.handleAction('get-steam')).toMatchObject({ root: '', items: [] })
+    expect(await reloaded.handleAction('get-steam')).toMatchObject({ root: '', items: [] })
   })
 
   it('marks preview-only videos as cover-only, keeps scene covers image-only, and fails closed after declaration changes', async () => {

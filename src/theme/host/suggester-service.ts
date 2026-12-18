@@ -16,7 +16,11 @@
 import { prismConfigPath } from './private-config-paths.ts'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
-import { atomicWriteFileExclusiveSync } from './path-guard.ts'
+import {
+  AtomicWriteConflictError,
+  atomicWriteFileExclusiveSync,
+  isAtomicWriteConflictError,
+} from './path-guard.ts'
 import { getSettingsRevision, readSettingsMutationId, rejectSettingsConflict } from './settings-revision.ts'
 import {
   extractProviderAssistantText,
@@ -328,6 +332,7 @@ export class PromptSuggesterService {
   readonly configPath: string
   private readonly thoughtProxy: ThoughtProxyService
   private config: SuggesterConfig
+  private committedConfigText: string | null = null
   private lastMutationId: string | undefined
   private readonly cache = new Map<string, { suggestion: string; storedAt: number }>()
   private readonly inflight = new Map<AbortController, string | undefined>()
@@ -341,9 +346,12 @@ export class PromptSuggesterService {
   private loadConfig(): SuggesterConfig {
     try {
       if (!fs.existsSync(this.configPath)) {
+        this.committedConfigText = null
         return { ...DEFAULT_SUGGESTER_CONFIG, modelsByProfile: {} }
       }
-      const raw: unknown = JSON.parse(fs.readFileSync(this.configPath, 'utf8'))
+      const rawText = fs.readFileSync(this.configPath, 'utf8').replace(/^\uFEFF/, '')
+      this.committedConfigText = rawText
+      const raw: unknown = JSON.parse(rawText)
       return sanitizeSuggesterConfig(raw)
     } catch {
       return { ...DEFAULT_SUGGESTER_CONFIG, modelsByProfile: {} }
@@ -352,7 +360,16 @@ export class PromptSuggesterService {
 
   private saveConfig(next: SuggesterConfig, mutationId: string | undefined): void {
     const sanitized = sanitizeSuggesterConfig(next)
-    atomicWriteFileExclusiveSync(this.configPath, JSON.stringify(sanitized, null, 2), 0o600)
+    let currentText: string | null = null
+    try {
+      currentText = fs.readFileSync(this.configPath, 'utf8').replace(/^\uFEFF/, '')
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException | undefined)?.code !== 'ENOENT') throw error
+    }
+    if (currentText !== this.committedConfigText) throw new AtomicWriteConflictError()
+    const serialized = JSON.stringify(sanitized, null, 2)
+    atomicWriteFileExclusiveSync(this.configPath, serialized, 0o600, this.committedConfigText)
+    this.committedConfigText = serialized
     this.config = sanitized
     this.lastMutationId = mutationId
     this.cancelRequest()
@@ -506,7 +523,17 @@ export class PromptSuggesterService {
       if (model === '') Reflect.deleteProperty(next.modelsByProfile, profileId)
       else next.modelsByProfile[profileId] = model
     }
-    this.saveConfig(next, readSettingsMutationId(payload))
+    try {
+      this.saveConfig(next, readSettingsMutationId(payload))
+    } catch (error) {
+      if (!isAtomicWriteConflictError(error)) throw error
+      return {
+        ...this.getPublicState(),
+        ok: false,
+        code: 'settings-conflict',
+        error: 'Settings changed in another window. Review your draft and save again.',
+      }
+    }
     return this.getPublicState()
   }
 

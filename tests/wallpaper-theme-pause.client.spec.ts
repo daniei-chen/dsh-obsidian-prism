@@ -275,8 +275,10 @@ describe('native wallpaper theme pause revision and lifetime', () => {
     restore().click(); await vi.advanceTimersByTimeAsync(0)
     const actions = state.request.mock.calls.map(([, init]) => JSON.parse(String(init.body)).action)
     expect(actions.filter(action => action === 'set-config')).toHaveLength(1)
-    if (outcome === 'failed') expect(state.error).toHaveBeenCalledExactlyOnceWith(failure)
-    else expect(state.error).not.toHaveBeenCalled()
+    if (outcome === 'failed') {
+      expect(state.error).toHaveBeenCalledOnce()
+      expect(state.error.mock.calls[0]?.[0]).toMatchObject({ name: 'PrismApiError', code: 'offline', cause: failure })
+    } else expect(state.error).not.toHaveBeenCalled()
     if (outcome === 'committed') expect(state.restoreTheme).toHaveBeenCalledExactlyOnceWith('dark')
     else expect(state.restoreTheme).not.toHaveBeenCalled()
     expect(restore()).toBeNull()

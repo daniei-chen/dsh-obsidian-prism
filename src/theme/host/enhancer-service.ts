@@ -4,7 +4,12 @@ import { prismPrivateDirectory } from './private-config-paths.ts'
  * Harness owns the profile store, credential lookup and guarded transport. */
 import fs from 'node:fs'
 import { randomUUID } from 'node:crypto'
-import { assertNoSymlink, atomicWriteFileExclusiveSync } from './path-guard.ts'
+import {
+  AtomicWriteConflictError,
+  assertNoSymlink,
+  atomicWriteFileExclusiveSync,
+  isAtomicWriteConflictError,
+} from './path-guard.ts'
 import { getSettingsRevision, readSettingsMutationId } from './settings-revision.ts'
 import { isKeylessAllowedEndpoint, redactWithKeys, type ThoughtProxyService } from './thought-proxy.ts'
 import { buildEnhancementSystemPrompt, classifyEnhancementTask, cleanEnhancedOutput, detectOutputIssue,
@@ -16,6 +21,7 @@ export class PromptEnhancerService {
   private config = { ...DEFAULT_PROMPT_ENHANCER_CONFIG }
   private lastMutationId: string | undefined
   private readonly inflight = new Map<string | symbol, { controller: AbortController; current: () => boolean }>()
+  private committedConfigText: string | null = null
   private disposed = false
   private activation = randomUUID()
   private enabled: boolean
@@ -25,8 +31,26 @@ export class PromptEnhancerService {
     this.enabled = this.isEnabled()
     try {
       const safe = assertNoSymlink(file)
-      if (fs.statSync(safe).size <= 32768) this.config = sanitizePromptEnhancerConfig(JSON.parse(fs.readFileSync(safe, 'utf8').replace(/^\ufeff/, '')))
+      if (fs.statSync(safe).size <= 32768) {
+        const text = fs.readFileSync(safe, 'utf8').replace(/^\ufeff/, '')
+        this.committedConfigText = text
+        this.config = sanitizePromptEnhancerConfig(JSON.parse(text))
+      }
     } catch { /* first run or unsafe config: retain bounded defaults */ }
+  }
+  private saveConfig(next: typeof this.config): void {
+    let currentText: string | null = null
+    try {
+      currentText = fs.readFileSync(this.file, 'utf8').replace(/^\ufeff/, '')
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException | undefined)?.code !== 'ENOENT') throw error
+    }
+    if (currentText !== this.committedConfigText) {
+      throw new AtomicWriteConflictError()
+    }
+    const serialized = JSON.stringify(next, null, 2)
+    atomicWriteFileExclusiveSync(this.file, serialized, 0o600, this.committedConfigText)
+    this.committedConfigText = serialized
   }
   private resolveProfile(id: unknown) {
     if (id === '') return this.thought.resolveProfile()
@@ -59,7 +83,7 @@ export class PromptEnhancerService {
   clearMirroredModel(id: string, oldModel: string): void {
     if (this.config.model !== oldModel || this.resolveProfile(this.config.profileId)?.id !== id) return
     const next = { ...this.config, model: '' }
-    atomicWriteFileExclusiveSync(this.file, JSON.stringify(next, null, 2), 0o600)
+    this.saveConfig(next)
     this.config = next
     this.lastMutationId = undefined
     this.cancelChangedBindings()
@@ -88,7 +112,12 @@ export class PromptEnhancerService {
 
   restoreProfileLifecycleState(snapshot: { config: typeof this.config; revision: string }, expectedCurrentRevision: string): boolean {
     if (getSettingsRevision(this.config) !== expectedCurrentRevision) return false
-    atomicWriteFileExclusiveSync(this.file, JSON.stringify(snapshot.config, null, 2), 0o600)
+    try {
+      this.saveConfig(snapshot.config)
+    } catch (error) {
+      if (isAtomicWriteConflictError(error)) return false
+      throw error
+    }
     this.config = { ...snapshot.config }
     this.cancelChangedBindings()
     this.lastMutationId = undefined
@@ -151,7 +180,17 @@ export class PromptEnhancerService {
         || (next.profileId && !this.resolveProfile(next.profileId)))) {
         return { ok: false, reason: 'profile-unavailable', error: 'Choose an available endpoint profile.' }
       }
-      atomicWriteFileExclusiveSync(this.file, JSON.stringify(next, null, 2), 0o600)
+      try {
+        this.saveConfig(next)
+      } catch (error) {
+        if (!isAtomicWriteConflictError(error)) throw error
+        return {
+          ...this.getPublicState(),
+          ok: false,
+          code: 'settings-conflict',
+          error: 'Settings changed in another window. Review your draft and save again.',
+        }
+      }
       this.config = next; this.lastMutationId = readSettingsMutationId(payload)
       this.cancelChangedBindings()
       return this.getPublicState()

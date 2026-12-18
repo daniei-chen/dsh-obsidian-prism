@@ -13,29 +13,29 @@
 | 原生控制 | 当前供应商的模型、推理等级、项目访问模式，以及原有的文件、终端和浏览器工具。 |
 | 清晰的统计 | 速度、缓存和上下文各有独立卡片，使用真实会话采样；缺少容量时明确说明。 |
 
-## 安装 v0.1.0
+## 安装 v0.1.1
 
 右下角浮动的 Host CPU 采样入口现在不受 Prism 外观开关影响，始终隐藏。其他 Harness 菜单和 Inspector 面板继续由原生界面管理。
 
 想看到输入卡内的底光，请开启「输入框棱镜卡片化」和对话光效。关闭卡片化时沿用原生输入框。壁纸模式沿用壁纸自身的材质设置。
 
-请通过 Harness 原生「插件 → 添加插件」安装 `dsh-obsidian-prism-0.1.0.tgz`。新版会等待 Host 确认配置，不会将临时默认值写回。保留现有 profile 和会话。
+请通过 Harness 原生「插件 → 添加插件」安装 `dsh-obsidian-prism-0.1.1.tgz`。新版会等待 Host 确认配置，不会将临时默认值写回。保留现有 profile 和会话。
 
-请从[发布页](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.1.0)获取安装包和校验文件。
+请从[发布页](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.1.1)获取安装包和校验文件。
 
 旧版主题如提示 `pluginManager/listBundles expected 1 argument(s), got 0`，请用 Harness 自带的「添加插件」安装下面的 `.tgz` 一次。新版中已修复检查更新。
 
 在 **插件 → 添加插件** 中选择完整 `.tgz` 或粘贴下方地址，再启用 **Prism 主题**。集成目标为 Harness `0.3.0-rc.3`。保留现有配置与会话，是否重启由 Harness 提示。
 
 ```text
-https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.1.0/dsh-obsidian-prism-0.1.0.tgz
+https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.1.1/dsh-obsidian-prism-0.1.1.tgz
 ```
 
 ```powershell
-dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.1.0.tgz"
+dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.1.1.tgz"
 ```
 
-Web 版使用 `web` profile。[版本说明与适配范围](releases/v0.1.0.md#integration-status) · [SHA-256](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.1.0/SHA256SUMS.txt)
+Web 版使用 `web` profile。[版本说明与适配范围](releases/v0.1.1.md#integration-status) · [SHA-256](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.1.1/SHA256SUMS.txt)
 
 侧栏 FLIP 只在宽屏、单会话、固定内容宽度且资源栏关闭时接管逐元素位移；其他布局继续由 Harness 管理。`completeParity:false`，逐段迁移仍在推进。
 

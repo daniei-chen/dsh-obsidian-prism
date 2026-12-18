@@ -32,9 +32,9 @@ function cssState(overrides: Record<string, unknown> = {}) {
   }
 }
 
-function mount(locale: PrismLocaleCode = 'en') {
+function mount(locale: PrismLocaleCode = 'en', overrides: Partial<typeof settings> = {}) {
   const setField = vi.fn()
-  const view = render(<CustomCssSettings settings={settings} locale={locale} setField={setField} />)
+  const view = render(<CustomCssSettings settings={{ ...settings, ...overrides }} locale={locale} setField={setField} />)
   return { ...view, setField }
 }
 
@@ -53,6 +53,15 @@ afterEach(() => {
 })
 
 describe('CustomCssSettings human error integration', () => {
+  it('shows the upstream disabled state without implying that the local file is missing', async () => {
+    rpc.mockResolvedValueOnce(cssState({ css: 'body { color: red; }' }) as never)
+    const view = mount('en', { customCss: 'off' })
+    const fileStatus = view.container.querySelector('[data-prism-custom-css-file-status]')!
+    await waitFor(() => expect(fileStatus.getAttribute('data-prism-custom-css-file-status')).toBe('active'))
+    expect(fileStatus.textContent).toBe(CUSTOM_CSS_COPY.en.disabled)
+    expect(fileStatus.textContent).not.toBe(CUSTOM_CSS_COPY.en.missing)
+  })
+
   it('projects a load failure into a sanitized alert and retries the read', async () => {
     rpc.mockRejectedValueOnce(new Error(
       'HTTP 502 Bearer abc.def token=topsecret sk-secret123456 C:\\Users\\a\\secret.txt at run (C:\\app\\server.mjs:1:2)',

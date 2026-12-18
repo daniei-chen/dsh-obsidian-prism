@@ -18,6 +18,7 @@ import {
 } from '../src/theme/host/inline-diff.ts'
 import { OmniHostController, parseHttpByteRange, parseRawOmniPathInput } from '../src/theme/host/omni-server.ts'
 import {
+  AtomicWriteConflictError,
   atomicWriteFileExclusiveSync,
   canonicalRealpathSync,
   constantTimeTokenMatch,
@@ -284,6 +285,26 @@ describe('M3C host deep coverage: PrismHostGateway & path-guard', () => {
 
     atomicWriteFileExclusiveSync(path.join(d, 'cfg.json'), '{"a":1}', 0o600)
     expect(fs.existsSync(path.join(d, 'cfg.json'))).toBe(true)
+  })
+
+  it('rejects compare-and-swap conflicts and retries transient Windows rename locks', () => {
+    const directory = makeTmp('prism-atomic-')
+    const target = path.join(directory, 'cfg.json')
+    atomicWriteFileExclusiveSync(target, '{"a":1}', 0o600)
+    expect(() => atomicWriteFileExclusiveSync(target, '{"a":2}', 0o600, '{"a":0}'))
+      .toThrow(AtomicWriteConflictError)
+    expect(fs.readFileSync(target, 'utf8')).toBe('{"a":1}')
+
+    const rename = fs.renameSync.bind(fs)
+    let attempts = 0
+    vi.spyOn(fs, 'renameSync').mockImplementation((from, to) => {
+      attempts += 1
+      if (attempts < 3) throw Object.assign(new Error('temporarily locked'), { code: 'EBUSY' })
+      return rename(from, to)
+    })
+    atomicWriteFileExclusiveSync(target, '{"a":3}', 0o600, '{"a":1}')
+    expect(attempts).toBe(3)
+    expect(fs.readFileSync(target, 'utf8')).toBe('{"a":3}')
   })
 })
 
